@@ -1,0 +1,58 @@
+=== systemd running services ===
+
+
+27
+ACTIVE
+chrony.service
+containerd.service
+cron.service
+damapan-server.service
+dbus.service
+docker.service
+egg-reporter.service
+fail2ban.service
+fwupd.service
+getty@tty1.service
+Legend:
+lxd-agent.service
+ModemManager.service
+multipathd.service
+networkd-dispatcher.service
+nginx.service
+polkit.service
+rsyslog.service
+serial-getty@ttyS0.service
+ssh.service
+SUB
+systemd-journald.service
+systemd-logind.service
+systemd-networkd.service
+systemd-resolved.service
+systemd-udevd.service
+udisks2.service
+unattended-upgrades.service
+UNIT
+user@1000.service
+
+=== listening ports ===
+0.0.0.0:22
+0.0.0.0:443
+0.0.0.0:80
+127.0.0.1:3100
+127.0.0.1:46411
+127.0.0.53%lo:53
+127.0.0.54:53
+[::]:22
+*:2567
+[::]:443
+[::]:80
+Local
+
+=== nginx sites-enabled ===
+damapan
+shuttle.exijn.com.conf
+
+=== docker containers ===
+gujigi-collector-worker-1: Up 10 days
+gujigi-gujigi-1: Up 10 days
+shuttle: Up 2 weeks

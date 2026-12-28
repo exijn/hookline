@@ -60,7 +60,13 @@ async function throwTurn(pA, pB) {
   }
   for (let i = 0; i < 2000; i++) {
     const mA = await mode(pA), mB = await mode(pB);
-    if ((mA === 'aim' || mA === 'menu') && (mB === 'aim' || mB === 'menu')) return mA === 'menu' || mB === 'menu' ? 'menu' : 'aim';
+    if ((mA === 'aim' || mA === 'menu') && (mB === 'aim' || mB === 'menu')) {
+      // Real network latency (vs. localhost) can land the two ends a tick or two apart even after
+      // both report a stable mode; give any in-flight message a brief moment to land before comparing.
+      await T(pA, 10); await T(pB, 10);
+      await new Promise(r => setTimeout(r, 150));
+      return mA === 'menu' || mB === 'menu' ? 'menu' : 'aim';
+    }
     await T(pA, 30); await T(pB, 30);
   }
   throw new Error('throwTurn timed out');

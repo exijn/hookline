@@ -35,13 +35,13 @@
 - [x] Accept: 10 matches zero mismatches, reconnect works
 
 ## Phase 4: deployment to hookline.exijn.com
-- [ ] Read-only server inventory → `docs/SERVER.md` (no IP/keys/secrets)
-- [ ] `scripts/deploy.sh` (build/test/upload/symlink switch/restart own service/healthz check/auto rollback), `scripts/rollback.sh`
-- [ ] Fit into existing web server config; no second server on 80/443
-- [ ] DNS check for hookline.exijn.com; add site+HTTPS if pointed, else record in BLOCKED.md
-- [ ] Before/after service check lists saved
-- [ ] GitHub Actions: tests only, no secrets (describe manual step)
-- [ ] Report `docs/reports/04-배포-결과.md`
+- [x] Read-only server inventory → `docs/SERVER.md` (no IP/keys/secrets)
+- [x] `scripts/deploy.sh` (build/test/upload/symlink switch/restart own service/healthz check/auto rollback), `scripts/rollback.sh`
+- [x] Fit into existing web server config; no second server on 80/443 (service runs on 127.0.0.1:8420; nginx site prepared, not yet enabled - see below)
+- [x] DNS check for hookline.exijn.com; no record found → recorded in `docs/BLOCKED.md` #1 with exact commands for once DNS is added
+- [x] Before/after service check lists saved (`docs/deploy-checks/before.txt`, `after.txt`)
+- [x] GitHub Actions: tests only, no secrets (`.github/workflows/test.yml`; manual deploy-automation step described in `docs/BLOCKED.md` #2)
+- [x] Report `docs/reports/04-배포-결과.md`
 
 ## Phase 5: oil system (branch feature/oil-system only, not merged/deployed)
 - [ ] 4 patterns: house 40ft, short 35ft, long 45ft, flat 41ft; wear & carry-down from oil-experiment.mjs

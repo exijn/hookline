@@ -52,6 +52,20 @@ Format: what was decided, why, how to change it later.
 - Why: Found via the online-mode browser test (`Unexpected token '<' ... is not valid JSON` on the joining client). This is exactly the kind of case the "use real browser tests, not assumptions" instruction is for.
 - How to change: if asset paths ever need to be relative to something other than the site root, this is the one place to revisit.
 
+## 2026-12-29 — Real-network testing found a real bug: don't let the server's 'end' message cut off a client's own in-flight final throw
+- What: `onNetEnd` used to force `st.mode='menu'` the instant the server's `end` message arrived. Over a real network (tested via an SSH tunnel to the actual deployed server, not just localhost) the server resolves and broadcasts `end` almost instantly, which could arrive at a client *before* that client's own multi-second local roll/deck/clear animation for the deciding throw had finished - cutting it off before it ever pushed the final roll into `p.rolls`. Fixed by making `onNetEnd` a no-op for a normal match end (both clients reach `end()` on their own, deterministically, once their own `finish()` computes the same final scores - exactly like solo/CPU/2P mode already does) and only acting on a `forfeit` (which has no corresponding local throw to trigger it).
+- Why: `tests/online.mjs` passed 16/16 on localhost (near-zero latency hides this) but failed with reproducible score/oil-hash mismatches over the real SSH tunnel to `inryeok-old`, always a trailing roll missing near a match's last throw. This is exactly why KICKOFF insists on "real browser tests, not assumptions" - this one needed a real network path, not just localhost, to surface.
+- How to change: if the client ever needs the server's authoritative result forced in (e.g. the mirrored-determinism assumption breaks some day), queue it the same way `pendingThrows` queues an opponent's throw that arrives before this client is ready, rather than clobbering state immediately.
+
+## 2026-12-29 — Also queue an opponent's throwInput if it arrives before this client is ready for it
+- What: `onNetThrowInput` used to require `st.mode==='aim'` at the exact instant the message arrived, or silently drop it. Replaced with a small `pendingThrows` queue, drained in `toAim()` when the relevant player's turn comes up.
+- Why: same real-network testing session; under latency, a throw can be fully resolved and broadcast before the passive client's own prior-throw animation has finished. Caught this at the same time as the `onNetEnd` bug above - fixed in the same pass even though the `onNetEnd` fix turned out to be the one actually responsible for the observed mismatches.
+
+## 2026-12-29 — hookline's own port and directory layout on inryeok-old
+- What: Node service on `127.0.0.1:8420` (chosen by checking `ss -tln` for an unused port at inventory time), systemd unit `hookline.service` (`User=ubuntu`, matching the existing `damapan-server.service` pattern), app directory `/opt/hookline/{releases/<timestamp>,current}` (matching the existing `/opt/damapan`, `/opt/shuttle` layout). Deployed and verified (`docs/reports/04-배포-결과.md`), but **not yet wired into nginx** - see `docs/BLOCKED.md` #1, gated on DNS.
+- Why: mirrors the server's own existing conventions exactly (read from `damapan-server.service` and `shuttle.exijn.com.conf` during the read-only inventory) rather than inventing a new one, and keeps the port on loopback only so nginx is the only thing ever exposed to the internet for it.
+- How to change: `scripts/deploy.sh`/`scripts/rollback.sh` and `deploy/hookline.service` all read the port from one place; change `HOOKLINE_PORT`/the unit's `Environment=PORT=`.
+
 ## 2026-12-28 — SSH alias name
 - What: The instructions say `ssh inreok-old`, but `~/.ssh/config` has no such host. The matching host is `inryeok-old` (HostName 210.207.108.202). Used `inryeok-old` for all Phase 4 server work.
 - Why: Likely a spelling slip between "inreok" and "inryeok" in the handoff text; `inryeok-old` is the only config entry matching "the server" described (old cloud box, key `inreok-bot-cloud.pem`).

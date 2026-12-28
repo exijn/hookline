@@ -1,0 +1,35 @@
+name: test
+
+# Tests only - no deploy keys, no repository secrets. See docs/BLOCKED.md #2 for the
+# (owner-approved, manual) steps to add push-to-deploy later.
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+      - run: npm run test:golden
+      - name: start server for browser tests
+        run: |
+          npm run server &
+          for i in $(seq 1 20); do curl -sf http://localhost:8787/healthz && break; sleep 1; done
+      - name: browser tests (CPU/2P/practice)
+        env:
+          CHROME: /usr/bin/google-chrome
+          URL: http://localhost:8787
+        run: npm run test:browser
+      - name: online 1:1 tests
+        env:
+          CHROME: /usr/bin/google-chrome
+          URL: http://localhost:8787
+          MATCHES: 3
+        run: npm run test:online

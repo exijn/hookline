@@ -172,7 +172,12 @@ function toAim() {
   const p = me();
   st.mode = 'aim'; st.t = 0; st.slow = 1; p.u = 0; st.shot = null; oilM.visible = false; p.plan = null;
   A.drawLED(); A.ball.visible = A.blob.visible = true; A.ball.material = mat(p.bag[p.b]); A.ball.quaternion.set(0, 0, 0, 1);
-  if (p.net) { /* online opponent: wait for their throwInput message instead of deciding anything locally */ }
+  if (p.net) {
+    // Online opponent: a throwInput for this turn may have already arrived (and queued) while we
+    // were still animating the previous throw, under real network latency - apply it right away.
+    const qi = pendingThrows.findIndex(m => m.by === st.cur);
+    if (qi >= 0) applyNetThrow(p, pendingThrows.splice(qi, 1)[0]);
+  }
   else if (!p.human) { p.rev = 0; p.speed = SPEED_DEFAULT; p.job = think(p); }
   else if (p.fresh && p.b === 2) p.b = 0;
   else if (!p.fresh) delete p.aim[p.bag[p.b] + 's'];
@@ -469,18 +474,32 @@ async function onNetStart(m) {
     rolls: [], fresh: true, oil: newOil(), aim: {}, rev: 0, speed: SPEED_DEFAULT, u: 0, extra: null, throws: 0, last: null
   }));
   PL.forEach(p => p.bag.forEach(mat));
-  game.N = m.N; st.off2 = false; st.win = 0; st.cutw = 0; st.after = null; st.deck?.free(); st.deck = null; guide.k = ''; st.rep = 0;
+  game.N = m.N; st.off2 = false; st.win = 0; st.cutw = 0; st.after = null; st.deck?.free(); st.deck = null; guide.k = ''; st.rep = 0; pendingThrows = [];
   resetPins(); document.body.classList.remove('menu');
   turn(m.cur); cutAim(); cut();
 }
-function onNetThrowInput(m) {
-  if (!PL.length || m.by === onl.you || st.mode !== 'aim') return;
-  const p = PL[m.by]; if (!p || !p.net) return;
+// Queue of opponent throws received before we were ready to animate them (real network latency
+// can land a 'throwInput' while this client is still mid-animation on the previous throw).
+let pendingThrows = [];
+function applyNetThrow(p, m) {
   p.rev = m.rev; p.speed = m.speed; p.b = m.ballSlot;
   Object.assign(aimOf(p), {board: m.board, ang: m.ang});
-  st.cur = m.by; st.mode = 'swing'; st.t = 0;
+  st.mode = 'swing'; st.t = 0;
 }
-function onNetEnd(m) { st.mode = 'menu'; st.winner = m.winner; onl.forfeit = !!m.forfeit; show('end'); }
+function onNetThrowInput(m) {
+  if (!PL.length || m.by === onl.you) return;
+  const p = PL[m.by]; if (!p || !p.net) return;
+  if (st.mode === 'aim' && st.cur === m.by) applyNetThrow(p, m);
+  else pendingThrows.push(m);
+}
+function onNetEnd(m) {
+  // A normal match end is already reached locally once this client's own deterministic finish()
+  // computes the same final scores (mirrors the server exactly) - forcing it here too could cut off
+  // this client's own in-flight animation for the deciding throw before it records the last roll.
+  // Only a forfeit (no corresponding local throw to trigger it) needs to be driven from the network.
+  if (!m.forfeit) return;
+  st.mode = 'menu'; st.winner = m.winner; onl.forfeit = true; show('end');
+}
 async function onNetResync(m) {
   onl.you = m.you; onl.code = m.code; game.kind = 'online'; game.N = m.N;
   if (m.players.some(p => p.charIdx == null)) { show('char', 0); return; } // disconnected before the match started
@@ -491,7 +510,7 @@ async function onNetResync(m) {
     rolls: pl.rolls, fresh: pl.fresh, oil: new Float32Array(pl.oil), aim: {}, rev: 0, speed: SPEED_DEFAULT, u: 0, extra: null, throws: pl.rolls.length, last: null
   }));
   PL.forEach(p => p.bag.forEach(mat));
-  st.off2 = m.phase === 'off2'; st.win = 0; st.cutw = 0; st.after = null; st.deck?.free(); st.deck = null; guide.k = ''; st.rep = 0;
+  st.off2 = m.phase === 'off2'; st.win = 0; st.cutw = 0; st.after = null; st.deck?.free(); st.deck = null; guide.k = ''; st.rep = 0; pendingThrows = [];
   st.pins = m.pins; syncPinsVisual(st.pins); document.body.classList.remove('menu');
   turn(m.cur); cutAim(); cut();
 }

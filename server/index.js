@@ -15,6 +15,7 @@ import {freshRack} from '../shared/rules.js';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const DIST = path.resolve(here, '..', 'dist');
 const PORT = +(process.env.PORT || 8787);
+const HOST = process.env.HOST || '0.0.0.0'; // production systemd unit sets HOST=127.0.0.1; nginx reverse-proxies to it
 const MIME = {'.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.css': 'text/css'};
 
 function serveStatic(req, res) {
@@ -202,4 +203,4 @@ function handle(ws, meta, m) {
 
 setInterval(() => sweepIdleRooms(), 60000).unref();
 
-server.listen(PORT, () => console.log(`hookline server listening on :${PORT}`));
+server.listen(PORT, HOST, () => console.log(`hookline server listening on ${HOST}:${PORT}`));
