@@ -1,0 +1,30 @@
+{
+  "house": {
+    "q": 119.97,
+    "board": 21,
+    "ang": 2.7,
+    "x": 0.0547,
+    "strikes": true
+  },
+  "short": {
+    "q": 108.97,
+    "board": 21,
+    "ang": 2.9,
+    "x": 0.0537,
+    "strikes": true
+  },
+  "long": {
+    "q": 119.97,
+    "board": 21,
+    "ang": 2.4,
+    "x": 0.066,
+    "strikes": true
+  },
+  "flat": {
+    "q": 108.88,
+    "board": 18,
+    "ang": 2.3,
+    "x": 0.0649,
+    "strikes": true
+  }
+}

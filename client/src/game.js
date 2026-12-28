@@ -3,14 +3,20 @@ import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
-import {ready, LaneBall, Deck, score, HZ, LANE, BOARD, RB, CG, END, SPOTS, newOil, wear, entry, HALF, FT} from '../../shared/physics.js';
+import {ready, Deck, score, HZ, LANE, BOARD, RB, CG, END, SPOTS, HALF, FT} from '../../shared/physics.js';
 import {build} from './scene.js';
 import {PEOPLE, BALLS, LEVEL} from '../../shared/data.js';
 import {person} from './people.js';
 import {rig, pose} from './motion.js';
-import {frameNow as frameNowRaw, total as totalRaw, live as liveRaw, lineFor, par as rulesPar, keyPin, spareAim as rulesSpareAim, bestBag, cpuThink, freshRack, hashOil} from '../../shared/rules.js';
+import {frameNow as frameNowRaw, total as totalRaw, live as liveRaw, par as rulesPar, keyPin, bestBag, freshRack, hashOil} from '../../shared/rules.js';
+import {PATTERNS, PATTERN_ORDER, gridFor, OiledLaneBall as LaneBall, wearOil as wear, entryOil as entry, spareAimOil as rulesSpareAim, cpuThinkOil as cpuThink} from '../../shared/oil.js';
+import {OIL_LINES} from '../../shared/oil-lines.generated.js';
 import {makeRng} from '../../shared/rng.js';
 import * as Net from './net.js';
+// Phase 5 (feature/oil-system, never merged): LaneBall/wear/entry/spareAim/cpuThink above are the
+// oil-system's own versions (shared/oil.js), not the locked base-game ones in shared/physics.js -
+// same ball/pin physics (LaneBall is a subclass; Deck is untouched), different oil grid.
+const lineFor = (patternKey, charIdx, ballIdx) => OIL_LINES[patternKey]?.[charIdx]?.[ballIdx] ? [OIL_LINES[patternKey][charIdx][ballIdx].board, OIL_LINES[patternKey][charIdx][ballIdx].ang, OIL_LINES[patternKey][charIdx][ballIdx].x] : [20, 0, 0];
 
 const $ = i => document.getElementById(i), test = location.hash === '#test', reduced = matchMedia('(prefers-reduced-motion:reduce)').matches, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const R = new T.WebGLRenderer({canvas: $('c'), antialias: false, powerPreference: 'high-performance'});
@@ -22,7 +28,7 @@ const RACK = freshRack;
 const st = {mode: 'load', pins: RACK(), slow: 1, shake: 0, acc: 0, stop: 0, t: 0, cur: 0, clock: 0};
 // No timing input: speed and revs are discrete choices the player makes while aiming, not something charged or released.
 const SPEED_STEPS = [0, .25, .5, .75, 1], SPEED_DEFAULT = 2;
-let game = {kind: 'cpu', N: 5, lv: 0}, PL = [];
+let game = {kind: 'cpu', N: 5, lv: 0, pattern: 'house'}, PL = [];
 try { Object.assign(game, JSON.parse(localStorage.bowl || '{}'), {kind: 'cpu'}); } catch {}
 // -- online 1:1: the server is authoritative. See client/src/net.js and server/.
 let onl = {status: 'idle', code: null, token: null, you: 0, opponentName: null, error: null, lastResult: null};
@@ -152,20 +158,37 @@ function guide() {
   const l = p.last && p.fresh ? p.last : null; trace.visible = !!l;
   if (l) strip(trace, l, .012);
 }
+// Phase 5: oil AMOUNT grid over the full 60ft lane (vs. the base game's 40ft dryness grid).
+// Informational only - this is never shown with a predicted path, just where the oil currently is.
 function drawOil() {
   const p = me(), c = oilC.getContext('2d'), im = c.createImageData(39, 60);
   for (let r = 0; r < 60; r++) for (let b = 0; b < 39; b++) {
-    const d = 59 - r, o = d < 40 ? 1 - p.oil[d * 39 + b] * 3.2 : 0, i = (r * 39 + (38 - b)) * 4, k = clamp(o, 0, 1);
-    im.data[i] = k > .0 ? 40 + 200 * (1 - k) : 120; im.data[i + 1] = 120 + 30 * k; im.data[i + 2] = 60 + 195 * k; im.data[i + 3] = d < 40 ? 130 : 60;
+    const d = 59 - r, amt = clamp(p.oil[d * 39 + b], 0, 1), i = (r * 39 + (38 - b)) * 4;
+    im.data[i] = 20 + 160 * (1 - amt); im.data[i + 1] = 90 + 40 * amt; im.data[i + 2] = 40 + 215 * amt; im.data[i + 3] = 90 + 120 * amt;
   }
   c.putImageData(im, 0, 0); oilM.material.map.needsUpdate = true;
+}
+// Setup-screen preview: the chosen pattern before anyone has thrown (fresh grid), shown as a simple
+// top-down strip - same "informational only" rule as the in-game Tab view.
+function drawPatternPreview() {
+  const cv = $('patview'); if (!cv) return;
+  const grid = gridFor(game.pattern), ctx = cv.getContext('2d'), w = cv.width, h = cv.height;
+  const im = ctx.createImageData(w, h);
+  for (let y = 0; y < h; y++) {
+    const b = Math.min(38, (y / h * 39) | 0);
+    for (let x = 0; x < w; x++) {
+      const d = Math.min(59, (x / w * 60) | 0), amt = clamp(grid[d * 39 + b], 0, 1), i = (y * w + x) * 4;
+      im.data[i] = 40 + 200 * (1 - amt); im.data[i + 1] = 120 + 30 * amt; im.data[i + 2] = 60 + 195 * amt; im.data[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(im, 0, 0);
 }
 
 // -- players
 const model = {};
 async function getModel(c, alt) { const k = c + (alt ? 'b' : ''); return model[k] ??= person(PEOPLE[c].id, alt).then(P => { const G = new T.Group(); G.add(P.root); G.visible = false; A.S.add(G); return {G, P, R: rig(P, PEOPLE[c])}; }).catch(e => { delete model[k]; throw e; }); }
 const hideAll = () => Object.values(model).forEach(p => p.then(m => m.G.visible = false, () => {}));
-const aimOf = p => { const k = p.bag[p.b] + (p.fresh ? '' : 's'); return p.aim[k] ??= (p.aim[p.bag[p.b]] ? {...p.aim[p.bag[p.b]]} : {board: lineFor(p.c, p.bag[p.b])[0], ang: lineFor(p.c, p.bag[p.b])[1]}); };
+const aimOf = p => { const k = p.bag[p.b] + (p.fresh ? '' : 's'); return p.aim[k] ??= (p.aim[p.bag[p.b]] ? {...p.aim[p.bag[p.b]]} : {board: lineFor(game.pattern, p.c, p.bag[p.b])[0], ang: lineFor(game.pattern, p.c, p.bag[p.b])[1]}); };
 
 // -- progression
 function toAim() {
@@ -181,13 +204,13 @@ function toAim() {
   else if (!p.human) { p.rev = 0; p.speed = SPEED_DEFAULT; p.job = think(p); }
   else if (p.fresh && p.b === 2) p.b = 0;
   else if (!p.fresh) delete p.aim[p.bag[p.b] + 's'];
-  if (p.human && p.fresh && p.rolls.length > 2) { const o = parFor(p, aimOf(p)); st.dry = Math.abs(entry(o, ballOf(p), p.oil) - entry(o, ballOf(p), null)) > .045; } else st.dry = false;
+  if (p.human && p.fresh && p.rolls.length > 2) { const o = parFor(p, aimOf(p)); st.dry = Math.abs(entry(o, ballOf(p), p.oil) - entry(o, ballOf(p), p.freshOil)) > .045; } else st.dry = false;
   A.ball.material = mat(p.bag[p.b]); hud();
 }
 // CPU: same physics as a player, searched ahead against the true lane state, then thrown with a per-level aim error
 // (how well it "reads" the lane) from the match's seeded RNG - so a match can be replayed exactly.
 function* think(p) {
-  const gen = cpuThink({charIdx: p.c, bag: p.bag, fresh: p.fresh, pins: st.pins, oil: p.oil, level: game.lv, rng: game.rng});
+  const gen = cpuThink({charIdx: p.c, bag: p.bag, fresh: p.fresh, pins: st.pins, oilGrid: p.oil, level: game.lv, rng: game.rng, defaultLine: lineFor(game.pattern, p.c, p.bag[0])});
   let r = gen.next();
   while (!r.done) { yield; r = gen.next(); }
   p.b = r.value.ballSlot;
@@ -364,14 +387,20 @@ const need = () => (game.kind === 'solo' || game.kind === 'online') ? 1 : 2;
 const who = k => (game.kind === 'solo' || game.kind === 'online') ? '내' : game.kind === 'cpu' ? (k ? 'CPU' : '내') : (k ? '2번 선수' : '1번 선수');
 const bar = (l, v) => `<p>${l}<span class="bar"><i style="width:${Math.round(clamp(v, .04, 1) * 100)}%"></i></span></p>`;
 function show(s, k = 0) { ui = {s, i: 0, k, sel: []}; st.mode = 'menu'; document.body.classList.add('menu'); $('msg').style.opacity = 0; if (s === 'char') ui.i = pick[k]; if (s === 'bag') { ui.sel = [...(bags[k] || bestBag(pick[k]))]; ui.i = ui.sel[0]; } if (s === 'setup') ui.i = rows().length; view(); }
-const rows = () => [...(game.kind === 'cpu' ? [['CPU 실력', 'lv']] : []), ['프레임 수', 'N']];
-const rval = k => k === 'lv' ? ['쉬움', '보통', '어려움'][game.lv] : `${game.N}프레임`;
+const rows = () => [...(game.kind === 'cpu' ? [['CPU 실력', 'lv']] : []), ['프레임 수', 'N'], ['오일 패턴', 'pattern']];
+const rval = k => k === 'lv' ? ['쉬움', '보통', '어려움'][game.lv] : k === 'pattern' ? PATTERNS[game.pattern].label : `${game.N}프레임`;
 function view() {
   const u = $('ui'), s = ui.s; u.className = 's-' + s; const K = (...a) => `<footer>${a.join('')}</footer>`;
   if (s === 'title') u.innerHTML = `<h1>3D 볼링 대전</h1><nav>${MENU.map((m, i) => `<button data-i="${i}" class="${i === ui.i ? 'on' : ''}">${m[0]}</button>`).join('')}</nav>` + K(kb(['↑', '↓'], '고르기'), kb(['Enter'], '결정'));
   if (s === 'char') { const c = PEOPLE[ui.i]; u.innerHTML = `<h2>${who(ui.k)} 캐릭터</h2><div class="card"><h1>${c.n}</h1><b class="style">${c.st}</b><p class="d">${c.d}</p><p>${c.from}, ${c.hand > 0 ? '오른손' : '왼손'}</p>${bar('속도', (c.v - 22) / 9)}${bar('회전', c.rpm / 560)}${bar('난이도', c.lv / 4)}<p>난이도 ${LEVEL[c.lv]}, 평균 ${c.v}km/h, ${c.rpm}rpm</p></div><div class="roster">${PEOPLE.map((p, i) => `<button data-i="${i}" class="${i === ui.i ? 'on' : ''}"><img src="char/${p.id}_p.jpg" alt=""><span>${p.n}</span></button>`).join('')}</div>` + K(kb(['←', '→', '↑', '↓'], '고르기'), kb(['Enter'], '결정'), kb(['Esc'], '뒤로')); want(ui.i, ui.k === 1 && pick[0] === ui.i); }
   if (s === 'bag') { const b = BALLS[ui.i], my = ui.sel.filter(i => !BALLS[i].hard).length, hd = ui.sel.length - my, ok = my === 2 && hd === 1; u.innerHTML = `<h2>${who(ui.k)} 볼 가방: 마이볼 2개와 하드볼 1개</h2><div class="list">${BALLS.map((x, i) => `<button data-i="${i}" class="${i === ui.i ? 'on' : ''}"><i class="sw" style="background:radial-gradient(circle at 35% 30%,#fff8,transparent 30%),linear-gradient(135deg,${x.c[0]},${x.c[1]} 55%,${x.c[2]})"></i><b>${x.n}</b><span>${x.g}</span><u>${ui.sel.includes(i) ? '담음' : ''}</u></button>`).join('')}</div><div class="card"><h1>${b.n}</h1><b class="style">${b.g}</b><p class="d">${b.d}</p>${bar('오일 위 마찰', (b.muO - .02) / .032)}${bar('끝에서 꺾임', b.muD * b.lat / .31)}</div>` + K(kb(['↑', '↓'], '고르기'), kb(['Space'], '담기 (먼저 담은 공과 바뀜)'), ok ? kb(['Enter'], '결정') : `<span>마이볼 ${my}/2, 하드볼 ${hd}/1</span>`, kb(['Esc'], '뒤로')); }
-  if (s === 'setup') { const r = rows(); u.innerHTML = `<h2>경기 설정</h2><nav>${r.map((x, i) => `<button data-i="${i}" class="${ui.i === i ? 'on' : ''}">${x[0]}<b>${rval(x[1])}</b></button>`).join('')}<button data-i="${r.length}" class="${ui.i === r.length ? 'on' : ''}">${busy ? '불러오는 중' : '경기 시작'}</button></nav><p class="help"><b>조작</b> ← → 서는 위치, Shift + ← → 에임 스팟, ↑ ↓ 속도, Shift + ↑ ↓ 회전, Space로 던지기.</p><p class="help"><b>표시</b> 던지기 전에는 에임 스팟까지만 보이고, 던진 뒤에 전체 궤적과 입사각, 핀에 닿은 자리가 보입니다.</p>` + K(kb(['↑', '↓'], '고르기'), kb(['←', '→'], '바꾸기'), kb(['Enter'], '결정'), kb(['Esc'], '뒤로')); }
+  if (s === 'setup') {
+    const r = rows();
+    u.innerHTML = `<h2>경기 설정</h2><nav>${r.map((x, i) => `<button data-i="${i}" class="${ui.i === i ? 'on' : ''}">${x[0]}<b>${rval(x[1])}</b></button>`).join('')}<button data-i="${r.length}" class="${ui.i === r.length ? 'on' : ''}">${busy ? '불러오는 중' : '경기 시작'}</button></nav><p class="help"><b>조작</b> ← → 서는 위치, Shift + ← → 에임 스팟, ↑ ↓ 속도, Shift + ↑ ↓ 회전, Space로 던지기.</p><p class="help"><b>표시</b> 던지기 전에는 에임 스팟까지만 보이고, 던진 뒤에 전체 궤적과 입사각, 핀에 닿은 자리가 보입니다.</p>` +
+      `<div style="margin-top:14px;max-width:420px"><p class="help" style="margin-bottom:6px"><b>레인 상태 미리보기</b> ${PATTERNS[game.pattern].label} - 보드별/거리별 오일량. 결과를 미리 알려주지 않고, 지금 레인이 어떻게 생겼는지만 보여줍니다.</p><canvas id="patview" width="390" height="70" style="display:block;position:static;inset:auto;width:390px;height:70px;border:1px solid #ffffff30"></canvas></div>` +
+      K(kb(['↑', '↓'], '고르기'), kb(['←', '→'], '바꾸기'), kb(['Enter'], '결정'), kb(['Esc'], '뒤로'));
+    drawPatternPreview();
+  }
   if (s === 'end') { const t = PL.map(totalOf), w = PL[st.winner]; u.innerHTML = `<h1>${PL.length > 1 ? `${w.name} 승리` : `${t[0]}점`}</h1>${PL.length > 1 ? `<p class="big">${PL.map((p, i) => `${p.name} ${t[i]}`).join(' : ')}</p>` : ''}<nav>${['다시 하기', '캐릭터 다시 고르기', '처음 화면'].map((x, i) => `<button data-i="${i}" class="${i === ui.i ? 'on' : ''}">${x}</button>`).join('')}</nav>` + K(kb(['↑', '↓'], '고르기'), kb(['Enter'], '결정')); }
   if (s === 'pause') u.innerHTML = `<h2>잠시 멈춤</h2><nav>${['계속하기', '처음 화면으로 나가기'].map((x, i) => `<button data-i="${i}" class="${i === ui.i ? 'on' : ''}">${x}</button>`).join('')}</nav>` + K(kb(['↑', '↓'], '고르기'), kb(['Enter'], '결정'));
   if (s === 'online') {
@@ -388,7 +417,14 @@ function view() {
 }
 function want(i, alt) { show3d = null; const id = i + (alt ? 'b' : ''); want.id = id; getModel(i, alt).then(m => { if (want.id === id && ui.s === 'char') show3d = m; }, () => { if (want.id === id) $('ui').querySelector('.d').textContent = '이 캐릭터 모형을 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 다시 골라 주세요.'; }); }
 function toggle() { const i = ui.i, h = !!BALLS[i].hard, k = ui.sel.indexOf(i); if (k < 0) { const same = ui.sel.filter(j => !!BALLS[j].hard === h); if (same.length >= (h ? 1 : 2)) ui.sel.splice(ui.sel.indexOf(same[0]), 1); ui.sel.push(i); } }
-function change(d) { const k = rows()[ui.i][1]; if (k === 'lv') game.lv = (game.lv + d + 3) % 3; else if (k === 'N') game.N = game.N === 10 ? 5 : 10; try { localStorage.bowl = JSON.stringify({N: game.N, lv: game.lv}); } catch {} view(); }
+function change(d) {
+  const k = rows()[ui.i][1];
+  if (k === 'lv') game.lv = (game.lv + d + 3) % 3;
+  else if (k === 'N') game.N = game.N === 10 ? 5 : 10;
+  else if (k === 'pattern') { const i = (PATTERN_ORDER.indexOf(game.pattern) + d + PATTERN_ORDER.length) % PATTERN_ORDER.length; game.pattern = PATTERN_ORDER[i]; }
+  try { localStorage.bowl = JSON.stringify({N: game.N, lv: game.lv, pattern: game.pattern}); } catch {}
+  view();
+}
 function enter() {
   const s = ui.s, i = ui.i, k = ui.k; click();
   if (s === 'title') { game.kind = MENU[i][1]; if (game.kind === 'online') enterOnline(); else show('char', 0); }
@@ -421,7 +457,7 @@ async function start() {
     hideAll(); await Promise.resolve();
     PL = ms.map((m, k) => {
       const c = pick[k], bag = game.kind === 'cpu' && k === 1 ? bestBag(c) : [...(bags[k] || bestBag(c))], nm = PEOPLE[c].n;
-      return {c, m, bag, b: 0, human: !(game.kind === 'cpu' && k === 1), name: game.kind === 'cpu' ? (k ? `CPU ${nm}` : nm) : (pick[0] === pick[1] && n > 1 ? `${nm} ${k + 1}` : nm), rolls: [], fresh: true, oil: newOil(), aim: {}, rev: 0, speed: SPEED_DEFAULT, u: 0, extra: null, throws: 0, last: null};
+      return {c, m, bag, b: 0, human: !(game.kind === 'cpu' && k === 1), name: game.kind === 'cpu' ? (k ? `CPU ${nm}` : nm) : (pick[0] === pick[1] && n > 1 ? `${nm} ${k + 1}` : nm), rolls: [], fresh: true, oil: gridFor(game.pattern), freshOil: gridFor(game.pattern), aim: {}, rev: 0, speed: SPEED_DEFAULT, u: 0, extra: null, throws: 0, last: null};
     });
     PL.forEach(p => p.bag.forEach(mat));
     st.cur = 0; st.off2 = false; st.win = 0; st.cutw = 0; st.after = null; st.deck?.free(); st.deck = null; guide.k = ''; st.rep = 0; resetPins(); document.body.classList.remove('menu');
@@ -471,7 +507,7 @@ async function onNetStart(m) {
   hideAll(); await Promise.resolve();
   PL = m.players.map((pl, i) => ({
     c: pl.charIdx, m: ms[i], bag: pl.bag, b: 0, human: i === onl.you, net: i !== onl.you, name: charName(m.players, i),
-    rolls: [], fresh: true, oil: newOil(), aim: {}, rev: 0, speed: SPEED_DEFAULT, u: 0, extra: null, throws: 0, last: null
+    rolls: [], fresh: true, oil: gridFor(game.pattern), freshOil: gridFor(game.pattern), aim: {}, rev: 0, speed: SPEED_DEFAULT, u: 0, extra: null, throws: 0, last: null
   }));
   PL.forEach(p => p.bag.forEach(mat));
   game.N = m.N; st.off2 = false; st.win = 0; st.cutw = 0; st.after = null; st.deck?.free(); st.deck = null; guide.k = ''; st.rep = 0; pendingThrows = [];
@@ -549,7 +585,7 @@ addEventListener('keydown', e => {
   if (c === 'ArrowUp') { if (e.shiftKey) p.rev = Math.min(1, p.rev + 1); else p.speed = Math.min(SPEED_STEPS.length - 1, p.speed + 1); }
   else if (c === 'ArrowDown') { if (e.shiftKey) p.rev = Math.max(-1, p.rev - 1); else p.speed = Math.max(0, p.speed - 1); }
   else if (c === 'KeyQ') { p.b = (p.b + 1) % 3; A.ball.material = mat(p.bag[p.b]); }
-  else if (c === 'KeyC') { const b = p.bag[p.b]; if (p.fresh) [a.board, a.ang] = lineFor(p.c, b); else { Object.assign(a, rulesSpareAim(C(p), BALLS[b], keyPin(st.pins)[0], null)); a.ang = Math.round(a.ang * 10) / 10; } }
+  else if (c === 'KeyC') { const b = p.bag[p.b]; if (p.fresh) [a.board, a.ang] = lineFor(game.pattern, p.c, b); else { Object.assign(a, rulesSpareAim(C(p), BALLS[b], keyPin(st.pins)[0], p.freshOil)); a.ang = Math.round(a.ang * 10) / 10; } }
   else if (c === 'Space') { st.held_ = 0; oilM.visible = false; st.mode = 'swing'; st.t = 0; }
   else return;
   hud();
