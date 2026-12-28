@@ -44,12 +44,13 @@
 - [x] Report `docs/reports/04-배포-결과.md`
 
 ## Phase 5: oil system (branch feature/oil-system only, not merged/deployed)
-- [ ] 4 patterns: house 40ft, short 35ft, long 45ft, flat 41ft; wear & carry-down from oil-experiment.mjs
-- [ ] Lane view (Tab): oil by board/distance, before+during match, informational only
-- [ ] CPU adapts to pattern/wear by level
-- [ ] Simulate & report: same-aim failure within 3-6 throws; each pattern has >=1 strike line per character with 3 balls
-- [ ] Report `docs/reports/05-오일-결과.md` with chart images + tunable values list
+Done on `feature/oil-system` (pushed, not merged into main - this file on main predates that branch's commits, see that branch's docs/PROGRESS.md for the checked-off version):
+- [x] 4 patterns: house 40ft, short 35ft, long 45ft, flat 41ft; wear & carry-down from oil-experiment.mjs
+- [x] Lane view (Tab): oil by board/distance, before+during match, informational only
+- [x] CPU adapts to pattern/wear by level
+- [x] Simulate & report: same-aim failure within 3-6 throws; each pattern has >=1 strike line per character with 3 balls
+- [x] Report `docs/reports/05-오일-결과.md` with chart images + tunable values list (on feature/oil-system)
 
 ## Final
-- [ ] `docs/reports/00-최종-보고.md` in Korean, opened with `code`
-- [ ] main pushed, `git status` clean
+- [x] `docs/reports/00-최종-보고.md` in Korean, opened with `code`
+- [x] main pushed, `git status` clean
