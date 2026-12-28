@@ -1,0 +1,51 @@
+// 공과 핀 물리. 1단위 = 1m, 파울라인 중앙이 원점, 핀 방향이 -Z, 오른쪽이 +X
+import R from '@dimforge/rapier3d-compat';
+export const IN=.0254,FT=.3048,G=9.81,RB=.1085,LANE=60*FT,HALF=41.5*IN/2,BOARD=41.5*IN/39,CG=5.3125*IN,END=LANE+34.1875*IN,HZ=240;
+export const PROFILE=[[0,2.03],[.75,2.828],[2.25,3.906],[3.375,4.51],[4.5,4.766],[5.875,4.563],[7.25,3.703],[8.625,2.472],[9.375,1.965],[10,1.797],[10.875,1.87],[11.75,2.094],[12.625,2.406],[13.5,2.547],[14.3,2.1],[14.8,1.2],[15,.3]];
+export const SPOTS=[];for(let r=0;r<4;r++)for(let c=0;c<=r;c++)SPOTS.push([(c-r/2)*12*IN,-(LANE+r*12*IN*Math.sqrt(3)/2)]);
+const hull=(a,b,n=16)=>{const p=[];for(const[h,d]of PROFILE)if(h>=a&&h<=b)for(let i=0;i<n;i++){const t=2*Math.PI*i/n;p.push(d/2*IN*Math.cos(t),h*IN-CG,d/2*IN*Math.sin(t))}return new Float32Array(p)};
+const HULLS=[hull(.75,7.25),hull(7.25,10),hull(10,15)],PM=1.59,IA=.0019476,IT=.0132947;
+export const ready=R.init();
+export const omega=(rpm,rot,tilt)=>{const w=rpm*Math.PI/30,a=rot*Math.PI/180,t=tilt*Math.PI/180;return{x:-w*Math.cos(t)*Math.cos(a),y:w*Math.sin(t),z:w*Math.cos(t)*Math.sin(a)}};
+// 레인 위의 공: 오일과 마른 구간의 마찰을 직접 계산
+export class LaneBall{
+  constructor(o,ball,oil){this.oil=oil;const a=o.ang*Math.PI/180;Object.assign(this,{x:o.x,d:0,y:RB,vx:o.v*Math.sin(a),vz:-o.v*Math.cos(a),w:omega(o.rpm,o.rot,o.tilt),b:ball,I:(ball.rg*IN/RB)**2,gutter:0,t:0,path:[]})}
+  mu(d){const a=40*FT,b=44*FT,c=this.b,o=this.oil;if(o&&d<a){const f=Math.max(0,Math.min(37.99,19-this.x/BOARD)),i=f|0,r=(d/FT|0)*39+i,w=o[r]+(o[r+1]-o[r])*(f-i);return c.muO+(c.muD-c.muO)*w}return d<a?c.muO:d>b?c.muD:c.muO+(c.muD-c.muO)*(d-a)/(b-a)}
+  step(){const dt=1/960,w=this.w;for(let i=0;i<4;i++){
+    if(!this.gutter){const sx=this.vx+w.z*RB,sz=this.vz-w.x*RB,s=Math.hypot(sx,sz);
+      if(s>.02){const f=this.mu(this.d)*G,fx=-f*sx/s,fz=-f*sz/s;this.vx+=fx*this.b.lat*dt;this.vz+=fz*dt;w.x-=fz/(this.I*RB)*dt;w.z+=fx/(this.I*RB)*dt}
+      if(Math.abs(this.x)>HALF){this.gutter=Math.sign(this.x);this.vx=0}}
+    else{const tx=this.gutter*(HALF+.118);this.x+=(tx-this.x)*.012;this.y+=(RB-.085-this.y)*.008;w.x=this.vz/RB;w.y=w.z=0}
+    this.x+=this.vx*dt;this.d-=this.vz*dt;this.t+=dt}
+    if(!this.path.length||this.d-this.path.at(-1)[1]>.15)this.path.push([this.x,this.d])}
+  get speed(){return Math.hypot(this.vx,this.vz)}
+}
+// 레인 변화: 공이 지나간 자리의 오일이 늘 같은 비율로 마른다
+export const newOil=()=>new Float32Array(39*41),DRY=.004;
+export function wear(oil,path){let last=-1;for(const[x,d]of path){const r=d/FT|0;if(r>=40||r===last||Math.abs(x)>HALF)continue;last=r;const f=19-x/BOARD;for(let b=0;b<39;b++){const q=Math.abs(b-f);if(q<2.5){const i=r*39+b;oil[i]=1-(1-oil[i])*(1-DRY*(1-q/2.5)*1.6)}}}}
+// 핀 앞까지만 굴려 닿는 위치를 구한다
+export function entry(o,ball,oil){const L=new LaneBall(o,ball,oil);while(L.d<LANE-.3){L.step();if(L.gutter)return L.gutter*9;if(L.t>9)return 9}return L.x+L.vx/-L.vz*.2}
+export function solve(o,ball,oil,x,a0){let lo=a0-7,hi=a0+7;for(let i=0;i<13;i++){const m=(lo+hi)/2;if(entry({...o,ang:m},ball,oil)>x)hi=m;else lo=m}return(lo+hi)/2}
+// 핀 데크: 공이 1번 핀 30cm 앞에 오면 넘겨받음
+export class Deck{
+  constructor(pins,b,m=6.8){const W=this.W=new R.World({x:0,y:-G,z:0});W.timestep=1/HZ;W.integrationParameters.numSolverIterations=8;this.t=0;this.calm=0;this.hits=[];
+    const fix=(hx,hy,hz,x,y,z,f=.35,e=0)=>{const q=R.ColliderDesc.cuboid(hx,hy,hz).setTranslation(x,y,z).setFriction(f).setRestitution(e);if(!e)q.setRestitutionCombineRule(R.CoefficientCombineRule.Min);W.createCollider(q)};
+    fix(HALF,.1,1.5,0,-.1,-(END-1.5));const gw=9.3*IN,kx=HALF-2.75*IN+12.0625*IN;
+    for(const s of[-1,1]){fix(gw/2,.05,1.5,s*(HALF+gw/2),-.14,-(END-1.5));fix(.05,.6,1.6,s*(kx+.05),.4,-(END-.6),.3,.5)}
+    fix(1,.05,1,0,-.35,-(END+1));fix(1,.8,.05,0,.3,-(END+.95),.6,.05);
+    this.pins=pins.map(p=>{if(!p)return null;const B=W.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(p[0],CG+.0005,p[1]).setCcdEnabled(true).setAdditionalMassProperties(PM,{x:0,y:0,z:0},{x:IT,y:IA,z:IT},{x:0,y:0,z:0,w:1}));
+      for(const h of[null,...HULLS])W.createCollider((h?R.ColliderDesc.convexHull(h):R.ColliderDesc.cylinder(.375*IN,1.015*IN).setTranslation(0,-CG+.375*IN,0)).setDensity(0).setFriction(.3).setRestitution(.6),B);return B});
+    const I=.343*m*RB*RB;this.ball=W.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(b.x,RB,-b.d).setLinvel(b.vx,0,b.vz).setAngvel(b.w).setCcdEnabled(true).setAdditionalMassProperties(m,{x:0,y:0,z:0},{x:I,y:I,z:I},{x:0,y:0,z:0,w:1}));
+    W.createCollider(R.ColliderDesc.ball(RB).setDensity(0).setFriction(.15).setRestitution(.7),this.ball);this.v=this.pins.map(()=>[0,0,0])}
+  step(){this.W.step();this.t+=1/HZ;let mv=0;
+    this.pins.forEach((p,i)=>{if(!p)return;const l=p.linvel(),v=this.v[i],j=Math.hypot(l.x-v[0],l.y-v[1],l.z-v[2]);if(j>.45)this.hits.push([i,j,p.translation()]);v[0]=l.x;v[1]=l.y;v[2]=l.z;
+      if(p.translation().y>-.05){const a=p.angvel();mv=Math.max(mv,Math.hypot(l.x,l.y,l.z)+.1*Math.hypot(a.x,a.y,a.z))}});
+    this.calm=mv<.02&&this.t>1.5?this.calm+1:0;return this.calm>HZ*.3||this.t>5}
+  standing(){return this.pins.map(p=>{if(!p)return null;const q=p.rotation(),t=p.translation();return 1-2*(q.x*q.x+q.z*q.z)>.9&&t.y>CG-.03&&-t.z<END?[t.x,t.z]:null})}
+  free(){this.W.free()}
+}
+// 표준 10핀 점수. rolls = 쓰러뜨린 핀 수 배열
+export function score(rolls,N=10){const F=[];let i=0,sum=0,open=true;for(let f=0;f<N;f++){const a=rolls[i],b=rolls[i+1],c=rolls[i+2],o={m:[],s:null};
+    if(f<N-1){if(a===10){o.m=['X'];if(b!=null&&c!=null)o.s=10+b+c;i++}else{if(a!=null)o.m.push(a||'-');if(b!=null)o.m.push(a+b===10?'/':b||'-');if(a!=null&&b!=null&&(a+b<10||c!=null))o.s=a+b+(a+b===10?c:0);i+=2}}
+    else{const r=rolls.slice(i,i+3);r.forEach((x,k)=>{const fresh=k===0||(k===1&&r[0]===10)||(k===2&&(r[1]===10&&r[0]===10||r[0]!==10));o.m.push(x===10&&fresh?'X':!fresh&&r[k-1]+x===10?'/':x||'-')});if(r.length===3||(r.length===2&&r[0]+r[1]<10))o.s=r.reduce((p,q)=>p+q,0)}
+    if(o.s!=null&&open)sum=o.s=sum+o.s;else{o.s=null;open=false}F.push(o)}return F}

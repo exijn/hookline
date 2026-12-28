@@ -6,11 +6,11 @@
 - [x] Create `docs/PROGRESS.md`, `docs/DECISIONS.md`, `docs/BLOCKED.md`
 
 ## Phase 1: move the prototype in, unchanged
-- [ ] Vite + npm project structure: `client/`, `server/`, `shared/`, `tests/`, pinned versions, no CDN
-- [ ] Scripts: `dev`, `build`, `test`, `test:golden`, `capture`
-- [ ] Capture 18 screens, compare to `handoff/reference/*.jpg` by eye, fix differences
-- [ ] Report `docs/reports/01-이전-결과.md`
-- [ ] Accept: golden test passes, build succeeds, 18 screens match by eye
+- [x] Vite + npm project structure: `client/`, `server/`, `shared/`, `tests/`, pinned versions, no CDN
+- [x] Scripts: `dev`, `build`, `test`, `test:golden`, `capture`
+- [x] Capture 18 screens, compare to `handoff/reference/*.jpg` by eye, fix differences (all matched, no fixes needed)
+- [x] Report `docs/reports/01-이전-결과.md`
+- [x] Accept: golden test passes, build succeeds, 18 screens match by eye
 
 ## Phase 2: the base game
 - [ ] Remove timing bar, hold-to-fill power, timing grades, momentum gauge, focus, 간편/프로 split, full predicted path

@@ -1,0 +1,43 @@
+// node tests/golden.mjs check
+// Runs the handoff's 100-throw physics contract against shared/ (the ported code).
+import fs from 'fs';
+import path from 'path';
+import {fileURLToPath} from 'url';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const {PEOPLE, BALLS, LINES} = await import('../shared/data.js');
+const {ready, LaneBall, Deck, score, LANE, BOARD, SPOTS} = await import('../shared/physics.js');
+await ready;
+
+const out = [];
+PEOPLE.forEach((c, ci) => BALLS.forEach((B, bi) => {
+  const [bd, a] = LINES[ci][bi];
+  const L = new LaneBall({x: c.hand * (20 - bd) * BOARD, v: c.v / 3.6, rpm: c.rpm, rot: c.rot * c.hand, tilt: c.tilt * c.hand, ang: a * c.hand}, B);
+  while (L.d < LANE - .3 && !L.gutter) L.step();
+  const r = {who: c.id, ball: B.n, x: +L.x.toFixed(6), vx: +L.vx.toFixed(6), vz: +L.vz.toFixed(6), t: +L.t.toFixed(4)};
+  const D = new Deck(SPOTS, L, c.mass);
+  let n = 0;
+  while (!D.step() && n++ < 2000);
+  r.pins = 10 - D.standing().filter(Boolean).length;
+  D.free();
+  out.push(r);
+}));
+
+const scores = [[Array(12).fill(10), 300], [Array(21).fill(5), 150], [Array(10).fill([9, 0]).flat(), 90], [Array(20).fill(0), 0]].map(([r, s]) => [score(r)[9].s, s]);
+
+const f = path.join(here, '..', 'handoff', 'tools', 'golden.json');
+const G = JSON.parse(fs.readFileSync(f));
+let bad = 0;
+out.forEach((r, i) => {
+  const g = G[i];
+  if (['x', 'vx', 'vz'].some(k => Math.abs(r[k] - g[k]) > 1e-5) || r.pins !== g.pins) {
+    bad++;
+    console.log('DIFF', JSON.stringify(g), '->', JSON.stringify(r));
+  }
+});
+for (const [a, b] of scores) if (a !== b) {
+  bad++;
+  console.log('SCORE', a, 'expected', b);
+}
+console.log(bad ? `FAILED: ${bad}` : `OK: ${out.length} throws and ${scores.length} score cards match`);
+process.exit(bad ? 1 : 0);
