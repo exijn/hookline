@@ -1,0 +1,132 @@
+// Pure game rules shared by the client (rendering), the CPU-tuning simulator, and (phase 3) the server.
+// No DOM, no three.js: only shared/physics.js + shared/data.js + shared/rng.js.
+import {LaneBall, Deck, solve, score, LANE, BOARD, SPOTS} from './physics.js';
+import {PEOPLE, BALLS, LINES} from './data.js';
+import {rngSigned} from './rng.js';
+
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+// Per-level CPU aim-read error (degrees of standard deviation). Tuned with scripts/simulate.mjs
+// against the target average scores in handoff/KICKOFF.md (10-frame games, 30+ sims/level):
+// easy 110-130, normal 150-170, hard 190-215.
+export const CPU_AIM_ERROR_DEG = [1.5, 1.0, 0.34];
+export const CPU_SPARE_BREADTH = [2, 5, 7]; // how many extra candidate lines the CPU tries on a spare
+
+export function frameNow(rolls, N = 10) {
+  let i = 0;
+  for (let f = 0; f < N - 1; f++) {
+    if (rolls[i] == null) return f;
+    if (rolls[i] === 10) i++;
+    else {
+      if (rolls[i + 1] == null) return f;
+      i += 2;
+    }
+  }
+  return N - 1;
+}
+
+export function total(rolls, N = 10) {
+  return score(rolls, N).reduce((a, f) => f.s ?? a, 0);
+}
+
+// Score-so-far, treating unplayed rolls as 0 (used for a live in-progress total).
+export function live(rolls, N = 10) {
+  return score([...rolls, ...Array(24).fill(0)], N)[N - 1].s ?? 0;
+}
+
+export function lineFor(charIdx, ballIdx) {
+  return LINES[charIdx]?.[ballIdx] || [20, 0, 0, 0];
+}
+
+export function freshRack() {
+  return SPOTS.map(p => [...p]);
+}
+
+// Advances one frame's bookkeeping given the pins knocked down (down) and pins still
+// standing (left) on this roll. fresh = this roll was thrown at a full fresh rack.
+// Returns whether the frame counter moved on (fd) and whether the NEXT throw should
+// see a fresh rack (nr) - for frames 1-9 these are the same, but the 10th frame can
+// need a fresh rack (after a strike/spare) before scoring is actually "done".
+export function frameAdvance(rolls, down, left, fresh, N = 10) {
+  const fr = frameNow(rolls, N);
+  const nextRolls = [...rolls, down];
+  const done = score(nextRolls, N)[N - 1].s != null;
+  const clean = left === 0;
+  const fd = fr < N - 1 ? (fresh ? down === 10 : true) : done;
+  const nr = fd || clean;
+  return {rolls: nextRolls, fd, nr, clean, done};
+}
+
+// Build LaneBall constructor params from a character row, an {board,ang} aim, speed fraction (0..1) and discrete revs (-1|0|1).
+export function par(c, aim, pow = .5, rev = 0) {
+  const h = c.hand;
+  return {
+    x: h * (20 - aim.board) * BOARD,
+    v: c.v / 3.6 * (.88 + .24 * pow),
+    rpm: c.rpm * [c.lo, 1, c.hi][rev + 1],
+    rot: c.rot * h,
+    tilt: c.tilt * h,
+    ang: h * aim.ang
+  };
+}
+
+// Furthest-back standing pin (classic spare-targeting heuristic).
+export function keyPin(pins) {
+  return pins.filter(Boolean).reduce((a, p) => (!a || p[1] > a[1] + .01 ? p : a), null);
+}
+
+export function spareAim(c, ball, x, oil) {
+  const h = c.hand;
+  const bd = clamp(Math.round((20 + h * x * .55 / BOARD) * 2) / 2, 6, 34);
+  const o = par(c, {board: bd, ang: 0});
+  return {board: bd, ang: Math.round(solve(o, ball, oil, x, 0) * h * 20) / 20};
+}
+
+export function bestBag(charIdx) {
+  const c = PEOPLE[charIdx];
+  const q = i => lineFor(charIdx, i)[3] || 0;
+  const s = [...BALLS.keys()].sort((a, b) => q(b) - q(a));
+  const my = s.filter(i => !BALLS[i].hard);
+  const first = my[0], second = my.find(i => i !== first && BALLS[i].g !== BALLS[first].g) ?? my[1];
+  return [first, second, c.rpm >= 450 ? 1 : 0];
+}
+
+// CPU shot planner: same physics every player uses, searched ahead to pick a line.
+// level: 0 (easy) .. 2 (hard) controls search breadth and how accurately the aim is executed.
+// Returns {board, ang, ballSlot} where ballSlot is which of the 3 bag slots to throw (0 = strike ball, 2 = spare ball).
+export function* cpuThink({charIdx, bag, fresh, pins, oil, level, rng}) {
+  const c = PEOPLE[charIdx];
+  const errDeg = CPU_AIM_ERROR_DEG[level] ?? CPU_AIM_ERROR_DEG[0];
+  if (fresh) {
+    const [b, a, x] = lineFor(charIdx, bag[0]);
+    let ang = a;
+    if (level > 0) ang = solve(par(c, {board: b, ang: 0}), BALLS[bag[0]], oil, x, a * c.hand) * c.hand;
+    ang = clamp(ang, a - 1.5, a + 1.5) + rngSigned(rng) * errDeg;
+    return {board: b, ang, ballSlot: 0};
+  }
+  const B = BALLS[bag[2]], liveP = pins.filter(Boolean), kp = keyPin(pins);
+  let best = null;
+  const xs = [];
+  for (const d of [0, .045, -.045, .09, -.09, .13, -.13]) xs.push(kp[0] + d);
+  const breadth = CPU_SPARE_BREADTH[level] ?? CPU_SPARE_BREADTH[0];
+  if (level > 0) {
+    let n = 0;
+    for (const q of liveP) if (q !== kp && Math.abs(q[0] - kp[0]) > .2 && n++ < breadth) xs.push((q[0] + kp[0]) / 2);
+  }
+  for (const x of xs) {
+    if (Math.abs(x) > .5) continue;
+    const a = spareAim(c, B, x, oil), L = new LaneBall(par(c, a), B, oil);
+    while (L.d < LANE - .3 && !L.gutter) L.step();
+    yield;
+    if (L.gutter) continue;
+    const D = new Deck(pins, L, c.mass);
+    let i = 0, n;
+    while (i < 480) { for (let k = 0; k < 12; k++, i++) D.step(); yield; }
+    n = liveP.length - D.standing().filter(Boolean).length;
+    D.free();
+    if (!best || n > best.n) best = {...a, n};
+    if (n === liveP.length || (level === 0 && xs.indexOf(x) > 1)) break;
+  }
+  const chosen = best || spareAim(c, B, kp[0], oil);
+  return {board: chosen.board, ang: chosen.ang + rngSigned(rng) * errDeg, ballSlot: 2};
+}

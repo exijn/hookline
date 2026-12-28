@@ -13,17 +13,17 @@
 - [x] Accept: golden test passes, build succeeds, 18 screens match by eye
 
 ## Phase 2: the base game
-- [ ] Remove timing bar, hold-to-fill power, timing grades, momentum gauge, focus, 간편/프로 split, full predicted path
-- [ ] New input scheme: stance position, aim spot, speed (discrete), revs (discrete), ball; Space throws
-- [ ] Aim display: pre-throw line to aim spot only + board numbers; post-throw full path/breakpoint/entry angle/board/speed/revs; faint previous path
-- [ ] Beginner help text ("두껍게 맞았습니다" style) + practice tutorial
-- [ ] Oil grid 39x60 wired into lane physics; default pattern reproduces current friction exactly; all 100 golden throws still match
-- [ ] Modes: CPU match (3 levels), practice, 2P local; 5 or 10 frames
-- [ ] CPU: seeded, replayable; simulate 30+ games/level to tune avg scores 110-130/150-170/190-215
-- [ ] Unit tests: scoring (300,150,90,0,10th frame spare/strike), determinism, oil grid equivalence
-- [ ] Browser tests: full CPU match, full 2P match, pause, restart, ball change, left-hander, no console errors
-- [ ] Report `docs/reports/02-기반-결과.md`
-- [ ] Accept: all tests pass, full match playable via keyboard, no timing input remains
+- [x] Remove timing bar, hold-to-fill power, timing grades, momentum gauge, focus, 간편/프로 split, full predicted path
+- [x] New input scheme: stance position, aim spot, speed (discrete), revs (discrete), ball; Space throws
+- [x] Aim display: pre-throw line to aim spot only + board numbers; post-throw full path/breakpoint/entry angle/board/speed/revs; faint previous path
+- [x] Beginner help text ("두껍게 맞았습니다" style) + practice tutorial
+- [x] Oil grid 39x60 wired into lane physics; default pattern reproduces current friction exactly; all 100 golden throws still match
+- [x] Modes: CPU match (3 levels), practice, 2P local; 5 or 10 frames
+- [x] CPU: seeded, replayable; simulate 30+ games/level to tune avg scores 110-130/150-170/190-215
+- [x] Unit tests: scoring (300,150,90,0,10th frame spare/strike), determinism, oil grid equivalence
+- [x] Browser tests: full CPU match, full 2P match, pause, restart, ball change, left-hander, no console errors
+- [x] Report `docs/reports/02-기반-결과.md`
+- [x] Accept: all tests pass, full match playable via keyboard, no timing input remains
 
 ## Phase 3: online 1:1
 - [ ] Node server in `server/`: static client + WebSocket same port, rooms by link `/r/ABCD`, in-memory
