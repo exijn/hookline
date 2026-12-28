@@ -1,0 +1,55 @@
+# Progress checklist
+
+## Phase 0: setup
+- [x] Copy `handoff/CLAUDE.md` to repo root
+- [x] `npm install && npm test` inside `handoff/` → `OK: 100 throws and 4 score cards match`
+- [x] Create `docs/PROGRESS.md`, `docs/DECISIONS.md`, `docs/BLOCKED.md`
+
+## Phase 1: move the prototype in, unchanged
+- [ ] Vite + npm project structure: `client/`, `server/`, `shared/`, `tests/`, pinned versions, no CDN
+- [ ] Scripts: `dev`, `build`, `test`, `test:golden`, `capture`
+- [ ] Capture 18 screens, compare to `handoff/reference/*.jpg` by eye, fix differences
+- [ ] Report `docs/reports/01-이전-결과.md`
+- [ ] Accept: golden test passes, build succeeds, 18 screens match by eye
+
+## Phase 2: the base game
+- [ ] Remove timing bar, hold-to-fill power, timing grades, momentum gauge, focus, 간편/프로 split, full predicted path
+- [ ] New input scheme: stance position, aim spot, speed (discrete), revs (discrete), ball; Space throws
+- [ ] Aim display: pre-throw line to aim spot only + board numbers; post-throw full path/breakpoint/entry angle/board/speed/revs; faint previous path
+- [ ] Beginner help text ("두껍게 맞았습니다" style) + practice tutorial
+- [ ] Oil grid 39x60 wired into lane physics; default pattern reproduces current friction exactly; all 100 golden throws still match
+- [ ] Modes: CPU match (3 levels), practice, 2P local; 5 or 10 frames
+- [ ] CPU: seeded, replayable; simulate 30+ games/level to tune avg scores 110-130/150-170/190-215
+- [ ] Unit tests: scoring (300,150,90,0,10th frame spare/strike), determinism, oil grid equivalence
+- [ ] Browser tests: full CPU match, full 2P match, pause, restart, ball change, left-hander, no console errors
+- [ ] Report `docs/reports/02-기반-결과.md`
+- [ ] Accept: all tests pass, full match playable via keyboard, no timing input remains
+
+## Phase 3: online 1:1
+- [ ] Node server in `server/`: static client + WebSocket same port, rooms by link `/r/ABCD`, in-memory
+- [ ] Server-authoritative turn/frame/score/oil; thrower simulates & sends inputs+result; opponent replays then snaps
+- [ ] Reconnect within 60s resumes; after that forfeit; 40s/throw auto-throw; rematch button; same character allowed
+- [ ] Limits: message size/rate, rooms per IP, idle cleanup, validate every message
+- [ ] Tests: 2 headless browsers, 10 full matches, score/oil hash match every throw; refresh during own/opponent turn
+- [ ] Report `docs/reports/03-온라인-결과.md`
+- [ ] Accept: 10 matches zero mismatches, reconnect works
+
+## Phase 4: deployment to hookline.exijn.com
+- [ ] Read-only server inventory → `docs/SERVER.md` (no IP/keys/secrets)
+- [ ] `scripts/deploy.sh` (build/test/upload/symlink switch/restart own service/healthz check/auto rollback), `scripts/rollback.sh`
+- [ ] Fit into existing web server config; no second server on 80/443
+- [ ] DNS check for hookline.exijn.com; add site+HTTPS if pointed, else record in BLOCKED.md
+- [ ] Before/after service check lists saved
+- [ ] GitHub Actions: tests only, no secrets (describe manual step)
+- [ ] Report `docs/reports/04-배포-결과.md`
+
+## Phase 5: oil system (branch feature/oil-system only, not merged/deployed)
+- [ ] 4 patterns: house 40ft, short 35ft, long 45ft, flat 41ft; wear & carry-down from oil-experiment.mjs
+- [ ] Lane view (Tab): oil by board/distance, before+during match, informational only
+- [ ] CPU adapts to pattern/wear by level
+- [ ] Simulate & report: same-aim failure within 3-6 throws; each pattern has >=1 strike line per character with 3 balls
+- [ ] Report `docs/reports/05-오일-결과.md` with chart images + tunable values list
+
+## Final
+- [ ] `docs/reports/00-최종-보고.md` in Korean, opened with `code`
+- [ ] main pushed, `git status` clean

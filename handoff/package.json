@@ -1,0 +1,1 @@
+{"name":"hookline-handoff-tools","private":true,"type":"module","scripts":{"test":"node tools/golden.mjs check","capture":"node tools/capture.mjs"},"dependencies":{"@dimforge/rapier3d-compat":"0.21.0","playwright-core":"1.66.1","three":"0.187.0"}}
