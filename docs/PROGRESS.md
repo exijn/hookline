@@ -26,13 +26,13 @@
 - [x] Accept: all tests pass, full match playable via keyboard, no timing input remains
 
 ## Phase 3: online 1:1
-- [ ] Node server in `server/`: static client + WebSocket same port, rooms by link `/r/ABCD`, in-memory
-- [ ] Server-authoritative turn/frame/score/oil; thrower simulates & sends inputs+result; opponent replays then snaps
-- [ ] Reconnect within 60s resumes; after that forfeit; 40s/throw auto-throw; rematch button; same character allowed
-- [ ] Limits: message size/rate, rooms per IP, idle cleanup, validate every message
-- [ ] Tests: 2 headless browsers, 10 full matches, score/oil hash match every throw; refresh during own/opponent turn
-- [ ] Report `docs/reports/03-온라인-결과.md`
-- [ ] Accept: 10 matches zero mismatches, reconnect works
+- [x] Node server in `server/`: static client + WebSocket same port, rooms by link `/r/ABCD`, in-memory
+- [x] Server-authoritative turn/frame/score/oil; thrower simulates & sends inputs+result; opponent replays then snaps
+- [x] Reconnect within 60s resumes; after that forfeit; 40s/throw auto-throw; rematch button; same character allowed
+- [x] Limits: message size/rate, rooms per IP, idle cleanup, validate every message
+- [x] Tests: 2 headless browsers, 10 full matches, score/oil hash match every throw; refresh during own/opponent turn
+- [x] Report `docs/reports/03-온라인-결과.md`
+- [x] Accept: 10 matches zero mismatches, reconnect works
 
 ## Phase 4: deployment to hookline.exijn.com
 - [ ] Read-only server inventory → `docs/SERVER.md` (no IP/keys/secrets)

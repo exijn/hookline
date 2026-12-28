@@ -47,6 +47,17 @@ export function freshRack() {
 // Returns whether the frame counter moved on (fd) and whether the NEXT throw should
 // see a fresh rack (nr) - for frames 1-9 these are the same, but the 10th frame can
 // need a fresh rack (after a strike/spare) before scoring is actually "done".
+// Small deterministic checksum of an oil grid, so two ends of a network connection can confirm
+// they agree on lane state without sending the whole grid every throw.
+export function hashOil(oil) {
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < oil.length; i++) {
+    h ^= Math.round(oil[i] * 65535) & 0xffff;
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  return h >>> 0;
+}
+
 export function frameAdvance(rolls, down, left, fresh, N = 10) {
   const fr = frameNow(rolls, N);
   const nextRolls = [...rolls, down];

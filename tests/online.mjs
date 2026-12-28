@@ -1,0 +1,125 @@
+// node tests/online.mjs
+// Two headless browsers play full online 1:1 matches against a running server (npm run build && npm run server).
+// Checks: 10 full matches with both ends agreeing on score and oil hash after every throw, plus
+// reconnect during the local player's own turn and during the opponent's turn.
+import {chromium} from 'playwright-core';
+import fs from 'fs';
+
+const base = process.env.URL || 'http://localhost:8787';
+const chrome = process.env.CHROME || ['/usr/bin/google-chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', 'C:/Program Files/Google/Chrome/Application/chrome.exe'].find(p => fs.existsSync(p));
+const MATCHES = +(process.env.MATCHES || 10);
+
+const results = [];
+function check(name, cond, detail = '') { results.push({name, pass: !!cond, detail}); console.log((cond ? 'PASS' : 'FAIL') + ' - ' + name + (detail ? ` (${detail})` : '')); }
+
+const b = await chromium.launch({executablePath: chrome, args: process.platform === 'linux' ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox'] : ['--ignore-gpu-blocklist']});
+const errors = [];
+
+async function newPage(path = '/') {
+  const p = await b.newPage({viewport: {width: 1000, height: 700}});
+  p.on('pageerror', e => errors.push('pageerror: ' + e.message));
+  p.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
+  await p.goto(base + path + '#test');
+  await p.waitForFunction(() => window.__g, null, {timeout: 60000});
+  return p;
+}
+const T = (p, n) => p.evaluate(n => { for (let i = 0; i < n; i++) __g.tick(1 / 60); }, n);
+const mode = p => p.evaluate(() => __g.st.mode);
+
+async function createMatch(N, charA, charB) {
+  const pA = await newPage('/');
+  await pA.evaluate(N => __g.enterOnline(N), N);
+  await pA.waitForFunction(() => __g.onl.status === 'created-waiting' && __g.onl.code, null, {timeout: 15000});
+  const code = await pA.evaluate(() => __g.onl.code);
+  const pB = await newPage('/r/' + code);
+  await pB.waitForFunction(() => __g.ui.s === 'char', null, {timeout: 15000});
+  await pA.waitForFunction(() => __g.ui.s === 'char', null, {timeout: 15000});
+  await pA.evaluate(c => { __g.ui.i = c; __g.enter(); }, charA);
+  await pA.evaluate(() => __g.enter());
+  await pB.evaluate(c => { __g.ui.i = c; __g.enter(); }, charB);
+  await pB.evaluate(() => __g.enter());
+  await pA.waitForFunction(() => __g.st.mode === 'aim', null, {timeout: 15000});
+  await pB.waitForFunction(() => __g.st.mode === 'aim', null, {timeout: 15000});
+  return {pA, pB, code};
+}
+async function whichActs(pA, pB) {
+  const cur = await pA.evaluate(() => __g.st.cur);
+  const humanA = await pA.evaluate(cur => __g.PL[cur].human, cur);
+  return humanA ? pA : pB;
+}
+async function throwTurn(pA, pB) {
+  const actor = await whichActs(pA, pB);
+  await actor.keyboard.press('ArrowRight');
+  await actor.keyboard.down('Shift'); await actor.keyboard.press('ArrowLeft'); await actor.keyboard.up('Shift');
+  await actor.keyboard.press('ArrowUp');
+  await actor.keyboard.press('Space');
+  for (let i = 0; i < 500; i++) {
+    const mA = await mode(pA), mB = await mode(pB);
+    if (mA !== 'aim' && mA !== 'swing' && mB !== 'aim' && mB !== 'swing') break;
+    await T(pA, 20); await T(pB, 20);
+  }
+  for (let i = 0; i < 2000; i++) {
+    const mA = await mode(pA), mB = await mode(pB);
+    if ((mA === 'aim' || mA === 'menu') && (mB === 'aim' || mB === 'menu')) return mA === 'menu' || mB === 'menu' ? 'menu' : 'aim';
+    await T(pA, 30); await T(pB, 30);
+  }
+  throw new Error('throwTurn timed out');
+}
+async function stateOf(p) {
+  return p.evaluate(() => ({rolls: __g.PL.map(q => q.rolls), oilHash: __g.PL.map(q => __g.hashOilOf(q))}));
+}
+
+// -- 10 full matches, both ends agreeing on score + oil hash after every throw
+let mismatches = 0, totalThrows = 0;
+for (let m = 0; m < MATCHES; m++) {
+  const {pA, pB} = await createMatch(5, m % 10, (m + 5) % 10);
+  let guard = 0, done = false;
+  while (!done && guard++ < 200) {
+    const res = await throwTurn(pA, pB);
+    totalThrows++;
+    const sA = await stateOf(pA), sB = await stateOf(pB);
+    if (JSON.stringify(sA) !== JSON.stringify(sB)) { mismatches++; console.log(`MISMATCH match ${m} throw ${guard}`, JSON.stringify(sA), JSON.stringify(sB)); }
+    if (res === 'menu') done = true;
+  }
+  check(`match ${m + 1}/${MATCHES} completes`, done);
+  await pA.close(); await pB.close();
+}
+check('zero score/oil mismatches across all matches', mismatches === 0, `${mismatches} mismatches over ${totalThrows} throws`);
+
+// -- reconnect during own turn
+{
+  const {pA, pB} = await createMatch(10, 1, 6);
+  const curHuman = await pA.evaluate(() => __g.PL[__g.st.cur].human);
+  const page = curHuman ? pA : pB; // the page whose own turn it currently is
+  const before = await stateOf(pA);
+  await page.reload();
+  await page.waitForFunction(() => window.__g, null, {timeout: 20000});
+  let resumed = false;
+  try { await page.waitForFunction(() => __g.st.mode === 'aim', null, {timeout: 20000}); resumed = true; } catch {}
+  const after = await stateOf(pA);
+  check('reconnect during own turn resumes', resumed && JSON.stringify(before) === JSON.stringify(after));
+  if (resumed) { const r = await throwTurn(pA, pB); check('play continues after own-turn reconnect', r === 'aim' || r === 'menu'); }
+  await pA.close(); await pB.close();
+}
+
+// -- reconnect during opponent's turn
+{
+  const {pA, pB} = await createMatch(10, 2, 7);
+  let guard = 0;
+  while ((await pA.evaluate(() => __g.st.cur)) === 0 && guard++ < 6) await throwTurn(pA, pB);
+  const before = await stateOf(pA);
+  await pA.reload();
+  await pA.waitForFunction(() => window.__g, null, {timeout: 20000});
+  let resumed = false;
+  try { await pA.waitForFunction(() => __g.st.mode === 'aim', null, {timeout: 20000}); resumed = true; } catch {}
+  const after = await stateOf(pA);
+  check('reconnect during opponent turn resumes', resumed && JSON.stringify(before) === JSON.stringify(after));
+  if (resumed) { const r = await throwTurn(pA, pB); check('play continues after opponent-turn reconnect', r === 'aim' || r === 'menu'); }
+  await pA.close(); await pB.close();
+}
+
+check('no console/page errors across all online scenarios', errors.length === 0, errors.slice(0, 5).join(' | '));
+await b.close();
+const fail = results.filter(r => !r.pass);
+console.log(`\n${results.length - fail.length}/${results.length} passed`);
+process.exit(fail.length ? 1 : 0);

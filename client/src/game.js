@@ -8,8 +8,9 @@ import {build} from './scene.js';
 import {PEOPLE, BALLS, LEVEL} from '../../shared/data.js';
 import {person} from './people.js';
 import {rig, pose} from './motion.js';
-import {frameNow as frameNowRaw, total as totalRaw, live as liveRaw, lineFor, par as rulesPar, keyPin, spareAim as rulesSpareAim, bestBag, cpuThink, freshRack} from '../../shared/rules.js';
+import {frameNow as frameNowRaw, total as totalRaw, live as liveRaw, lineFor, par as rulesPar, keyPin, spareAim as rulesSpareAim, bestBag, cpuThink, freshRack, hashOil} from '../../shared/rules.js';
 import {makeRng} from '../../shared/rng.js';
+import * as Net from './net.js';
 
 const $ = i => document.getElementById(i), test = location.hash === '#test', reduced = matchMedia('(prefers-reduced-motion:reduce)').matches, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const R = new T.WebGLRenderer({canvas: $('c'), antialias: false, powerPreference: 'high-performance'});
@@ -23,6 +24,8 @@ const st = {mode: 'load', pins: RACK(), slow: 1, shake: 0, acc: 0, stop: 0, t: 0
 const SPEED_STEPS = [0, .25, .5, .75, 1], SPEED_DEFAULT = 2;
 let game = {kind: 'cpu', N: 5, lv: 0}, PL = [];
 try { Object.assign(game, JSON.parse(localStorage.bowl || '{}'), {kind: 'cpu'}); } catch {}
+// -- online 1:1: the server is authoritative. See client/src/net.js and server/.
+let onl = {status: 'idle', code: null, token: null, you: 0, opponentName: null, error: null, lastResult: null};
 const cp = new T.Vector3(-1.2, 1.5, 4.6), cl = new T.Vector3(0, .4, -9), tp = cp.clone(), tl = cl.clone();
 let fov = 34;
 const cut = () => { cp.copy(tp); cl.copy(tl); cam.fov = fov; };
@@ -98,6 +101,10 @@ function promptText(p, m) {
 function hud() {
   if (!PL.length || st.mode === 'menu') return;
   const p = me(), a = aimOf(p), N = game.N;
+  if (game.kind === 'online' && p.human && st.mode === 'aim') {
+    const now = performance.now();
+    if (!hud.lastAimSend || now - hud.lastAimSend > 200) { hud.lastAimSend = now; Net.send({t: 'aim', board: a.board, ang: a.ang, speed: p.speed, rev: p.rev, ballSlot: p.b}); }
+  }
   $('sheet').innerHTML = PL.map((q, k) => {
     const f = score(q.rolls, N), fr = frameNowOf(q), over = f[N - 1].s != null;
     return `<section class="${k ? 'r' : 'l'}${k === st.cur ? ' now' : ''}"><img src="char/${PEOPLE[q.c].id}_p.jpg" alt=""><div><p><b>${q.name}</b></p><ol>${f.map((x, i) => `<li class="${i === fr && !over ? 'on' : ''}"><small>${x.m.join('') || '&nbsp;'}</small>${x.s ?? '&nbsp;'}</li>`).join('')}</ol></div><strong>${liveOf(q)}</strong></section>`;
@@ -165,7 +172,8 @@ function toAim() {
   const p = me();
   st.mode = 'aim'; st.t = 0; st.slow = 1; p.u = 0; st.shot = null; oilM.visible = false; p.plan = null;
   A.drawLED(); A.ball.visible = A.blob.visible = true; A.ball.material = mat(p.bag[p.b]); A.ball.quaternion.set(0, 0, 0, 1);
-  if (!p.human) { p.rev = 0; p.speed = SPEED_DEFAULT; p.job = think(p); }
+  if (p.net) { /* online opponent: wait for their throwInput message instead of deciding anything locally */ }
+  else if (!p.human) { p.rev = 0; p.speed = SPEED_DEFAULT; p.job = think(p); }
   else if (p.fresh && p.b === 2) p.b = 0;
   else if (!p.fresh) delete p.aim[p.bag[p.b] + 's'];
   if (p.human && p.fresh && p.rolls.length > 2) { const o = parFor(p, aimOf(p)); st.dry = Math.abs(entry(o, ballOf(p), p.oil) - entry(o, ballOf(p), null)) > .045; } else st.dry = false;
@@ -182,6 +190,7 @@ function* think(p) {
 }
 function launch() {
   const p = me(), a = aimOf(p), o = parFor(p, a);
+  if (game.kind === 'online' && p.human) Net.send({t: 'throw', board: a.board, ang: a.ang, speed: p.speed, rev: p.rev, ballSlot: p.b});
   st.lane = new LaneBall(o, ballOf(p), p.oil); p.throws++;
   st.shot0 = {v: o.v * 3.6, rpm: Math.round(o.rpm)};
   st.rec = []; st.off = A.ball.position.clone().sub(new T.Vector3(o.x, RB, 0));
@@ -340,12 +349,14 @@ function tick(dt) {
   A.follow.intensity = m === 'roll' || m === 'deck' ? 7 : m === 'menu' ? (ui.s === 'bag' ? 14 : 11) : st.win ? 12 : 20; A.follow.distance = m === 'roll' || m === 'deck' ? 6 : 9;
 }
 function sync() { st.deck.pins.forEach((p, i) => { if (!p) return; const t = p.translation(), r = p.rotation(); A.pins[i].position.set(t.x, t.y, t.z); A.pins[i].quaternion.set(r.x, r.y, r.z, r.w); }); const t = st.deck.ball.translation(), r = st.deck.ball.rotation(); A.ball.position.set(t.x, t.y, t.z); A.ball.quaternion.set(r.x, r.y, r.z, r.w); }
-function resetPins() { st.pins = RACK(); from.length = 0; A.pins.forEach((p, i) => { p.visible = true; p.quaternion.set(0, 0, 0, 1); p.position.set(SPOTS[i][0], CG, SPOTS[i][1]); }); A.rake.position.set(0, 1.2, -(LANE - .34)); }
+function syncPinsVisual(standing) { from.length = 0; A.pins.forEach((p, i) => { const s = standing[i]; p.visible = !!s; p.quaternion.set(0, 0, 0, 1); if (s) p.position.set(s[0], CG, s[1]); }); A.rake.position.set(0, 1.2, -(LANE - .34)); }
+function resetPins() { st.pins = RACK(); syncPinsVisual(st.pins); }
 
 // -- menus
 let ui = {s: 'title', i: 0}, pick = [0, 8], bags = [], show3d = null, busy = 0;
-const MENU = [['CPU와 대결', 'cpu'], ['한 노트북에서 둘이 대결', 'two'], ['혼자 연습', 'solo']];
-const need = () => game.kind === 'solo' ? 1 : 2, who = k => game.kind === 'solo' ? '내' : game.kind === 'cpu' ? (k ? 'CPU' : '내') : (k ? '2번 선수' : '1번 선수');
+const MENU = [['CPU와 대결', 'cpu'], ['한 노트북에서 둘이 대결', 'two'], ['혼자 연습', 'solo'], ['온라인 1:1', 'online']];
+const need = () => (game.kind === 'solo' || game.kind === 'online') ? 1 : 2;
+const who = k => (game.kind === 'solo' || game.kind === 'online') ? '내' : game.kind === 'cpu' ? (k ? 'CPU' : '내') : (k ? '2번 선수' : '1번 선수');
 const bar = (l, v) => `<p>${l}<span class="bar"><i style="width:${Math.round(clamp(v, .04, 1) * 100)}%"></i></span></p>`;
 function show(s, k = 0) { ui = {s, i: 0, k, sel: []}; st.mode = 'menu'; document.body.classList.add('menu'); $('msg').style.opacity = 0; if (s === 'char') ui.i = pick[k]; if (s === 'bag') { ui.sel = [...(bags[k] || bestBag(pick[k]))]; ui.i = ui.sel[0]; } if (s === 'setup') ui.i = rows().length; view(); }
 const rows = () => [...(game.kind === 'cpu' ? [['CPU 실력', 'lv']] : []), ['프레임 수', 'N']];
@@ -358,6 +369,16 @@ function view() {
   if (s === 'setup') { const r = rows(); u.innerHTML = `<h2>경기 설정</h2><nav>${r.map((x, i) => `<button data-i="${i}" class="${ui.i === i ? 'on' : ''}">${x[0]}<b>${rval(x[1])}</b></button>`).join('')}<button data-i="${r.length}" class="${ui.i === r.length ? 'on' : ''}">${busy ? '불러오는 중' : '경기 시작'}</button></nav><p class="help"><b>조작</b> ← → 서는 위치, Shift + ← → 에임 스팟, ↑ ↓ 속도, Shift + ↑ ↓ 회전, Space로 던지기.</p><p class="help"><b>표시</b> 던지기 전에는 에임 스팟까지만 보이고, 던진 뒤에 전체 궤적과 입사각, 핀에 닿은 자리가 보입니다.</p>` + K(kb(['↑', '↓'], '고르기'), kb(['←', '→'], '바꾸기'), kb(['Enter'], '결정'), kb(['Esc'], '뒤로')); }
   if (s === 'end') { const t = PL.map(totalOf), w = PL[st.winner]; u.innerHTML = `<h1>${PL.length > 1 ? `${w.name} 승리` : `${t[0]}점`}</h1>${PL.length > 1 ? `<p class="big">${PL.map((p, i) => `${p.name} ${t[i]}`).join(' : ')}</p>` : ''}<nav>${['다시 하기', '캐릭터 다시 고르기', '처음 화면'].map((x, i) => `<button data-i="${i}" class="${i === ui.i ? 'on' : ''}">${x}</button>`).join('')}</nav>` + K(kb(['↑', '↓'], '고르기'), kb(['Enter'], '결정')); }
   if (s === 'pause') u.innerHTML = `<h2>잠시 멈춤</h2><nav>${['계속하기', '처음 화면으로 나가기'].map((x, i) => `<button data-i="${i}" class="${i === ui.i ? 'on' : ''}">${x}</button>`).join('')}</nav>` + K(kb(['↑', '↓'], '고르기'), kb(['Enter'], '결정'));
+  if (s === 'online') {
+    const link = onl.code ? `${location.origin}/r/${onl.code}` : '';
+    const body = onl.status === 'created-waiting'
+      ? `<h2>온라인 1:1</h2><div class="card"><p class="d">이 링크를 상대에게 보내 주세요.</p><h1>${onl.code}</h1><p class="d">${link}</p><p class="d">상대를 기다리는 중...</p></div>`
+      : onl.status === 'waiting-start' ? `<h2>온라인 1:1</h2><div class="card"><p class="d">상대가 준비되면 자동으로 시작합니다.</p></div>`
+      : onl.status === 'joining' ? `<h2>방에 참가하는 중...</h2>`
+      : onl.status === 'error' ? `<h2>연결에 문제가 있습니다</h2><div class="card"><p class="d">${onl.error || ''}</p></div>`
+      : `<h2>연결하는 중...</h2>`;
+    u.innerHTML = body + K(kb(['Esc'], '뒤로'));
+  }
   u.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { const i = +b.dataset.i, same = ui.i === i; ui.i = i; audio(); b.blur(); if (ui.s === 'char' && !same || ui.s === 'bag') { if (ui.s === 'bag') toggle(); view(); } else if (ui.s === 'setup' && i < rows().length) change(1); else enter(); });
 }
 function want(i, alt) { show3d = null; const id = i + (alt ? 'b' : ''); want.id = id; getModel(i, alt).then(m => { if (want.id === id && ui.s === 'char') show3d = m; }, () => { if (want.id === id) $('ui').querySelector('.d').textContent = '이 캐릭터 모형을 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 다시 골라 주세요.'; }); }
@@ -365,14 +386,27 @@ function toggle() { const i = ui.i, h = !!BALLS[i].hard, k = ui.sel.indexOf(i); 
 function change(d) { const k = rows()[ui.i][1]; if (k === 'lv') game.lv = (game.lv + d + 3) % 3; else if (k === 'N') game.N = game.N === 10 ? 5 : 10; try { localStorage.bowl = JSON.stringify({N: game.N, lv: game.lv}); } catch {} view(); }
 function enter() {
   const s = ui.s, i = ui.i, k = ui.k; click();
-  if (s === 'title') { game.kind = MENU[i][1]; show('char', 0); }
+  if (s === 'title') { game.kind = MENU[i][1]; if (game.kind === 'online') enterOnline(); else show('char', 0); }
   else if (s === 'char') { if (pick[k] !== i) bags[k] = null; pick[k] = i; if (k + 1 < need()) show('char', k + 1); else show('bag', 0); }
-  else if (s === 'bag') { const my = ui.sel.filter(i => !BALLS[i].hard), hd = ui.sel.filter(i => BALLS[i].hard); if (my.length !== 2 || hd.length !== 1) return; bags[k] = [...my, ...hd]; if (game.kind === 'two' && k === 0) show('bag', 1); else show('setup'); }
+  else if (s === 'bag') {
+    const my = ui.sel.filter(i => !BALLS[i].hard), hd = ui.sel.filter(i => BALLS[i].hard); if (my.length !== 2 || hd.length !== 1) return;
+    bags[k] = [...my, ...hd];
+    if (game.kind === 'two' && k === 0) show('bag', 1);
+    else if (game.kind === 'online') { Net.send({t: 'pick', charIdx: pick[0], bag: bags[0]}); Net.send({t: 'ready'}); onl.status = 'waiting-start'; show('online'); }
+    else show('setup');
+  }
   else if (s === 'setup') { if (i < rows().length) change(1); else start(); }
   else if (s === 'end') { if (i === 0) start(); else if (i === 1) show('char', 0); else show('title'); }
   else if (s === 'pause') { if (i === 0) resume(); else { PL = []; resetPins(); show('title'); } }
 }
-function back() { const s = ui.s, k = ui.k; if (s === 'char') k ? show('char', 0) : show('title'); else if (s === 'bag') k ? show('bag', 0) : show('char', need() - 1); else if (s === 'setup') show('bag', game.kind === 'two' ? 1 : 0); else if (s === 'pause') resume(); }
+function back() {
+  const s = ui.s, k = ui.k;
+  if (s === 'char') k ? show('char', 0) : show('title');
+  else if (s === 'bag') k ? show('bag', 0) : show('char', need() - 1);
+  else if (s === 'setup') show('bag', game.kind === 'two' ? 1 : 0);
+  else if (s === 'pause') resume();
+  else if (s === 'online') { Net.close(); Net.clearSession(); onl = {status: 'idle', code: null, token: null, you: 0, opponentName: null, error: null, lastResult: null}; show('title'); }
+}
 function pause() { if (st.mode === 'menu' || st.mode === 'load') return; st.held = st.mode; st.heldT = st.t; show('pause'); }
 function resume() { document.body.classList.remove('menu'); st.mode = st.held; st.t = st.heldT; hud(); }
 async function start() {
@@ -392,6 +426,76 @@ async function start() {
   } catch (e) { console.error(e); $('ui').querySelector('footer').textContent = '캐릭터를 불러오지 못했습니다. 인터넷 연결을 확인하고 Enter를 다시 눌러 주세요.'; }
   busy = 0;
 }
+// -- online 1:1: the server owns turn order, frame, score and oil state (server/rooms.js runs the
+// exact same shared/physics.js + shared/rules.js code). This client only sends the thrower's inputs
+// and replays whatever the network tells it; see client/src/net.js for the transport.
+let netHandlersRegistered = false;
+function registerNetHandlers() {
+  if (netHandlersRegistered) return; netHandlersRegistered = true;
+  Net.on('room', m => {
+    onl.code = m.code; onl.you = m.you; onl.token = m.token; onl.error = null;
+    Net.saveSession(m.code, m.token);
+    if (onl.you === 0) { onl.status = 'created-waiting'; view(); } else { onl.status = 'ready'; show('char', 0); }
+  });
+  Net.on('opponentJoined', m => { onl.opponentName = m.name; if (onl.you === 0) show('char', 0); });
+  Net.on('error', m => { onl.status = 'error'; onl.error = m.code; if (ui.s === 'online') view(); });
+  Net.on('start', onNetStart);
+  Net.on('throwInput', onNetThrowInput);
+  Net.on('result', m => { onl.lastResult = m; });
+  Net.on('end', onNetEnd);
+  Net.on('resync', onNetResync);
+  Net.on('message', m => say(m.text, '', 2600));
+  Net.on('opponentReconnected', () => say('상대가 다시 연결했습니다', '', 1500));
+  Net.on('_close', () => { if (game.kind === 'online' && st.mode !== 'menu') say('연결이 끊겼습니다', '다시 연결을 시도합니다', 2000); });
+}
+async function enterOnline(N = 10) {
+  game.kind = 'online'; onl.status = Net.loadSession() ? 'connecting' : (Net.roomCodeFromPath() ? 'joining' : 'connecting');
+  show('online');
+  try {
+    if (!Net.isOpen()) await Net.connect();
+    registerNetHandlers();
+    const existing = Net.loadSession(), codeFromUrl = Net.roomCodeFromPath();
+    if (existing) Net.send({t: 'resume', code: existing.code, token: existing.token});
+    else if (codeFromUrl) { onl.code = codeFromUrl; onl.status = 'joining'; view(); Net.send({t: 'join', code: codeFromUrl}); }
+    else Net.send({t: 'create', N});
+  } catch (e) { onl.status = 'error'; onl.error = '서버에 연결하지 못했습니다'; view(); }
+}
+function charName(players, i) { return players[0].charIdx === players[1].charIdx ? `${PEOPLE[players[i].charIdx].n} ${i + 1}` : PEOPLE[players[i].charIdx].n; }
+async function onNetStart(m) {
+  const ms = await Promise.all(m.players.map((pl, i) => getModel(pl.charIdx, m.players[0].charIdx === m.players[1].charIdx && i === 1)));
+  hideAll(); await Promise.resolve();
+  PL = m.players.map((pl, i) => ({
+    c: pl.charIdx, m: ms[i], bag: pl.bag, b: 0, human: i === onl.you, net: i !== onl.you, name: charName(m.players, i),
+    rolls: [], fresh: true, oil: newOil(), aim: {}, rev: 0, speed: SPEED_DEFAULT, u: 0, extra: null, throws: 0, last: null
+  }));
+  PL.forEach(p => p.bag.forEach(mat));
+  game.N = m.N; st.off2 = false; st.win = 0; st.cutw = 0; st.after = null; st.deck?.free(); st.deck = null; guide.k = ''; st.rep = 0;
+  resetPins(); document.body.classList.remove('menu');
+  turn(m.cur); cutAim(); cut();
+}
+function onNetThrowInput(m) {
+  if (!PL.length || m.by === onl.you || st.mode !== 'aim') return;
+  const p = PL[m.by]; if (!p || !p.net) return;
+  p.rev = m.rev; p.speed = m.speed; p.b = m.ballSlot;
+  Object.assign(aimOf(p), {board: m.board, ang: m.ang});
+  st.cur = m.by; st.mode = 'swing'; st.t = 0;
+}
+function onNetEnd(m) { st.mode = 'menu'; st.winner = m.winner; onl.forfeit = !!m.forfeit; show('end'); }
+async function onNetResync(m) {
+  onl.you = m.you; onl.code = m.code; game.kind = 'online'; game.N = m.N;
+  if (m.players.some(p => p.charIdx == null)) { show('char', 0); return; } // disconnected before the match started
+  const ms = await Promise.all(m.players.map((pl, i) => getModel(pl.charIdx, m.players[0].charIdx === m.players[1].charIdx && i === 1)));
+  hideAll(); await Promise.resolve();
+  PL = m.players.map((pl, i) => ({
+    c: pl.charIdx, m: ms[i], bag: pl.bag, b: pl.fresh ? 0 : 2, human: i === onl.you, net: i !== onl.you, name: charName(m.players, i),
+    rolls: pl.rolls, fresh: pl.fresh, oil: new Float32Array(pl.oil), aim: {}, rev: 0, speed: SPEED_DEFAULT, u: 0, extra: null, throws: pl.rolls.length, last: null
+  }));
+  PL.forEach(p => p.bag.forEach(mat));
+  st.off2 = m.phase === 'off2'; st.win = 0; st.cutw = 0; st.after = null; st.deck?.free(); st.deck = null; guide.k = ''; st.rep = 0;
+  st.pins = m.pins; syncPinsVisual(st.pins); document.body.classList.remove('menu');
+  turn(m.cur); cutAim(); cut();
+}
+
 // -- background 3D behind the menu
 let shown = null;
 function stage(dt) {
@@ -410,6 +514,7 @@ addEventListener('keydown', e => {
     if (c === 'Enter' || c === 'NumpadEnter' || (c === 'Space' && s !== 'bag')) { if (!e.repeat) enter(); return; }
     if (c === 'Escape') { back(); return; }
     if (s === 'bag' && c === 'Space') { toggle(); click(); view(); return; }
+    if (!n) return;
     let d = 0; if (s === 'char') d = {ArrowLeft: -1, ArrowRight: 1, ArrowUp: -5, ArrowDown: 5}[c] || 0; else d = {ArrowUp: -1, ArrowDown: 1}[c] || 0;
     if (s === 'setup' && (c === 'ArrowLeft' || c === 'ArrowRight') && ui.i < rows().length) { change(c === 'ArrowRight' ? 1 : -1); return; }
     if (d) { ui.i = (ui.i + d + n) % n; click(); view(); }
@@ -448,6 +553,10 @@ function draw() { A.reflect(cam); comp.render(); }
 function loop(t) { requestAnimationFrame(loop); const dt = Math.min(.05, (t - lastT) / 1000 || .016); if (auto && lastT && t - lastT < 500 && !document.hidden) { fr.push(t - lastT); if (fr.length > 90) { fr.sort((a, b) => a - b); if (fr[45] > 24 && Q > 0) setQ(Q - 1); fr = []; } } lastT = t; tick(dt); draw(); }
 await ready; A = build(R); A.ball.material = mat(7); resetPins(); guideInit();
 { const rt = new T.WebGLRenderTarget(8, 8, {type: T.HalfFloatType, samples: 4}); comp = new EffectComposer(R, rt); comp.addPass(new RenderPass(A.S, cam)); bloom = new UnrealBloomPass(new T.Vector2(512, 256), .26, .5, 1.15); comp.addPass(bloom); comp.addPass(new OutputPass()); }
-size(); addEventListener('resize', size); $('boot').remove(); show('title');
-if (test) window.__g = {st, tick, draw, R, cam, cut, setQ, hud, A, game, get PL() { return PL; }, get ui() { return ui; }, pick, show, start, enter, launch, view, aimOf, total: totalOf, model, get rib() { return rib; }};
+size(); addEventListener('resize', size); $('boot').remove();
+if (Net.loadSession() || Net.roomCodeFromPath()) enterOnline(); else show('title');
+if (test) window.__g = {
+  st, tick, draw, R, cam, cut, setQ, hud, A, game, get PL() { return PL; }, get ui() { return ui; }, pick, show, start, enter, launch, view, aimOf,
+  total: totalOf, model, get rib() { return rib; }, Net, get onl() { return onl; }, enterOnline, hashOilOf: p => hashOil(p.oil)
+};
 else requestAnimationFrame(loop);

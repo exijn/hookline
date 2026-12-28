@@ -27,6 +27,31 @@ Format: what was decided, why, how to change it later.
 - Why: One less piece of duplicated, easy-to-desync state; and the client and the CPU-tuning simulator now run the literal same frame-bookkeeping code, so `scripts/simulate.mjs`'s tuned numbers are guaranteed to match real play.
 - How to change: `shared/rules.js` is also what Phase 3's server will want for authoritative frame/score tracking - extend it there rather than re-deriving frame logic a third time.
 
+## 2026-12-28 — Online server is authoritative by re-simulation, not by trusting client results
+- What: The thrower's client runs the full local physics immediately (for zero-latency visual feedback) and sends only its raw inputs (board, ang, speed step, revs, ball slot) to the server. The server independently re-runs the exact same `shared/physics.js`/`shared/rules.js` simulation from those inputs and the room's own authoritative oil/pin state, and that is the only result ever broadcast as truth. The opponent's client receives the same inputs and replays them locally too.
+- Why: KICKOFF says the server "checks order, ranges, pin counts and score" - re-deriving the result from inputs alone is strictly stronger than validating a client-reported result, and costs almost nothing extra since the physics is deterministic and cheap (confirmed by `scripts/golden.mjs`/`scripts/simulate.mjs` already running the same code in Node). It also means a malicious client can never report a fake outcome, only a fake *input*, which is still bounded by range validation.
+- How to change: all of this lives in `server/rooms.js#resolveThrow`. If the physics ever becomes non-deterministic across Node vs. browser V8 (it shouldn't - same engine, same algorithm), this assumption breaks and the server would need to become the sole simulator with the client only showing a replay.
+
+## 2026-12-28 — Client mirrors the same deterministic computation instead of waiting on the server for turn order
+- What: `client/src/game.js`'s `finish()`/`turn()` flow is untouched between local and online modes - both ends compute their own frame-advance from the same inputs and naturally agree without needing the server's `cur` field during normal play. The server's messages are still the authority for anti-cheat and are used directly for reconnect/resync and match-end/forfeit.
+- Why: Reusing the exact same local game-loop code for CPU, 2P-local, and online opponents avoids a second parallel implementation of frame/turn logic that could drift from the first. `tests/online.mjs` actively verifies both ends agree (rolls + oil hash) after every one of 186 throws across 10 matches, which is the thing that actually matters.
+- How to change: if a real desync is ever observed in the wild, make `onNetResult` in `client/src/game.js` hard-override local state from the server's `result` message instead of only logging it.
+
+## 2026-12-28 — Online matches are fixed at 10 frames, one shared control scheme, no name entry
+- What: Online 1:1 always plays 10 frames (no 5-frame option in the UI, though the server/`enterOnline(N)` support it), has no text-input screen for player names (server defaults to "선수1"/"선수2"), and reuses the exact same character/ball pick screens as local modes (`need()`/`who()` just special-case `'online'` alongside `'solo'`).
+- Why: The keyboard-only, no-text-field UI philosophy the handoff restated for the whole game extends naturally to skipping a name-entry screen; 10 frames is the standard full game, matching PLAN.ko.md's description of 1:1 matches. This can be revisited once there's a reason to want shorter online matches.
+- How to change: add a frame-count step to the `'online'` screen in `view()`/`enter()` in `client/src/game.js`, and pass the chosen `N` into `enterOnline(N)`.
+
+## 2026-12-28 — Pausing during an online match is a local-only freeze
+- What: Escape/pause in online mode only freezes the local tick loop; it does not notify the server or the opponent, and the opponent's throws (and the 40s auto-throw timer) keep running server-side while you're paused.
+- Why: Scope - building a proper "both sides must agree to pause" protocol is real additional work for a feature that mostly matters for emergencies, which the 60s reconnect window already covers for disconnects. Noting it here so it isn't mistaken for a bug.
+- How to change: have `pause()` send a `{t:'pause'}` message the server relays to the opponent and pauses the turn timer, and `resume()` send the matching unpause.
+
+## 2026-12-28 — Relative asset fetches needed `<base href="/">` once the app can load from `/r/CODE`
+- What: `client/src/people.js` (locked) fetches `char/<id>.json`/`.jpg` with relative URLs. Those resolve fine from `/`, but resolve to the wrong path (and silently get the SPA's `index.html` fallback instead, which then fails `r.json()`) when the page is loaded from `/r/ABCD`. Fixed with a single `<base href="/">` in `client/index.html` - no change to the locked prototype code.
+- Why: Found via the online-mode browser test (`Unexpected token '<' ... is not valid JSON` on the joining client). This is exactly the kind of case the "use real browser tests, not assumptions" instruction is for.
+- How to change: if asset paths ever need to be relative to something other than the site root, this is the one place to revisit.
+
 ## 2026-12-28 — SSH alias name
 - What: The instructions say `ssh inreok-old`, but `~/.ssh/config` has no such host. The matching host is `inryeok-old` (HostName 210.207.108.202). Used `inryeok-old` for all Phase 4 server work.
 - Why: Likely a spelling slip between "inreok" and "inryeok" in the handoff text; `inryeok-old` is the only config entry matching "the server" described (old cloud box, key `inreok-bot-cloud.pem`).
