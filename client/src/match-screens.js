@@ -41,7 +41,9 @@ const K = {
       opacity, clipPath: `polygon(${slant}px 0, 100% 0, ${width - slant}px 100%, 0 100%)`, pointerEvents: 'none'});
   }
 };
-const {NV, BLU, RED, YEL, WH, GR, S, para, cut, pin, burst, stripes, ic, ball, PP, photo, btn, segs, rack, rect, dim} = designParts(K);
+const {NV, BLU, RED, YEL, WH, GR, S, para, cut, pin, burst, stripes, ic, ball, PP, photo, btn, segs, rack, rect} = designParts(K);
+// The stage is 16:9; the dark cover must also fill the sides (wide window) or top and bottom (tall).
+const cover = (stage, a) => rect(stage, -1440, -810, 4320, 2430, '000', a);
 
 function action(group, label, invoke, {id, index, pressed, disabled} = {}) {
   const button = document.createElement('button');
@@ -83,10 +85,10 @@ export function renderResultBand(stage, {main, label = '', label2, spareHint, st
 // -- 12: strike (design.js#12), red. 20: spare (design2.js#20), blue with the ball.
 export function renderCelebration(stage, {spare, ballIndex = 4}) {
   if (spare) {
-    dim(stage, .45);
+    cover(stage, .45);
     K.svg(stage, S(1440, 810,
-      `<path d="M0 330L1440 250V500L0 580Z" fill="#${NV}"/><path d="M0 346L1440 266V484L0 564Z" fill="#${BLU}"/>` +
-      `<path d="M0 346L1440 266V280L0 360ZM0 550L1440 470V484L0 564Z" fill="#${YEL}"/>` +
+      `<path d="M-720 370L2160 210V460L-720 620Z" fill="#${NV}"/><path d="M-720 386L2160 226V444L-720 604Z" fill="#${BLU}"/>` +
+      `<path d="M-720 386L2160 226V240L-720 400ZM-720 590L2160 430V444L-720 604Z" fill="#${YEL}"/>` +
       burst(720, 415, 380, 215, 20, .74, NV) + burst(720, 415, 350, 192, 20, .74, YEL) +
       pin(1120, 350, .36, 40) + pin(1290, 430, .24, -24) + pin(330, 350, .24, -50)
     ), 0, 0, '스페어 그림');
@@ -96,10 +98,10 @@ export function renderCelebration(stage, {spare, ballIndex = 4}) {
     return;
   }
   const text = '스트라이크!';
-  dim(stage, .45);
+  cover(stage, .45);
   K.svg(stage, S(1440, 810,
-    `<path d="M0 330L1440 250V500L0 580Z" fill="#${NV}"/><path d="M0 346L1440 266V484L0 564Z" fill="#${RED}"/>` +
-    `<path d="M0 346L1440 266V280L0 360ZM0 550L1440 470V484L0 564Z" fill="#${YEL}"/>` +
+    `<path d="M-720 370L2160 210V460L-720 620Z" fill="#${NV}"/><path d="M-720 386L2160 226V444L-720 604Z" fill="#${RED}"/>` +
+    `<path d="M-720 386L2160 226V240L-720 400ZM-720 590L2160 430V444L-720 604Z" fill="#${YEL}"/>` +
     burst(720, 415, 420, 235, 20, .74, NV) + burst(720, 415, 390, 212, 20, .74, YEL) +
     pin(250, 360, .36, -50) + pin(1200, 330, .36, 48) + pin(390, 560, .24, 70) +
     pin(1080, 560, .24, -65) + pin(130, 480, .22, 20) + pin(1330, 450, .22, -20)
@@ -119,7 +121,7 @@ const KEY_ROWS = [
   ['menu', '잠시 멈춤', '왼쪽 위 버튼', ['Esc']]
 ];
 export function renderKeyList(stage, {close, online}) {
-  dim(stage, .6);
+  cover(stage, .6);
   const panel = K.g(stage, '조작법', 370, 130, 700, 536);
   cut(panel, 0, 0, 700, 536, NV, .98, 34);
   K.svg(panel, S(300, 58, `<path d="M0 0H300L270 58H0Z" fill="#${RED}"/>`), 0, 0, '제목 띠');
@@ -172,7 +174,7 @@ export function renderLaneState(stage, {oilUrl}) {
 
 // -- 14: pause (design.js#14) - a striped-header navy panel, 4 slanted buttons.
 export function renderPause(stage, {resume, keys, settings, quit}) {
-  dim(stage, .62);
+  cover(stage, .62);
   const panel = K.g(stage, '멈춤 판', 500, 170, 440, 470);
   K.svg(panel, S(440, 470, `<path d="M0 0H440V444L414 470H0Z" fill="#${NV}"/>`), 0, 0, '판');
   // stripes() draws past its own width on both sides on purpose (so the pattern never ends on a

@@ -12,13 +12,14 @@ import {frameNow as frameNowRaw, total as totalRaw, live as liveRaw, lineFor, pa
 import {makeRng} from '../../shared/rng.js';
 import * as Net from './net.js';
 import {onlineAccount, renderOnline} from './login.js';
-import {mountStage, icon, ballSvg, YEL, WH, pinSvg} from './ui.js';
+import {mountStage, icon, WH} from './ui.js';
 import {renderTitle, renderPlayer, renderBag, renderSetup, renderOpponentDraw} from './menus.js';
 import {renderSettings} from './settings.js';
 import * as Sound from './audio.js';
 import {drawOpponent} from './cpu-draw.js';
 import {renderResultBand, renderCelebration, renderKeyList, renderPause, renderEnd, renderLaneState} from './match-screens.js';
 import {roomReasons, showClock, showConnection, showClosedRoom, showForfeit, showRematch} from './online-ui.js';
+import {scoreboard2, ballPlate2, pinsPanel2, gauge2} from './aim-hud.js';
 
 const $ = i => document.getElementById(i), test = location.hash === '#test', reduced = matchMedia('(prefers-reduced-motion:reduce)').matches, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const loading = window.__loading;
@@ -67,19 +68,13 @@ const parFor = (p, a, power = st.power) => { const {pow, rev} = powerOf(power); 
 function statHTML(h) {
   return `<b>${h.tip}</b><p>속도<b>${h.v.toFixed(1)}km/h</b></p><p>회전수<b>${h.rpm}rpm</b></p>${h.gut ? '' : `<p>브레이크 포인트<b>${h.noTurn ? '꺾임 없음' : `${h.bp.toFixed(1)}쪽, ${h.bd.toFixed(0)}피트`}</b></p><p>핀에 닿은 자리<b>${h.at.toFixed(1)}쪽</b></p><p>입사각<b>${h.ea.toFixed(1)}°</b></p>`}`;
 }
-// -- UI.3 HUD parts: current ball, power gauge, lane map (docs/plan/UI.md#match). No board number,
-// power box or earlier aim/path is ever shown - see analyse()/finish() for the post-throw stats,
-// which are the real thrown result, not a pre-throw forecast.
-function ballHudHTML(p) {
-  const b = BALLS[p.bag[p.b]];
-  return `<button id="ballhud-btn" aria-label="공 바꾸기 (Q)">${ballSvg(p.bag[p.b], 40)}<b>${b.n}</b></button>`;
-}
-const HOT = ['#ffd84a', '#ffc629', '#ffb020', '#ff9f1c', '#ff8a20', '#fb7428', '#f45c2c', '#ec442c', '#e8352b'];
-function gaugeHTML() {
-  const filled = st.holding ? boxFromHold(st.holdT) + 1 : 0;
-  let boxes = ''; for (let i = 0; i < GAUGE_BOXES; i++) boxes += `<i style="${i < filled ? `background:${HOT[i]};outline-color:${HOT[i]}` : ''}"></i>`;
-  return `<div class="title"><b>${icon('speed', 18, YEL, 2.4)}속도와 회전</b></div><span>약</span><div class="bar">${boxes}</div><span>강</span><button id="throwBtn" class="${st.holding ? 'on' : ''}" aria-label="던지기 (Space)">${pinSvg(34)}던지기</button>`;
-}
+// -- UI.16 HUD parts: scoreboard, current ball, remaining pins, power gauge (docs/plan/UI.md#aim),
+// ported from docs/plan/design/aim.js's score2/ball2/pins2/gauge2 the way menus.js uses parts.js -
+// one 1440x810 stage (client/src/ui.js#mountStage), not hand-tuned per-breakpoint CSS. No board
+// number, power box or earlier aim/path is ever shown - see analyse()/finish() for the post-throw
+// stats, which are the real thrown result, not a pre-throw forecast.
+let matchhudStage, gaugeRef;
+const getMatchHud = () => matchhudStage ??= mountStage($('matchhud'));
 function topHudHTML() {
   return `<button id="th-menu" aria-label="메뉴 (Esc)">${icon('menu', 22, WH, 2.6)}</button><button id="th-help" aria-label="조작법 (?)">${icon('help', 22, WH, 2.6)}</button><button id="th-lane" aria-label="레인 상태 (Tab)">${icon('lane', 22, WH, 2.6)}</button>`;
 }
@@ -87,30 +82,32 @@ function hud() {
   if (!PL.length || st.mode === 'menu') return;
   const p = me(), a = aimOf(p), N = game.N;
   if (game.kind === 'online' && p.human && st.mode === 'aim') queueOnlineAim();
-  $('sheet').innerHTML = PL.map((q, k) => {
+  const stage = getMatchHud(); stage.replaceChildren();
+  const rows = PL.map((q, k) => {
     const f = score(q.rolls, N), fr = frameNowOf(q), over = f[N - 1].s != null;
-    return `<div class="row${k ? ' r' : ''}${k === st.cur ? ' now' : ''}"><img src="char/${PEOPLE[q.c].id}_p.jpg" alt=""><div class="nm">${q.name}</div><ol>${f.map((x, i) => `<li class="${i === fr && !over ? 'on' : ''}"><small>${x.m.join('') || '&nbsp;'}</small><b>${x.s ?? '&nbsp;'}</b></li>`).join('')}</ol><strong>${liveOf(q)}</strong></div>`;
-  }).join('');
-  if (p.human && st.mode === 'aim') {
-    $('ballhud').innerHTML = ballHudHTML(p); $('ballhud-btn').onclick = () => { if (!st.holding && !networkBlocksAim()) { p.b = (p.b + 1) % 3; A.ball.material = mat(p.bag[p.b]); hud(); } };
-    $('gauge').innerHTML = gaugeHTML();
-    const tb = $('throwBtn'); tb.onpointerdown = e => { e.preventDefault(); startHold(); }; tb.onpointerup = releaseHold; tb.onpointerleave = () => { if (st.holding) cancelHold(); };
-  }
-  const h = st.shot, m = st.mode;
-  $('stat').innerHTML = h && m === 'clear' && st.tabHeld ? statHTML(h) : '';
+    return [q.c, k === 0 ? 'e8352b' : '1d46d8', f.map(x => x.m.join('') || ''), f.map(x => x.s), over ? -1 : fr, liveOf(q), q.name];
+  });
+  scoreboard2(stage, rows, N);
+  ballPlate2(stage, p.bag[p.b], p.bag[(p.b + 1) % 3], () => { if (!st.holding && !networkBlocksAim()) { p.b = (p.b + 1) % 3; A.ball.material = mat(p.bag[p.b]); hud(); } });
+  const m = st.mode;
   const now = m === 'clear' ? st.stand : st.pins;
-  $('rack').innerHTML = `<svg width="132" height="132" viewBox="-48 -8 96 96">${SPOTS.map((s, i) => `<circle cx="${s[0] * 66}" cy="${(s[1] + LANE) * 66 + 60}" r="6.5" fill="${now[i] ? '#f4f1ea' : 'none'}" stroke="#f4f1ea" stroke-opacity="${now[i] ? 1 : .3}"/>`).join('')}</svg>`;
+  pinsPanel2(stage, now.map((v, i) => v ? null : i + 1).filter(Boolean));
+  const filled = st.holding ? boxFromHold(st.holdT) + 1 : 0;
+  gaugeRef = gauge2(stage, filled, st.holding, e => { e.preventDefault(); startHold(); }, releaseHold, () => { if (st.holding) cancelHold(); });
+  const h = st.shot;
+  $('stat').innerHTML = h && m === 'clear' && st.tabHeld ? statHTML(h) : '';
   $('tophud').innerHTML = topHudHTML();
   $('th-menu').onclick = () => pause(); $('th-help').onclick = () => openHelp(); $('th-lane').onclick = () => { if (st.mode === 'aim') toggleLaneState(); };
 }
 function openHelp() { showKeys(); }
-// Only repaints the existing boxes/button in place - never replaces #gauge's innerHTML, which would
-// tear off the throw button's pointerup/pointerleave listeners mid-hold.
+// Only repaints the existing gauge boxes/button in place - never rebuilds the whole stage, which
+// would tear off the throw button's pointerup/pointerleave listeners mid-hold.
+const GAUGE_HOT = ['ffd84a', 'ffc629', 'ffb020', 'ff9f1c', 'ff8a20', 'fb7428', 'f45c2c', 'ec442c', 'e8352b'];
 function drawGauge() {
-  const bar = document.querySelector('#gauge .bar'); if (!bar) return;
+  if (!gaugeRef) return;
   const filled = st.holding ? boxFromHold(st.holdT) + 1 : 0;
-  [...bar.children].forEach((el, i) => el.style.background = i < filled ? HOT[i] : '');
-  $('throwBtn')?.classList.toggle('on', st.holding);
+  gaugeRef.boxPaths.forEach((el, i) => { if (!el) return; const on = i < filled; el.setAttribute('fill', '#' + (on ? GAUGE_HOT[i] : 'ffffff')); el.setAttribute('fill-opacity', on ? 1 : .12); });
+  gaugeRef.btn?.classList.toggle('on', st.holding);
 }
 // -- one power gauge, hold Space or the throw button, release to throw (UI.md#match). A full tap
 // (pressed and released before the next frame) still gives box 0 - it never fails. While holding,
@@ -214,7 +211,7 @@ function launch() {
   st.lane = new LaneBall(o, ballOf(p), p.oil); p.throws++;
   st.shot0 = {v: o.v * 3.6, rpm: Math.round(o.rpm)};
   st.rec = []; st.off = A.ball.position.clone().sub(new T.Vector3(o.x, RB, 0));
-  st.mode = 'roll'; st.acc = 0; st.t = 0; Sound.release(); hud();
+  st.mode = 'roll'; st.acc = 0; st.t = 0; p.rollHidden = false; Sound.release(); hud();
 }
 // post-throw record and a plain-language hint: teaches reading the lane, never gives the answer outright.
 function analyse(p, L) {
@@ -288,19 +285,32 @@ function turnBanner(p) {
 function turn(i) { st.cur = i; toAim(); const p = me(); if (PL.length > 1) turnBanner(p); }
 function end(w) { st.mode = 'menu'; st.winner = w; show('end'); }
 
+// UI.16 point 5: is he still on screen and a safe distance from the roll/deck camera? Checked once
+// per frame only while rolling (person3d(), below) - a cheap bone sample, not the full sweep
+// tests/camera-clearance.mjs itself uses, but enough margin (ROLL_SAFE_M, above the hard 0.8m
+// floor) that a one-frame-late hide never actually crosses it.
+const ROLL_SAFE_M = 1.0, ROLL_BONES = ['hips', 'chest', 'handR', 'handL'];
+function bowlerInPicture(m) {
+  m.G.updateMatrixWorld(true);
+  const wp = new T.Vector3(), hips = m.P.bones.hips;
+  if (hips) {
+    hips.getWorldPosition(wp);
+    const scr = project(wp.x, wp.y, wp.z);
+    if (scr.behind || scr.x < -innerWidth * .2 || scr.x > innerWidth * 1.2 || scr.y < -innerHeight * .2 || scr.y > innerHeight * 1.2) return false;
+  }
+  for (const name of ROLL_BONES) {
+    const bone = m.P.bones[name]; if (!bone) continue;
+    bone.getWorldPosition(wp);
+    if (cam.position.distanceTo(wp) < ROLL_SAFE_M) return false;
+  }
+  return true;
+}
 const from = [];
 function person3d(dt) {
   const cur = me();
   PL.forEach((p, i) => {
     const m = p.m, G = m.G, c = C(p); if (!m) return; const active = i === st.cur;
-    // Nobody is on screen while the ball is rolling toward the pins: the opponent was already kept
-    // out (he used to pop in large right at release); the thrower himself is now hidden there too -
-    // the roll/deck camera sweeps away from his fixed follow-through position toward the moving
-    // ball, and for a stretch of that sweep it can pass within centimetres of him (a real bug found
-    // live: the camera clipped through 제임스's forearm about 0.6s after release). Hiding him for
-    // the roll removes the geometry the camera could ever clip, rather than trying to route around
-    // it. He reappears once the result is actually shown, or in celebrations (UI.md#cameras).
-    G.visible = (active && st.mode !== 'roll' && st.mode !== 'deck') || (Q > 0 && st.mode === 'clear');
+    const rolling = active && (st.mode === 'roll' || st.mode === 'deck');
     if (active && st.mode !== 'clear') {
       // UI.14 point 2: arrow keys move him, easing over ~0.15s - no steps, no walk animation (pose
       // phase stays 0 throughout 'aim'); the camera itself never tracks him (UI.md#aim point 1).
@@ -311,6 +321,14 @@ function person3d(dt) {
     else if (active && st.win) { G.rotation.y += (-.25 * c.hand - G.rotation.y) * Math.min(1, dt * 7); G.position.set(.15 * c.hand, 0, .9); pose(m.R, 0, {idle: 1, win: st.win * clamp((st.t - .15) * 5, 0, 1), t: st.clock}); }
     else if (active) pose(m.R, 1.7, {t: st.clock});
     else { const h = C(cur).hand; G.position.set(-2.25 * h, 0, .9); G.rotation.y = Math.PI + .4 * h; pose(m.R, 0, {idle: 1, t: st.clock + 3, yaw: .1}); }
+    // UI.16 point 5: he stays visible through the follow-through and is hidden only once he is
+    // actually out of the picture - a bug found live showed the opposite risk (the roll/deck camera
+    // sweeping away from his fixed follow-through spot can pass within centimetres of him, about
+    // 0.6s after release), so the hide is a one-way latch the moment the camera would otherwise come
+    // within rollSafeMargin of a sampled bone or he leaves the frustum, never a flicker back to
+    // visible (tests/camera-clearance.mjs keeps the hard 0.8m floor honest).
+    if (rolling && !p.rollHidden && !bowlerInPicture(m)) p.rollHidden = true;
+    G.visible = (active && st.mode !== 'roll' && st.mode !== 'deck') || (rolling && !p.rollHidden) || (Q > 0 && st.mode === 'clear');
   });
   if (cur && (st.mode === 'aim' || st.mode === 'swing')) { const g = cur.m.G; A.ball.position.copy(cur.m.R.ball).applyAxisAngle(new T.Vector3(0, 1, 0), Math.PI).add(g.position); A.blob.position.set(A.ball.position.x, .0025, A.ball.position.z); A.blob.scale.setScalar(1.5); gripBall(cur.m, C(cur)); }
 }
@@ -435,12 +453,11 @@ function tick(dt) {
     }
     if (st.mode !== 'menu') person3d(dt);
   }
-  const on = (i, v) => $(i).style.opacity = v ? 1 : 0, m = st.mode, hm = m !== 'menu' && me()?.human;
+  const on = (i, v) => { const e = $(i); if (e) e.style.opacity = v ? 1 : 0; }, m = st.mode, hm = m !== 'menu' && me()?.human;
   A.aim.visible = hm && m === 'aim';
-  on('tophud', m !== 'menu'); on('ballhud', hm && m === 'aim'); on('gauge', hm && m === 'aim');
-  // The pin rack (standing pins so far this frame) only matters once there is something to show -
-  // the second throw of a frame (docs/plan/design/design.js#11), never the first.
-  on('rack', m !== 'menu' && m !== 'clear' && !!me() && !me().fresh);
+  on('tophud', m !== 'menu'); on('mh-score', m !== 'menu'); on('mh-ball', hm && m === 'aim'); on('mh-gauge', hm && m === 'aim');
+  // UI.16 point 3: the remaining pins stay visible the whole time a human aims, on every throw.
+  on('mh-pins', hm && m === 'aim');
   on('stat', m === 'clear' && st.tabHeld && !!st.shot && me()?.human && !st.cutw);
   // UI.14 point 10: weaken the player's own lane reflection while aiming - full strength otherwise.
   A.setReflection(hm && m === 'aim' ? .35 : 1);
@@ -449,7 +466,13 @@ function tick(dt) {
   A.sparks(dt * (st.stop > 0 ? .1 : st.slow));
   const k = 1 - Math.exp(-dt * (m === 'roll' ? 6 : 4.5)); cp.lerp(tp, k); cl.lerp(tl, k); cam.fov += (fov - cam.fov) * k; st.shake *= Math.exp(-dt * 7);
   const q = reduced ? 0 : st.shake; cam.position.set(cp.x + (Math.random() - .5) * q, cp.y + (Math.random() - .5) * q, cp.z); cam.lookAt(cl); cam.updateProjectionMatrix();
-  if (hm && m === 'aim') drawHandles(me()); else hideHandles();
+  // UI.16 point 5: re-checked here, after cam.position is this frame's real final value (person3d()
+  // ran earlier against last frame's position, which is exactly the one-frame lag that let the
+  // camera's own lerp land it closer than the check above thought on a few bowlers).
+  { const p = me(); if ((m === 'roll' || m === 'deck') && p?.m && !p.rollHidden && !bowlerInPicture(p.m)) { p.rollHidden = true; p.m.G.visible = false; } }
+  // UI.16 point: the aim markers hide behind any overlay drawn over the lane (lane state, key list;
+  // pause/settings/strike/spare already leave 'aim' mode, which already hides them below).
+  if (hm && m === 'aim' && !oilM.visible && !keysOpen) drawHandles(me()); else hideHandles();
   if (m === 'roll' || m === 'deck') { A.follow.position.set(A.ball.position.x + .5, 2.2, A.ball.position.z + .9); A.follow.target.position.copy(A.ball.position); }
   else if (m !== 'menu') { const g = me().m; A.follow.position.set(g.G.position.x + 1.4, 3.1, st.win ? 3.4 : 5.2); A.follow.target.position.set(g.G.position.x, 1.1, st.win ? .9 : Math.max(.6, g.G.position.z - (m === 'swing' ? 2 : 0))); }
   A.follow.intensity = m === 'roll' || m === 'deck' ? 7 : m === 'menu' ? (ui.s === 'bag' ? 14 : 11) : st.win ? 12 : 20; A.follow.distance = m === 'roll' || m === 'deck' ? 6 : 9;
@@ -727,7 +750,7 @@ function updateOnlineLayer() {
     key = 'clock:' + clock.by + ':' + left;
     const scale = Math.min(innerWidth / 1440, innerHeight / 810);
     const stageLeft = (innerWidth - 1440 * scale) / 2;
-    const scoreboardLeft = ($('sheet').getBoundingClientRect().left - stageLeft) / scale;
+    const scoreboardLeft = ($('mh-score').getBoundingClientRect().left - stageLeft) / scale;
     paint = stage => showClock(stage, {seconds: left, mine: clock.by === onl.you, scoreboardLeft});
   }
   if (overlayKey === key) return;
@@ -1015,7 +1038,7 @@ function nudge(dt) { if (!st.held_ || st.mode !== 'aim' || st.holding) return; s
 // foot guide on the floor (stance view only). Built once (persistent DOM, so drag listeners are
 // never torn off); drawHandles() only ever repositions/restyles the same elements every frame.
 const HAND_NAMES = {dot: '공 놓는 곳', ring: '에임 스팟', feet: '서는 위치'};
-let handlesBuilt = false, handlesMoved = {dot: false, ring: false};
+let handlesBuilt = false;
 function project(x, y, z) {
   // cam.matrixWorldInverse is otherwise only refreshed by the renderer's own render() call, one
   // frame stale here (harmless for the actual draw, but wrong for drawHandles()'s own frame).
@@ -1037,8 +1060,10 @@ function initHandles() {
   const root = $('aimhandles');
   const el = (tag, cls) => { const e = document.createElement(tag); if (cls) e.className = cls; root.appendChild(e); return e; };
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  svg.setAttribute('class', 'ah-line'); svg.innerHTML = '<path id="ah-line-dark" stroke-width="6"/><path id="ah-line-gold" stroke-width="2.5"/>';
+  svg.setAttribute('class', 'ah-line'); svg.innerHTML = '<path id="ah-line"/>';
   root.appendChild(svg);
+  // UI.16 (owner override): no text on the lane - the aria-label alone names each handle for
+  // screen readers; limit arrows stay in the DOM but are hidden by CSS except on hover/drag.
   const handle = (id, name, cls) => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'ah-handle ' + cls; b.id = id; b.setAttribute('aria-label', name);
     b.innerHTML = `<i class="ah-l"></i><i class="ah-r"></i>`;
@@ -1048,8 +1073,6 @@ function initHandles() {
   const feet = el('div', 'ah-feet'); feet.id = 'ah-feet';
   for (let i = 0; i < 9; i++) feet.appendChild(Object.assign(document.createElement('i'), {className: 'ah-foot'}));
   feet.appendChild(Object.assign(document.createElement('i'), {className: 'ah-foot-tri'}));
-  const lab = (id, name) => { const d = el('div', 'ah-label'); d.id = id; d.textContent = name; return d; };
-  lab('ah-lab-dot', HAND_NAMES.dot); lab('ah-lab-ring', HAND_NAMES.ring); lab('ah-lab-feet', HAND_NAMES.feet);
   const dragOf = handleId => e => {
     if (st.holding || networkBlocksAim()) return;
     const p = me(); if (!p?.human || st.mode !== 'aim') return;
@@ -1059,7 +1082,6 @@ function initHandles() {
       const h = C(p).hand;
       if (handleId === 'dot') setStance(unprojectBoardAt(ev.clientX, ev.clientY, 0, h));
       else setSpot(unprojectBoardAt(ev.clientX, ev.clientY, -ARW, h));
-      handlesMoved[handleId] = true;
     };
     move(e);
     const up = () => { st.ringDragging = false; root.removeEventListener('pointermove', move); root.removeEventListener('pointerup', up); root.removeEventListener('pointercancel', up); };
@@ -1078,19 +1100,15 @@ function drawHandles(p) {
   const lim = limitState(p);
   const arrow = (btn, lo, hi) => { const [l, r] = btn.children; l.classList.toggle('ah-off', h > 0 ? hi : lo); r.classList.toggle('ah-off', h > 0 ? lo : hi); };
   arrow($('ah-dot'), lim.stanceLo, lim.stanceHi); arrow($('ah-ring'), lim.spotLo, lim.spotHi);
-  const dark = $('ah-line-dark'), gold = $('ah-line-gold'), d = `M${dotW.x} ${dotW.y}L${ringW.x} ${ringW.y}`;
-  dark.setAttribute('d', d); gold.setAttribute('d', d);
-  place($('ah-lab-dot'), {x: dotW.x, y: dotW.y - 34}); place($('ah-lab-ring'), {x: ringW.x, y: ringW.y - 34});
-  $('ah-lab-dot').style.display = handlesMoved.dot ? 'none' : '';
-  $('ah-lab-ring').style.display = handlesMoved.ring ? 'none' : '';
+  // UI.16 (owner override): the line still ends at the aim spot - no path/hook/hint beyond it.
+  $('ah-line').setAttribute('d', `M${dotW.x} ${dotW.y}L${ringW.x} ${ringW.y}`);
   // Foot guide: only in the stance view (fades out as the aim-spot zoom takes over).
   const feetOpacity = clamp(1 - (st.zoomT ?? 0) * 2, 0, 1);
   const feet = $('ah-feet');
-  feet.style.opacity = feetOpacity; $('ah-lab-feet').style.opacity = feetOpacity;
+  feet.style.opacity = feetOpacity;
   const standZ = (p.m.R.rel.z + .06), dots = feet.querySelectorAll('.ah-foot'), tri = feet.querySelector('.ah-foot-tri');
   for (let n = 0, b = 0; b <= 40; b += 5, n++) { const pt = project(h * (20 - b) * BOARD, .01, standZ); place(dots[n], pt); }
   const triPt = project(p.standX ?? h * (20 - a.board) * BOARD, .01, standZ); place(tri, triPt);
-  place($('ah-lab-feet'), {x: triPt.x, y: triPt.y + 30});
 }
 addEventListener('keyup', e => { if (e.code === st.held_) st.held_ = 0; if (e.code === 'Space') releaseHold(); if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') st.shiftHeld = false; if (e.code === 'Tab') { st.tabHeld = false; hideLaneState(); if (st.mode === 'clear') hud(); } });
 addEventListener('blur', () => { st.held_ = 0; if (st.holding) cancelHold(); });

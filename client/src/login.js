@@ -37,24 +37,32 @@ export async function onlineAccount() {
 const pos = (x, y) => `left:${x}px;top:${y}px`;
 const svg = (w, h, art, x = 0, y = 0) =>
   `<svg class="login-art" style="${pos(x, y)}" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" fill="none" aria-hidden="true">${art}</svg>`;
+// The stage is 16:9; a full-background svg must also reach the sides (wide window) or top/bottom
+// (tall) - same reasoning as client/src/match-screens.js#cover, but login's own 1440x810 art is a
+// plain string template, not designParts(K), so it gets its own oversized wrapper instead.
+const coverSvg = art =>
+  `<svg class="login-art" style="left:-1440px;top:-810px" width="4320" height="2430" viewBox="0 0 4320 2430" fill="none" aria-hidden="true"><g transform="translate(1440 810)">${art}</g></svg>`;
 const para = (w, h, s, c, opacity = 1, border = 'none', stroke = 0) =>
   `<path d="M${s} 1H${w - 1}L${w - s} ${h - 1}H1Z" fill="${c}" fill-opacity="${opacity}" stroke="${border}" stroke-width="${stroke}" stroke-linejoin="round"/>`;
 const label = (s, x, y, cls = '') =>
   `<span class="login-text ${cls}" style="${pos(x, y)}">${s}</span>`;
 
 function backdrop() {
-  let stripes = '<rect width="1440" height="810" fill="#1537b4"/>';
+  // Oversized (coverSvg) so the stripe/floor art still reaches the edges at wider-than-16:9 windows,
+  // not just the plain blue/dark base fills - same owner complaint the full-width.patch fixed for
+  // match-screens.js's covers.
+  let stripes = '<rect x="-1440" y="-810" width="4320" height="2430" fill="#1537b4"/>';
   const colors = ['#1b45d0', '#10298c', '#d8382b'];
-  for (let x = -405, i = 0; x < 1845; x += 92, i++) {
+  for (let x = -2025, i = 0; x < 3465; x += 92, i++) {
     const w = i % 3 === 2 ? 14 : 46;
     stripes += `<path d="M${x + 405} 0h${w}L${x + w} 810H${x}Z" fill="${colors[i % 3]}"/>`;
   }
-  return svg(1440, 810, stripes + `<path d="M0 560H1440V810H0Z" fill="#0a1036"/>
+  return coverSvg(stripes + `<path d="M-1440 560H2880V2430H-1440Z" fill="#0a1036"/>
     <path d="M560 560H880L1230 810H210Z" fill="#d99a4e"/>
     <path d="M640 560H672L466 810H338ZM768 560H800L1102 810H974Z" fill="#c9873b"/>
     <path d="M544 560H560L210 810H150ZM880 560H896L1290 810H1230Z" fill="#05081f"/>
-    <path d="M0 560H1440" stroke="${NV}" stroke-width="14"/>
-    <path d="M0 569H1440" stroke="${RED}" stroke-width="5"/>`);
+    <path d="M-1440 560H2880" stroke="${NV}" stroke-width="14"/>
+    <path d="M-1440 569H2880" stroke="${RED}" stroke-width="5"/>`);
 }
 
 const headerArt = svg(1440, 84, `<path d="M0 0H1440V60H560L536 84H0Z" fill="${NV}" fill-opacity=".9"/>
