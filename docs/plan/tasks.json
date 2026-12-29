@@ -955,6 +955,10 @@
     {
      "at": "2026-12-29 23:08Z",
      "text": "Deploy blocked before upload: local npm ci returned EPERM unlink on Rollup binary while Vite was running. AGENTS.md says not to retry a permission-refused deploy step. Main 721281b is pushed; live release remains previous. No server restart occurred."
+    },
+    {
+     "at": "2026-12-29 23:23Z",
+     "text": "Deployed 0d76948 as release 20261230081950. Quick verify passed on the same code; healthz rooms=0; live 28/28 audio assets byte-identical; live signup, logout, login and deletion passed, account count returned to 0; three other sites kept baseline statuses; kept five releases."
     }
    ],
    "evidence": "Five owner tracks each under 1.2 MB; local browser music test passed mute/no download, rapid screen changes, single playback and pause; separate effects/music volumes survived reload; quick verify passed same code.",
