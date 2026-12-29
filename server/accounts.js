@@ -74,7 +74,7 @@ export async function hashPassword(password, salt = randomBytes(16)) {
   return {salt: salt.toString('base64'), hash: hash.toString('base64'), ...PARAMS};
 }
 
-export async function createAccounts() {
+export async function createAccounts({isPlaying = () => false} = {}) {
   let store = null;
   const open = async () => {
     try { store = await openStore(); } catch { console.error('accounts unavailable'); }
@@ -138,7 +138,7 @@ export async function createAccounts() {
   }
   async function handle(req, res, pathname) {
     if (!pathname.startsWith('/api/')) return false;
-    const methods = {'/api/signup': 'POST', '/api/login': 'POST', '/api/logout': 'POST', '/api/me': 'GET'};
+    const methods = {'/api/signup': 'POST', '/api/login': 'POST', '/api/logout': 'POST', '/api/me': req.method === 'DELETE' ? 'DELETE' : 'GET'};
     if (!methods[pathname]) { fail(res, 404, 'not_found'); return true; }
     if (req.method !== methods[pathname]) { fail(res, 405, 'method_not_allowed'); return true; }
     if (!originAllowed(req, req.method !== 'GET')) { fail(res, 403, 'bad_origin'); return true; }
@@ -149,8 +149,14 @@ export async function createAccounts() {
         const candidate = token ? await retry(db => db.getSession(digest(token))) : null;
         const a = candidate?.expires > Date.now() ? candidate : null;
         if (!store) fail(res, 503, 'unavailable', OFFLINE);
-        else if (a) output(res, 200, {ok: true, id: a.id});
-        else fail(res, 401, 'login_required');
+        else if (!a) fail(res, 401, 'login_required');
+        else if (req.method === 'DELETE') {
+          if (isPlaying(a.id)) fail(res, 409, 'match_running');
+          else {
+            await retry(db => db.deleteUser(a.id));
+            output(res, 200, {ok: true}, {'set-cookie': clearCookie(req)});
+          }
+        } else output(res, 200, {ok: true, id: a.id, record: await retry(db => db.getRecord(a.id))});
         return true;
       }
       const input = await body(req);
@@ -206,5 +212,7 @@ export async function createAccounts() {
       return true;
     }
   }
-  return {handle, auth, originAllowed, isAvailable: () => !!store};
+  const recordMatch = (matchId, ids, winner, totals, forfeit) =>
+    retry(db => db.saveMatch(matchId, ids, winner, totals, forfeit));
+  return {handle, auth, originAllowed, recordMatch, isAvailable: () => !!store};
 }

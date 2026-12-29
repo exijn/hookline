@@ -80,6 +80,12 @@ export function createRoom(ip) {
 }
 export function getRoom(code) { return rooms.get(String(code || '').toUpperCase()); }
 export function roomCount() { return rooms.size; }
+export function hasActiveMatch(id) {
+  for (const room of rooms.values()) {
+    if ((room.phase === 'playing' || room.phase === 'off2') && room.players.some(player => player.accountId === id)) return true;
+  }
+  return false;
+}
 // A finished match no longer counts against its creator's concurrent-room cap (it's just a
 // completed in-memory record now, not an active match consuming a slot).
 export function releaseIpSlot(room) { roomsByIp.get(room.ip)?.delete(room.code); }

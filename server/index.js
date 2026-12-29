@@ -6,7 +6,7 @@ import {fileURLToPath} from 'node:url';
 import {WebSocketServer} from 'ws';
 import {
   createRoom, getRoom, sweepIdleRooms, roomCount, validateThrow, validatePick, resolveThrow, matchOver, totals,
-  randToken, releaseIpSlot, TURN_SECONDS, RECONNECT_SECONDS, MAX_MSG_BYTES, MAX_MSGS_PER_10S
+  randToken, releaseIpSlot, hasActiveMatch, TURN_SECONDS, RECONNECT_SECONDS, MAX_MSG_BYTES, MAX_MSGS_PER_10S
 } from './rooms.js';
 import {newOil} from '../shared/physics.js';
 import {freshRack, PROTOCOL, CPU_POWER} from '../shared/rules.js';
@@ -17,7 +17,7 @@ const DIST = path.resolve(here, '..', 'dist');
 const PORT = +(process.env.PORT || 8787);
 const HOST = process.env.HOST || '0.0.0.0'; // production systemd unit sets HOST=127.0.0.1; nginx reverse-proxies to it
 const MIME = {'.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.css': 'text/css'};
-const accounts = await createAccounts();
+const accounts = await createAccounts({isPlaying: hasActiveMatch});
 
 async function serveStatic(req, res) {
   try {
@@ -138,6 +138,7 @@ function applyThrow(room, idx, aim, auto = false) {
   armTurn(room);
 }
 function endMatch(room, winner, reason = null) {
+  if (room.phase === 'over') return;
   room.phase = 'over';
   clearTimeout(room.turnTimer);
   room.clock = null;
@@ -148,7 +149,10 @@ function endMatch(room, winner, reason = null) {
   });
   releaseIpSlot(room);
   room.end = {t: 'end', winner, totals: totals(room), forfeit: !!reason, reason};
-  room.broadcast(room.end);
+  const record = winner == null ? Promise.resolve() :
+    accounts.recordMatch(room.matchId, room.players.map(p => p.accountId), winner, room.end.totals, !!reason)
+      .catch(() => console.error('online record unavailable'));
+  void record.then(() => room.broadcast(room.end));
 }
 function leaveRoom(room, idx) {
   const p = room.players[idx];
@@ -164,7 +168,7 @@ function leaveRoom(room, idx) {
 }
 function startMatch(room) {
   if (!room.bothPicked() || !room.bothConnected() || room.players.some(p => p.left)) return; // defensive: never start without two valid, legal picks
-  room.end = null;
+  room.end = null; room.matchId = randToken();
   room.phase = 'playing'; room.off2 = false; room.cur = 0; room.pins = freshRack();
   room.players.forEach(p => { p.oil = newOil(); p.rolls = []; p.fresh = true; p.extra = null; p.throws = 0; p.lastAim = null; p.ready = false; p.misses = 0; p.rematchWanted = false; });
   room.touch();
