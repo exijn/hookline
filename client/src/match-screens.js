@@ -63,17 +63,20 @@ function action(group, label, invoke, {id, index, pressed, disabled} = {}) {
 // -- 10: result band (design.js#10) - pins down, how many/which are left, a spare hint, the rack.
 // Reused for every plain two-line announcement (ties, solo tutorial, network status) that has no
 // approved mockup of its own - those just omit the rack and spare hint design.js never drew for them.
-export function renderResultBand(stage, {main, label = '', spareHint, standing}) {
+// 21 gutter (design2.js#21): same band, grey (color='5b6796') and a second explanatory line
+// (label2) instead of the spare hint - an all-hangul main word also needs a smaller font to fit.
+export function renderResultBand(stage, {main, label = '', label2, spareHint, standing, color = RED}) {
   const group = K.g(stage, '결과 띠', 400, 604, 640, 132);
   group.style.pointerEvents = 'none';
   para(group, 8, 10, 640, 132, 36, '050a26', .7);
   para(group, 0, 0, 640, 132, 36, NV);
-  para(group, 0, 0, 300, 132, 36, RED);
+  para(group, 0, 0, 300, 132, 36, color);
   para(group, 268, 0, 56, 132, 36, YEL);
-  K.t(group, main, 142, 68, 78, 3, WH, 1);
+  K.t(group, main, 142, 68, /\d/.test(main) ? 78 : 56, 3, WH, 1);
   // A long pin list gets smaller letters, so it never runs into the rack picture.
   K.t(group, label, 348, 46, Math.max(13, Math.min(27, Math.floor(226 / Math.max(1, label.length)))), 3, WH);
-  if (spareHint) K.t(group, '스페어에 도전하세요', 340, 86, 14, 1, GR);
+  if (label2) K.t(group, label2, 340, 86, 14, 1, GR);
+  else if (spareHint) K.t(group, '스페어에 도전하세요', 340, 86, 14, 1, GR);
   if (standing) rack(group, 492, 26, standing);
 }
 
@@ -142,6 +145,29 @@ export function renderKeyList(stage, {close, online}) {
     });
   });
   if (online) K.t(panel, '온라인 경기에서는 잠시 멈춰 있어도 상대의 시간 제한은 계속 흐릅니다.', 30, 498, 13, 1, YEL);
+}
+
+// -- 25: lane state (design2.js#25) - the player's own real oil grid, no line, spot or advice.
+export function renderLaneState(stage, {oilUrl}) {
+  const g = K.g(stage, '레인 상태', 500, 74, 440, 610);
+  cut(g, 0, 0, 440, 610, NV, .97, 30);
+  K.svg(g, S(230, 58, `<path d="M0 0H230L200 58H0Z" fill="#${RED}"/>`), 0, 0, '제목 띠');
+  K.t(g, '레인 상태', 26, 30, 26, 3, WH);
+  const lane = K.g(g, '레인 그림', 36, 96, 190, 470);
+  K.svg(lane, S(190, 470, `<path d="M0 0H14V470H0ZM176 0H190V470H176Z" fill="#05081f"/>`), 0, 0, '테두리');
+  const img = document.createElement('img');
+  img.setAttribute('aria-hidden', 'true');
+  Object.assign(img.style, {position: 'absolute', left: '14px', top: '0', width: '162px', height: '470px', imageRendering: 'pixelated', pointerEvents: 'none'});
+  img.src = oilUrl;
+  lane.appendChild(img);
+  K.svg(lane, S(162, 470, `<g fill="#ffffff">${[[81, 50], [69, 36], [93, 36], [57, 22], [81, 22], [105, 22], [45, 8], [69, 8], [93, 8], [117, 8]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4.5"/>`).join('')}</g><g fill="#7a3d14"><path d="M81 330L87 350H75ZM60 344L66 364H54ZM102 344L108 364H96ZM39 358L45 378H33ZM123 358L129 378H117Z"/></g>`), 14, 0, '핀과 발자국');
+  [['1d46d8', '기름 많음', '공이 미끄러져요'], ['8a78a0', '기름 적음', '공이 휘기 시작해요'], ['d99a4e', '마른 바닥', '공이 크게 휘어요']].forEach(([c, a, b], i) => {
+    const y = 150 + i * 104;
+    rect(g, 258, y, 34, 34, c, 1, 6);
+    K.t(g, a, 304, y + 8, 18, 3, WH);
+    K.t(g, b, 304, y + 34, 13, 1, GR);
+  });
+  K.t(g, 'Tab을 떼면 닫힙니다', 258, 540, 13, 1, GR);
 }
 
 // -- 14: pause (design.js#14) - a striped-header navy panel, 4 slanted buttons.

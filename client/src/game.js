@@ -16,7 +16,7 @@ import {mountStage, icon, ballSvg, YEL, WH, pinSvg} from './ui.js';
 import {renderTitle, renderPlayer, renderBag, renderSetup, renderOpponentDraw} from './menus.js';
 import {renderSettings} from './settings.js';
 import {drawOpponent} from './cpu-draw.js';
-import {renderResultBand, renderCelebration, renderKeyList, renderPause, renderEnd} from './match-screens.js';
+import {renderResultBand, renderCelebration, renderKeyList, renderPause, renderEnd, renderLaneState} from './match-screens.js';
 import {roomReasons, showClock, showConnection, showClosedRoom, showForfeit, showRematch} from './online-ui.js';
 
 const $ = i => document.getElementById(i), test = location.hash === '#test', reduced = matchMedia('(prefers-reduced-motion:reduce)').matches, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -78,7 +78,7 @@ const click = () => { if (!ac) return; const t = ac.currentTime, o = ac.createOs
 // scene - see getFxStage()/fxShow()/closeFx() further down, next to the stage2 menu equivalents.
 function say(main, label = '', ms = 1900, opts = {}) {
   clearTimeout(say.t);
-  const token = fxShow(fx => renderResultBand(fx, {main, label, spareHint: !!opts.spareHint, standing: opts.standing}));
+  const token = fxShow(fx => renderResultBand(fx, {main, label, label2: opts.label2, spareHint: !!opts.spareHint, standing: opts.standing, color: opts.color}));
   say.t = setTimeout(() => { if (token === fxToken) closeFx(); }, ms);
 }
 function sayCelebrate(spare, ms) {
@@ -132,7 +132,7 @@ function hud() {
   const now = m === 'clear' ? st.stand : st.pins;
   $('rack').innerHTML = `<svg width="132" height="132" viewBox="-48 -8 96 96">${SPOTS.map((s, i) => `<circle cx="${s[0] * 66}" cy="${(s[1] + LANE) * 66 + 60}" r="6.5" fill="${now[i] ? '#f4f1ea' : 'none'}" stroke="#f4f1ea" stroke-opacity="${now[i] ? 1 : .3}"/>`).join('')}</svg>`;
   $('tophud').innerHTML = topHudHTML();
-  $('th-menu').onclick = () => pause(); $('th-help').onclick = () => openHelp(); $('th-lane').onclick = () => { if (st.mode === 'aim' && p.human) { oilM.visible = !oilM.visible; if (oilM.visible) drawOil(); } };
+  $('th-menu').onclick = () => pause(); $('th-help').onclick = () => openHelp(); $('th-lane').onclick = () => { if (st.mode === 'aim') toggleLaneState(); };
 }
 function openHelp() { showKeys(); }
 // Only repaints the existing boxes/button in place - never replaces #gauge's innerHTML, which would
@@ -155,7 +155,7 @@ function cancelHold() { if (!st.holding) return; st.holding = false; st.holdT = 
 function releaseHold() {
   if (!st.holding) return;
   const p = me(), power = boxFromHold(st.holdT);
-  cancelHold(); st.held_ = 0; oilM.visible = false;
+  cancelHold(); st.held_ = 0; hideLaneState();
   if (game.kind === 'online' && p.human) {
     if (networkBlocksAim()) return;
     const {board, ang} = aimOf(p);
@@ -181,6 +181,28 @@ function drawOil() {
   }
   c.putImageData(im, 0, 0); oilM.material.map.needsUpdate = true;
 }
+// Screen 25 (design2.js#25): the same real oil grid as drawOil(), as an opaque picture for the
+// 2D lane-state panel instead of a translucent 3D overlay - no line, spot or advice, Tab only.
+let laneStateCanvas;
+function laneStateDataUrl(p) {
+  const c = laneStateCanvas ??= document.createElement('canvas'); c.width = 39; c.height = 60;
+  const ctx = c.getContext('2d'), im = ctx.createImageData(39, 60);
+  for (let r = 0; r < 60; r++) for (let b = 0; b < 39; b++) {
+    const d = 59 - r, o = d < 40 ? 1 - p.oil[d * 39 + b] * 3.2 : 0, i = (r * 39 + (38 - b)) * 4, k = clamp(o, 0, 1);
+    im.data[i] = k > 0 ? 40 + 200 * (1 - k) : 120; im.data[i + 1] = 120 + 30 * k; im.data[i + 2] = 60 + 195 * k; im.data[i + 3] = 255;
+  }
+  ctx.putImageData(im, 0, 0);
+  return c.toDataURL();
+}
+// UI.md#more-screens 25: shown while Tab is held (released -> hidden, per the panel's own hint
+// text), or toggled on/off by the lane button top left.
+function showLaneState() {
+  const p = me(); if (!p?.human || st.mode !== 'aim' || oilM.visible) return;
+  oilM.visible = true; drawOil();
+  fxShow(fx => renderLaneState(fx, {oilUrl: laneStateDataUrl(p)}));
+}
+function hideLaneState() { if (!oilM.visible) return; oilM.visible = false; closeFx(); }
+function toggleLaneState() { if (oilM.visible) hideLaneState(); else showLaneState(); }
 
 // -- players
 const model = {};
@@ -197,7 +219,7 @@ const aimOf = p => p.aim;
 // -- progression
 function toAim() {
   const p = me();
-  st.mode = 'aim'; st.t = 0; st.slow = 1; p.u = 0; st.shot = null; oilM.visible = false; p.plan = null;
+  st.mode = 'aim'; st.t = 0; st.slow = 1; p.u = 0; st.shot = null; hideLaneState(); p.plan = null;
   p.aim = p.human || p.net ? {board: 20, ang: 0} : {board: lineFor(p.c, p.bag[p.b])[0], ang: lineFor(p.c, p.bag[p.b])[1]};
   st.zoomT = 0; st.aimZoomUntil = -1; st.holding = false; st.holdT = 0; stanceView(p); cut();
   A.drawLED(); A.ball.visible = A.blob.visible = true; A.ball.material = mat(p.bag[p.b]); A.ball.quaternion.set(0, 0, 0, 1);
@@ -269,7 +291,8 @@ function finish(stand) {
       if (n > 1 && st.rec.length > 30) st.rep = 1.9;
       cheer(1);
     } else if (clean) { sayCelebrate(true, 2100); st.shot.tip = '스페어 처리'; A.drawLED('스페어'); st.win = .8; cheer(.6); }
-    else say(down ? `${down}핀` : st.lane.gutter ? '거터' : '0핀', p.fresh ? leave(stand) : '', 1700, {spareHint: p.fresh, standing: stand});
+    else if (!down && st.lane.gutter) say('거터', '0핀', 1700, {label2: '옆 홈으로 빠졌어요', standing: stand, color: '5b6796'});
+    else say(down ? `${down}핀` : '0핀', p.fresh ? leave(stand) : '', 1700, {spareHint: p.fresh, standing: stand});
     const nr = fd || clean; st.next = nr ? RACK() : stand; p.fresh = nr;
     st.after = () => {
       const all = PL.every(q => score(q.rolls, N)[N - 1].s != null);
@@ -972,7 +995,8 @@ addEventListener('keydown', e => {
   if (c === 'Escape') { if (st.holding) cancelHold(); else pause(); return; }
   if (c === 'Slash' && !e.repeat) { openHelp(); return; }
   if (c === 'ShiftLeft' || c === 'ShiftRight') st.shiftHeld = true; // UI.14: zooms to the aim spot
-  const p = me(); if (c === 'Tab') { e.preventDefault(); if (!e.repeat) { st.tabHeld = true; if (st.mode === 'aim' && p.human) { oilM.visible = !oilM.visible; if (oilM.visible) drawOil(); } if (st.mode === 'clear') hud(); } return; }
+  if (c === 'Tab') { e.preventDefault(); if (!e.repeat) { st.tabHeld = true; if (st.mode === 'aim') showLaneState(); if (st.mode === 'clear') hud(); } return; }
+  const p = me();
   if (st.mode === 'clear') { if (c === 'Space' && !e.repeat) st.fast = 2.6; return; }
   if (!p.human || st.mode !== 'aim' || networkBlocksAim()) return;
   if (st.holding) return; // ignore any aim/ball change and key repeat while the gauge is filling
@@ -1097,7 +1121,7 @@ function drawHandles(p) {
   const triPt = project(p.standX ?? h * (20 - a.board) * BOARD, .01, standZ); place(tri, triPt);
   place($('ah-lab-feet'), {x: triPt.x, y: triPt.y + 30});
 }
-addEventListener('keyup', e => { if (e.code === st.held_) st.held_ = 0; if (e.code === 'Space') releaseHold(); if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') st.shiftHeld = false; if (e.code === 'Tab') { st.tabHeld = false; if (st.mode === 'clear') hud(); } });
+addEventListener('keyup', e => { if (e.code === st.held_) st.held_ = 0; if (e.code === 'Space') releaseHold(); if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') st.shiftHeld = false; if (e.code === 'Tab') { st.tabHeld = false; hideLaneState(); if (st.mode === 'clear') hud(); } });
 addEventListener('blur', () => { st.held_ = 0; if (st.holding) cancelHold(); });
 // Safety net: any mouse-up that isn't on the throw button itself cancels a hold (releasing outside
 // the button must never throw - UI.md#match).

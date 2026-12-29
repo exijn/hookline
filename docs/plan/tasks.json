@@ -1468,8 +1468,26 @@
    ],
    "unlock": [],
    "waitsForOwner": null,
-   "status": "todo",
-   "notes": []
+   "status": "done",
+   "notes": [
+    {
+     "at": "2026-12-29 18:14Z",
+     "text": "started at cfdd006"
+    },
+    {
+     "at": "2026-12-29 18:14Z",
+     "text": "21 gutter: grey result band + label2, reuses renderResultBand, matches screens-more.jpg#21. 25 lane state: new renderLaneState() in match-screens.js, real oil grid as opaque dataURL from laneStateDataUrl() (same color math as drawOil(), no aiming advice), Tab-hold shows/hides via showLaneState()/hideLaneState(), #th-lane button toggles. 26 ten-frame: verified existing #sheet (not rebuilt to exact 560x102) correctly renders a 3-mark 10th frame and 300 total for a perfect game - decision logged in docs/DECISIONS.md. Checked all three visually at 1440x810 against docs/plan/design/screens-more.jpg via scratch playwright scripts (now deleted), no console errors. verify quick passed (75s)."
+    },
+    {
+     "at": "2026-12-29 18:16Z",
+     "text": "done: Gutter (21) and lane-state (25) checked at 1440x810 vs screens-more.jpg, no console errors; also checked 1280x720/1366x768/1920x1080, no clipping or layout break. Ten-frame scoreboard (26): perfect-game script confirms #sheet shows XXX/300 in the 10th cell correctly - exact 560x102 rebuild skipped, decision in docs/DECISIONS.md. verify quick passed (75s)."
+    }
+   ],
+   "evidence": "Gutter (21) and lane-state (25) checked at 1440x810 vs screens-more.jpg, no console errors; also checked 1280x720/1366x768/1920x1080, no clipping or layout break. Ten-frame scoreboard (26): perfect-game script confirms #sheet shows XXX/300 in the 10th cell correctly - exact 560x102 rebuild skipped, decision in docs/DECISIONS.md. verify quick passed (75s).",
+   "verified": {
+    "at": "2026-12-29T18:13:26.840Z",
+    "code": "0fe20a09c6a2f32c"
+   }
   },
   {
    "id": "UI.10",
