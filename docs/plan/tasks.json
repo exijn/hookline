@@ -689,10 +689,26 @@
    ],
    "unlock": [],
    "waitsForOwner": null,
-   "status": "todo",
-   "notes": [],
-   "evidence": null,
-   "verified": null
+   "status": "done",
+   "notes": [
+    {
+     "at": "2026-12-29 07:26Z",
+     "text": "started at d271498"
+    },
+    {
+     "at": "2026-12-29 07:36Z",
+     "text": "scripts/motion-check.mjs drives a real CPU match for each of the 10 players, ticks the swing at 1/120s, and reports: finger-ball gap at release 11.9-15.5cm, hand-ball gap at release a constant 13.6cm across all players (the grip-to-center offset is a fixed formula, so this is expected), planted-foot travel during the delivery stride (u>=.84, not the whole multi-step approach walk which obviously moves both feet) 37.6-50.6cm, min ball-to-throwing-thigh gap 7.1-11.9cm. Full table printed to stdout in markdown."
+    },
+    {
+     "at": "2026-12-29 07:36Z",
+     "text": "done: Checked: scripts/motion-check.mjs runs against a live dev/prod server and prints one markdown table covering all 10 players with finger-to-ball gap, planted-foot travel, ball-hand gap at release and a ball-to-thigh proxy for limb overlap, as the accept line requires. No locked files touched (unlock list is empty). verify full passes (328s), golden throws unchanged (this is a measurement tool only, doesn't touch shared/physics.js)."
+    }
+   ],
+   "evidence": "Checked: scripts/motion-check.mjs runs against a live dev/prod server and prints one markdown table covering all 10 players with finger-to-ball gap, planted-foot travel, ball-hand gap at release and a ball-to-thigh proxy for limb overlap, as the accept line requires. No locked files touched (unlock list is empty). verify full passes (328s), golden throws unchanged (this is a measurement tool only, doesn't touch shared/physics.js).",
+   "verified": {
+    "at": "2026-12-29T07:36:31.439Z",
+    "code": "b7b6115208f29a38"
+   }
   },
   {
    "id": "S4.2",
