@@ -298,8 +298,17 @@
    ],
    "unlock": [],
    "waitsForOwner": null,
-   "status": "todo",
-   "notes": [],
+   "status": "doing",
+   "notes": [
+    {
+     "at": "2026-12-29 05:26Z",
+     "text": "started at ab05b13"
+    },
+    {
+     "at": "2026-12-29 05:44Z",
+     "text": "Fixed two mistakes left over from S1.6: (1) char-screen camera fov was WRONGLY reduced 30->27 (smaller fov zooms IN, not out - the opposite of what margin needed); corrected to fov=40, chosen by an automated measurement (tests/camera-margins.mjs projects each player's real bounding-box top/bottom through the camera, not eyeballed) across all 10 players x 1280x720/1366x768/1440x900 - 31/31 pass with >=3% margin at both edges (worst case: ryan/victor at 5.6-5.8% top, 4.0-5.4% bottom). Screenshots: shots-sv1/fov40-tom-1280x720.jpg, fov40-tom-1440x900.jpg show comfortable margin, character still reads as 'large on stage'. (2) promptText now only shows on p.throws===0 (deleted the throws<3 and solo throws<6 messages entirely, per the owner's correction); #prompt CSS bottom moved 48px->92px since at 1280x720 the 2-line text's second line was hidden behind the opaque #keys bar (measured: prompt bottom was 672px, keys top was 640px - an actual 32px overlap, confirmed via getBoundingClientRect, not just eyeballing). Screenshots: shots-sv1/prompt-throw1-v2.jpg (both lines clear of the key bar on throw 1), prompt-throw2.jpg (empty on throw 2, confirmed via textContent too). verify full passes (281s) including the new camera-margins.mjs test now wired into verify.mjs. Next: work through docs/plan/UI.md#cameras's 7-point camera spec (turn-start view, aim-glide, aim close-up strip, throw view, rolling, pins view, opponent hidden) one piece at a time."
+    }
+   ],
    "evidence": null,
    "verified": null
   },

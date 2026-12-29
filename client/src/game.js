@@ -89,12 +89,11 @@ function keysHTML(p, m) {
   if (m === 'aim') return kb(['←', '→'], '서는 위치') + kb(['Shift', '←', '→'], '에임 스팟') + kb(['↑', '↓'], '속도') + kb(['Shift', '↑', '↓'], '회전') + kb(['Space'], '던지기') + kb(['Q'], '공 바꾸기') + kb(['C'], '이전 조준') + kb(['Tab'], '레인 상태');
   return '';
 }
+// Shown only on the very first throw of a match - everywhere else, reading the lane is the
+// player's own job (S1.6/SV.1 defect: this used to also cover throws 2-3, and a solo-only hint
+// up to throw 6, hiding the lane far longer than intended).
 function promptText(p, m) {
-  if (p.human && m === 'aim') {
-    if (p.throws === 0) return '← → 서는 위치, Shift + ← → 에임 스팟\n↑ ↓ 속도, Shift + ↑ ↓ 회전, Space로 던지기';
-    if (p.throws < 3) return '공이 갈 길은 에임 스팟까지만 보입니다. 던진 뒤 궤적을 보고 다음 투구를 고치세요';
-    if (game.kind === 'solo' && p.throws < 6) return '두껍게/얇게 맞았다는 안내를 보고 조준을 조금씩 고쳐 보세요';
-  }
+  if (p.human && m === 'aim' && p.throws === 0) return '← → 서는 위치, Shift + ← → 에임 스팟\n↑ ↓ 속도, Shift + ↑ ↓ 회전, Space로 던지기';
   return '';
 }
 function hud() {
@@ -573,7 +572,7 @@ function stage(dt) {
   const s = ui.s, t = st.clock; A.aim.visible = false; if (s === 'pause') return;
   const m = s === 'char' ? show3d : s === 'end' ? PL[st.winner].m : null; if (shown && shown !== m) shown.G.visible = false; if (s !== 'end') PL.forEach(p => p.m.G.visible = false); else PL.forEach(p => { if (p.m !== m) p.m.G.visible = false; }); shown = m; A.ball.visible = A.blob.visible = false;
   if (s === 'bag') { A.ball.visible = true; A.ball.material = mat(ui.i); A.ball.position.set(.0, 1.12, 3.0); A.ball.rotation.set(.5, t * .7, 0); tp.set(.0, 1.2, 3.95); tl.set(.0, 1.12, 0); fov = 34; A.follow.position.set(1.2, 2.4, 4.2); A.follow.target.position.copy(A.ball.position); }
-  else if (m) { m.G.visible = true; m.G.position.set(s === 'end' ? .55 : -.12, 0, 1.5); m.G.rotation.y = s === 'end' ? -.2 : Math.sin(t * .45) * .55; const bl = s === 'char'; pose(m.R, 0, {idle: 1, t, ball: bl, win: s === 'end' ? 1 : 0}); if (bl) { A.ball.visible = true; A.ball.material = mat(bestBag(ui.i)[0]); A.ball.position.copy(m.R.ball).applyAxisAngle(new T.Vector3(0, 1, 0), m.G.rotation.y).add(m.G.position); A.ball.rotation.set(.4, m.G.rotation.y, 0); } tp.set(-.12, 1.28, 5.7); tl.set(-.12, 1.0, 1.5); fov = 27; A.follow.position.set(1.3, 2.7, 4.4); A.follow.target.position.set(0, 1.15, 1.5); }
+  else if (m) { m.G.visible = true; m.G.position.set(s === 'end' ? .55 : -.12, 0, 1.5); m.G.rotation.y = s === 'end' ? -.2 : Math.sin(t * .45) * .55; const bl = s === 'char'; pose(m.R, 0, {idle: 1, t, ball: bl, win: s === 'end' ? 1 : 0}); if (bl) { A.ball.visible = true; A.ball.material = mat(bestBag(ui.i)[0]); A.ball.position.copy(m.R.ball).applyAxisAngle(new T.Vector3(0, 1, 0), m.G.rotation.y).add(m.G.position); A.ball.rotation.set(.4, m.G.rotation.y, 0); } tp.set(-.12, 1.28, 5.7); tl.set(-.12, 1.0, 1.5); fov = 40; A.follow.position.set(1.3, 2.7, 4.4); A.follow.target.position.set(0, 1.15, 1.5); }
   else { tp.set(Math.sin(t * .12) * 1.1, 1.15 + Math.sin(t * .09) * .2, 3.4); tl.set(0, .5, -10); fov = 34; }
 }
 // -- keyboard: reads key position (event.code), not the character, so it works regardless of 한/영 state
@@ -628,6 +627,6 @@ size(); addEventListener('resize', size); $('boot').remove();
 if (Net.loadSession() || Net.roomCodeFromPath()) enterOnline(); else show('title');
 if (test) window.__g = {
   st, tick, draw, R, cam, cut, setQ, hud, A, game, get PL() { return PL; }, get ui() { return ui; }, pick, show, start, enter, launch, view, aimOf,
-  total: totalOf, model, get rib() { return rib; }, Net, get onl() { return onl; }, enterOnline, hashOilOf: p => hashOil(p.oil)
+  total: totalOf, model, get rib() { return rib; }, Net, get onl() { return onl; }, enterOnline, hashOilOf: p => hashOil(p.oil), T
 };
 else requestAnimationFrame(loop);

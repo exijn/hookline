@@ -43,6 +43,7 @@ if (level === 'full') {
     run('bad input never kills the server', ['tests/malformed.mjs'], {URL});
     run('browser: CPU, two players, pause, restart', ['tests/browser.mjs'], {URL});
     run('online: both sides agree, reconnect works', ['tests/online.mjs'], {URL, MATCHES: process.env.MATCHES || '3'});
+    run('character screen: head/feet margins at 3 sizes', ['tests/camera-margins.mjs'], {URL});
     add('server still alive', srv.exitCode === null);
   }
   srv.kill();
