@@ -319,6 +319,10 @@
     {
      "at": "2026-12-29 06:50Z",
      "text": "verify full flaked twice before passing on the 3rd attempt: attempt 1 failed with a Playwright timeout in tests/online.mjs (window.__g not found on a new page, after 3/3 matches already passed fine); attempt 2 failed completely differently with 'spawnSync cmd.exe ETIMEDOUT' during test:golden (a Windows process-spawn infrastructure error - CPU load was only ~11% at the time). Two unrelated failure modes across two attempts, with build/unit/server-start always green, points to environment flakiness on this machine rather than a code regression. Attempt 3 passed clean (289s), confirming the camera code itself is sound."
+    },
+    {
+     "at": "2026-12-29 06:53Z",
+     "text": "Deployed commit d225d4a per the standing always-deploy rule: rooms:0, verify full passed (3rd attempt), scripts/deploy.sh -> release 20261229155133 live, healthz ok on https://hookline.exijn.com, damapan/shuttle unaffected (301/301). Pruned to newest 5 releases."
     }
    ],
    "evidence": null,
