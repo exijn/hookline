@@ -482,6 +482,8 @@ function view() {
   if (s === 'online' || S2_SCREENS.includes(s)) {
     $('ui').style.display = 'none';
     const st2 = getStage2(); $('stage2').style.display = 'block';
+    // Full-art screens fill the whole window; player and ball choice show the live 3D scene.
+    $('stage2').style.background = s === 'char' || s === 'bag' ? '' : 'linear-gradient(#1537b4 50%, #0a1036 50%)';
     if (s === 'online') {
       const session = onl;
       if (Object.hasOwn(roomReasons, onl.error)) {
@@ -599,6 +601,8 @@ async function start() {
     turn(0);
     if (game.kind === 'solo') say('연습 모드', '화살표로 조준하고 Space로 던지세요. 결과를 보고 다음 투구를 고쳐 보세요.', 3400);
   } catch (e) { console.error(e); s2err('캐릭터를 불러오지 못했습니다. 인터넷 연결을 확인하고 경기 시작을 다시 눌러 주세요.'); }
+  // Redraw only while the menu is still up (a failed start). After a good start the match is running
+  // and drawing the setup screen again would cover it.
   busy = 0; if (st.mode === 'menu' && ui.s === 'setup') view();
 }
 // -- online 1:1: the server owns turn order, frame, score and oil state (server/rooms.js runs the

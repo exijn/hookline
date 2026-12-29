@@ -98,7 +98,7 @@ export function renderTitle(stage, current, select, settings) {
 }
 
 function strip(stage) {
-  K.svg(stage, S(1440, 170, `<path d="M0 34H200L224 10H1216L1240 34H1440V170H0Z" fill="#${NV}" fill-opacity=".95"/><path d="M0 34H200L224 10H1216L1240 34H1440" stroke="#${RED}" stroke-width="4"/>`), 0, 640, '아래 판');
+  K.svg(stage, S(1440, 170, `<path d="M-1104 34H200L224 10H1216L1240 34H2544V170H-1104Z" fill="#${NV}" fill-opacity=".95"/><path d="M-1104 34H200L224 10H1216L1240 34H2544" stroke="#${RED}" stroke-width="4"/>`), 0, 640, '아래 판');
 }
 function tag(panel, label, x, width, fill, ink = WH) {
   para(panel, x, 26, width, 32, 10, fill);

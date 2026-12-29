@@ -33,6 +33,7 @@ run('plan is consistent', ['scripts/harness/task.mjs', 'check']);
 run('build', ['npm', 'run', 'build']);
 run('unit tests', ['npm', 'test']);
 run('golden throws', ['npm', 'run', 'test:golden']);
+run('smoke: menus, start and one throw in all three offline modes', ['tests/smoke.mjs']);
 
 if (level === 'full') {
   const port = await new Promise(r => { const s = net.createServer().listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => r(p)); }); });

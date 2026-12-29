@@ -164,3 +164,15 @@ Text, position, size and colour come from `design2.js`. In its pictures the lane
 The server pauses the turn clock during a disconnect. A player has 60 s to return before the other wins. Both players must agree to a rematch. If the other player leaves, show that they left and offer 새 경기 and 처음 화면.
 
 For each new screen task, save a side-by-side capture at 1440×810, check 1280×720 and 1366×768, and list remaining differences. Use the coordinates, colours and wording in `design/design2.js` and the approved `design/screens-more.jpg`. The game uses the live scene and actual values.
+
+<a id="loading"></a>
+## Loading screens 41 to 43 (UI.13)
+Pictures: `design/screens-loading.jpg`; coordinates and wording: `design/loading.js`.
+- **41 first load.** Same place, size and background as the title (01), so the title appears by swapping only the lower part. Written into `index.html` as plain HTML and inline SVG, visible before any script or font arrives. No match HUD box may show while loading.
+- The ball's position is the progress: page 10%, scripts 45%, physics ready 70%, scene built 95%, done 100%. It glides between these points (0.4 s) and never jumps back. No percent number. At 100% the pins fall over for 0.3 s while the title takes over; never wait longer than that on purpose.
+- **42 match load.** Only if the bowlers take longer than 0.3 s after 경기 시작. Progress is the bowlers loaded so far. 상대 instead of CPU for two players, one plate for practice.
+- **43 failed.** When a script, the physics or a bowler cannot be loaded, or nothing arrives for 20 s. 다시 시도 loads again. Replaces the plain fail text; keep the separate message for browsers without WebGL.
+- Reduced motion: the ball changes place without gliding, no falling pins.
+- One line of help under the lane, picked at random from: 스페이스바를 오래 누를수록 공이 빠르고 많이 돕니다 / 경기 중에 Q를 누르면 공을 바꿉니다 / Shift와 화살표로 에임 스팟을 옮깁니다 / Tab을 누르고 있으면 레인 상태가 보입니다.
+
+Accept: with the network slowed to 1.5 Mbit/s the first screen shows within 1 s and the ball moves; a blocked character file leads to 43 and 다시 시도 works; `verify quick` passes.
