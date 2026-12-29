@@ -4,6 +4,7 @@
 // reconnect during the local player's own turn and during the opponent's turn.
 import {chromium} from 'playwright-core';
 import fs from 'fs';
+import {openAccountMatch} from './login-browser.mjs';
 import {fixture, signup} from './account-fixture.mjs';
 
 const server = await fixture();
@@ -80,6 +81,27 @@ async function throwTurn(pA, pB) {
 }
 async function stateOf(p) {
   return p.evaluate(() => ({rolls: __g.PL.map(q => q.rolls), oilHash: __g.PL.map(q => __g.hashOilOf(q))}));
+}
+
+// Exercise the real account forms and invite with no preloaded cookies.
+{
+  const {pA, pB, errors: loginErrors} = await openAccountMatch(b, base);
+  await throwTurn(pA, pB);
+  const before = await stateOf(pA);
+  await pB.reload();
+  await pB.waitForFunction(() => window.__g?.st.mode === 'aim', null, {timeout: 20000});
+  check('account invite match resumes after reload', JSON.stringify(before) === JSON.stringify(await stateOf(pB)));
+  let done = false, agrees = true, throws = 1;
+  while (!done && throws < 200) {
+    done = await throwTurn(pA, pB) === 'menu';
+    throws++;
+    if (JSON.stringify(await stateOf(pA)) !== JSON.stringify(await stateOf(pB))) agrees = false;
+  }
+  check('account forms and invite lead to a full 10-frame match with matching score and oil',
+    done && agrees && await pA.evaluate(() => __g.ui.s === 'end' && __g.game.N === 10)
+      && await pB.evaluate(() => __g.ui.s === 'end'), throws + ' throws');
+  check('no page errors during account flows', loginErrors.length === 0);
+  await pA.close(); await pB.close();
 }
 
 // -- 10 full matches, both ends agreeing on score + oil hash after every throw

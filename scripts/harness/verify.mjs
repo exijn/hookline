@@ -45,7 +45,7 @@ if (level === 'full') {
     run('accounts: HTTP, WebSocket, storage and restart', ['tests/accounts.mjs']);
     run('bad input never kills the server', ['tests/malformed.mjs'], {URL});
     run('browser: CPU, two players, pause, restart', ['tests/browser.mjs'], {URL});
-    run('online: both sides agree, reconnect works', ['tests/online.mjs'], {URL, MATCHES: process.env.MATCHES || '3'});
+    run('online: account screens, matching score and oil, reconnect', ['tests/online.mjs'], {URL, MATCHES: process.env.MATCHES || '3'});
     run('character screen: head/feet margins at 3 sizes', ['tests/camera-margins.mjs'], {URL});
     run('aim cameras: unobstructed, coverage, ball visible', ['tests/camera-aim.mjs'], {URL});
     run('UI.1: shared parts render, no overlap, same host', ['tests/ui-sizes.mjs'], {URL});

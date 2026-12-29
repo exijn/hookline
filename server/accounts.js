@@ -9,7 +9,7 @@ const PARAMS = {n: 32768, r: 8, p: 1, maxmem: 64 * 1024 * 1024};
 const COOKIE = 'hookline_session';
 const AGE = 30 * 24 * 3600 * 1000;
 const BAD_LOGIN = '아이디 또는 비밀번호가 맞지 않습니다.';
-const OFFLINE = '지금은 온라인 대전을 할 수 없습니다.';
+const OFFLINE = '지금은 온라인 대결을 할 수 없습니다.';
 export const accountId = value => typeof value === 'string' && /^[A-Za-z][A-Za-z0-9]{3,11}$/.test(value) ? value.toLowerCase() : null;
 const LOGIN_WINDOW = 600000;
 const STORE_WAIT_MS = 2000;
@@ -202,7 +202,7 @@ export async function createAccounts() {
         else fail(res, e.status, e.error);
         req.resume();
       }
-      else { console.error('accounts unavailable'); fail(res, 503, 'unavailable', '지금은 온라인 대전을 할 수 없습니다.'); }
+      else { console.error('accounts unavailable'); fail(res, 503, 'unavailable', '지금은 온라인 대결을 할 수 없습니다.'); }
       return true;
     }
   }

@@ -19,8 +19,11 @@ export function mountStage(outer, w = 1440, h = 810) {
 
 // -- pin and burst shapes (verbatim path/algorithm from design.js, no DOM dependency there)
 const PIN_PATH = 'M0 0C-34 0 -52 -8 -56 -28C-62 -70 -100 -130 -100 -215C-100 -330 -46 -372 -44 -450C-43 -490 -62 -505 -62 -548C-62 -592 -36 -622 0 -622C36 -622 62 -592 62 -548C62 -505 43 -490 44 -450C46 -372 100 -330 100 -215C100 -130 62 -70 56 -28C52 -8 34 0 0 0Z';
+export function pinArtwork(x, y, scale, rotation, outline = 30) {
+  return `<g transform="translate(${x} ${y}) rotate(${rotation}) scale(${scale}) translate(0 311)"><path d="${PIN_PATH}" fill="#ffffff" stroke="${NV}" stroke-width="${outline}"/><path d="M40 -20C75 -80 88 -140 84 -215C80 -310 36 -360 32 -440C60 -370 100 -330 100 -215C100 -130 62 -70 56 -28C54 -20 50 -14 40 -20Z" fill="#b9c4ea"/><path d="M-45 -470H45L47 -438H-47Z" fill="${RED}"/><path d="M-53 -410H53L62 -378H-62Z" fill="${RED}"/></g>`;
+}
 export function pinSvg(size = 40, rot = 0) {
-  return `<svg width="${size}" height="${size}" viewBox="-110 -650 220 680" style="transform:rotate(${rot}deg)"><g transform="translate(0 311)"><path d="${PIN_PATH}" fill="#ffffff" stroke="${NV}" stroke-width="30"/><path d="M40 -20C75 -80 88 -140 84 -215C80 -310 36 -360 32 -440C60 -370 100 -330 100 -215C100 -130 62 -70 56 -28C54 -20 50 -14 40 -20Z" fill="#b9c4ea"/><path d="M-45 -470H45L47 -438H-47Z" fill="${RED}"/><path d="M-53 -410H53L62 -378H-62Z" fill="${RED}"/></g></svg>`;
+  return `<svg width="${size}" height="${size}" viewBox="-110 -650 220 680" style="transform:rotate(${rot}deg)">${pinArtwork(0, 0, 1, 0)}</svg>`;
 }
 export function burstPath(cx, cy, rx, ry, n, k, color) {
   let d = ''; for (let i = 0; i < n * 2; i++) { const a = Math.PI * i / n - .1, r = i % 2 ? k : 1 - (i % 4 ? .12 : 0); d += (i ? 'L' : 'M') + (cx + rx * r * Math.cos(a)).toFixed(0) + ' ' + (cy + ry * r * Math.sin(a)).toFixed(0); }
