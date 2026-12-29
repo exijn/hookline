@@ -42,4 +42,8 @@
 
 경기 상태는 메모리에 남습니다. 연결만 끊긴 경우 같은 계정으로 기존 시간 제한 안에 복귀할 수 있습니다. 서버 프로세스를 재시작하면 계정과 로그인 세션은 남고 진행 중이던 방은 사라집니다.
 
+## 검증 결과
+
+커밋 `2103957`에서 `MATCHES=10`으로 전체 검증을 통과했습니다. 두 저장 방식의 계정 검사, 브라우저 온라인 경기 열 번과 재접속, 골든 투구 100개를 확인했습니다. 테스트 서버는 포트와 계정 저장 폴더를 따로 사용합니다.
+
 Node API 참고 문서입니다. [SQLite](https://nodejs.org/api/sqlite.html), [scrypt](https://nodejs.org/api/crypto.html#cryptoscryptpassword-salt-keylen-options-callback)
