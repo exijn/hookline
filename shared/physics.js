@@ -27,8 +27,11 @@ export function wear(oil,path){let last=-1;for(const[x,d]of path){const r=d/FT|0
 export function entry(o,ball,oil){const L=new LaneBall(o,ball,oil);while(L.d<LANE-.3){L.step();if(L.gutter)return L.gutter*9;if(L.t>9)return 9}return L.x+L.vx/-L.vz*.2}
 export function solve(o,ball,oil,x,a0){let lo=a0-7,hi=a0+7;for(let i=0;i<13;i++){const m=(lo+hi)/2;if(entry({...o,ang:m},ball,oil)>x)hi=m;else lo=m}return(lo+hi)/2}
 // 핀 데크: 공이 1번 핀 30cm 앞에 오면 넘겨받음
+export const DRIVE_DEG=4,DRIVE_MIN=.33;
 export class Deck{
-  constructor(pins,b,m=6.8){const W=this.W=new R.World({x:0,y:-G,z:0});W.timestep=1/HZ;W.integrationParameters.numSolverIterations=8;this.t=0;this.calm=0;this.hits=[];
+  // Drive: a ball that comes in straight is deflected by the pins, one that hooks in drives through.
+  // Below DRIVE_DEG of entry angle the ball pushes with less weight. Same rule for every bowler and ball.
+  constructor(pins,b,m=6.8){m*=DRIVE_MIN+(1-DRIVE_MIN)*Math.min(1,Math.abs(Math.atan2(b.vx,-b.vz))*180/Math.PI/DRIVE_DEG);const W=this.W=new R.World({x:0,y:-G,z:0});W.timestep=1/HZ;W.integrationParameters.numSolverIterations=8;this.t=0;this.calm=0;this.hits=[];
     const fix=(hx,hy,hz,x,y,z,f=.35,e=0)=>{const q=R.ColliderDesc.cuboid(hx,hy,hz).setTranslation(x,y,z).setFriction(f).setRestitution(e);if(!e)q.setRestitutionCombineRule(R.CoefficientCombineRule.Min);W.createCollider(q)};
     fix(HALF,.1,1.5,0,-.1,-(END-1.5));const gw=9.3*IN,kx=HALF-2.75*IN+12.0625*IN;
     for(const s of[-1,1]){fix(gw/2,.05,1.5,s*(HALF+gw/2),-.14,-(END-1.5));fix(.05,.6,1.6,s*(kx+.05),.4,-(END-.6),.3,.5)}

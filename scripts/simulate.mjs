@@ -49,7 +49,7 @@ function playGame(charIdx, level, rng, N = 10) {
 }
 
 const GAMES = +(process.argv[2] || 30);
-const CHAR = PEOPLE.findIndex(c => c.id === 'james'); // moderate stroker, matches the oil-system validation character in PLAN.ko.md
+const CHAR = PEOPLE.findIndex(c => c.id === (process.argv[3] || 'james')); // moderate stroker, matches the oil-system validation character in PLAN.ko.md
 const t0 = Date.now();
 for (let level = 0; level < 3; level++) {
   const rng = makeRng(1000 + level);

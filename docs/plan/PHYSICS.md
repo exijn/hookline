@@ -75,6 +75,22 @@ These are starting targets from the planning session, not measured results. If o
 
 For Tom, change what a nearly straight ball does at the pins (low entry angle leaves corner pins on small misses), not a hidden rule for one player. Never add randomness to fix a miss.
 
+<a id="straight"></a>
+## A straight ball strikes less (UI.15, 2026-12-30)
+Measured before this change: a straight ball had no disadvantage at the pins - about 3 to 4% of all aims struck for Tom as for Ryan, and 4 in 10 of Tom's strike aims struck 12 times in a row because wear hardly moves a straight ball. Ball weight is not the cause: 6.8 kg down to 5.4 kg still left Tom's pocket strikes at 28%.
+
+Fix in `shared/physics.js`'s `Deck` constructor: below `DRIVE_DEG` (4°) of entry angle the ball drives the pins with less effective weight, down to `DRIVE_MIN` (0.33) at 0°. One rule for every bowler and ball, no randomness.
+
+| | before | after |
+| --- | --- | --- |
+| Tom, strikes on pocket hits | 28 to 32% | about 10 to 23% |
+| James / Ryan, strikes on pocket hits | 38 / 55% | about 30 to 38 / 55% |
+| Tom's strike aims that strike 12 times in a row | 14 of 36 | 0 of 20 |
+| Tom as hard CPU, average | 185 | 155 |
+| James as CPU, easy / normal / hard | 130 / 169 / 200 | 125 / 161 / 198 |
+
+Strike shares after the change measured at 0.3 and 0.4 either side of the chosen 0.33; averages from 8 games each (allow about 10 points). 77 of the 100 golden throws (`tests/golden.json`, `tests/golden.mjs save` to rewrite) are unchanged after the change, the other 23 differ only in pins. `shared/rules.js#PROTOCOL` raised to 4 (client+server deploy together, no match running). Straight stays the easy way to pick up spares. Do not tune further now: a later stage balances all bowlers on the ten patterns.
+
 <a id="baseline"></a>
 ## Baseline
 Recompute the line tables for all players, balls and patterns, then tune `CPU_AIM_ERROR_DEG`. The CPU reads its own real, worn lane; its level is how large its aim error is. The error comes from the match seed. CPU averages (110-130 / 150-170 / 190-215) must hold across all ten patterns.

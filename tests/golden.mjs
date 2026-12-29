@@ -25,7 +25,10 @@ PEOPLE.forEach((c, ci) => BALLS.forEach((B, bi) => {
 
 const scores = [[Array(12).fill(10), 300], [Array(21).fill(5), 150], [Array(10).fill([9, 0]).flat(), 90], [Array(20).fill(0), 0]].map(([r, s]) => [score(r)[9].s, s]);
 
-const f = path.join(here, '..', 'handoff', 'tools', 'golden.json');
+// The handoff file stays as history. `node tests/golden.mjs save` writes a new baseline: only together
+// with a physics change the owner asked for.
+const f = path.join(here, 'golden.json');
+if (process.argv[2] === 'save') { fs.writeFileSync(f, JSON.stringify(out, null, 0).replaceAll('},{', '},\n{') + '\n'); console.log('saved ' + out.length); process.exit(0); }
 const G = JSON.parse(fs.readFileSync(f));
 let bad = 0;
 out.forEach((r, i) => {
