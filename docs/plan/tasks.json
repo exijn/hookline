@@ -1293,10 +1293,30 @@
    ],
    "unlock": [],
    "waitsForOwner": null,
-   "status": "todo",
-   "notes": [],
-   "evidence": null,
-   "verified": null
+   "status": "done",
+   "notes": [
+    {
+     "at": "2026-12-29 14:21Z",
+     "text": "started at 0361ec3"
+    },
+    {
+     "at": "2026-12-29 14:21Z",
+     "text": "Rebuilt screens 10/12/13/14/15 via parts.js (rack/rect/dim added), new match-screens.js + #fxstage overlay stage. Wired into game.js (say/sayCelebrate/showKeys/pause/end now route through stage2/fxstage). Verified pixel match against design.js render (found+fixed one real bug: stripes() header overflow in pause panel). tests/ui4.mjs added, browser.mjs updated for 4-button pause. quick verify + targeted browser/ui2/ui4 tests pass. Next: push, merge origin/main (Speed section), verify+deploy, then UI.5."
+    },
+    {
+     "at": "2026-12-29 14:57Z",
+     "text": "done: verify full passed (613s) on commit 845f940, pushed to origin/feature/ui4. Screens 10/12/13/14/15 rebuilt via parts.js/match-screens.js on #fxstage + stage2; pixel-matched against a direct render of design.js (one real bug found+fixed: pause header stripe overflow). tests/ui4.mjs (new) + tests/browser.mjs (pause/keylist) + tests/ui10-browser.mjs (online forfeit/rematch, after fixing a stage2-visibility regression found while merging origin/main) all pass."
+    },
+    {
+     "at": "2026-12-29 15:19Z",
+     "text": "Deployed: main@c502629, release 20261230001548. healthz ok, page loads, rooms:0 both before and after."
+    }
+   ],
+   "evidence": "verify full passed (613s) on commit 845f940, pushed to origin/feature/ui4. Screens 10/12/13/14/15 rebuilt via parts.js/match-screens.js on #fxstage + stage2; pixel-matched against a direct render of design.js (one real bug found+fixed: pause header stripe overflow). tests/ui4.mjs (new) + tests/browser.mjs (pause/keylist) + tests/ui10-browser.mjs (online forfeit/rematch, after fixing a stage2-visibility regression found while merging origin/main) all pass.",
+   "verified": {
+    "at": "2026-12-29T14:55:48.713Z",
+    "code": "0a64f7c04540dcac"
+   }
   },
   {
    "id": "UI.5",
@@ -1312,10 +1332,30 @@
    ],
    "unlock": [],
    "waitsForOwner": null,
-   "status": "todo",
-   "notes": [],
-   "evidence": null,
-   "verified": null
+   "status": "done",
+   "notes": [
+    {
+     "at": "2026-12-29 15:37Z",
+     "text": "started at c5c3fb4"
+    },
+    {
+     "at": "2026-12-29 15:37Z",
+     "text": "drawOpponent() in client/src/cpu-draw.js (pure, RNG-injectable); 3 unit tests (900 draws/distribution, 100 rematches no-repeat, pure-replay). Wired into game.js: need() now only counts manual pick steps (cpu drops to 1, the opponent is never player-picked), new playerCount() keeps start()'s model-loading/PL-building at 2 for cpu. start() draws+reveals (screen 18, reuses Codex's renderOpponentDraw) before loading models; ~1.2s, skippable via Space/Enter/click/back, instant on reduced motion. Verified live: draw != player, 5 consecutive rematches never repeat. quick verify passed (client-only change, no shared/server/net/online touched)."
+    },
+    {
+     "at": "2026-12-29 15:37Z",
+     "text": "done: verify quick passed (47s). client/src/cpu-draw.js + tests/cpu-draw.test.mjs: 900 draws each of the 9 landed 70-130 (never the player), 100 simulated rematches never repeated. Live smoke in Chrome: drawn opponent != player, 5 consecutive 다시 하기 rematches each differed from the last. need()/playerCount() split so cpu keeps 2 participants while dropping the manual CPU-pick step."
+    },
+    {
+     "at": "2026-12-29 15:41Z",
+     "text": "Deployed: main@a52f099, release 20261230003912. healthz ok, page loads, rooms:0 before/after."
+    }
+   ],
+   "evidence": "verify quick passed (47s). client/src/cpu-draw.js + tests/cpu-draw.test.mjs: 900 draws each of the 9 landed 70-130 (never the player), 100 simulated rematches never repeated. Live smoke in Chrome: drawn opponent != player, 5 consecutive 다시 하기 rematches each differed from the last. need()/playerCount() split so cpu keeps 2 participants while dropping the manual CPU-pick step.",
+   "verified": {
+    "at": "2026-12-29T15:37:07.493Z",
+    "code": "818bf29e73fa3329"
+   }
   },
   {
    "id": "UI.6",
@@ -1500,6 +1540,10 @@
     {
      "at": "2026-12-29 16:05Z",
      "text": "done: Migration: 2 legacy accounts in JSON and SQLite survived; record saved once after duplicate call and reconnect; forfeit 1W/1L and best unchanged. Delete: active match 409, missing session 401, foreign Origin 403, owner record 200, other user's record unavailable; data and sessions removed, other account survives restart. Screens 22/23 captured at 1440x810, 1280x720, 1366x768 with zero page errors and cancel focused. Differences from approved art: sound/music rows hidden per request, their area is empty; panel/buttons are rectangular rather than fully cut corners, and account record text is added. Quick verify passed in 54s."
+    },
+    {
+     "at": "2026-12-29 16:07Z",
+     "text": "Merged origin/main at 9ac25a6 under deploy lock. Kept main's UI.4/UI.5 game screen and pause implementation, then reattached settings through a small game.js bridge and one pause-menu label. UI.11 captures still pass at three sizes. Next: full verify on merged commit, push main, backup and deploy."
     }
    ],
    "evidence": "Migration: 2 legacy accounts in JSON and SQLite survived; record saved once after duplicate call and reconnect; forfeit 1W/1L and best unchanged. Delete: active match 409, missing session 401, foreign Origin 403, owner record 200, other user's record unavailable; data and sessions removed, other account survives restart. Screens 22/23 captured at 1440x810, 1280x720, 1366x768 with zero page errors and cancel focused. Differences from approved art: sound/music rows hidden per request, their area is empty; panel/buttons are rectangular rather than fully cut corners, and account record text is added. Quick verify passed in 54s.",
