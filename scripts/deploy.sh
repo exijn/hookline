@@ -15,6 +15,20 @@ HEALTH_PATH="/healthz"
 
 cd "$(dirname "$0")/.."
 
+# Vite copies public assets into dist; both working folders need the private audio files.
+for file in \
+  effects/strike-close-{01,02}.opus effects/strike-short-01.opus effects/strike-alt-01.opus \
+  effects/pins-several-{01,02,03,04}.opus effects/pin-single-{01,02,03}.opus \
+  effects/rolling-01.opus effects/step-{01,02,03,04,05}.opus effects/slide-01.opus \
+  effects/applause-01.opus effects/cheer-{01,02}.opus effects/pin-machine-{01,02}.opus \
+  music/01-title.opus music/02-match-a.opus music/03-match-b.opus \
+  music/04-final.opus music/05-result.opus; do
+  if [ ! -s "client/public/audio/$file" ]; then
+    echo "Missing audio asset: client/public/audio/$file. Copy the private audio files before deploying." >&2
+    exit 1
+  fi
+done
+
 echo "==> build"
 npm ci
 npm run build
