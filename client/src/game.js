@@ -14,6 +14,7 @@ import * as Net from './net.js';
 import {onlineAccount, renderOnline} from './login.js';
 import {mountStage, icon, ballSvg, YEL, WH, laneMapSvg, laneMapInv, LANEMAP_STANCE_Y, LANEMAP_SPOT_Y, pinSvg} from './ui.js';
 import {renderTitle, renderPlayer, renderBag, renderSetup, renderOpponentDraw} from './menus.js';
+import {drawOpponent} from './cpu-draw.js';
 import {renderResultBand, renderCelebration, renderKeyList, renderPause, renderEnd} from './match-screens.js';
 import {roomReasons, showClock, showConnection, showClosedRoom, showForfeit, showRematch} from './online-ui.js';
 
@@ -471,7 +472,8 @@ function resetPins() { st.pins = RACK(); syncPinsVisual(st.pins); }
 // -- menus
 let ui = {s: 'title', i: 0}, pick = [0, 8], bags = [], show3d = null, busy = 0;
 const MENU = [['CPU와 대결', 'cpu'], ['한 노트북에서 둘이 대결', 'two'], ['혼자 연습', 'solo'], ['온라인 1:1', 'online']];
-const need = () => (game.kind === 'solo' || game.kind === 'online') ? 1 : 2;
+const need = () => (game.kind === 'two') ? 2 : 1; // UI.5: the CPU opponent is drawn, never picked
+const playerCount = () => game.kind === 'solo' ? 1 : 2; // match participants, unlike need()'s pick steps
 function show(s, k = 0) { s2err(''); ui = {s, i: 0, k, sel: []}; st.mode = 'menu'; document.body.classList.add('menu'); closeFx(); if (s === 'char') ui.i = pick[k]; if (s === 'bag') { ui.sel = [...(bags[k] || bestBag(pick[k]))]; ui.i = ui.sel[0]; } if (s === 'setup') ui.i = rows().length; view(); }
 const rows = () => [...(game.kind === 'cpu' ? [['CPU 실력', 'lv']] : []), ['프레임 수', 'N']];
 
@@ -622,10 +624,29 @@ function resume() {
   if (game.kind === 'online' && st.mode === 'aim' && !playQueuedThrow() && me().human) Net.send({t: 'aimReady'});
   hud();
 }
-let loadAttempt = 0;
+let loadAttempt = 0, lastOpponent = null;
+// Screen 18 (design.js#18): ~1.2s reveal, Space/click/뒤로 skip it, reduced motion shows the result
+// at once. Model loading itself is the existing matchBegin/boot overlay's job (never an empty lane),
+// not this screen's - by the time it resolves, pick[1] is already final for start()'s own loading.
+function revealOpponent(player, opponent) {
+  const st2 = getStage2(); $('stage2').style.display = 'block'; // renderOpponentDraw clears st2 itself
+  if (reduced) { renderOpponentDraw(st2, {player, opponent, back: () => {}}); return Promise.resolve(); }
+  return new Promise(resolve => {
+    let done = false;
+    const finish = () => { if (done) return; done = true; clearTimeout(timer); removeEventListener('keydown', onKey); resolve(); };
+    const onKey = e => { if (e.code === 'Space' || e.code === 'Enter' || e.code === 'NumpadEnter') { e.preventDefault(); finish(); } };
+    renderOpponentDraw(st2, {player, opponent, back: finish});
+    st2.addEventListener('pointerdown', finish, {once: true});
+    addEventListener('keydown', onKey);
+    const timer = setTimeout(finish, 1200);
+  });
+}
 async function start() {
   if (busy) return; busy = 1; if (ui.s === 'setup') view();
-  const attempt = ++loadAttempt, n = need();
+  // UI.5: the CPU bowler is drawn uniformly from the nine the player did not pick, never chosen by
+  // him, and a rematch never repeats the last one (docs/plan/MODES.md#cpu).
+  if (game.kind === 'cpu') { pick[1] = lastOpponent = drawOpponent(pick[0], lastOpponent); await revealOpponent(pick[0], pick[1]); }
+  const attempt = ++loadAttempt, n = playerCount();
   const players = Array.from({length: n}, (_, k) => ({id: PEOPLE[pick[k]].id, name: PEOPLE[pick[k]].n,
     role: game.kind === 'cpu' ? 'CPU' : '상대'}));
   loading?.matchBegin(players, () => { if (attempt === loadAttempt) { loadAttempt++; busy = 0; show('setup'); } }, () => start());

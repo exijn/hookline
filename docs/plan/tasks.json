@@ -1332,10 +1332,26 @@
    ],
    "unlock": [],
    "waitsForOwner": null,
-   "status": "todo",
-   "notes": [],
-   "evidence": null,
-   "verified": null
+   "status": "done",
+   "notes": [
+    {
+     "at": "2026-12-29 15:37Z",
+     "text": "started at c5c3fb4"
+    },
+    {
+     "at": "2026-12-29 15:37Z",
+     "text": "drawOpponent() in client/src/cpu-draw.js (pure, RNG-injectable); 3 unit tests (900 draws/distribution, 100 rematches no-repeat, pure-replay). Wired into game.js: need() now only counts manual pick steps (cpu drops to 1, the opponent is never player-picked), new playerCount() keeps start()'s model-loading/PL-building at 2 for cpu. start() draws+reveals (screen 18, reuses Codex's renderOpponentDraw) before loading models; ~1.2s, skippable via Space/Enter/click/back, instant on reduced motion. Verified live: draw != player, 5 consecutive rematches never repeat. quick verify passed (client-only change, no shared/server/net/online touched)."
+    },
+    {
+     "at": "2026-12-29 15:37Z",
+     "text": "done: verify quick passed (47s). client/src/cpu-draw.js + tests/cpu-draw.test.mjs: 900 draws each of the 9 landed 70-130 (never the player), 100 simulated rematches never repeated. Live smoke in Chrome: drawn opponent != player, 5 consecutive 다시 하기 rematches each differed from the last. need()/playerCount() split so cpu keeps 2 participants while dropping the manual CPU-pick step."
+    }
+   ],
+   "evidence": "verify quick passed (47s). client/src/cpu-draw.js + tests/cpu-draw.test.mjs: 900 draws each of the 9 landed 70-130 (never the player), 100 simulated rematches never repeated. Live smoke in Chrome: drawn opponent != player, 5 consecutive 다시 하기 rematches each differed from the last. need()/playerCount() split so cpu keeps 2 participants while dropping the manual CPU-pick step.",
+   "verified": {
+    "at": "2026-12-29T15:37:07.493Z",
+    "code": "818bf29e73fa3329"
+   }
   },
   {
    "id": "UI.6",
