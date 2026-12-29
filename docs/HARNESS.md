@@ -10,10 +10,25 @@ The goal: any new session, on any day, can continue without the chat that came b
 | `docs/plan/locks.json` | Fingerprints of approved files. Generated |
 | `scripts/harness/task.mjs` | Shows and changes progress. Refuses to skip steps |
 | `scripts/harness/verify.mjs` | One command for every check |
-| `scripts/harness/hook.mjs` + `.claude/settings.json` | Prints the state when a session starts, stops slips on locked files, force push and the shared server, reminds to leave a note before stopping |
+| `AGENTS.md` | The rules for every agent. `CLAUDE.md` imports it |
+| `scripts/harness/hook.mjs` | Called by both `.claude/settings.json` and `.codex/hooks.json`. Prints the state when a session starts, stops slips on locked files, force push and the shared server, reminds to leave a note before stopping |
 | `.harness/` | Local results. Git-ignored |
 
 The hooks catch mistakes; they are not a security boundary. `verify` checks locked files again, whatever changed them.
+
+## Claude Code and Codex
+| | Claude Code | Codex |
+| --- | --- | --- |
+| Rules | `CLAUDE.md`, which imports `AGENTS.md` | `AGENTS.md` |
+| Hooks | `.claude/settings.json` | `.codex/hooks.json` |
+| Continue | `/hookline-resume` | `$hookline-resume` |
+| Stage report | `/hookline-stage-report` | `$hookline-stage-report` |
+| First time on a computer | Trust the folder | Trust the folder, then review and trust the hooks with `/hooks`; again whenever `.codex/hooks.json` changes |
+
+- The steps of both commands live once, in `.agents/skills/`.
+- Open Codex in the repository root. Its sandbox may ask before network access, commits, the local test server, Chrome or SSH. Ask the owner; do not work around it.
+- If the hooks did not run, no "Hookline project state" text appears at the start. Then run `node scripts/harness/hook.mjs session` yourself. `task.mjs` and `verify.mjs` enforce the same rules without hooks.
+- Switching tools: leave a note, commit, push, close one, open the other. `.harness/` is shared on the same computer, so a passing verify still counts if the code did not change.
 
 ## Commands
 ```

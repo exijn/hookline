@@ -57,6 +57,8 @@ else if (cmd === 'approve') {
   const ids = new Set(d.tasks.map(t => t.id)), bad = [];
   if (ids.size !== d.tasks.length) bad.push('duplicate task id');
   for (const t of d.tasks) { if (!d.stages.some(s => s.id === t.stage)) bad.push(t.id + ': unknown stage'); for (const x of t.deps) if (!ids.has(x)) bad.push(`${t.id}: unknown dependency ${x}`); if (!fs.existsSync(path.join(ROOT, t.doc.split('#')[0]))) bad.push(`${t.id}: missing ${t.doc}`); if (t.status === 'done' && !t.evidence) bad.push(t.id + ': done without evidence'); }
+  for (const f of ['AGENTS.md', '.claude/settings.json', '.codex/hooks.json', '.agents/skills/hookline-resume/SKILL.md']) if (!fs.existsSync(path.join(ROOT, f))) bad.push('missing ' + f);
+  if (!/^@AGENTS\.md\s*$/m.test(fs.readFileSync(path.join(ROOT, 'CLAUDE.md'), 'utf8'))) bad.push('CLAUDE.md must import AGENTS.md');
   if (active(d).length > 1) bad.push('more than one task in progress');
   if (bad.length) die(bad.join('; ')); state(); console.log('plan OK, docs/STATE.md refreshed');
 } else die('unknown command ' + cmd);

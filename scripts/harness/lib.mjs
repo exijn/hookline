@@ -25,7 +25,7 @@ export const files = () => [...new Set(git('-c', 'core.quotePath=false', 'ls-fil
 const TEXT = /\.(m?js|json|md|html|css|yml|yaml|txt|sh|service|conf|py)$/;
 export const hashFile = f => { let b = fs.readFileSync(path.join(ROOT, f)); if (TEXT.test(f)) b = Buffer.from(b.toString('utf8').replace(/\r\n/g, '\n')); return crypto.createHash('sha256').update(b).digest('hex').slice(0, 16); };
 // Everything that can change behaviour. Docs and task status do not count.
-export const isCode = f => !f.startsWith('docs/') && !f.startsWith('.claude/') && f !== 'CLAUDE.md';
+export const isCode = f => !f.startsWith('docs/') && !/^\.(claude|codex|agents)\//.test(f) && f !== 'CLAUDE.md' && f !== 'AGENTS.md';
 export const codeHash = () => { const h = crypto.createHash('sha256'); for (const f of files().filter(isCode)) h.update(f + ':' + hashFile(f) + '\n'); return h.digest('hex').slice(0, 16); };
 export const lockState = d => Object.fromEntries(files().filter(f => matches(f, d.locks)).map(f => [f, hashFile(f)]));
 
