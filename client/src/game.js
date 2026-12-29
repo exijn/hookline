@@ -323,10 +323,14 @@ function person3d(dt) {
   const cur = me();
   PL.forEach((p, i) => {
     const m = p.m, G = m.G, c = C(p); if (!m) return; const active = i === st.cur;
-    // Opponent stays out of frame while the current player aims, throws, or the ball is rolling
-    // toward the pins - he would otherwise suddenly pop into the close throw-view shot, large, right
-    // at release. He may appear once the result is actually shown, or in celebrations (UI.md#cameras).
-    G.visible = active || (Q > 0 && st.mode === 'clear');
+    // Nobody is on screen while the ball is rolling toward the pins: the opponent was already kept
+    // out (he used to pop in large right at release); the thrower himself is now hidden there too -
+    // the roll/deck camera sweeps away from his fixed follow-through position toward the moving
+    // ball, and for a stretch of that sweep it can pass within centimetres of him (a real bug found
+    // live: the camera clipped through 제임스's forearm about 0.6s after release). Hiding him for
+    // the roll removes the geometry the camera could ever clip, rather than trying to route around
+    // it. He reappears once the result is actually shown, or in celebrations (UI.md#cameras).
+    G.visible = (active && st.mode !== 'roll' && st.mode !== 'deck') || (Q > 0 && st.mode === 'clear');
     if (active && st.mode !== 'clear') { const a = aimOf(p), x0 = c.hand * (20 - a.board) * BOARD; G.rotation.y = Math.PI; G.position.set(x0 + m.R.rel.x, 0, m.R.rel.z + .06); pose(m.R, Math.min(p.u, 1.7), {t: st.clock}); }
     else if (active && st.win) { G.rotation.y += (-.25 * c.hand - G.rotation.y) * Math.min(1, dt * 7); G.position.set(.15 * c.hand, 0, .9); pose(m.R, 0, {idle: 1, win: st.win * clamp((st.t - .15) * 5, 0, 1), t: st.clock}); }
     else if (active) pose(m.R, 1.7, {t: st.clock});
