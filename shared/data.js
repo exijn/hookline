@@ -1,15 +1,15 @@
-// 캐릭터 10명과 공 10종. v km/h, rpm 회전수, rot 회전축, tilt 축 기울기, fill 파워가 차는 초, k 타이밍 1ms당 각도, T 스텝 시간, back 백스윙 각도
+// 캐릭터 10명과 공 10종. v km/h, rpm 회전수, rot 회전축, tilt 축 기울기, T 스텝 시간, back 백스윙 각도
 export const PEOPLE=[
-{id:'tom',n:'톰',st:'스트레이트',from:'미국 농부',hand:1,v:25.7,rpm:150,rot:5,tilt:5,fill:1.1,k:.0037,lo:.9,hi:1.1,lv:1,T:1.70,back:55,d:'거의 휘지 않고 곧게 갑니다. 볼링이 처음이라면 이 캐릭터가 가장 편합니다.'},
-{id:'james',n:'제임스',st:'클래식 (아대)',from:'영국 신사',hand:1,v:25.7,rpm:260,rot:45,tilt:15,fill:1,k:.0037,lo:.95,hi:1.05,lv:1,T:1.70,back:62,d:'손목 보호대로 손목을 고정한 정통 스트로커. 휘는 양이 늘 일정합니다.'},
-{id:'victor',n:'빅터',st:'파워 스트로커',from:'전직 역도 선수',hand:-1,v:29,rpm:300,rot:40,tilt:12,fill:.7,k:.0045,lo:.9,hi:1.1,lv:2,T:1.61,back:78,d:'빠르고 묵직한 왼손 공. 파워가 순식간에 차오릅니다.'},
-{id:'emma',n:'에마',st:'트위너',from:'북유럽 건축가',hand:-1,v:27.4,rpm:350,rot:45,tilt:14,fill:.9,k:.005,lo:.85,hi:1.15,lv:2,T:1.61,back:75,d:'스트로커와 크랭커의 중간. 어떤 레인에서도 무난한 왼손잡이입니다.'},
-{id:'grace',n:'그레이스',st:'백업',from:'아일랜드 바이올리니스트',hand:1,v:24.9,rpm:220,rot:-40,tilt:15,fill:1,k:.005,lo:.85,hi:1.15,lv:2,T:1.70,back:62,d:'남들과 반대 방향으로 휩니다. 오른손잡이지만 왼쪽에서 공략합니다.'},
-{id:'otto',n:'오토',st:'스피너 (UFO)',from:'독일 시계공',hand:1,v:24.1,rpm:280,rot:60,tilt:80,fill:1.3,k:.005,lo:.9,hi:1.1,lv:2,T:1.78,back:45,mass:5,d:'팽이처럼 돌리는 가벼운 11파운드 공. 핀을 옆으로 튕겨 냅니다.'},
-{id:'ryan',n:'라이언',st:'투핸드',from:'호주 서퍼',hand:1,v:30.6,rpm:550,rot:45,tilt:8,fill:.8,k:.0065,lo:.8,hi:1.15,lv:3,T:1.49,back:85,two:1,d:'두 손으로 강하게 감아 던집니다. 회전수가 가장 많습니다.'},
-{id:'chloe',n:'클로이',st:'투핸드 옆회전',from:'프랑스 스트리트 댄서',hand:-1,v:29.8,rpm:470,rot:60,tilt:12,fill:.9,k:.007,lo:.8,hi:1.2,lv:3,T:1.49,back:80,two:1,d:'옆회전이 커서 핀 앞에서 급하게 꺾이는 왼손 투핸드입니다.'},
-{id:'max',n:'맥스',st:'털어치기 크랭커',from:'문신한 정비공',hand:1,v:29,rpm:450,rot:55,tilt:12,fill:.8,k:.0083,lo:.75,hi:1.2,lv:4,T:1.53,back:105,d:'손목을 털어 큰 각도로 꺾습니다. 타이밍이 조금만 어긋나도 크게 벗어납니다.'},
-{id:'tyler',n:'타일러',st:'덤리스',from:'캐나다 스케이터',hand:1,v:27.4,rpm:480,rot:40,tilt:6,fill:1,k:.0083,lo:.75,hi:1.2,lv:4,T:1.57,back:92,d:'엄지를 빼고 던집니다. 회전이 많고 공이 손에서 빨리 떠나 다루기 어렵습니다.'}];
+{id:'tom',n:'톰',st:'스트레이트',hand:1,v:25.7,rpm:150,rot:5,tilt:5,lo:.9,hi:1.1,T:1.70,back:55},
+{id:'james',n:'제임스',st:'클래식 (아대)',hand:1,v:25.7,rpm:260,rot:45,tilt:15,lo:.95,hi:1.05,T:1.70,back:62},
+{id:'victor',n:'빅터',st:'파워 스트로커',hand:-1,v:29,rpm:300,rot:40,tilt:12,lo:.9,hi:1.1,T:1.61,back:78},
+{id:'emma',n:'에마',st:'트위너',hand:-1,v:27.4,rpm:350,rot:45,tilt:14,lo:.85,hi:1.15,T:1.61,back:75},
+{id:'grace',n:'그레이스',st:'백업',hand:1,v:24.9,rpm:220,rot:-40,tilt:15,lo:.85,hi:1.15,T:1.70,back:62},
+{id:'otto',n:'오토',st:'스피너 (UFO)',hand:1,v:24.1,rpm:280,rot:60,tilt:80,lo:.9,hi:1.1,T:1.78,back:45,mass:5},
+{id:'ryan',n:'라이언',st:'투핸드',hand:1,v:30.6,rpm:550,rot:45,tilt:8,lo:.8,hi:1.15,T:1.49,back:85,two:1},
+{id:'chloe',n:'클로이',st:'투핸드 옆회전',hand:-1,v:29.8,rpm:470,rot:60,tilt:12,lo:.8,hi:1.2,T:1.49,back:80,two:1},
+{id:'max',n:'맥스',st:'털어치기 크랭커',hand:1,v:29,rpm:450,rot:55,tilt:12,lo:.75,hi:1.2,T:1.53,back:105},
+{id:'tyler',n:'타일러',st:'덤리스',hand:1,v:27.4,rpm:480,rot:40,tilt:6,lo:.75,hi:1.2,T:1.57,back:92}];
 export const LEVEL=['','쉬움','보통','어려움','매우 어려움'];
 // 공: rg 회전 반경(인치), muO 오일 위 마찰, muD 마른 바닥 마찰, lat 옆으로 휘는 정도
 export const BALLS=[

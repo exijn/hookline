@@ -769,10 +769,26 @@
     "shared/data.js"
    ],
    "waitsForOwner": null,
-   "status": "todo",
-   "notes": [],
-   "evidence": null,
-   "verified": null
+   "status": "done",
+   "notes": [
+    {
+     "at": "2026-12-29 08:32Z",
+     "text": "started at ab63a93"
+    },
+    {
+     "at": "2026-12-29 08:39Z",
+     "text": "Installed all 10 ready models, textures and portraits plus generator tools. Removed unused player job/difficulty/timing/description fields; Otto mass unchanged to preserve golden. Captured 10 player, 10 turn and 10 throw views in docs/shots/s4.4. Assets 9,411,189 -> 8,845,480 bytes (0.940 ratio); portraits and models visually match; no visible jersey flicker in sampled movement. verify full passed, golden 100 identical. Next: UI.1 fonts only if time remains. not deployed yet"
+    },
+    {
+     "at": "2026-12-29 08:39Z",
+     "text": "done: Ten in-game captures each at player, turn start and throw under docs/shots/s4.4 (30 images); approved jerseys and portraits visually checked; unused job fields removed from all 10, no character job text; assets 9,411,189 to 8,845,480 bytes (-6.0%); 100 golden throws identical; verify full passed in 298 s; not deployed yet"
+    }
+   ],
+   "evidence": "Ten in-game captures each at player, turn start and throw under docs/shots/s4.4 (30 images); approved jerseys and portraits visually checked; unused job fields removed from all 10, no character job text; assets 9,411,189 to 8,845,480 bytes (-6.0%); 100 golden throws identical; verify full passed in 298 s; not deployed yet",
+   "verified": {
+    "at": "2026-12-29T08:39:18.760Z",
+    "code": "94a40691a18fa2ca"
+   }
   },
   {
    "id": "SV.2",

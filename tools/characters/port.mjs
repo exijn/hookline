@@ -1,0 +1,2 @@
+import fs from 'fs';let s=fs.readFileSync('pv.mjs','utf8').replace(/const shots=[\s\S]*$/,`const IDS=['tom','james','victor','emma','grace','otto','ryan','chloe','max','tyler'];await p.setViewportSize({width:300,height:375});
+for(const id of IDS){await p.evaluate(id=>port(id),id);await p.screenshot({path:'site/char/'+id+'_p.jpg',type:'jpeg',quality:84})}await b.close();`);fs.writeFileSync('port_run.mjs',s);await import('./port_run.mjs');
