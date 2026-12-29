@@ -1,3 +1,5 @@
+Ready to merge with UI.7
+
 # UI.6 인수인계
 
 ## UI.7에서 호출할 API
@@ -23,11 +25,13 @@
 | 409 | `id_taken` | 이미 쓰는 아이디 표시 |
 | 413 | `body_too_large` | 요청 크기 오류 |
 | 415 | `json_required` | 요청 형식 오류 |
-| 429 | `signup_limit`, `login_limit` | 잠시 후 다시 시도하도록 안내 |
-| 503 | `unavailable` | 지금은 온라인 대전을 할 수 없습니다. |
+| 429 | `signup_limit`, `login_limit`, `hash_busy` | 잠시 후 다시 시도하도록 안내 |
+| 503 | `unavailable` | 지금은 온라인 대결을 할 수 없습니다. |
 | 404, 405 | `not_found`, `method_not_allowed` | 지원하지 않는 요청 |
 
 오류 JSON은 `{ok:false,error}` 형식이며 일부 오류에는 한국어 `message`가 함께 옵니다. 응답은 모두 `Cache-Control: no-store`입니다.
+
+비밀번호는 가입, 로그인, 재설정에서 NFC로 정규화합니다. 로그인 실패 제한은 10분 동안 주소와 아이디 조합당 10회, 주소 전체에서 30회입니다. 성공한 로그인도 주소 전체의 실패 횟수는 지우지 않습니다. 서버는 비밀번호 해시 두 개를 동시에 계산하고, 대기열이 가득 차면 429로 응답합니다. SQLite 잠금은 경기의 입력 처리를 기다리게 하지 않고 최대 약 2초간 다시 시도합니다.
 
 `/ws`는 같은 Origin과 유효한 세션을 요구합니다. 브라우저의 WebSocket 오류에서는 HTTP 상태를 읽을 수 없으므로, 연결 전에 `/api/me`로 상태를 확인하세요. 방 메시지의 `names`는 두 좌석의 아이디 배열이고 빈 좌석은 `null`입니다. 호스트는 상대가 들어오면 기존 `opponentJoined.name`을 받습니다. 같은 아이디로 양쪽 좌석을 쓰면 `same_account` 오류가 납니다. 기존 새로고침 복귀 정보는 로그인한 아이디와도 일치해야 합니다.
 

@@ -87,8 +87,10 @@ class SqliteStore {
     this.dir = dir; this.file = path.join(dir, 'accounts.sqlite');
     writable(this.file);
     this.db = new DatabaseSync(this.file);
-    fs.chmodSync(this.file, 0o600);
-    this.db.exec('PRAGMA foreign_keys=ON; CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, salt TEXT NOT NULL, hash TEXT NOT NULL, n INTEGER NOT NULL, r INTEGER NOT NULL, p INTEGER NOT NULL, maxmem INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS sessions (hash TEXT PRIMARY KEY, id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires INTEGER NOT NULL)');
+    try {
+      fs.chmodSync(this.file, 0o600);
+      this.db.exec('PRAGMA busy_timeout=0; PRAGMA foreign_keys=ON; CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, salt TEXT NOT NULL, hash TEXT NOT NULL, n INTEGER NOT NULL, r INTEGER NOT NULL, p INTEGER NOT NULL, maxmem INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS sessions (hash TEXT PRIMARY KEY, id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires INTEGER NOT NULL)');
+    } catch (error) { this.db.close(); throw error; }
   }
   backup() { backups(this.dir, this.file); }
   getUser(id) { return this.db.prepare('SELECT * FROM users WHERE id=?').get(id) || null; }

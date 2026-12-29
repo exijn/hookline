@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import {createHash, randomBytes} from 'node:crypto';
+import {spawn} from 'node:child_process';
+import {once} from 'node:events';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import WebSocket from 'ws';
@@ -8,6 +10,19 @@ import {openStore} from '../server/account-store.js';
 import {hashPassword} from '../server/accounts.js';
 
 const sockets = new Set();
+async function holdSqliteLock(file) {
+  const program = "const db=new (require('node:sqlite').DatabaseSync)(process.argv[1]); db.exec('BEGIN IMMEDIATE'); console.log('locked'); process.stdin.resume(); process.stdin.once('end',()=>{db.exec('ROLLBACK');db.close()})";
+  const child = spawn(process.execPath, ['-e', program, file], {stdio: ['pipe', 'pipe', 'ignore']});
+  const exited = once(child, 'exit');
+  try {
+    await withTimeout(Promise.race([once(child.stdout, 'data'), exited.then(() => { throw Error('Lock holder exited'); })]));
+  } catch (error) {
+    child.kill();
+    await exited;
+    throw error;
+  }
+  return async () => { child.stdin.end(); await withTimeout(exited); };
+}
 function connect(base, cookie, origin = base) {
   const ws = new WebSocket(base.replace(/^http/, 'ws') + '/ws', {origin, headers: cookie ? {cookie} : {}});
   sockets.add(ws);
@@ -34,8 +49,9 @@ function request(ws, message, type) {
 
 for (const mode of ['json', 'sqlite']) {
   const f = await fixture(mode);
-  const a = credentials(), b = credentials();
-  const privateValues = [a.password, b.password];
+  const a = {...credentials(), password: '\uac01'.repeat(24) + credentials().password}, b = credentials();
+  const decomposed = a.password.normalize('NFD');
+  const privateValues = [a.password, decomposed, b.password];
   const bodies = [];
   let base;
   async function api(endpoint, input, headers = {}, raw = false) {
@@ -81,7 +97,7 @@ for (const mode of ['json', 'sqlite']) {
     const missing = await api('login', credentials());
     status(wrong, 401, 'invalid_credentials');
     assert.ok(JSON.stringify(wrong.body) === JSON.stringify(missing.body), 'unknown ID and wrong password return the same answer');
-    const login = await api('login', a);
+    const login = await api('login', {...a, password: decomposed});
     status(login, 200);
     const cookie = session(login);
     assert.ok(cookie !== old, 'new login issues a fresh cookie');
@@ -113,6 +129,34 @@ for (const mode of ['json', 'sqlite']) {
     assert.equal(statuses.filter(s => s === 401).length, 10);
     assert.equal(statuses.filter(s => s === 429).length, 8);
     status(await api('login', unknown, {'x-real-ip': '192.0.2.1', 'x-forwarded-for': '192.0.2.2'}), 429, 'login_limit');
+    const perAddress = {'x-real-ip': '192.0.2.3'};
+    for (let i = 0; i < 30; i++) {
+      status(await api('login', credentials(), perAddress), 401, 'invalid_credentials');
+      if (i === 14) status(await api('login', a, perAddress), 200);
+    }
+    status(await api('login', credentials(), perAddress), 429, 'login_limit');
+    const parallel = await Promise.all(Array.from({length: 90}, () => api('login', credentials())));
+    assert.ok(parallel.some(r => r.status === 429 && r.body.error === 'hash_busy'), 'hash queue is bounded');
+    assert.ok(parallel.every(r => r.status === 401 || r.status === 429), 'load is rejected without disabling accounts');
+    status(await api('login', a, {'x-real-ip': '192.0.2.4'}), 200);
+    if (mode === 'sqlite') {
+      const release = await holdSqliteLock(path.join(f.dir, 'accounts.sqlite'));
+      try {
+        const blocked = api('login', a, {'x-real-ip': '192.0.2.5'});
+        await new Promise(resolve => setTimeout(resolve, 350));
+        const pong = waitFor(wa, 'pong');
+        send(wa, {t: 'ping'});
+        await withTimeout(pong, 1000);
+        status(await blocked, 503, 'unavailable');
+      } finally { await release(); }
+      status(await api('login', a, {'x-real-ip': '192.0.2.5'}), 200);
+
+      const releaseShort = await holdSqliteLock(path.join(f.dir, 'accounts.sqlite'));
+      const retrying = api('login', a, {'x-real-ip': '192.0.2.5'});
+      try { await new Promise(resolve => setTimeout(resolve, 450)); }
+      finally { await releaseShort(); }
+      status(await retrying, 200);
+    }
     for (let i = 0; i < 5; i++) status(await api('signup', credentials(), {'x-real-ip': '192.0.2.2'}), 201);
     status(await api('signup', credentials(), {'x-real-ip': '192.0.2.2'}), 429, 'signup_limit');
 
@@ -144,11 +188,11 @@ for (const mode of ['json', 'sqlite']) {
     const beforeReset = session(await api('login', a));
     await f.stop();
 
-    const updated = credentials().password;
-    privateValues.push(updated);
+    const updated = '\uac01'.repeat(24) + credentials().password;
+    privateValues.push(updated, updated.normalize('NFD'));
     const store = await openStore(f.dir, mode);
     try {
-      assert.ok(store.setUser({id: a.id, ...await hashPassword(updated)}));
+      assert.ok(store.setUser({id: a.id, ...await hashPassword(updated.normalize('NFD'))}));
       assert.ok(store.deleteUser(b.id));
       for (let i = 1; i <= 9; i++) {
         await fs.copyFile(file, path.join(f.dir, `accounts-2000-01-${String(i).padStart(2, '0')}.${mode}`));
