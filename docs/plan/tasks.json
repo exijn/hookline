@@ -1264,15 +1264,22 @@
    ],
    "unlock": [],
    "waitsForOwner": null,
-   "status": "doing",
+   "status": "done",
    "notes": [
     {
      "at": "2026-12-29 11:48Z",
      "text": "started at dd346e6"
+    },
+    {
+     "at": "2026-12-29 11:58Z",
+     "text": "done: Full verification passed on integrated main. tests/accounts.mjs passed for JSON and SQLite: signup, login, logout, validation, limits, sessions, Origin, restart, persistence, account names, room binding and stale client. Started CPU, two-player and practice games with the store unavailable locally."
     }
    ],
-   "evidence": null,
-   "verified": null
+   "evidence": "Full verification passed on integrated main. tests/accounts.mjs passed for JSON and SQLite: signup, login, logout, validation, limits, sessions, Origin, restart, persistence, account names, room binding and stale client. Started CPU, two-player and practice games with the store unavailable locally.",
+   "verified": {
+    "at": "2026-12-29T11:57:31.205Z",
+    "code": "04bb3a3d11812453"
+   }
   },
   {
    "id": "UI.7",
