@@ -41,8 +41,17 @@ try {
     await page.keyboard.up('Space');
     await page.evaluate(() => { for (let i = 0; i < 2400 && !window.__g.PL[0].rolls.length; i++) window.__g.tick(1 / 60); });
     assert.equal(await page.evaluate(() => window.__g.PL[0].rolls.length), 1, `${name}: the throw was not scored`);
+    // Pause and come back by button and by Esc: the match must be free again both times.
+    for (const back of ['button', 'Escape']) {
+      await page.evaluate(() => { for (let i = 0; i < 4000 && !(window.__g.st.mode === 'aim' && window.__g.PL[window.__g.st.cur].human); i++) window.__g.tick(1 / 60); });
+      await page.keyboard.press('Escape');
+      await page.waitForFunction(() => window.__g.st.mode === 'menu');
+      if (back === 'button') await page.getByRole('button', {name: '계속하기'}).click(); else await page.keyboard.press('Escape');
+      await page.waitForFunction(() => window.__g.st.mode !== 'menu');
+      assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('#stage2')).display), 'none', `${name}: pause stays open after ${back}`);
+    }
     assert.deepEqual(errors, [], name);
-    console.log(`PASS ${name}: menu, start, one throw scored`);
+    console.log(`PASS ${name}: menu, start, one throw scored, pause and resume`);
     await page.close();
   }
 } finally { await browser.close(); files.close(); }

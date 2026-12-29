@@ -41,7 +41,7 @@ const K = {
       opacity, clipPath: `polygon(${slant}px 0, 100% 0, ${width - slant}px 100%, 0 100%)`, pointerEvents: 'none'});
   }
 };
-const {NV, BLU, RED, YEL, WH, GR, S, para, cut, pin, burst, stripes, ic, PP, photo, btn, segs, rack, rect, dim} = designParts(K);
+const {NV, BLU, RED, YEL, WH, GR, S, para, cut, pin, burst, stripes, ic, ball, PP, photo, btn, segs, rack, rect, dim} = designParts(K);
 
 function action(group, label, invoke, {id, index, pressed, disabled} = {}) {
   const button = document.createElement('button');
@@ -71,15 +71,28 @@ export function renderResultBand(stage, {main, label = '', spareHint, standing})
   para(group, 0, 0, 300, 132, 36, RED);
   para(group, 268, 0, 56, 132, 36, YEL);
   K.t(group, main, 142, 68, 78, 3, WH, 1);
-  K.t(group, label, 348, 46, 27, 3, WH);
+  // A long pin list gets smaller letters, so it never runs into the rack picture.
+  K.t(group, label, 348, 46, Math.max(13, Math.min(27, Math.floor(226 / Math.max(1, label.length)))), 3, WH);
   if (spareHint) K.t(group, '스페어에 도전하세요', 340, 86, 14, 1, GR);
   if (standing) rack(group, 492, 26, standing);
 }
 
-// -- 12: strike/spare celebration (design.js#12) - only "스트라이크!" is in the approved design;
-// a spare clear reuses the exact same navy/red graphic with "스페어!" in its place.
-export function renderCelebration(stage, {spare}) {
-  const text = spare ? '스페어!' : '스트라이크!';
+// -- 12: strike (design.js#12), red. 20: spare (design2.js#20), blue with the ball.
+export function renderCelebration(stage, {spare, ballIndex = 4}) {
+  if (spare) {
+    dim(stage, .45);
+    K.svg(stage, S(1440, 810,
+      `<path d="M0 330L1440 250V500L0 580Z" fill="#${NV}"/><path d="M0 346L1440 266V484L0 564Z" fill="#${BLU}"/>` +
+      `<path d="M0 346L1440 266V280L0 360ZM0 550L1440 470V484L0 564Z" fill="#${YEL}"/>` +
+      burst(720, 415, 380, 215, 20, .74, NV) + burst(720, 415, 350, 192, 20, .74, YEL) +
+      pin(1120, 350, .36, 40) + pin(1290, 430, .24, -24) + pin(330, 350, .24, -50)
+    ), 0, 0, '스페어 그림');
+    ball(stage, ballIndex, 130, 370, 150);
+    K.t(stage, '스페어!', 724, 424, 112, 3, NV, 1, 1);
+    K.t(stage, '스페어!', 720, 414, 112, 3, BLU, 1, 1);
+    return;
+  }
+  const text = '스트라이크!';
   dim(stage, .45);
   K.svg(stage, S(1440, 810,
     `<path d="M0 330L1440 250V500L0 580Z" fill="#${NV}"/><path d="M0 346L1440 266V484L0 564Z" fill="#${RED}"/>` +
@@ -87,7 +100,7 @@ export function renderCelebration(stage, {spare}) {
     burst(720, 415, 420, 235, 20, .74, NV) + burst(720, 415, 390, 212, 20, .74, YEL) +
     pin(250, 360, .36, -50) + pin(1200, 330, .36, 48) + pin(390, 560, .24, 70) +
     pin(1080, 560, .24, -65) + pin(130, 480, .22, 20) + pin(1330, 450, .22, -20)
-  ), 0, 0, spare ? '스페어 그림' : '스트라이크 그림');
+  ), 0, 0, '스트라이크 그림');
   K.t(stage, text, 724, 424, 116, 3, NV, 1, 1);
   K.t(stage, text, 720, 414, 116, 3, RED, 1, 1);
 }

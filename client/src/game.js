@@ -82,7 +82,7 @@ function say(main, label = '', ms = 1900, opts = {}) {
 }
 function sayCelebrate(spare, ms) {
   clearTimeout(say.t);
-  const token = fxShow(fx => renderCelebration(fx, {spare}));
+  const token = fxShow(fx => renderCelebration(fx, {spare, ballIndex: me() ? me().bag[me().b] : 4}));
   say.t = setTimeout(() => { if (token === fxToken) closeFx(); }, ms);
 }
 const ARW = 15 * FT; // aim-spot distance (arrows): the line is only ever shown this far before the throw
@@ -509,8 +509,8 @@ function saveSetup(key, index) {
 function view() {
   const s = ui.s;
   const st2 = getStage2(); $('stage2').style.display = 'block';
-  // Full-art screens fill the whole window; player and ball choice show the live 3D scene.
-  $('stage2').style.background = s === 'char' || s === 'bag' ? '' : 'linear-gradient(#1537b4 50%, #0a1036 50%)';
+  // Only full-art screens fill the whole window. Player, ball, pause and end show the live 3D scene.
+  $('stage2').style.background = !['title', 'setup', 'online'].includes(s) ? '' : 'linear-gradient(#1537b4 50%, #0a1036 50%)';
   if (s === 'online') {
     const session = onl;
     if (Object.hasOwn(roomReasons, onl.error)) {
@@ -620,7 +620,8 @@ function leaveOnline() {
 function pause() { if (st.mode === 'menu' || st.mode === 'load') return; st.held = st.mode; st.heldT = st.t; show('pause'); }
 function resume() {
   closeFx();
-  document.body.classList.remove('menu'); st.mode = st.held; st.t = st.heldT;
+  document.body.classList.remove('menu'); getStage2().replaceChildren(); $('stage2').style.display = 'none';
+  st.mode = st.held; st.t = st.heldT;
   if (game.kind === 'online' && st.mode === 'aim' && !playQueuedThrow() && me().human) Net.send({t: 'aimReady'});
   hud();
 }
