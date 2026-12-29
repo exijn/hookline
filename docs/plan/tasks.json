@@ -1437,7 +1437,7 @@
    ],
    "unlock": [],
    "waitsForOwner": null,
-   "status": "doing",
+   "status": "done",
    "notes": [
     {
      "at": "2026-12-29 13:29Z",
@@ -1446,8 +1446,21 @@
     {
      "at": "2026-12-29 13:38Z",
      "text": "Implemented the server-authoritative 20 s clock and 60 s reconnect window. Short-clock wire and browser scenarios pass, including a cancelled hold, missed-turn reset and rematch. Added the seven approved-size screen comparisons."
+    },
+    {
+     "at": "2026-12-29 13:55Z",
+     "text": "done: Full verification passed in 894 s on 0f6d350, including 10 online matches and 100 unchanged golden throws. Two-client and browser tests verified clock expiry, held input, misses and reset, disconnect and return, room and forfeit wording, both rematch outcomes, and the seven screens at 1440x810, 1280x720 and 1366x768."
+    },
+    {
+     "at": "2026-12-29 13:55Z",
+     "text": "Deployed exact verified commit 0f6d350 to release 20261229225328. Checked rooms 0 again at the switch; Hookline HTML and JS 200, health rooms 0, anonymous account endpoint 401, Damapan 200 and Shuttle unchanged. Kept the account state directory outside the release."
     }
-   ]
+   ],
+   "evidence": "Full verification passed in 894 s on 0f6d350, including 10 online matches and 100 unchanged golden throws. Two-client and browser tests verified clock expiry, held input, misses and reset, disconnect and return, room and forfeit wording, both rematch outcomes, and the seven screens at 1440x810, 1280x720 and 1366x768.",
+   "verified": {
+    "at": "2026-12-29T13:53:04.718Z",
+    "code": "591c8ed2b177e51a"
+   }
   },
   {
    "id": "UI.11",
