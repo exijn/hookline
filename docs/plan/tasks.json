@@ -1121,10 +1121,26 @@
    ],
    "unlock": [],
    "waitsForOwner": null,
-   "status": "todo",
-   "notes": [],
-   "evidence": null,
-   "verified": null
+   "status": "done",
+   "notes": [
+    {
+     "at": "2026-12-29 09:35Z",
+     "text": "started at 59be483"
+    },
+    {
+     "at": "2026-12-29 09:57Z",
+     "text": "Rebuilt title/player/ball/setup screens on the stage2 overlay (client/src/game.js renderTitle/renderChar/renderBag/renderSetup), reusing UI.1's shared parts (header, buttons, portrait/ball/pin icons, segmented gauge). Old #ui CSS for .roster/.s-bag/.card/.bar removed (screens no longer mix old/new). Title cards use the approved short labels (CPU와 대결/둘이서 대결/혼자 연습/온라인 대결); fixed a pre-existing keyboard bug where title's up/down could never reach the 4th card (n was hardcoded to 3). Player screen: one-line quotes per ROSTER, no job/difficulty/axis numbers. Ball screen: two segmented gauges from muO/muD/lat, tier colour bar, bag list (BAG_SLOTS=3). Setup: CPU opponent always shown as '?'/랜덤 상대 (UI.5 will do the actual draw), segmented 실력/프레임 수 controls settable directly by click or by arrow keys. tests/ui2.mjs: mouse-only and keyboard-only each start a real match from the title screen; no-overflow check at all 4 sizes. verify full passed (465s)."
+    },
+    {
+     "at": "2026-12-29 09:57Z",
+     "text": "done: verify full passed (465s, 14 checks incl. new UI.2 mouse/keyboard-start check). Screenshots docs/shots/ui2/01-title.jpg..04-setup.jpg compared against docs/plan/design/screens.jpg - layout, colours, text match closely. No screen mixes old and new parts (old .roster/.s-bag/.card/.bar CSS removed)."
+    }
+   ],
+   "evidence": "verify full passed (465s, 14 checks incl. new UI.2 mouse/keyboard-start check). Screenshots docs/shots/ui2/01-title.jpg..04-setup.jpg compared against docs/plan/design/screens.jpg - layout, colours, text match closely. No screen mixes old and new parts (old .roster/.s-bag/.card/.bar CSS removed).",
+   "verified": {
+    "at": "2026-12-29T09:57:05.698Z",
+    "code": "07e7cfe9a43be5e2"
+   }
   },
   {
    "id": "UI.3",

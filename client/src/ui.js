@@ -63,8 +63,8 @@ export function ballSvg(slot, size = 64, ring) {
 export function plate({x, y, w, h, bg = NV, cls = '', s = 16}) {
   return `style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;--s:${s}px;background:${bg}" class="plate ${cls}"`;
 }
-export function btn({x, y, w, h, label, kind = 'red', fs = 20, arrow, id, disabled}) {
-  return `<button ${id ? `id="${id}"` : ''} class="btn ${kind}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;font-size:${fs}px" ${disabled ? 'disabled' : ''}>${label}${arrow ? icon('next', 20, WH, 3) : ''}</button>`;
+export function btn({x, y, w, h, label, kind = 'red', fs = 20, arrow, id, disabled, extra = ''}) {
+  return `<button ${id ? `id="${id}"` : ''} class="btn ${kind}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;font-size:${fs}px;${extra}" ${disabled ? 'disabled' : ''}>${label}${arrow ? icon('next', 20, WH, 3) : ''}</button>`;
 }
 export function headerHTML({title, step = -1, backId = 'hdrBack'}) {
   const steps = step >= 0 ? `<div class="hdr-steps">${['선수', '공', '경기'].map((n, i) => `<span class="${i === step ? 'on' : i < step ? 'done' : ''}">${n}</span>`).join('')}</div>` : '';

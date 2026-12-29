@@ -11,6 +11,7 @@ import {rig, pose} from './motion.js';
 import {frameNow as frameNowRaw, total as totalRaw, live as liveRaw, lineFor, par as rulesPar, bestBag, cpuThink, freshRack, hashOil} from '../../shared/rules.js';
 import {makeRng} from '../../shared/rng.js';
 import * as Net from './net.js';
+import {mountStage, icon, headerHTML, ballSvg, segGauge, logoSvg, btn, YEL, WH} from './ui.js';
 
 const $ = i => document.getElementById(i), test = location.hash === '#test', reduced = matchMedia('(prefers-reduced-motion:reduce)').matches, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const R = new T.WebGLRenderer({canvas: $('c'), antialias: false, powerPreference: 'high-performance'});
@@ -404,16 +405,83 @@ let ui = {s: 'title', i: 0}, pick = [0, 8], bags = [], show3d = null, busy = 0;
 const MENU = [['CPU와 대결', 'cpu'], ['한 노트북에서 둘이 대결', 'two'], ['혼자 연습', 'solo'], ['온라인 1:1', 'online']];
 const need = () => (game.kind === 'solo' || game.kind === 'online') ? 1 : 2;
 const who = k => (game.kind === 'solo' || game.kind === 'online') ? '내' : game.kind === 'cpu' ? (k ? 'CPU' : '내') : (k ? '2번 선수' : '1번 선수');
-const bar = (l, v) => `<p>${l}<span class="bar"><i style="width:${Math.round(clamp(v, .04, 1) * 100)}%"></i></span></p>`;
 function show(s, k = 0) { ui = {s, i: 0, k, sel: []}; st.mode = 'menu'; document.body.classList.add('menu'); $('msg').style.opacity = 0; if (s === 'char') ui.i = pick[k]; if (s === 'bag') { ui.sel = [...(bags[k] || bestBag(pick[k]))]; ui.i = ui.sel[0]; } if (s === 'setup') ui.i = rows().length; view(); }
 const rows = () => [...(game.kind === 'cpu' ? [['CPU 실력', 'lv']] : []), ['프레임 수', 'N']];
 const rval = k => k === 'lv' ? ['쉬움', '보통', '어려움'][game.lv] : `${game.N}프레임`;
+
+// -- UI.2: title, player, ball, setup screens on the stage2 overlay (docs/plan/UI.md#menu).
+// One line per player, no jobs/difficulty/axis numbers (ROSTER.md already dropped those).
+const QUOTES = ['거의 휘지 않고 곧게 갑니다.', '손목을 고정하고 던지는 정통파. 휘는 양이 늘 일정합니다.', '빠르고 묵직한 왼손 공입니다.', '어떤 레인에서도 무난한 왼손잡이입니다.', '남들과 반대 방향으로 휩니다.', '가벼운 공을 팽이처럼 돌립니다.', '두 손으로 강하게 감습니다. 회전이 가장 많습니다.', '핀 앞에서 급하게 꺾이는 왼손 투핸드입니다.', '손목을 털어 큰 각도로 꺾습니다.', '엄지를 빼고 던져 회전이 많습니다.'];
+const BAG_SLOTS = 3; // 3 now, 2 after S2.5 (docs/plan/UI.md#menu)
+const TIER_COLOR = {하드볼: '#8b95b8', 우레탄: '#35c9a5', 입문: '#58c13f', 중급: '#3a9cf0', 고급: '#c052f0'};
+const tierColor = g => TIER_COLOR[g.split(' ')[0]] || '#888';
+let stage2el;
+const getStage2 = () => stage2el ??= mountStage($('stage2'));
+const s2err = msg => { const e = document.getElementById('s2msg'); if (e) e.textContent = msg; };
+function vsPlateHTML(label, img) {
+  return `<div class="s2-vsplate">${img ? `<img src="char/${img}_p.jpg" alt="">` : `<div class="ph">?</div>`}<div class="name">${label}</div></div>`;
+}
+function renderTitle(st2) {
+  st2.innerHTML = `<div style="position:absolute;left:50%;top:40px;transform:translateX(-50%)">${logoSvg(560, 236)}</div>` +
+    `<button id="s2set" class="btn blue" style="position:absolute;right:40px;top:30px;width:118px;height:48px;font-size:15px;gap:6px">${icon('set', 18, WH, 2.6)}설정</button>` +
+    `<div style="position:absolute;left:0;right:0;bottom:60px;display:flex;justify-content:center;gap:24px">` +
+    // docs/plan/UI.md#menu: "CPU와 대결, 둘이서 대결, 혼자 연습, 온라인 대결" - the approved short labels
+    // (MENU[i][1] still carries the internal game.kind value used everywhere else).
+    MENU.map((m, i) => `<button data-i="${i}" class="s2-card${i === ui.i ? ' on' : ''}" style="width:262px;height:164px">${icon(['cpu', 'duo', 'solo', 'net'][i], 44, i === ui.i ? WH : YEL, 1.9)}<b>${['CPU와 대결', '둘이서 대결', '혼자 연습', '온라인 대결'][i]}</b><span>${['실력을 골라 한 판', '한 컴퓨터에서 번갈아', '편하게 몸풀기', '링크로 친구 초대'][i]}</span></button>`).join('') +
+    `</div>`;
+  st2.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { ui.i = +b.dataset.i; audio(); enter(); });
+  $('s2set').onclick = () => nextQ();
+}
+function renderChar(st2) {
+  const c = PEOPLE[ui.i];
+  st2.innerHTML = headerHTML({title: `${who(ui.k)} 선수 선택`, step: 0}) +
+    `<div class="s2-info"><h1>${c.n}</h1><p>${QUOTES[ui.i]}</p></div>` +
+    `<div class="s2-roster"><div class="row">${PEOPLE.map((p, i) => `<button data-i="${i}" class="${i === ui.i ? 'on' : ''}"><img src="char/${p.id}_p.jpg" alt="${p.n}"></button>`).join('')}</div></div>` +
+    btn({x: 1222, y: 700, w: 186, h: 62, label: '다음', kind: 'red', fs: 25, arrow: 1, id: 's2next'});
+  $('hdrBack').onclick = back; $('s2next').onclick = enter;
+  st2.querySelectorAll('.s2-roster button').forEach(b => b.onclick = () => { ui.i = +b.dataset.i; audio(); view(); });
+  want(ui.i, ui.k === 1 && pick[0] === ui.i);
+}
+function renderBag(st2) {
+  const b = BALLS[ui.i], my = ui.sel.filter(i => !BALLS[i].hard).length, hd = ui.sel.length - my, ok = my === 2 && hd === 1;
+  const g1 = clamp(Math.round((b.muO - .02) / .032 * 10), 1, 10), g2 = clamp(Math.round(b.muD * b.lat / .31 * 10), 1, 10);
+  st2.innerHTML = headerHTML({title: `${who(ui.k)} 볼 가방`, step: 1}) +
+    `<div class="s2-info"><h1>${b.n}</h1><p style="color:${YEL};font-size:18px;margin:0 0 10px">${b.g}</p>` +
+    `<p style="margin-bottom:4px">오일에서 잡는 힘</p>${segGauge(10, g1, '#35c9f5')}` +
+    `<p style="margin:12px 0 4px">핀 앞에서 꺾이는 힘</p>${segGauge(10, g2)}</div>` +
+    `<div class="s2-bag-list" style="left:1120px"><b style="font-size:18px;display:block;margin-bottom:8px">내 가방 <span style="color:${YEL}">${ui.sel.length}/${BAG_SLOTS}</span></b>` +
+    ui.sel.map(i => `<button style="pointer-events:none">${ballSvg(i, 28)}<b>${BALLS[i].n}</b><span>${BALLS[i].hard ? '스페어용' : ''}</span></button>`).join('') +
+    `</div>` +
+    `<div class="s2-balls"><div class="row">${BALLS.map((x, i) => { const picked = ui.sel.includes(i), cur = i === ui.i; return `<button data-i="${i}" class="slot${picked ? ' on' : ''}" style="outline:${cur ? `3px solid ${WH}` : 'none'};outline-offset:4px"><span class="pick">✓</span>${ballSvg(i, cur ? 84 : 64, cur ? YEL : undefined)}<i style="background:${tierColor(x.g)}"></i></button>`; }).join('')}</div></div>` +
+    btn({x: 1222, y: 700, w: 186, h: 62, label: '다음', kind: 'red', fs: 25, arrow: 1, id: 's2next', disabled: !ok});
+  $('hdrBack').onclick = back; $('s2next').onclick = () => { if (ok) enter(); };
+  st2.querySelectorAll('.s2-balls button').forEach(bn => bn.onclick = () => { ui.i = +bn.dataset.i; audio(); toggle(); view(); });
+}
+function renderSetup(st2) {
+  const r = rows();
+  const vs = game.kind === 'solo' ? '' : `<div class="s2-vs">${vsPlateHTML(PEOPLE[pick[0]].n, PEOPLE[pick[0]].id)}<b class="vtext">VS</b>${game.kind === 'two' ? vsPlateHTML(PEOPLE[pick[1]].n, PEOPLE[pick[1]].id) : vsPlateHTML('랜덤 상대')}</div>`;
+  st2.innerHTML = headerHTML({title: '경기 설정', step: 2}) + vs +
+    `<div class="s2-rows">${r.map(([label, key], i) => `<div class="s2-row" style="outline:${ui.i === i ? `3px solid ${YEL}` : 'none'};outline-offset:6px;padding:4px"><b>${label}</b><div class="opts">${(key === 'lv' ? ['쉬움', '보통', '어려움'] : ['5프레임', '10프레임']).map((o, oi) => `<button data-row="${i}" data-opt="${oi}" class="${(key === 'lv' ? game.lv : (game.N === 10 ? 1 : 0)) === oi ? 'on' : ''}">${o}</button>`).join('')}</div></div>`).join('')}</div>` +
+    btn({x: 570, y: 692, w: 300, h: 78, label: busy ? '불러오는 중' : '경기 시작', kind: 'red', fs: 28, id: 's2start', disabled: !!busy, extra: ui.i === r.length ? `outline:3px solid ${YEL};outline-offset:4px` : ''});
+  $('hdrBack').onclick = back; $('s2start').onclick = start;
+  st2.querySelectorAll('.s2-row button').forEach(b => b.onclick = () => {
+    const i = +b.dataset.row, oi = +b.dataset.opt, key = r[i][1];
+    if (key === 'lv') game.lv = oi; else game.N = oi === 0 ? 5 : 10;
+    try { localStorage.bowl = JSON.stringify({N: game.N, lv: game.lv}); } catch {}
+    view();
+  });
+}
+const S2_SCREENS = ['title', 'char', 'bag', 'setup']; // UI.2: new design, mouse + keyboard, no help bars
 function view() {
-  const u = $('ui'), s = ui.s; u.className = 's-' + s; const K = (...a) => `<footer>${a.join('')}</footer>`;
-  if (s === 'title') u.innerHTML = `<h1>훅라인</h1><nav>${MENU.map((m, i) => `<button data-i="${i}" class="${i === ui.i ? 'on' : ''}">${m[0]}</button>`).join('')}</nav>` + K(kb(['↑', '↓'], '고르기'), kb(['Enter'], '결정'));
-  if (s === 'char') { const c = PEOPLE[ui.i]; u.innerHTML = `<h2>${who(ui.k)} 캐릭터</h2><div class="card"><h1>${c.n}</h1><b class="style">${c.st}</b><p>${c.hand > 0 ? '오른손' : '왼손'}</p>${bar('속도', (c.v - 22) / 9)}${bar('회전', c.rpm / 560)}<p>평균 ${c.v}km/h, ${c.rpm}rpm</p></div><div class="roster">${PEOPLE.map((p, i) => `<button data-i="${i}" class="${i === ui.i ? 'on' : ''}"><img src="char/${p.id}_p.jpg" alt=""><span>${p.n}</span></button>`).join('')}</div>` + K(kb(['←', '→', '↑', '↓'], '고르기'), kb(['Enter'], '결정'), kb(['Esc'], '뒤로')); want(ui.i, ui.k === 1 && pick[0] === ui.i); }
-  if (s === 'bag') { const b = BALLS[ui.i], my = ui.sel.filter(i => !BALLS[i].hard).length, hd = ui.sel.length - my, ok = my === 2 && hd === 1; u.innerHTML = `<h2>${who(ui.k)} 볼 가방: 마이볼 2개와 하드볼 1개</h2><div class="list">${BALLS.map((x, i) => `<button data-i="${i}" class="${i === ui.i ? 'on' : ''}"><i class="sw" style="background:radial-gradient(circle at 35% 30%,#fff8,transparent 30%),linear-gradient(135deg,${x.c[0]},${x.c[1]} 55%,${x.c[2]})"></i><b>${x.n}</b><span>${x.g}</span><u>${ui.sel.includes(i) ? '담음' : ''}</u></button>`).join('')}</div><div class="card"><h1>${b.n}</h1><b class="style">${b.g}</b></div>` + K(kb(['↑', '↓'], '고르기'), kb(['Space'], '담기 (먼저 담은 공과 바뀜)'), ok ? kb(['Enter'], '결정') : `<span>마이볼 ${my}/2, 하드볼 ${hd}/1</span>`, kb(['Esc'], '뒤로')); }
-  if (s === 'setup') { const r = rows(); u.innerHTML = `<h2>경기 설정</h2><nav>${r.map((x, i) => `<button data-i="${i}" class="${ui.i === i ? 'on' : ''}">${x[0]}<b>${rval(x[1])}</b></button>`).join('')}<button data-i="${r.length}" class="${ui.i === r.length ? 'on' : ''}">${busy ? '불러오는 중' : '경기 시작'}</button></nav><p class="help"><b>조작</b> ← → 서는 위치, Shift + ← → 에임 스팟, ↑ ↓ 속도, Shift + ↑ ↓ 회전, Space로 던지기.</p><p class="help"><b>표시</b> 던지기 전에는 에임 스팟까지만 보이고, 던진 뒤에 전체 궤적과 입사각, 핀에 닿은 자리가 보입니다.</p>` + K(kb(['↑', '↓'], '고르기'), kb(['←', '→'], '바꾸기'), kb(['Enter'], '결정'), kb(['Esc'], '뒤로')); }
+  const s = ui.s;
+  if (S2_SCREENS.includes(s)) {
+    $('ui').style.display = 'none';
+    const st2 = getStage2(); $('stage2').style.display = 'block';
+    if (s === 'title') renderTitle(st2); else if (s === 'char') renderChar(st2); else if (s === 'bag') renderBag(st2); else renderSetup(st2);
+    return;
+  }
+  $('stage2').style.display = 'none';
+  const u = $('ui'); u.style.display = ''; u.className = 's-' + s; const K = (...a) => `<footer>${a.join('')}</footer>`;
   if (s === 'end') { const t = PL.map(totalOf), w = PL[st.winner]; u.innerHTML = `<h1>${PL.length > 1 ? `${w.name} 승리` : `${t[0]}점`}</h1>${onl.endReason ? `<p class="d">${onl.endReason}</p>` : ''}${PL.length > 1 ? `<p class="big">${PL.map((p, i) => `${p.name} ${t[i]}`).join(' : ')}</p>` : ''}<nav>${['다시 하기', '캐릭터 다시 고르기', '처음 화면'].map((x, i) => `<button data-i="${i}" class="${i === ui.i ? 'on' : ''}">${x}</button>`).join('')}</nav>` + K(kb(['↑', '↓'], '고르기'), kb(['Enter'], '결정')); }
   if (s === 'pause') u.innerHTML = `<h2>잠시 멈춤</h2><nav>${['계속하기', '처음 화면으로 나가기'].map((x, i) => `<button data-i="${i}" class="${i === ui.i ? 'on' : ''}">${x}</button>`).join('')}</nav>` + K(kb(['↑', '↓'], '고르기'), kb(['Enter'], '결정'));
   if (s === 'online') {
@@ -426,9 +494,9 @@ function view() {
       : `<h2>연결하는 중...</h2>`;
     u.innerHTML = body + K(kb(['Esc'], '뒤로'));
   }
-  u.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { const i = +b.dataset.i, same = ui.i === i; ui.i = i; audio(); b.blur(); if (ui.s === 'char' && !same || ui.s === 'bag') { if (ui.s === 'bag') toggle(); view(); } else if (ui.s === 'setup' && i < rows().length) change(1); else enter(); });
+  u.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { ui.i = +b.dataset.i; audio(); b.blur(); enter(); });
 }
-function want(i, alt) { show3d = null; const id = i + (alt ? 'b' : ''); want.id = id; getModel(i, alt).then(m => { if (want.id === id && ui.s === 'char') show3d = m; }, () => { if (want.id === id) $('ui').querySelector('.d').textContent = '이 캐릭터 모형을 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 다시 골라 주세요.'; }); }
+function want(i, alt) { show3d = null; const id = i + (alt ? 'b' : ''); want.id = id; getModel(i, alt).then(m => { if (want.id === id && ui.s === 'char') show3d = m; }, () => { if (want.id === id) s2err('이 캐릭터 모형을 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 다시 골라 주세요.'); }); }
 function toggle() { const i = ui.i, h = !!BALLS[i].hard, k = ui.sel.indexOf(i); if (k < 0) { const same = ui.sel.filter(j => !!BALLS[j].hard === h); if (same.length >= (h ? 1 : 2)) ui.sel.splice(ui.sel.indexOf(same[0]), 1); ui.sel.push(i); } }
 function change(d) { const k = rows()[ui.i][1]; if (k === 'lv') game.lv = (game.lv + d + 3) % 3; else if (k === 'N') game.N = game.N === 10 ? 5 : 10; try { localStorage.bowl = JSON.stringify({N: game.N, lv: game.lv}); } catch {} view(); }
 function enter() {
@@ -470,8 +538,8 @@ async function start() {
     game.seed = (Date.now() ^ (Math.random() * 0xffffffff)) >>> 0; game.rng = makeRng(game.seed);
     turn(0);
     if (game.kind === 'solo') say('연습 모드', '화살표로 조준하고 Space로 던지세요. 결과를 보고 다음 투구를 고쳐 보세요.', 3400);
-  } catch (e) { console.error(e); $('ui').querySelector('footer').textContent = '캐릭터를 불러오지 못했습니다. 인터넷 연결을 확인하고 Enter를 다시 눌러 주세요.'; }
-  busy = 0;
+  } catch (e) { console.error(e); s2err('캐릭터를 불러오지 못했습니다. 인터넷 연결을 확인하고 경기 시작을 다시 눌러 주세요.'); }
+  busy = 0; if (ui.s === 'setup') view();
 }
 // -- online 1:1: the server owns turn order, frame, score and oil state (server/rooms.js runs the
 // exact same shared/physics.js + shared/rules.js code). This client only sends the thrower's inputs
@@ -608,7 +676,7 @@ addEventListener('keydown', e => {
   const c = e.code; if (/^(Space|Arrow|Enter|Tab)/.test(c) && c !== 'Tab') e.preventDefault(); if (st.mode === 'load') return; audio();
   if (c === 'KeyG' && !e.repeat) { nextQ(); return; }
   if (st.mode === 'menu') {
-    const s = ui.s, n = {title: 3, char: 10, bag: 10, setup: rows().length + 1, end: 3, pause: 2}[s];
+    const s = ui.s, n = {title: MENU.length, char: 10, bag: 10, setup: rows().length + 1, end: 3, pause: 2}[s];
     if (c === 'Enter' || c === 'NumpadEnter' || (c === 'Space' && s !== 'bag')) { if (!e.repeat) enter(); return; }
     if (c === 'Escape') { back(); return; }
     if (s === 'bag' && c === 'Space') { toggle(); click(); view(); return; }

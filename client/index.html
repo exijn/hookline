@@ -29,15 +29,47 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #ui h1{font-size:clamp(32px,4.6vw,60px);line-height:1.05;margin:0 0 10px;font-weight:900}#ui h2{font-size:clamp(19px,2vw,26px);margin:0 0 14px;text-shadow:0 2px 12px #000}#ui .big{font-size:24px;font-weight:700;margin:0 0 20px}
 #ui footer{position:absolute;left:0;right:0;bottom:0;padding:11px clamp(18px,4vw,56px);background:var(--panel);display:flex;gap:6px 22px;flex-wrap:wrap;color:var(--dim)}
 #ui nav{display:flex;flex-direction:column;gap:4px;width:min(400px,100%)}#ui nav button{background:#0d1220c0;text-align:left;font-size:20px;font-weight:700;padding:13px 18px;display:flex;justify-content:space-between}#ui nav .on{background:var(--red)}
-.menu #ui.s-title,.menu #ui.s-end{display:flex;flex-direction:column;justify-content:flex-end}.s-title nav,.s-end nav{margin-top:18px}
-#ui .card{width:min(330px,40vw)}#ui .card p{margin:0 0 7px;display:flex;justify-content:space-between;gap:12px;align-items:center;color:#d6d9df;text-shadow:0 1px 6px #000}#ui .card .d{display:block;margin-bottom:12px;font-size:16px}#ui .style{display:inline-block;font-size:19px;color:var(--gold);margin-bottom:8px}.bar{width:170px;height:8px;background:#ffffff26}.bar i{display:block;height:100%;background:var(--red)}
-.roster{position:absolute;right:clamp(14px,3vw,44px);top:50%;transform:translateY(-54%);display:grid;grid-template-columns:repeat(5,minmax(0,92px));gap:6px;max-width:44vw}.roster button{padding:0;background:#0d1220;position:relative;outline-offset:0}.roster img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;opacity:.75}.roster span{display:block;padding:3px 0 5px;font-weight:700;font-size:14px}.roster .on{outline:3px solid var(--gold)}.roster .on img{opacity:1}
-.s-bag .list{display:flex;flex-direction:column;gap:3px;width:min(370px,42vw)}.s-bag .list button{display:grid;grid-template-columns:30px 1fr auto 42px;align-items:center;gap:10px;background:#0d1220c8;padding:7px 12px;text-align:left}.s-bag .list .on{background:#33405c;outline:2px solid var(--gold)}.s-bag .list span{color:var(--dim);font-size:14px}.s-bag .list u{text-decoration:none;color:var(--gold);font-weight:800;text-align:right}.sw{width:28px;height:28px;border-radius:50%}.s-bag .card{position:absolute;right:clamp(18px,5vw,80px);top:50%;transform:translateY(-50%)}
+.menu #ui.s-end{display:flex;flex-direction:column;justify-content:flex-end}.s-end nav{margin-top:18px}
 #boot{position:fixed;inset:auto auto 40px 40px;font-size:20px;font-weight:700}
 #boot.fail{inset:0;display:grid;place-items:center;text-align:center;padding:0 24px;max-width:none}
-@media(max-width:900px){.roster{top:auto;bottom:66px;transform:none;left:14px;right:14px;max-width:none;grid-template-columns:repeat(10,1fr)}.roster span{font-size:11px}#sheet img{width:40px}#sheet strong{width:52px;font-size:25px}#sheet li{font-size:11px}}
-@media(max-height:560px){.s-bag .list button{padding:2px 10px}.s-bag h2{margin-bottom:6px}}
+@media(max-width:900px){#sheet img{width:40px}#sheet strong{width:52px;font-size:25px}#sheet li{font-size:11px}}
 @media(max-width:700px){#info{width:200px;bottom:110px}#rack{bottom:110px}#sheet img{display:none}}
+/* UI.2: title, player, ball, setup screens - new design, stage2 (see client/src/ui.js mountStage) */
+#stage2{position:fixed;inset:0;overflow:hidden;display:none;background:linear-gradient(90deg,#05070ce0,#05070c00 62%)}
+#s2msg{position:absolute;left:48px;bottom:40px;max-width:500px;color:#ffb0a8;font-size:15px;z-index:2;margin:0}
+.s2-card{position:relative;flex:0 0 auto;border:0;cursor:pointer;background:#0b1440;color:#fff;clip-path:polygon(22px 0,100% 0,calc(100% - 22px) 100%,0 100%);text-align:left;padding:22px 0 0 34px;box-shadow:4px 6px 0 #050a26b3}
+.s2-card b{display:block;font-size:25px;margin-bottom:8px}.s2-card span{display:block;font-size:14px;opacity:.8}
+.s2-card.on{background:#e8352b}.s2-card:focus-visible{outline:3px solid #ffc629;outline-offset:3px}
+.s2-info{position:absolute;left:48px;top:150px;width:400px;color:#fff}
+.s2-info h1{font-size:46px;margin:0 0 10px}.s2-info p{margin:0 0 16px;color:#dbe2ff;font-size:16px;line-height:1.5}
+.s2-roster{position:absolute;left:0;right:0;bottom:0;height:170px}
+.s2-roster .row{position:absolute;left:250px;bottom:28px;display:flex;gap:8px}
+.s2-roster button{width:88px;height:98px;padding:0;border:0;cursor:pointer;background:#0d1220;clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%)}
+.s2-roster img{width:100%;height:100%;object-fit:cover;object-position:50% 25%;opacity:.8}
+.s2-roster button.on{outline:3px solid #ffc629;outline-offset:-3px}.s2-roster button.on img{opacity:1}
+.s2-roster button:focus-visible{outline:3px solid #ffc629;outline-offset:-3px}
+.s2-bag-list{position:absolute;left:48px;top:150px;width:380px;display:flex;flex-direction:column;gap:6px}
+.s2-bag-list button{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:10px;background:#0d1220c8;border:0;cursor:pointer;color:#fff;padding:8px 12px;text-align:left;clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%)}
+.s2-bag-list button.on{background:#33405c;outline:2px solid #ffc629}
+.s2-bag-list span{color:var(--dim);font-size:13px}.s2-bag-list u{text-decoration:none;color:#ffc629;font-weight:800;text-align:right}
+.s2-balls{position:absolute;left:0;right:0;bottom:0;height:170px}
+.s2-balls .row{position:absolute;left:250px;bottom:40px;display:flex;gap:14px;align-items:flex-end}
+.s2-balls .slot{position:relative;width:64px;cursor:pointer;background:none;border:0;padding:0}
+.s2-balls .slot i{display:block;height:6px;margin-top:6px;border-radius:3px}
+.s2-balls .slot .pick{position:absolute;right:-4px;top:-4px;width:22px;height:22px;border-radius:50%;background:#ffc629;color:#0b1440;font-size:14px;font-weight:900;display:none;place-items:center}
+.s2-balls .slot.on .pick{display:grid}
+.s2-vs{position:absolute;left:50%;top:124px;transform:translateX(-50%);display:flex;gap:40px;align-items:center}
+.s2-vs .s2-vsplate{position:relative;width:280px;height:200px;border:3px solid #1d46d8;background:#0b1440;overflow:hidden}
+.s2-vs .s2-vsplate img{width:100%;height:100%;object-fit:cover}
+.s2-vs .s2-vsplate .ph{display:grid;place-items:center;width:100%;height:100%;background:#10298c;font-size:60px;font-weight:900;color:#ffc629}
+.s2-vs .name{position:absolute;left:0;right:0;bottom:0;padding:10px 14px;background:#0b1440d0;font-weight:700}
+.s2-vs .vtext{font:900 42px 'Black Han Sans'}
+.s2-rows{position:absolute;left:220px;top:488px;width:1000px;background:#0b1440f0;clip-path:polygon(30px 0,100% 0,calc(100% - 30px) 100%,0 100%);border-top:5px solid #e8352b;padding:28px 40px;display:flex;gap:60px}
+.s2-row b{display:block;font-size:16px;color:#ffc629;margin-bottom:10px}
+.s2-row .opts{display:flex;gap:10px}
+.s2-row .opts button{background:#1d46d820;border:3px solid #3f63e0;color:#fff;font-weight:700;padding:10px 20px;cursor:pointer;clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%)}
+.s2-row .opts button.on{background:#fff;border-color:#ffc629;color:#0b1440}
+.s2-row .opts button:focus-visible{outline:3px solid #ffc629;outline-offset:2px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head><body>
@@ -50,7 +82,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 <div class="hud panel" id="aimstrip"></div>
 <div class="hud" id="msg"><b></b><span></span></div>
 <div class="hud panel" id="keys"></div>
-<main id="ui"></main><div id="boot">볼링장을 준비하는 중</div>
+<main id="ui"></main><div id="stage2"><p id="s2msg"></p></div><div id="boot">볼링장을 준비하는 중</div>
 <script>addEventListener('error',e=>fail(),true);addEventListener('unhandledrejection',()=>fail());function fail(){document.querySelectorAll('.hud').forEach(e=>e.style.display='none');const g=document.getElementById('boot');if(g){g.className='fail';g.textContent='이 브라우저에서 3D를 불러오지 못했습니다. 크롬이나 엣지 최신 버전으로 열어 주세요.'}}</script>
 <script type="module" src="/src/game.js"></script>
 </body></html>

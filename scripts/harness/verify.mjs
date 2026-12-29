@@ -46,6 +46,7 @@ if (level === 'full') {
     run('character screen: head/feet margins at 3 sizes', ['tests/camera-margins.mjs'], {URL});
     run('aim cameras: unobstructed, coverage, ball visible', ['tests/camera-aim.mjs'], {URL});
     run('UI.1: shared parts render, no overlap, same host', ['tests/ui-sizes.mjs'], {URL});
+    run('UI.2: menus start a match by mouse alone and keyboard alone', ['tests/ui2.mjs'], {URL});
     add('server still alive', srv.exitCode === null);
   }
   srv.kill();
