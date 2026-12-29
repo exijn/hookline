@@ -295,10 +295,20 @@ function person3d(dt) {
     else if (active) pose(m.R, 1.7, {t: st.clock});
     else { const h = C(cur).hand; G.position.set(-2.25 * h, 0, .9); G.rotation.y = Math.PI + .4 * h; pose(m.R, 0, {idle: 1, t: st.clock + 3, yaw: .1}); }
   });
-  if (cur && (st.mode === 'aim' || st.mode === 'swing')) { const g = cur.m.G; A.ball.position.copy(cur.m.R.ball).applyAxisAngle(new T.Vector3(0, 1, 0), Math.PI).add(g.position); A.blob.position.set(A.ball.position.x, .0025, A.ball.position.z); A.blob.scale.setScalar(1.5); }
+  if (cur && (st.mode === 'aim' || st.mode === 'swing')) { const g = cur.m.G; A.ball.position.copy(cur.m.R.ball).applyAxisAngle(new T.Vector3(0, 1, 0), Math.PI).add(g.position); A.blob.position.set(A.ball.position.x, .0025, A.ball.position.z); A.blob.scale.setScalar(1.5); gripBall(cur.m, C(cur)); }
+}
+// Turn the held ball so that its finger holes lie under the fingertips and its thumb hole towards the thumb.
+// The hole directions are the ones painted in scene.js. After release the physics spin carries on from here.
+const HOLE_F = new T.Vector3(0, .955, .27).normalize(), HOLE_T = new T.Vector3(0, .93, -.36).normalize();
+function gripBall(m, c) {
+  const s = c.hand > 0 ? 'R' : 'L', at = n => m.P.bones[n + s].getWorldPosition(new T.Vector3()).sub(A.ball.position).normalize();
+  m.G.updateMatrixWorld(true);
+  const frame = (a, b) => { const z = a.clone(), x = new T.Vector3().crossVectors(b, a).normalize(), y = new T.Vector3().crossVectors(z, x); return new T.Matrix4().makeBasis(x, y, z); };
+  const to = frame(at('f3'), at('thumb')), from = frame(HOLE_F, HOLE_T);
+  A.ball.quaternion.setFromRotationMatrix(to.multiply(from.transpose()));
 }
 // The farther, offset shot shown at turn start: the whole player, never over his own aim line.
-function turnStartView(p) { const h = C(p).hand; tp.set(-3.3 * h, 3.1, 18); tl.set(-.1 * h, .6, -10); fov = 32; }
+function turnStartView(p) { const h = C(p).hand, x = p.m.G.position.x; tp.set(x - 1.7 * h, 2.2, 7.9); tl.set(x - 1.15 * h, .62, -6); fov = 30; }
 // The lane view the first arrow key glides to and holds until Space: centred on the lane itself
 // (not the player's stance), so the aim line and spot stay clear. docs/plan/UI.md#cameras.
 function cutAim() { tp.set(0, 1.95, 2.3); tl.set(0, -.25, -9); fov = 34; }
@@ -321,7 +331,7 @@ function tick(dt) {
       rib.material.uniforms.t.value = trace.material.uniforms.t.value = st.clock;
     } else if (st.mode === 'swing') {
       p.u = st.t / c.T;
-      A.ball.rotation.x -= dt * 1.5;
+      
       if (st.t >= c.T) { person3d(0); launch(); }
     } else if (st.mode === 'roll' || st.mode === 'deck') {
       p.u += dt / c.T; const slow = st.stop > 0 ? 0 : st.slow; st.stop -= dt; st.acc += dt * slow; let done = false;
@@ -590,7 +600,7 @@ function stage(dt) {
   const s = ui.s, t = st.clock; A.aim.visible = false; if (s === 'pause') return;
   const m = s === 'char' ? show3d : s === 'end' ? PL[st.winner].m : null; if (shown && shown !== m) shown.G.visible = false; if (s !== 'end') PL.forEach(p => p.m.G.visible = false); else PL.forEach(p => { if (p.m !== m) p.m.G.visible = false; }); shown = m; A.ball.visible = A.blob.visible = false;
   if (s === 'bag') { A.ball.visible = true; A.ball.material = mat(ui.i); A.ball.position.set(.0, 1.12, 3.0); A.ball.rotation.set(.5, t * .7, 0); tp.set(.0, 1.2, 3.95); tl.set(.0, 1.12, 0); fov = 34; A.follow.position.set(1.2, 2.4, 4.2); A.follow.target.position.copy(A.ball.position); }
-  else if (m) { m.G.visible = true; m.G.position.set(s === 'end' ? .55 : -.12, 0, 1.5); m.G.rotation.y = s === 'end' ? -.2 : Math.sin(t * .45) * .55; const bl = s === 'char'; pose(m.R, 0, {idle: 1, t, ball: bl, win: s === 'end' ? 1 : 0}); if (bl) { A.ball.visible = true; A.ball.material = mat(bestBag(ui.i)[0]); A.ball.position.copy(m.R.ball).applyAxisAngle(new T.Vector3(0, 1, 0), m.G.rotation.y).add(m.G.position); A.ball.rotation.set(.4, m.G.rotation.y, 0); } tp.set(-.12, 1.28, 5.7); tl.set(-.12, 1.0, 1.5); fov = 40; A.follow.position.set(1.3, 2.7, 4.4); A.follow.target.position.set(0, 1.15, 1.5); }
+  else if (m) { m.G.visible = true; m.G.position.set(s === 'end' ? .55 : -.12, 0, 1.5); m.G.rotation.y = s === 'end' ? -.2 : Math.sin(t * .45) * .55; const bl = s === 'char'; pose(m.R, 0, {idle: 1, t, ball: bl, win: s === 'end' ? 1 : 0}); if (bl) { A.ball.visible = true; A.ball.material = mat(bestBag(ui.i)[0]); A.ball.position.copy(m.R.ball).applyAxisAngle(new T.Vector3(0, 1, 0), m.G.rotation.y).add(m.G.position); gripBall(m, PEOPLE[ui.i]); } tp.set(-.12, 1.28, 5.7); tl.set(-.12, 1.0, 1.5); fov = 40; A.follow.position.set(1.3, 2.7, 4.4); A.follow.target.position.set(0, 1.15, 1.5); }
   else { tp.set(Math.sin(t * .12) * 1.1, 1.15 + Math.sin(t * .09) * .2, 3.4); tl.set(0, .5, -10); fov = 34; }
 }
 // -- keyboard: reads key position (event.code), not the character, so it works regardless of 한/영 state

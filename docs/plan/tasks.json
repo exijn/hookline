@@ -698,7 +698,7 @@
     "client/src/game.js"
    ],
    "waitsForOwner": null,
-   "status": "doing",
+   "status": "done",
    "notes": [
     {
      "at": "2026-12-29 07:48Z",
@@ -711,10 +711,21 @@
     {
      "at": "2026-12-29 07:57Z",
      "text": "Deployed commit 9233b42 (thumb-timing fix) per the standing always-deploy rule: rooms:0, verify full passed, release 20261229165549 live, healthz ok, damapan/shuttle unaffected. Pruned to newest 5 releases."
+    },
+    {
+     "at": "2026-12-29 08:32Z",
+     "text": "Grip and turn-start camera work for all 10. Motion check: maximum held fingertip-to-hole midpoint 0.70 cm; camera aim 481/481; golden 100 identical; verify full passed. Throw and side captures inspected. Next: S4.4. not deployed yet"
+    },
+    {
+     "at": "2026-12-29 08:32Z",
+     "text": "done: All 10 grip midpoint gaps <=0.70 cm in 120 Hz motion check, including 3 left-handers; thumb timing retained, ball follows hand; turn-start camera 481/481 checks at 3 sizes and 3 stances; 100 golden throws identical; verify full passed in 307 s; throw and side captures inspected; not deployed yet"
     }
    ],
-   "evidence": null,
-   "verified": null
+   "evidence": "All 10 grip midpoint gaps <=0.70 cm in 120 Hz motion check, including 3 left-handers; thumb timing retained, ball follows hand; turn-start camera 481/481 checks at 3 sizes and 3 stances; 100 golden throws identical; verify full passed in 307 s; throw and side captures inspected; not deployed yet",
+   "verified": {
+    "at": "2026-12-29T08:31:58.296Z",
+    "code": "169394ceeec7f5f7"
+   }
   },
   {
    "id": "S4.3",

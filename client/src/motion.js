@@ -31,16 +31,19 @@ export function pose(R,u,o){const B=R.P.bones,c=R.c,h=c.hand,A=h>0?'R':'L',O=h>0
   for(const s of'LR'){const L=legs[s],r=R[s],l1=r.hip.distanceTo(r.knee),l2=r.knee.distanceTo(r.ank);setW('thigh'+s,wq.hips.clone());const a=wp['thigh'+s];const pole=V(Math.sin(L.y)*.6+(s==='L'?.12:-.12),0,1);const K=ik(a,L.p,l1,l2,pole);
     setW('thigh'+s,aimQ(r.knee.clone().sub(r.hip),Z,K.j.clone().sub(a),pole));setW('shin'+s,aimQ(r.ank.clone().sub(r.knee),Z,K.e.clone().sub(K.j),pole));setW('foot'+s,qa(Y,L.y).multiply(qa(X,L.f)));setW('toe'+s,qa(Y,L.y).multiply(qa(X,L.f*.35)))}
   // 팔
-  const arm=(s,target,pole,twist,curl,thumb=.3,bendW=0)=>{const r=R[s],l1=r.sh.distanceTo(r.el),l2=r.el.distanceTo(r.wr);setW('uarm'+s,wq['clav'+s].clone());const a=wp['uarm'+s],K=ik(a,target,l1,l2,pole);
+  const arm=(s,target,pole,twist,curl,thumb=.3,bendW=0,grip=0)=>{const r=R[s],l1=r.sh.distanceTo(r.el),l2=r.el.distanceTo(r.wr);setW('uarm'+s,wq['clav'+s].clone());const a=wp['uarm'+s],K=ik(a,target,l1,l2,pole);
     setW('uarm'+s,aimQ(r.el.clone().sub(r.sh),V(0,0,-1),K.j.clone().sub(a),pole));const d=K.e.clone().sub(K.j).normalize();const fq=aimQ(r.wr.clone().sub(r.el),V(0,0,-1),d,pole);setW('farm'+s,qa(d,twist*.55).multiply(fq));
     const hd=r.f.clone().sub(r.wr).normalize(),w=V().crossVectors(hd,r.th.clone().sub(r.wr)).normalize(),ax=V().crossVectors(w,hd).normalize();const hq=qa(d,twist).multiply(fq).multiply(qa(ax,bendW*(s==='L'?1:-1)));setW('hand'+s,hq);
-    const f=(n,a)=>{const q=hq.clone().multiply(qa(ax,a*(s==='L'?1:-1)));setW(n+s,q)};f('f1',curl);f('f2',curl*1.9);f('f3',curl*2.6);setW('thumb'+s,hq.clone().multiply(qa(hd,thumb*(s==='L'?-1:1))));
+    const f=(n,a)=>{const q=hq.clone().multiply(qa(ax,a*(s==='L'?1:-1)));setW(n+s,q)};const bend=v=>{f('f1',v);f('f2',v*1.9);f('f3',v*2.6)};bend(curl);
+    // Holding the ball: close the fingers until the last joint rests on its surface.
+    if(grip){const pc=w.clone().applyQuaternion(hq).multiplyScalar(s==='L'?-1:1),bc=K.e.clone().addScaledVector(hd.clone().applyQuaternion(hq),.085).addScaledVector(pc,.1085*.98);let lo=.05,hi=1;for(let i=0;i<12;i++){const v=(lo+hi)/2;bend(v);if(wp['f3'+s].distanceTo(bc)>.1085+.007)lo=v;else hi=v}bend(lo)}
+    setW('thumb'+s,hq.clone().multiply(qa(hd,thumb*(s==='L'?-1:1))));
     const palm=w.clone().applyQuaternion(hq).multiplyScalar(s==='L'?-1:1),dir=hd.applyQuaternion(hq);return{w:K.e,palm,dir}};
   const sh=wp['clav'+A].clone().add(B['uarm'+A].position.clone().applyQuaternion(wq['clav'+A])),so=wp['clav'+O].clone().add(B['uarm'+O].position.clone().applyQuaternion(wq['clav'+O]));
   let main,off;const RBm=.1085,al=R.arm;
   const hold=V(lat(.13),sh.y-.25*k,wp.chest.z+.30*k);
   if(idle){const rest=(s,i)=>{const b=s===A?sh:so;return V(b.x+(s==='L'?1:-1)*(.10+(o.fold||0)*.05),b.y-al*.965,b.z+.05+Math.sin(t*.9+i)*.006)};
-    if(o.ball){hold.y+=br;main=arm(A,V(lat(.10),hold.y-.05,hold.z-.03),V(lat(.55),-.3,-.8),lat(-1)*-1.9*0+(A==='R'?-1:1)*1.5,.28);off=arm(O,V(lat(-.10),hold.y+.0,hold.z+.0),V(lat(-.75),-.4,-.5),(O==='R'?-1:1)*.9,.25)}
+    if(o.ball){hold.y+=br;main=arm(A,V(lat(.10),hold.y-.05,hold.z-.03),V(lat(.55),-.3,-.8),lat(-1)*-1.9*0+(A==='R'?-1:1)*1.5,.28,.3,0,1);off=arm(O,V(lat(-.10),hold.y+.0,hold.z+.0),V(lat(-.75),-.4,-.5),(O==='R'?-1:1)*.9,.25)}
     else{const f=win;const up=V(sh.x+lat(.13),sh.y+.27+Math.sin(t*7)*.05,sh.z+.13);const r1=rest(A,0).lerp(up,f);main=arm(A,r1,V(lat(.5+f*.3),-.4*f-.2,-.8+f*.5),(A==='R'?-1:1)*f*.7,.35+f*.6,.3+f*.3);const o2=rest(O,2).lerp(V(so.x+lat(-.12),so.y-.30,so.z+.22),f*.9);off=arm(O,o2,V(lat(-.6),-.2,-.8),0,.35+f*.6,.3+f*.3)}}
   else{const bk=c.back*Math.PI/180;const th=key([[0,.62],[.18,1.02],[.30,.55],[.44,-.1],[.62,-bk*.93],[.72,-bk],[.84,-bk*.55],[.95,-.12],[1,.16],[1.12,1.35],[1.3,2.25],[1.7,2.45]],u);
     const ln=al*key([[0,.72],[.18,.8],[.42,.965],[.8,.965],[.9,two?.86:c.back>88?.90:.955],[1,.965],[1.2,.93],[1.35,.72],[1.7,.66]],u);const inn=key([[0,.02],[.5,.03],[.72,-.02],[1,.045],[1.3,-.10],[1.7,-.16]],u);
@@ -50,7 +53,7 @@ export function pose(R,u,o){const B=R.P.bones,c=R.c,h=c.hand,A=h>0?'R':'L',O=h>0
     // u=.85, well before the fingers' own curl change at u=1.02. No thumb at all for two-handers
     // and the thumbless (타일러): it stays open the whole approach, not just on release.
     const thumbCurl=(c.two||c.id==='tyler')?.05:(u<.85?.3:u<.98?.3-(u-.85)/.13*.25:.05);
-    main=arm(A,tg,V(lat(.35+.3*m),-.15,-1+(u>1?clamp((u-1)*4)*.55:0)).add(V(0,u>1?-clamp((u-1)*4)*.8:0,0)),tw,u<1.02?.36:.5,thumbCurl);
+    main=arm(A,tg,V(lat(.35+.3*m),-.15,-1+(u>1?clamp((u-1)*4)*.55:0)).add(V(0,u>1?-clamp((u-1)*4)*.8:0,0)),tw,u<1.02?.36:.5,thumbCurl,0,u<1.02);
     const bc=center(main,RBm);
     const rel=ease((u-(two?.93:.13))/(two?.10:.22));const bal=V(so.x+lat(-key([[0,.2],[.4,.45],[.7,.58],[1,.56],[1.5,.5]],u)*k),so.y-key([[0,.4],[.45,.16],[.8,.05],[1,.02],[1.5,.18]],u)*k,so.z-key([[0,-.2],[.5,.05],[1,.2],[1.5,.1]],u)*k);
     const sup=u<.13&&!two?V(lat(-.10),hold.y,hold.z):bc.clone().add(V(lat(-.105),.05,.02));const cur=V(lat(-.10),hold.y,hold.z).lerp(sup,two?ease(u/.2):0).lerp(bal,rel);

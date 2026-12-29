@@ -1,7 +1,7 @@
 // node tests/camera-aim.mjs
 // docs/plan/UI.md#cameras, accept line 9: at 1280x720/1366x768/1440x900, for all ten players and
 // stance 2/20/37: the aim line and spot stay unobstructed once glided to the lane view, the player
-// covers 10% or less of the frame width at turn start, and the ball is visible at release.
+// covers 10-25% of frame width at turn start with head margin and side placement, and ball is visible at release.
 import {chromium} from 'playwright-core';
 import fs from 'fs';
 
@@ -27,16 +27,23 @@ for (const [w, h] of SIZES) {
     await p.evaluate(i => { Object.assign(__g.game, {kind: 'cpu', N: 5, lv: 1}); __g.pick[0] = i; __g.pick[1] = (i + 1) % 10; __g.start(); }, i);
     await p.waitForFunction(() => __g.st.mode === 'aim', null, {timeout: 60000});
     for (const stance of STANCES) {
-      // turn start: whole player, <=10% of frame width
+      // turn start: approved coverage, head margin, side placement and camera distance
       const r1 = await p.evaluate(stance => {
         const g = __g, pl = g.PL[g.st.cur]; Object.assign(g.aimOf(pl), {board: stance, ang: 0});
         for (let n = 0; n < 60; n++) g.tick(1 / 60); // settle at turnStartView (aimGlided still false)
         const box = new g.T.Box3().setFromObject(pl.m.G);
+        const corners = [box.min.x, box.max.x].flatMap(x => [box.min.y, box.max.y].flatMap(y => [box.min.z, box.max.z].map(z => new g.T.Vector3(x, y, z).project(g.cam))));
         const xs = [box.min.x, box.max.x].flatMap(x => [box.min.z, box.max.z].map(z => new g.T.Vector3(x, (box.min.y + box.max.y) / 2, z).project(g.cam).x));
-        const widthFrac = (Math.max(...xs) - Math.min(...xs)) / 2; // NDC x spans -1..1, width 2 = 100%
-        return {widthFrac, aimGlided: g.st.aimGlided};
+        const ys = corners.map(v => v.y);
+        const widthFrac = (Math.max(...xs) - Math.min(...xs)) / 2;
+        const centerX = (Math.max(...xs) + Math.min(...xs)) / 2;
+        const headMargin = (1 - Math.max(...ys)) / 2;
+        return {widthFrac, centerX, headMargin, cameraDistance: g.cam.position.z, hand: pl.m.R.c.hand, aimGlided: g.st.aimGlided};
       }, stance);
-      check(`${PLAYERS[i]} stance ${stance} at ${w}x${h}: turn-start coverage <=10%`, r1.widthFrac <= 0.10, `${(r1.widthFrac * 100).toFixed(1)}%`);
+      check(`${PLAYERS[i]} stance ${stance} at ${w}x${h}: turn-start width 10-25%`, r1.widthFrac >= .10 && r1.widthFrac <= .25, `${(r1.widthFrac * 100).toFixed(1)}%`);
+      check(`${PLAYERS[i]} stance ${stance} at ${w}x${h}: head margin >=3%`, r1.headMargin >= .03, `${(r1.headMargin * 100).toFixed(1)}%`);
+      check(`${PLAYERS[i]} stance ${stance} at ${w}x${h}: throwing-side outer third`, r1.centerX * r1.hand >= 1/3, `x=${r1.centerX.toFixed(2)}`);
+      check(`${PLAYERS[i]} stance ${stance} at ${w}x${h}: camera within 9m`, r1.cameraDistance <= 9, `${r1.cameraDistance.toFixed(2)}m`);
 
       // glide to lane view, then the player must not be in frame at all (0% - the view is lane-centred)
       const r2 = await p.evaluate(() => {

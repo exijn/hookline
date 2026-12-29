@@ -32,7 +32,7 @@ for (let i = 0; i < 10; i++) {
 
     g.st.mode = 'swing'; g.st.t = 0;
     const dt = 1 / 120;
-    let minBallThigh = Infinity, releaseGap = null;
+    let minBallThigh = Infinity, releaseGap = null, maxHeldHoleGap = 0, maxHeldSurfaceGap = 0, heldSamples = 0;
     // "Planted foot" travel is only meaningful during the delivery/slide stride at the end of the
     // approach (the slide-foot easing in pose() ramps from u=.84 to u=1.05 and holds through 1.6) -
     // the early walking steps obviously move both feet a lot and are not what REALISM.md means.
@@ -44,6 +44,12 @@ for (let i = 0; i < 10; i++) {
       const f3 = wp('f3' + A), thighA = wp('thigh' + A), u = g.PL[g.st.cur].u;
       if (u >= .84) { footPos.L.push(wp('foot' + 'L')); footPos.R.push(wp('foot' + 'R')); }
       minBallThigh = Math.min(minBallThigh, ball.distanceTo(thighA));
+      if (u < 1.02) {
+        const hole = new g.T.Vector3(0, .955, .27).normalize().multiplyScalar(.1085).applyQuaternion(g.A.ball.quaternion).add(ball);
+        maxHeldHoleGap = Math.max(maxHeldHoleGap, f3.distanceTo(hole));
+        maxHeldSurfaceGap = Math.max(maxHeldSurfaceGap, Math.abs(f3.distanceTo(ball) - .1085));
+        heldSamples++;
+      }
       // capture the release-moment gap: the last tick where mode is still 'swing', right before launch() fires
       releaseGap = {finger: f3.distanceTo(ball), hand: wp('hand' + A).distanceTo(ball)};
     }
@@ -52,6 +58,7 @@ for (let i = 0; i < 10; i++) {
     return {
       name: g.PL[0].name, hand: A,
       fingerBallGap: releaseGap ? releaseGap.finger : null,
+      maxHeldSurfaceGap, maxHeldHoleGap, heldSamples,
       handBallGap: releaseGap ? releaseGap.hand : null,
       plantedTravel: Math.min(travelL, travelR), slideTravel: Math.max(travelL, travelR),
       minBallThigh,
@@ -59,9 +66,9 @@ for (let i = 0; i < 10; i++) {
     };
   }, i);
   rows.push(r);
-  console.log(`${PLAYERS[i]} (${r.hand}): finger-ball ${(r.fingerBallGap * 100).toFixed(1)}cm, hand-ball ${(r.handBallGap * 100).toFixed(1)}cm, planted-foot travel ${(r.plantedTravel * 100).toFixed(1)}cm, slide-foot travel ${(r.slideTravel * 100).toFixed(1)}cm, min ball-thigh gap ${(r.minBallThigh * 100).toFixed(1)}cm (${r.samples} samples)`);
+  console.log(`${PLAYERS[i]} (${r.hand}): finger-ball ${(r.fingerBallGap * 100).toFixed(1)}cm, max held surface gap ${(r.maxHeldSurfaceGap * 100).toFixed(2)}cm, max held hole gap ${(r.maxHeldHoleGap * 100).toFixed(2)}cm, hand-ball ${(r.handBallGap * 100).toFixed(1)}cm, planted-foot travel ${(r.plantedTravel * 100).toFixed(1)}cm, slide-foot travel ${(r.slideTravel * 100).toFixed(1)}cm, min ball-thigh gap ${(r.minBallThigh * 100).toFixed(1)}cm (${r.samples} samples)`);
 }
-console.log('\n| Player | Finger-ball (cm) | Hand-ball (cm) | Planted foot travel (cm) | Slide foot travel (cm) | Min ball-thigh gap (cm) |');
+console.log('\n| Player | Finger-ball (cm) | Max held surface gap (cm) | Max held hole gap (cm) | Hand-ball (cm) | Planted foot travel (cm) | Slide foot travel (cm) | Min ball-thigh gap (cm) |');
 console.log('| --- | --- | --- | --- | --- | --- |');
-for (let i = 0; i < 10; i++) { const r = rows[i]; console.log(`| ${PLAYERS[i]} | ${(r.fingerBallGap * 100).toFixed(1)} | ${(r.handBallGap * 100).toFixed(1)} | ${(r.plantedTravel * 100).toFixed(1)} | ${(r.slideTravel * 100).toFixed(1)} | ${(r.minBallThigh * 100).toFixed(1)} |`); }
+for (let i = 0; i < 10; i++) { const r = rows[i]; console.log(`| ${PLAYERS[i]} | ${(r.fingerBallGap * 100).toFixed(1)} | ${(r.maxHeldSurfaceGap * 100).toFixed(2)} | ${(r.maxHeldHoleGap * 100).toFixed(2)} | ${(r.handBallGap * 100).toFixed(1)} | ${(r.plantedTravel * 100).toFixed(1)} | ${(r.slideTravel * 100).toFixed(1)} | ${(r.minBallThigh * 100).toFixed(1)} |`); }
 await b.close();
