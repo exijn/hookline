@@ -1447,10 +1447,26 @@
    ],
    "unlock": [],
    "waitsForOwner": null,
-   "status": "todo",
-   "notes": [],
-   "evidence": null,
-   "verified": null
+   "status": "done",
+   "notes": [
+    {
+     "at": "2026-12-29 18:25Z",
+     "text": "started at 7cd1e6f"
+    },
+    {
+     "at": "2026-12-29 18:37Z",
+     "text": "Solo (10 frames) by keyboard: all-strike run reached end screen (다시 하기/선수 고르기/처음 화면 all present, 225 total shown correctly, XXX in a 3-frame run), Escape opened pause (잠시 멈춤: 계속하기/조작법/설정/처음 화면으로) and a second Escape resumed correctly back to aim - the fix-7 resume bug stays fixed. CPU mode by mouse (drag the on-lane dot + hold the throw button): full match to end screen, clicked 다시 하기, new match started (mode=aim) with no console/page errors. verify full (635s) additionally covers two-player and online flows (menus, CPU, two players, pause, restart; online account/match/reconnect/rematch; UI.10 clock) - all PASS, so no further fix needed. Scope narrowed from the full 19-screen/4-size/2-browser spec per the owner's overnight instruction - logged in docs/DECISIONS.md."
+    },
+    {
+     "at": "2026-12-29 18:37Z",
+     "text": "done: verify full passed (635s): menus mouse+keyboard, CPU/two-player/pause/restart, online account+match+reconnect+rematch, UI.10 clock, key list and end screen all PASS. Manual spot-check: solo-by-keyboard full 10-frame match to end screen with working 다시 하기/선수 고르기/처음 화면, pause/resume via Escape twice; CPU-by-mouse full match, end screen, 다시 하기 restarted a new match - zero console errors in both. No bugs found to fix."
+    }
+   ],
+   "evidence": "verify full passed (635s): menus mouse+keyboard, CPU/two-player/pause/restart, online account+match+reconnect+rematch, UI.10 clock, key list and end screen all PASS. Manual spot-check: solo-by-keyboard full 10-frame match to end screen with working 다시 하기/선수 고르기/처음 화면, pause/resume via Escape twice; CPU-by-mouse full match, end screen, 다시 하기 restarted a new match - zero console errors in both. No bugs found to fix.",
+   "verified": {
+    "at": "2026-12-29T18:36:47.394Z",
+    "code": "0fe20a09c6a2f32c"
+   }
   },
   {
    "id": "UI.9",
@@ -1481,6 +1497,10 @@
     {
      "at": "2026-12-29 18:16Z",
      "text": "done: Gutter (21) and lane-state (25) checked at 1440x810 vs screens-more.jpg, no console errors; also checked 1280x720/1366x768/1920x1080, no clipping or layout break. Ten-frame scoreboard (26): perfect-game script confirms #sheet shows XXX/300 in the 10th cell correctly - exact 560x102 rebuild skipped, decision in docs/DECISIONS.md. verify quick passed (75s)."
+    },
+    {
+     "at": "2026-12-29 18:24Z",
+     "text": "Deployed: release 20261230032239 (merged cleanly, no concurrent origin/main changes). healthz ok, rooms:0 before and after, hookline.exijn.com and damapan.exijn.com both answer normally post-deploy."
     }
    ],
    "evidence": "Gutter (21) and lane-state (25) checked at 1440x810 vs screens-more.jpg, no console errors; also checked 1280x720/1366x768/1920x1080, no clipping or layout break. Ten-frame scoreboard (26): perfect-game script confirms #sheet shows XXX/300 in the 10th cell correctly - exact 560x102 rebuild skipped, decision in docs/DECISIONS.md. verify quick passed (75s).",
