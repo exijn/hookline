@@ -38,7 +38,9 @@ Frame end: 1.0 s, all five steps. Mid-frame: 0.6 s, steps 2 and 3 only. Every th
 | 03 ball | Two gauges from the ball data: (muO - 0.02) / 0.032 and muD * lat / 0.31, clamped to 1..10 parts. Colour bar = tier. The bag shows as many slots as the current rules need: 3 now, 2 after S2.5 |
 | 04 setup | CPU match: opponent is "?" and 랜덤 상대. Two players: the second player's portrait. Practice: no opponent plate |
 
-One or two lines per player (screen 02). No jobs, no difficulty, no axis numbers:
+Screen 02's info plate (design.js#02) also carries a style tag, a hand tag, and two gauges with
+values (속도/회전 - km/h and rpm) exactly as design.js draws them; no job title and no difficulty
+number anywhere. One or two lines per player beside that:
 톰 "거의 휘지 않고 곧게 갑니다." / 제임스 "손목을 고정하고 던지는 정통파. 휘는 양이 늘 일정합니다." / 빅터 "빠르고 묵직한 왼손 공입니다." / 에마 "어떤 레인에서도 무난한 왼손잡이입니다." / 그레이스 "남들과 반대 방향으로 휩니다." / 오토 "가벼운 공을 팽이처럼 돌립니다." / 라이언 "두 손으로 강하게 감습니다. 회전이 가장 많습니다." / 클로이 "핀 앞에서 급하게 꺾이는 왼손 투핸드입니다." / 맥스 "손목을 털어 큰 각도로 꺾습니다." / 타일러 "엄지를 빼고 던져 회전이 많습니다."
 
 Accept: a match can be started with the mouse alone and with the keyboard alone; captures of 01 to 04 beside the approved picture.

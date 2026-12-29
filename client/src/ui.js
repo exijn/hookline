@@ -85,6 +85,21 @@ export function pinRackSvg(standing, size = 120) {
 export const laneMapBx = v => 18 + (v / 39) * 100; // board (1-39) -> x within the 118-wide lane-map viewBox
 export const laneMapInv = x => (x - 18) / 100 * 39; // inverse, for pointer-drag input
 export const LANEMAP_STANCE_Y = 216, LANEMAP_SPOT_Y = 110; // marker y positions within the 236-tall viewBox
+// -- full striped + wood-floor background art (docs/plan/design/design.js#art/stripes/wood),
+// used behind screens that have no particular 3D subject of their own (title, match setup).
+function stripesSvg(w, h, k = .62) {
+  let b = `<rect width="${w}" height="${h}" fill="#1537b4"/>`;
+  const q = h * k;
+  for (let x = -q, i = 0; x < w + q; x += 92, i++) b += `<path d="M${x + q} 0H${x + q + (i % 3 === 2 ? 14 : 46)}L${x + (i % 3 === 2 ? 14 : 46)} ${h}H${x}Z" fill="${i % 3 === 2 ? '#d8382b' : i % 3 ? '#10298c' : '#1b45d0'}"/>`;
+  return b;
+}
+function woodSvg(y) {
+  return `<path d="M0 ${y}H1440V810H0Z" fill="#0a1036"/><path d="M560 ${y}H880L1230 810H210Z" fill="#d99a4e"/><path d="M640 ${y}H672L466 810H338ZM768 ${y}H800L1102 810H974Z" fill="#c9873b"/><path d="M544 ${y}H560L210 810H150ZM880 ${y}H896L1290 810H1230Z" fill="#05081f"/>`;
+}
+export function artSvg(y = 470) {
+  return `<svg width="1440" height="810" viewBox="0 0 1440 810" style="position:absolute;inset:0;display:block">${stripesSvg(1440, 810, .5)}${woodSvg(y)}<path d="M0 ${y}H1440" stroke="${NV}" stroke-width="14"/><path d="M0 ${y + 9}H1440" stroke="${RED}" stroke-width="5"/></svg>`;
+}
+
 export function laneMapSvg(stance, spot, w = 118, h = 236) {
   const bx = laneMapBx;
   const sy = LANEMAP_STANCE_Y, ey = 22; // stance at the near end, spot near the pins

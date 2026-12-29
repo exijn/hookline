@@ -1158,6 +1158,10 @@
     {
      "at": "2026-12-29 10:00Z",
      "text": "Deployed: commit b8fe21d, release 20261229185847. healthz OK, pruned oldest release."
+    },
+    {
+     "at": "2026-12-29 11:32Z",
+     "text": "Owner found UI.2 didn't match the approved design closely enough despite being marked done: compared docs/shots/ui2 against design.js/screens.jpg element-by-element and fixed 01 (full striped+wood background, burst+6 flying pins behind the logo, Black Han Sans card titles, selected card raised 16px with a 5px yellow border instead of a flat colour swap), 02 (pulled the 3D camera back - tp z 5.7->8.6, fov 40->36 - so the whole bowler clears the new 84px header and 170px bottom strip instead of his head sitting behind the header; added the dark cut-corner info plate, style/hand tags, two gauges with real speed/rpm values per design.js#02 - UI.md's old 'no axis numbers' line was stale against the already-reapproved design and is now corrected; added the bottom strip plate and an enlarged yellow-framed 'selected bowler' callout that now tracks the actual selected roster index instead of a fixed design.js-literal spot), 03 (dark panels behind both the ball info and the bag list - the bag list had been silently rendering in the wrong place, overlapping the ball name - tier tag, bottom strip, tier colour bars, and removed an extra white outline box around the selected ball that design.js never draws), 04 (full striped background, enlarged slanted vs-portrait frames to design.js's actual 420x300 instead of my undersized 280x200, yellow burst behind VS). tests/ui2.mjs now checks for the presence of every one of these elements at each screen, not just 'no overflow' - 24 new element-existence checks, 31/31 total passing."
     }
    ],
    "evidence": "verify full passed (465s, 14 checks incl. new UI.2 mouse/keyboard-start check). Screenshots docs/shots/ui2/01-title.jpg..04-setup.jpg compared against docs/plan/design/screens.jpg - layout, colours, text match closely. No screen mixes old and new parts (old .roster/.s-bag/.card/.bar CSS removed).",

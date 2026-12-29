@@ -11,7 +11,7 @@ import {rig, pose} from './motion.js';
 import {frameNow as frameNowRaw, total as totalRaw, live as liveRaw, lineFor, par as rulesPar, bestBag, cpuThink, freshRack, hashOil, powerOf, boxFromHold, GAUGE_BOXES, GAUGE_STEP_S, CPU_POWER, PROTOCOL} from '../../shared/rules.js';
 import {makeRng} from '../../shared/rng.js';
 import * as Net from './net.js';
-import {mountStage, icon, headerHTML, ballSvg, segGauge, logoSvg, btn, YEL, WH, laneMapSvg, laneMapInv, LANEMAP_STANCE_Y, LANEMAP_SPOT_Y} from './ui.js';
+import {mountStage, icon, headerHTML, ballSvg, segGauge, logoSvg, btn, YEL, WH, RED, laneMapSvg, laneMapInv, LANEMAP_STANCE_Y, LANEMAP_SPOT_Y, artSvg, burstSvg, pinSvg} from './ui.js';
 
 const $ = i => document.getElementById(i), test = location.hash === '#test', reduced = matchMedia('(prefers-reduced-motion:reduce)').matches, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const R = new T.WebGLRenderer({canvas: $('c'), antialias: false, powerPreference: 'high-performance'});
@@ -471,8 +471,13 @@ const s2err = msg => { const e = document.getElementById('s2msg'); if (e) e.text
 function vsPlateHTML(label, img) {
   return `<div class="s2-vsplate">${img ? `<img src="char/${img}_p.jpg" alt="">` : `<div class="ph">?</div>`}<div class="name">${label}</div></div>`;
 }
+// Six small decorative pins scattered over the striped background (docs/plan/design/design.js#01).
+const TITLE_PINS = [[196, 330, .36, -38], [1246, 322, .36, 36], [120, 130, .24, 24], [1330, 126, .24, -28], [330, 120, .2, -70], [1118, 96, .2, 64]];
 function renderTitle(st2) {
-  st2.innerHTML = `<div style="position:absolute;left:50%;top:40px;transform:translateX(-50%)">${logoSvg(560, 236)}</div>` +
+  st2.innerHTML = artSvg(520) +
+    burstSvg(1440, 810, [[720, 255, 620, 290, 22, .76, '#0b1440'], [720, 245, 590, 268, 22, .76, YEL], [720, 245, 520, 226, 22, .8, '#ff9d1c']]) +
+    TITLE_PINS.map(([x, y, s, r]) => { const sz = 622 * s; return `<div style="position:absolute;left:${x - sz / 2}px;top:${y - sz / 2}px">${pinSvg(sz, r)}</div>`; }).join('') +
+    `<div style="position:absolute;left:50%;top:40px;transform:translateX(-50%)">${logoSvg(560, 236)}</div>` +
     `<button id="s2set" class="btn blue" style="position:absolute;right:40px;top:30px;width:118px;height:48px;font-size:15px;gap:6px">${icon('set', 18, WH, 2.6)}설정</button>` +
     `<div style="position:absolute;left:0;right:0;bottom:60px;display:flex;justify-content:center;gap:24px">` +
     // docs/plan/UI.md#menu: "CPU와 대결, 둘이서 대결, 혼자 연습, 온라인 대결" - the approved short labels
@@ -482,11 +487,22 @@ function renderTitle(st2) {
   st2.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { ui.i = +b.dataset.i; audio(); enter(); });
   $('s2set').onclick = () => nextQ();
 }
+function infoGaugeRow(iconKey, label, value, pct) {
+  return `<div class="s2-gauge-row"><span class="lbl">${icon(iconKey, 18, YEL, 2.4)} ${label}</span>${value ? `<span class="val">${value}</span>` : ''}${segGauge(10, pct)}</div>`;
+}
 function renderChar(st2) {
   const c = PEOPLE[ui.i];
   st2.innerHTML = headerHTML({title: `${who(ui.k)} 선수 선택`, step: 0}) +
-    `<div class="s2-info"><h1>${c.n}</h1><p>${QUOTES[ui.i]}</p></div>` +
+    `<div class="s2-plate" style="left:48px;top:150px;width:400px;height:400px"></div>` +
+    `<div class="s2-info">` +
+    `<div class="s2-tag" style="background:${RED};left:0;top:0">${c.st}</div><div class="s2-tag" style="background:#1d46d8;left:134px;top:0">${c.hand > 0 ? '오른손' : '왼손'}</div>` +
+    `<h1>${c.n}</h1><p class="quote">${QUOTES[ui.i]}</p>` +
+    infoGaugeRow('speed', '속도', `${c.v}km/h`, clamp(Math.round((c.v - 22) / 9 * 10), 1, 10)) +
+    infoGaugeRow('spin', '회전', `${c.rpm}rpm`, clamp(Math.round(c.rpm / 560 * 10), 1, 10)) +
+    `</div>` +
+    `<div class="s2-stripplate"></div>` +
     `<div class="s2-roster"><div class="row">${PEOPLE.map((p, i) => `<button data-i="${i}" class="${i === ui.i ? 'on' : ''}"><img src="char/${p.id}_p.jpg" alt="${p.n}"></button>`).join('')}</div></div>` +
+    `<div class="s2-pick" style="left:${294 + 96 * ui.i - 69}px;top:656px"><img src="char/${c.id}_p.jpg" alt=""><div class="frame"></div><div class="nm">${c.n}</div></div>` +
     btn({x: 1222, y: 700, w: 186, h: 62, label: '다음', kind: 'red', fs: 25, arrow: 1, id: 's2next'});
   $('hdrBack').onclick = back; $('s2next').onclick = enter;
   st2.querySelectorAll('.s2-roster button').forEach(b => b.onclick = () => { ui.i = +b.dataset.i; audio(); view(); });
@@ -496,13 +512,21 @@ function renderBag(st2) {
   const b = BALLS[ui.i], my = ui.sel.filter(i => !BALLS[i].hard).length, hd = ui.sel.length - my, ok = my === 2 && hd === 1;
   const g1 = clamp(Math.round((b.muO - .02) / .032 * 10), 1, 10), g2 = clamp(Math.round(b.muD * b.lat / .31 * 10), 1, 10);
   st2.innerHTML = headerHTML({title: `${who(ui.k)} 볼 가방`, step: 1}) +
-    `<div class="s2-info"><h1>${b.n}</h1><p style="color:${YEL};font-size:18px;margin:0 0 10px">${b.g}</p>` +
-    `<p style="margin-bottom:4px">오일에서 잡는 힘</p>${segGauge(10, g1, '#35c9f5')}` +
-    `<p style="margin:12px 0 4px">핀 앞에서 꺾이는 힘</p>${segGauge(10, g2)}</div>` +
-    `<div class="s2-bag-list" style="left:1120px"><b style="font-size:18px;display:block;margin-bottom:8px">내 가방 <span style="color:${YEL}">${ui.sel.length}/${BAG_SLOTS}</span></b>` +
-    ui.sel.map(i => `<button style="pointer-events:none">${ballSvg(i, 28)}<b>${BALLS[i].n}</b><span>${BALLS[i].hard ? '스페어용' : ''}</span></button>`).join('') +
+    `<div class="s2-plate" style="left:48px;top:150px;width:400px;height:420px"></div>` +
+    `<div class="s2-info" style="top:150px">` +
+    `<div class="s2-tag" style="background:${tierColor(b.g)};left:0;top:0;color:#0b1440">${b.g}</div>` +
+    `<h1 style="margin-top:86px">${b.n}</h1>` +
+    infoGaugeRow('speed', '오일에서 잡는 힘', '', g1) +
+    infoGaugeRow('spin', '핀 앞에서 꺾이는 힘', '', g2) +
     `</div>` +
-    `<div class="s2-balls"><div class="row">${BALLS.map((x, i) => { const picked = ui.sel.includes(i), cur = i === ui.i; return `<button data-i="${i}" class="slot${picked ? ' on' : ''}" style="outline:${cur ? `3px solid ${WH}` : 'none'};outline-offset:4px"><span class="pick">✓</span>${ballSvg(i, cur ? 84 : 64, cur ? YEL : undefined)}<i style="background:${tierColor(x.g)}"></i></button>`; }).join('')}</div></div>` +
+    `<div class="s2-plate" style="left:1120px;top:150px;width:272px;height:230px"></div>` +
+    `<div class="s2-bag-list" style="left:1140px;top:170px;width:232px"><div class="lbl">내 가방 <span style="color:${YEL}">${ui.sel.length}/${BAG_SLOTS}</span></div>` +
+    ui.sel.map(i => `<div class="item">${ballSvg(i, 28)}<b>${BALLS[i].n}</b></div>`).join('') +
+    `</div>` +
+    `<div class="s2-stripplate"></div>` +
+    // The current ball's own yellow ring (drawn into the svg itself, like design.js#ball) is enough
+    // of a "selected" cue - no extra white box around it.
+    `<div class="s2-balls"><div class="row">${BALLS.map((x, i) => { const picked = ui.sel.includes(i), cur = i === ui.i; return `<button data-i="${i}" class="slot${picked ? ' on' : ''}"><span class="pick">✓</span>${ballSvg(i, cur ? 84 : 64, cur ? YEL : undefined)}<i style="background:${tierColor(x.g)}"></i></button>`; }).join('')}</div></div>` +
     btn({x: 1222, y: 700, w: 186, h: 62, label: '다음', kind: 'red', fs: 25, arrow: 1, id: 's2next', disabled: !ok});
   $('hdrBack').onclick = back; $('s2next').onclick = () => { if (ok) enter(); };
   st2.querySelectorAll('.s2-balls button').forEach(bn => bn.onclick = () => { ui.i = +bn.dataset.i; audio(); toggle(); view(); });
@@ -510,7 +534,9 @@ function renderBag(st2) {
 function renderSetup(st2) {
   const r = rows();
   const vs = game.kind === 'solo' ? '' : `<div class="s2-vs">${vsPlateHTML(PEOPLE[pick[0]].n, PEOPLE[pick[0]].id)}<b class="vtext">VS</b>${game.kind === 'two' ? vsPlateHTML(PEOPLE[pick[1]].n, PEOPLE[pick[1]].id) : vsPlateHTML('랜덤 상대')}</div>`;
-  st2.innerHTML = headerHTML({title: '경기 설정', step: 2}) + vs +
+  st2.innerHTML = artSvg(480) + headerHTML({title: '경기 설정', step: 2}) +
+    (game.kind === 'solo' ? '' : `<div class="s2-vsburst" style="position:absolute;left:50%;top:60px;transform:translate(-50%,-50%)">${burstSvg(220, 200, [[110, 100, 108, 96, 14, .72, '#0b1440'], [110, 100, 94, 82, 14, .72, YEL]])}</div>`) +
+    vs +
     `<div class="s2-rows">${r.map(([label, key], i) => `<div class="s2-row" style="outline:${ui.i === i ? `3px solid ${YEL}` : 'none'};outline-offset:6px;padding:4px"><b>${label}</b><div class="opts">${(key === 'lv' ? ['쉬움', '보통', '어려움'] : ['5프레임', '10프레임']).map((o, oi) => `<button data-row="${i}" data-opt="${oi}" class="${(key === 'lv' ? game.lv : (game.N === 10 ? 1 : 0)) === oi ? 'on' : ''}">${o}</button>`).join('')}</div></div>`).join('')}</div>` +
     btn({x: 570, y: 692, w: 300, h: 78, label: busy ? '불러오는 중' : '경기 시작', kind: 'red', fs: 28, id: 's2start', disabled: !!busy, extra: ui.i === r.length ? `outline:3px solid ${YEL};outline-offset:4px` : ''});
   $('hdrBack').onclick = back; $('s2start').onclick = start;
@@ -727,7 +753,16 @@ function stage(dt) {
   const s = ui.s, t = st.clock; A.aim.visible = false; if (s === 'pause') return;
   const m = s === 'char' ? show3d : s === 'end' ? PL[st.winner].m : null; if (shown && shown !== m) shown.G.visible = false; if (s !== 'end') PL.forEach(p => p.m.G.visible = false); else PL.forEach(p => { if (p.m !== m) p.m.G.visible = false; }); shown = m; A.ball.visible = A.blob.visible = false;
   if (s === 'bag') { A.ball.visible = true; A.ball.material = mat(ui.i); A.ball.position.set(.0, 1.12, 3.0); A.ball.rotation.set(.5, t * .7, 0); tp.set(.0, 1.2, 3.95); tl.set(.0, 1.12, 0); fov = 34; A.follow.position.set(1.2, 2.4, 4.2); A.follow.target.position.copy(A.ball.position); }
-  else if (m) { m.G.visible = true; m.G.position.set(s === 'end' ? .55 : -.12, 0, 1.5); m.G.rotation.y = s === 'end' ? -.2 : Math.sin(t * .45) * .55; const bl = s === 'char'; pose(m.R, 0, {idle: 1, t, ball: bl, win: s === 'end' ? 1 : 0}); if (bl) { A.ball.visible = true; A.ball.material = mat(bestBag(ui.i)[0]); A.ball.position.copy(m.R.ball).applyAxisAngle(new T.Vector3(0, 1, 0), m.G.rotation.y).add(m.G.position); gripBall(m, PEOPLE[ui.i]); } tp.set(-.12, 1.28, 5.7); tl.set(-.12, 1.0, 1.5); fov = 40; A.follow.position.set(1.3, 2.7, 4.4); A.follow.target.position.set(0, 1.15, 1.5); }
+  else if (m) {
+    m.G.visible = true; m.G.position.set(s === 'end' ? .55 : -.12, 0, 1.5); m.G.rotation.y = s === 'end' ? -.2 : Math.sin(t * .45) * .55; const bl = s === 'char'; pose(m.R, 0, {idle: 1, t, ball: bl, win: s === 'end' ? 1 : 0});
+    if (bl) { A.ball.visible = true; A.ball.material = mat(bestBag(ui.i)[0]); A.ball.position.copy(m.R.ball).applyAxisAngle(new T.Vector3(0, 1, 0), m.G.rotation.y).add(m.G.position); gripBall(m, PEOPLE[ui.i]); }
+    // The 02 player screen now has an 84px header and a 170px bottom strip (UI.2) eating into the
+    // vertical frame that the old full-bleed camera assumed - pull back and look a little higher so
+    // the whole bowler clears both, instead of his head sitting behind the header.
+    if (s === 'char') { tp.set(-.12, 1.5, 8.6); tl.set(-.12, 1.05, 1.5); fov = 36; }
+    else { tp.set(-.12, 1.28, 5.7); tl.set(-.12, 1.0, 1.5); fov = 40; }
+    A.follow.position.set(1.3, 2.7, 4.4); A.follow.target.position.set(0, 1.15, 1.5);
+  }
   else { tp.set(Math.sin(t * .12) * 1.1, 1.15 + Math.sin(t * .09) * .2, 3.4); tl.set(0, .5, -10); fov = 34; }
 }
 // -- keyboard: reads key position (event.code), not the character, so it works regardless of 한/영 state
