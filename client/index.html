@@ -62,55 +62,12 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #boot.fail{inset:0;display:grid;place-items:center;text-align:center;padding:0 24px;max-width:none}
 @media(max-width:900px){#sheet img{width:40px}#sheet strong{width:52px;font-size:25px}#sheet li{font-size:11px}}
 @media(max-width:700px){#rack{bottom:110px}#sheet img{display:none}#gauge{width:92vw}}
-/* UI.2: title, player, ball, setup screens - new design, stage2 (see client/src/ui.js mountStage) */
-#stage2{position:fixed;inset:0;overflow:hidden;display:none;background:linear-gradient(90deg,#05070ce0,#05070c00 62%)}
-#s2msg{position:absolute;left:48px;bottom:40px;max-width:500px;color:#ffb0a8;font-size:15px;z-index:2;margin:0}
-.s2-card{position:relative;flex:0 0 auto;border:3px solid #3f63e0;cursor:pointer;background:#0b1440;color:#fff;clip-path:polygon(22px 0,100% 0,calc(100% - 22px) 100%,0 100%);text-align:left;padding:22px 0 0 34px;box-shadow:4px 6px 0 #050a26b3;transition:transform .15s}
-.s2-card b{display:block;font-size:25px;margin-bottom:8px;font-family:'Black Han Sans'}.s2-card span{display:block;font-size:14px;opacity:.8}
-.s2-card.on{background:#e8352b;border-color:#ffc629;border-width:5px;transform:translateY(-16px)}
-.s2-card:focus-visible{outline:3px solid #ffc629;outline-offset:3px}
-.s2-plate{position:absolute;background:#0b1440ef;clip-path:polygon(0 0,calc(100% - 26px) 0,100% 26px,100% 100%,26px 100%,0 calc(100% - 26px))}
-.s2-tag{position:absolute;padding:7px 14px;font-size:14px;font-weight:700;color:#fff;clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%)}
-.s2-info{position:absolute;left:48px;top:150px;width:400px;padding:26px;color:#fff}
-.s2-info h1{font-family:'Black Han Sans';font-size:56px;margin:76px 0 14px;color:#fff}
-.s2-info p.quote{margin:0;color:#dbe2ff;font-size:16px;line-height:1.5;white-space:pre-line}
-.s2-gauge-row{position:relative;margin-top:14px}
-.s2-gauge-row .lbl{font-size:16px;color:#fff;font-weight:700}
-.s2-gauge-row .val{position:absolute;right:0;top:0;font-family:'Black Han Sans';font-size:20px;color:#ffc629}
-.s2-gauge-row .seg-gauge{margin-top:8px}
-.s2-stripplate{position:absolute;left:0;top:640px;width:1440px;height:170px;background:#0b1440f2;clip-path:polygon(0 34px,200px 34px,224px 10px,1216px 10px,1240px 34px,100% 34px,100% 100%,0 100%);border-top:4px solid #e8352b}
-.s2-roster{position:absolute;left:0;top:640px;width:1440px;height:170px}
-.s2-roster .row{position:absolute;left:250px;top:42px;display:flex;gap:8px}
-.s2-roster button{width:88px;height:98px;padding:0;border:0;cursor:pointer;background:#0d1220;clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%)}
-.s2-roster img{width:100%;height:100%;object-fit:cover;object-position:50% 25%;opacity:.8}
-.s2-roster button.on{outline:3px solid #ffc629;outline-offset:-3px}.s2-roster button.on img{opacity:1}
-.s2-roster button:focus-visible{outline:3px solid #ffc629;outline-offset:-3px}
-.s2-pick{position:absolute;width:138px;height:138px;pointer-events:none}
-.s2-pick img{width:100%;height:100%;object-fit:cover;object-position:50% 20%;clip-path:polygon(20px 0,100% 0,calc(100% - 20px) 100%,0 100%);display:block}
-.s2-pick .frame{position:absolute;inset:-2px;clip-path:polygon(20px 0,100% 0,calc(100% - 20px) 100%,0 100%);border:4px solid #ffc629;pointer-events:none}
-.s2-pick .nm{position:absolute;left:14px;bottom:10px;background:#ffc629;color:#0b1440;font-weight:800;padding:4px 12px;font-size:15px;clip-path:polygon(4px 0,100% 0,calc(100% - 4px) 100%,0 100%)}
-.s2-bag-list{position:absolute;left:48px;top:230px;width:280px;display:flex;flex-direction:column;gap:6px}
-.s2-bag-list .lbl{color:#fff;font-size:18px;font-weight:800;margin-bottom:8px}
-.s2-bag-list .item{display:flex;align-items:center;gap:10px;background:#1d46d88c;padding:8px 12px;clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%)}
-.s2-bag-list .item b{color:#fff;font-size:15px;font-weight:700}
-.s2-balls{position:absolute;left:0;top:640px;width:1440px;height:170px}
-.s2-balls .row{position:absolute;left:250px;top:26px;display:flex;gap:14px;align-items:flex-end}
-.s2-balls .slot{position:relative;width:64px;cursor:pointer;background:none;border:0;padding:0}
-.s2-balls .slot i{display:block;height:6px;margin-top:6px;border-radius:3px}
-.s2-balls .slot .pick{position:absolute;right:-4px;top:-4px;width:22px;height:22px;border-radius:50%;background:#ffc629;color:#0b1440;font-size:14px;font-weight:900;display:none;place-items:center}
-.s2-balls .slot.on .pick{display:grid}
-.s2-vs{position:absolute;left:50%;top:124px;transform:translateX(-50%);display:flex;gap:40px;align-items:center}
-.s2-vs .s2-vsplate{position:relative;width:420px;height:300px;border:3px solid #1d46d8;background:#0b1440;overflow:hidden;clip-path:polygon(30px 0,100% 0,calc(100% - 30px) 100%,0 100%)}
-.s2-vs .s2-vsplate img{width:100%;height:100%;object-fit:cover;object-position:50% 20%}
-.s2-vs .s2-vsplate .ph{display:grid;place-items:center;width:100%;height:100%;background:#10298c;font-size:90px;font-weight:900;color:#ffc629}
-.s2-vs .name{position:absolute;left:0;right:0;bottom:0;padding:10px 14px;background:#0b1440d0;font-weight:700}
-.s2-vs .vtext{font:900 42px 'Black Han Sans';position:relative;color:#fff}
-.s2-rows{position:absolute;left:220px;top:488px;width:1000px;background:#0b1440f0;clip-path:polygon(30px 0,100% 0,calc(100% - 30px) 100%,0 100%);border-top:5px solid #e8352b;padding:28px 40px;display:flex;gap:60px}
-.s2-row b{display:block;font-size:16px;color:#ffc629;margin-bottom:10px;font-family:'Gothic A1'}
-.s2-row .opts{display:flex;gap:10px}
-.s2-row .opts button{background:#1d46d820;border:3px solid #3f63e0;color:#fff;font-weight:700;padding:10px 20px;cursor:pointer;clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%)}
-.s2-row .opts button.on{background:#fff;border-color:#ffc629;color:#0b1440}
-.s2-row .opts button:focus-visible{outline:3px solid #ffc629;outline-offset:2px}
+#stage2{display:none}
+#s2msg{position:absolute;left:48px;bottom:188px;max-width:500px;color:#ffb0a8;font-size:15px;z-index:2;margin:0;pointer-events:none}
+.menu-action{background:none;padding:0;pointer-events:auto}
+.menu-action:focus-visible{outline:3px solid #ffc629;outline-offset:2px}
+.menu-action[data-keyboard-current],.menu-action[aria-pressed]:focus-visible{filter:drop-shadow(0 0 4px #ffc629)}
+.menu-action:disabled{opacity:.45;cursor:default}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head><body>

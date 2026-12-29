@@ -12,7 +12,8 @@ import {frameNow as frameNowRaw, total as totalRaw, live as liveRaw, lineFor, pa
 import {makeRng} from '../../shared/rng.js';
 import * as Net from './net.js';
 import {onlineAccount, renderOnline} from './login.js';
-import {mountStage, icon, headerHTML, ballSvg, segGauge, logoSvg, btn, YEL, WH, RED, laneMapSvg, laneMapInv, LANEMAP_STANCE_Y, LANEMAP_SPOT_Y, artSvg, burstSvg, pinSvg} from './ui.js';
+import {mountStage, icon, ballSvg, YEL, WH, laneMapSvg, laneMapInv, LANEMAP_STANCE_Y, LANEMAP_SPOT_Y, pinSvg} from './ui.js';
+import {renderTitle, renderPlayer, renderBag, renderSetup, renderOpponentDraw} from './menus.js';
 
 const $ = i => document.getElementById(i), test = location.hash === '#test', reduced = matchMedia('(prefers-reduced-motion:reduce)').matches, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const R = new T.WebGLRenderer({canvas: $('c'), antialias: false, powerPreference: 'high-performance'});
@@ -463,98 +464,20 @@ function resetPins() { st.pins = RACK(); syncPinsVisual(st.pins); }
 let ui = {s: 'title', i: 0}, pick = [0, 8], bags = [], show3d = null, busy = 0;
 const MENU = [['CPU와 대결', 'cpu'], ['한 노트북에서 둘이 대결', 'two'], ['혼자 연습', 'solo'], ['온라인 1:1', 'online']];
 const need = () => (game.kind === 'solo' || game.kind === 'online') ? 1 : 2;
-const who = k => (game.kind === 'solo' || game.kind === 'online') ? '내' : game.kind === 'cpu' ? (k ? 'CPU' : '내') : (k ? '2번 선수' : '1번 선수');
-function show(s, k = 0) { ui = {s, i: 0, k, sel: []}; st.mode = 'menu'; document.body.classList.add('menu'); $('msg').style.opacity = 0; if (s === 'char') ui.i = pick[k]; if (s === 'bag') { ui.sel = [...(bags[k] || bestBag(pick[k]))]; ui.i = ui.sel[0]; } if (s === 'setup') ui.i = rows().length; view(); }
+function show(s, k = 0) { s2err(''); ui = {s, i: 0, k, sel: []}; st.mode = 'menu'; document.body.classList.add('menu'); $('msg').style.opacity = 0; if (s === 'char') ui.i = pick[k]; if (s === 'bag') { ui.sel = [...(bags[k] || bestBag(pick[k]))]; ui.i = ui.sel[0]; } if (s === 'setup') ui.i = rows().length; view(); }
 const rows = () => [...(game.kind === 'cpu' ? [['CPU 실력', 'lv']] : []), ['프레임 수', 'N']];
-const rval = k => k === 'lv' ? ['쉬움', '보통', '어려움'][game.lv] : `${game.N}프레임`;
 
-// -- UI.2: title, player, ball, setup screens on the stage2 overlay (docs/plan/UI.md#menu).
-// One line per player, no jobs/difficulty/axis numbers (ROSTER.md already dropped those).
-const QUOTES = ['거의 휘지 않고 곧게 갑니다.', '손목을 고정하고 던지는 정통파. 휘는 양이 늘 일정합니다.', '빠르고 묵직한 왼손 공입니다.', '어떤 레인에서도 무난한 왼손잡이입니다.', '남들과 반대 방향으로 휩니다.', '가벼운 공을 팽이처럼 돌립니다.', '두 손으로 강하게 감습니다. 회전이 가장 많습니다.', '핀 앞에서 급하게 꺾이는 왼손 투핸드입니다.', '손목을 털어 큰 각도로 꺾습니다.', '엄지를 빼고 던져 회전이 많습니다.'];
+const QUOTES = ['거의 휘지 않고 곧게 갑니다.', '손목을 고정하고 던지는 정통파.\n휘는 양이 늘 일정합니다.', '빠르고 묵직한 왼손 공입니다.', '어떤 레인에서도 무난한 왼손잡이입니다.', '남들과 반대 방향으로 휩니다.', '가벼운 공을 팽이처럼 돌립니다.', '두 손으로 강하게 감습니다.\n회전이 가장 많습니다.', '핀 앞에서 급하게 꺾이는 왼손 투핸드입니다.', '손목을 털어 큰 각도로 꺾습니다.', '엄지를 빼고 던져 회전이 많습니다.'];
 const BAG_SLOTS = 3; // 3 now, 2 after S2.5 (docs/plan/UI.md#menu)
-const TIER_COLOR = {하드볼: '#8b95b8', 우레탄: '#35c9a5', 입문: '#58c13f', 중급: '#3a9cf0', 고급: '#c052f0'};
-const tierColor = g => TIER_COLOR[g.split(' ')[0]] || '#888';
+const validBag = bag => bag.filter(i => BALLS[i].hard).length === 1 && bag.length === BAG_SLOTS;
 let stage2el;
 const getStage2 = () => stage2el ??= mountStage($('stage2'));
-const s2err = msg => { const e = document.getElementById('s2msg'); if (e) e.textContent = msg; };
-function vsPlateHTML(label, img) {
-  return `<div class="s2-vsplate">${img ? `<img src="char/${img}_p.jpg" alt="">` : `<div class="ph">?</div>`}<div class="name">${label}</div></div>`;
-}
-// Six small decorative pins scattered over the striped background (docs/plan/design/design.js#01).
-const TITLE_PINS = [[196, 330, .36, -38], [1246, 322, .36, 36], [120, 130, .24, 24], [1330, 126, .24, -28], [330, 120, .2, -70], [1118, 96, .2, 64]];
-function renderTitle(st2) {
-  st2.innerHTML = artSvg(520) +
-    burstSvg(1440, 810, [[720, 255, 620, 290, 22, .76, '#0b1440'], [720, 245, 590, 268, 22, .76, YEL], [720, 245, 520, 226, 22, .8, '#ff9d1c']]) +
-    TITLE_PINS.map(([x, y, s, r]) => { const sz = 622 * s; return `<div style="position:absolute;left:${x - sz / 2}px;top:${y - sz / 2}px">${pinSvg(sz, r)}</div>`; }).join('') +
-    `<div style="position:absolute;left:50%;top:40px;transform:translateX(-50%)">${logoSvg(560, 236)}</div>` +
-    `<button id="s2set" class="btn blue" style="position:absolute;right:40px;top:30px;width:118px;height:48px;font-size:15px;gap:6px">${icon('set', 18, WH, 2.6)}설정</button>` +
-    `<div style="position:absolute;left:0;right:0;bottom:60px;display:flex;justify-content:center;gap:24px">` +
-    // docs/plan/UI.md#menu: "CPU와 대결, 둘이서 대결, 혼자 연습, 온라인 대결" - the approved short labels
-    // (MENU[i][1] still carries the internal game.kind value used everywhere else).
-    MENU.map((m, i) => `<button data-i="${i}" class="s2-card${i === ui.i ? ' on' : ''}" style="width:262px;height:164px">${icon(['cpu', 'duo', 'solo', 'net'][i], 44, i === ui.i ? WH : YEL, 1.9)}<b>${['CPU와 대결', '둘이서 대결', '혼자 연습', '온라인 대결'][i]}</b><span>${['실력을 골라 한 판', '한 컴퓨터에서 번갈아', '편하게 몸풀기', '링크로 친구 초대'][i]}</span></button>`).join('') +
-    `</div>`;
-  st2.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { ui.i = +b.dataset.i; audio(); enter(); });
-  $('s2set').onclick = () => nextQ();
-}
-function infoGaugeRow(iconKey, label, value, pct) {
-  return `<div class="s2-gauge-row"><span class="lbl">${icon(iconKey, 18, YEL, 2.4)} ${label}</span>${value ? `<span class="val">${value}</span>` : ''}${segGauge(10, pct)}</div>`;
-}
-function renderChar(st2) {
-  const c = PEOPLE[ui.i];
-  st2.innerHTML = headerHTML({title: `${who(ui.k)} 선수 선택`, step: 0}) +
-    `<div class="s2-plate" style="left:48px;top:150px;width:400px;height:400px"></div>` +
-    `<div class="s2-info">` +
-    `<div class="s2-tag" style="background:${RED};left:0;top:0">${c.st}</div><div class="s2-tag" style="background:#1d46d8;left:134px;top:0">${c.hand > 0 ? '오른손' : '왼손'}</div>` +
-    `<h1>${c.n}</h1><p class="quote">${QUOTES[ui.i]}</p>` +
-    infoGaugeRow('speed', '속도', `${c.v}km/h`, clamp(Math.round((c.v - 22) / 9 * 10), 1, 10)) +
-    infoGaugeRow('spin', '회전', `${c.rpm}rpm`, clamp(Math.round(c.rpm / 560 * 10), 1, 10)) +
-    `</div>` +
-    `<div class="s2-stripplate"></div>` +
-    `<div class="s2-roster"><div class="row">${PEOPLE.map((p, i) => `<button data-i="${i}" class="${i === ui.i ? 'on' : ''}"><img src="char/${p.id}_p.jpg" alt="${p.n}"></button>`).join('')}</div></div>` +
-    `<div class="s2-pick" style="left:${294 + 96 * ui.i - 69}px;top:656px"><img src="char/${c.id}_p.jpg" alt=""><div class="frame"></div><div class="nm">${c.n}</div></div>` +
-    btn({x: 1222, y: 700, w: 186, h: 62, label: '다음', kind: 'red', fs: 25, arrow: 1, id: 's2next'});
-  $('hdrBack').onclick = back; $('s2next').onclick = enter;
-  st2.querySelectorAll('.s2-roster button').forEach(b => b.onclick = () => { ui.i = +b.dataset.i; audio(); view(); });
-  want(ui.i, ui.k === 1 && pick[0] === ui.i);
-}
-function renderBag(st2) {
-  const b = BALLS[ui.i], my = ui.sel.filter(i => !BALLS[i].hard).length, hd = ui.sel.length - my, ok = my === 2 && hd === 1;
-  const g1 = clamp(Math.round((b.muO - .02) / .032 * 10), 1, 10), g2 = clamp(Math.round(b.muD * b.lat / .31 * 10), 1, 10);
-  st2.innerHTML = headerHTML({title: `${who(ui.k)} 볼 가방`, step: 1}) +
-    `<div class="s2-plate" style="left:48px;top:150px;width:400px;height:420px"></div>` +
-    `<div class="s2-info" style="top:150px">` +
-    `<div class="s2-tag" style="background:${tierColor(b.g)};left:0;top:0;color:#0b1440">${b.g}</div>` +
-    `<h1 style="margin-top:86px">${b.n}</h1>` +
-    infoGaugeRow('speed', '오일에서 잡는 힘', '', g1) +
-    infoGaugeRow('spin', '핀 앞에서 꺾이는 힘', '', g2) +
-    `</div>` +
-    `<div class="s2-plate" style="left:1120px;top:150px;width:272px;height:230px"></div>` +
-    `<div class="s2-bag-list" style="left:1140px;top:170px;width:232px"><div class="lbl">내 가방 <span style="color:${YEL}">${ui.sel.length}/${BAG_SLOTS}</span></div>` +
-    ui.sel.map(i => `<div class="item">${ballSvg(i, 28)}<b>${BALLS[i].n}</b></div>`).join('') +
-    `</div>` +
-    `<div class="s2-stripplate"></div>` +
-    // The current ball's own yellow ring (drawn into the svg itself, like design.js#ball) is enough
-    // of a "selected" cue - no extra white box around it.
-    `<div class="s2-balls"><div class="row">${BALLS.map((x, i) => { const picked = ui.sel.includes(i), cur = i === ui.i; return `<button data-i="${i}" class="slot${picked ? ' on' : ''}"><span class="pick">✓</span>${ballSvg(i, cur ? 84 : 64, cur ? YEL : undefined)}<i style="background:${tierColor(x.g)}"></i></button>`; }).join('')}</div></div>` +
-    btn({x: 1222, y: 700, w: 186, h: 62, label: '다음', kind: 'red', fs: 25, arrow: 1, id: 's2next', disabled: !ok});
-  $('hdrBack').onclick = back; $('s2next').onclick = () => { if (ok) enter(); };
-  st2.querySelectorAll('.s2-balls button').forEach(bn => bn.onclick = () => { ui.i = +bn.dataset.i; audio(); toggle(); view(); });
-}
-function renderSetup(st2) {
-  const r = rows();
-  const vs = game.kind === 'solo' ? '' : `<div class="s2-vs">${vsPlateHTML(PEOPLE[pick[0]].n, PEOPLE[pick[0]].id)}<b class="vtext">VS</b>${game.kind === 'two' ? vsPlateHTML(PEOPLE[pick[1]].n, PEOPLE[pick[1]].id) : vsPlateHTML('랜덤 상대')}</div>`;
-  st2.innerHTML = artSvg(480) + headerHTML({title: '경기 설정', step: 2}) +
-    (game.kind === 'solo' ? '' : `<div class="s2-vsburst" style="position:absolute;left:50%;top:60px;transform:translate(-50%,-50%)">${burstSvg(220, 200, [[110, 100, 108, 96, 14, .72, '#0b1440'], [110, 100, 94, 82, 14, .72, YEL]])}</div>`) +
-    vs +
-    `<div class="s2-rows">${r.map(([label, key], i) => `<div class="s2-row" style="outline:${ui.i === i ? `3px solid ${YEL}` : 'none'};outline-offset:6px;padding:4px"><b>${label}</b><div class="opts">${(key === 'lv' ? ['쉬움', '보통', '어려움'] : ['5프레임', '10프레임']).map((o, oi) => `<button data-row="${i}" data-opt="${oi}" class="${(key === 'lv' ? game.lv : (game.N === 10 ? 1 : 0)) === oi ? 'on' : ''}">${o}</button>`).join('')}</div></div>`).join('')}</div>` +
-    btn({x: 570, y: 692, w: 300, h: 78, label: busy ? '불러오는 중' : '경기 시작', kind: 'red', fs: 28, id: 's2start', disabled: !!busy, extra: ui.i === r.length ? `outline:3px solid ${YEL};outline-offset:4px` : ''});
-  $('hdrBack').onclick = back; $('s2start').onclick = start;
-  st2.querySelectorAll('.s2-row button').forEach(b => b.onclick = () => {
-    const i = +b.dataset.row, oi = +b.dataset.opt, key = r[i][1];
-    if (key === 'lv') game.lv = oi; else game.N = oi === 0 ? 5 : 10;
-    try { localStorage.bowl = JSON.stringify({N: game.N, lv: game.lv}); } catch {}
-    view();
-  });
+const s2err = msg => { const e = $('s2msg'); if (e) e.textContent = msg; };
+function saveSetup(key, index) {
+  if (key === 'lv') game.lv = index;
+  else game.N = index === 0 ? 5 : 10;
+  try { localStorage.bowl = JSON.stringify({N: game.N, lv: game.lv}); } catch {}
+  view();
 }
 const S2_SCREENS = ['title', 'char', 'bag', 'setup']; // UI.2: new design, mouse + keyboard, no help bars
 function view() {
@@ -568,7 +491,25 @@ function view() {
         back, retry: () => enterOnline(onl.N),
         logout: () => { if (onl === session && game.kind === 'online') leaveOnline(); }
       });
-    } else if (s === 'title') renderTitle(st2); else if (s === 'char') renderChar(st2); else if (s === 'bag') renderBag(st2); else renderSetup(st2);
+    } else {
+      const active = document.activeElement;
+      const label = st2.contains(active) && active.matches(':focus-visible') ? active.getAttribute('aria-label') : null;
+      st2.replaceChildren();
+      if (s === 'title') {
+        renderTitle(st2, ui.i, index => { ui.i = index; audio(); enter(); }, nextQ);
+      } else if (s === 'char') {
+        renderPlayer(st2, {current: ui.i, quote: QUOTES[ui.i], back, advance: enter,
+          select: index => { ui.i = index; audio(); view(); }});
+        want(ui.i, ui.k === 1 && pick[0] === ui.i);
+      } else if (s === 'bag') {
+        renderBag(st2, {current: ui.i, chosen: ui.sel, slots: BAG_SLOTS, valid: validBag(ui.sel),
+          back, advance: enter, select: index => { ui.i = index; audio(); toggle(); view(); }});
+      } else {
+        renderSetup(st2, {kind: game.kind, player: pick[0], opponent: pick[1], level: game.lv,
+          frames: game.N, current: ui.i, busy, back, start, change: saveSetup});
+      }
+      if (label) [...st2.querySelectorAll('button')].find(button => button.getAttribute('aria-label') === label)?.focus();
+    }
     return;
   }
   $('stage2').style.display = 'none';
@@ -579,7 +520,10 @@ function view() {
 }
 function want(i, alt) { show3d = null; const id = i + (alt ? 'b' : ''); want.id = id; getModel(i, alt).then(m => { if (want.id === id && ui.s === 'char') show3d = m; }, () => { if (want.id === id) s2err('이 캐릭터 모형을 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 다시 골라 주세요.'); }); }
 function toggle() { const i = ui.i, h = !!BALLS[i].hard, k = ui.sel.indexOf(i); if (k < 0) { const same = ui.sel.filter(j => !!BALLS[j].hard === h); if (same.length >= (h ? 1 : 2)) ui.sel.splice(ui.sel.indexOf(same[0]), 1); ui.sel.push(i); } }
-function change(d) { const k = rows()[ui.i][1]; if (k === 'lv') game.lv = (game.lv + d + 3) % 3; else if (k === 'N') game.N = game.N === 10 ? 5 : 10; try { localStorage.bowl = JSON.stringify({N: game.N, lv: game.lv}); } catch {} view(); }
+function change(d) {
+  const key = rows()[ui.i][1];
+  saveSetup(key, key === 'lv' ? (game.lv + d + 3) % 3 : (game.N === 10 ? 0 : 1));
+}
 function enter() {
   const s = ui.s, i = ui.i, k = ui.k; click();
   if (s === 'title') { game.kind = MENU[i][1]; if (game.kind === 'online') enterOnline(); else show('char', 0); }
@@ -789,10 +733,8 @@ function stage(dt) {
   else if (m) {
     m.G.visible = true; m.G.position.set(s === 'end' ? .55 : -.12, 0, 1.5); m.G.rotation.y = s === 'end' ? -.2 : Math.sin(t * .45) * .55; const bl = s === 'char'; pose(m.R, 0, {idle: 1, t, ball: bl, win: s === 'end' ? 1 : 0});
     if (bl) { A.ball.visible = true; A.ball.material = mat(bestBag(ui.i)[0]); A.ball.position.copy(m.R.ball).applyAxisAngle(new T.Vector3(0, 1, 0), m.G.rotation.y).add(m.G.position); gripBall(m, PEOPLE[ui.i]); }
-    // The 02 player screen now has an 84px header and a 170px bottom strip (UI.2) eating into the
-    // vertical frame that the old full-bleed camera assumed - pull back and look a little higher so
-    // the whole bowler clears both, instead of his head sitting behind the header.
-    if (s === 'char') { tp.set(-.12, 1.5, 8.6); tl.set(-.12, 1.05, 1.5); fov = 36; }
+    // Frame the entire bowler between the header and the portrait strip.
+    if (s === 'char') { tp.set(-.12, 1.38, 5.95); tl.set(-.12, 1.06, 1.5); fov = 36; }
     else { tp.set(-.12, 1.28, 5.7); tl.set(-.12, 1.0, 1.5); fov = 40; }
     A.follow.position.set(1.3, 2.7, 4.4); A.follow.target.position.set(0, 1.15, 1.5);
   }
@@ -801,7 +743,9 @@ function stage(dt) {
 // -- keyboard: reads key position (event.code), not the character, so it works regardless of 한/영 state
 addEventListener('keydown', e => {
   if (st.mode === 'menu' && ui.s === 'online') { if (e.code === 'Escape') back(); return; }
-  const c = e.code; if (/^(Space|Arrow|Enter|Tab)/.test(c) && c !== 'Tab') e.preventDefault(); if (st.mode === 'load') return; audio();
+  const c = e.code;
+  if (st.mode === 'menu' && e.target.matches?.('#stage2 .menu-action') && ['Enter', 'NumpadEnter', 'Space'].includes(c)) return;
+  if (/^(Space|Arrow|Enter|Tab)/.test(c) && c !== 'Tab') e.preventDefault(); if (st.mode === 'load') return; audio();
   if (c === 'KeyG' && !e.repeat) { nextQ(); return; }
   if (st.mode === 'menu') {
     const s = ui.s, n = {title: MENU.length, char: 10, bag: 10, setup: rows().length + 1, end: 3, pause: 2}[s];
@@ -809,7 +753,8 @@ addEventListener('keydown', e => {
     if (c === 'Escape') { back(); return; }
     if (s === 'bag' && c === 'Space') { toggle(); click(); view(); return; }
     if (!n) return;
-    let d = 0; if (s === 'char') d = {ArrowLeft: -1, ArrowRight: 1, ArrowUp: -5, ArrowDown: 5}[c] || 0; else d = {ArrowUp: -1, ArrowDown: 1}[c] || 0;
+    let d = 0; if (s === 'char') d = {ArrowLeft: -1, ArrowRight: 1, ArrowUp: -5, ArrowDown: 5}[c] || 0; else if (s === 'title' || s === 'bag') d = {ArrowLeft: -1, ArrowRight: 1, ArrowUp: -1, ArrowDown: 1}[c] || 0;
+    else d = {ArrowUp: -1, ArrowDown: 1}[c] || 0;
     if (s === 'setup' && (c === 'ArrowLeft' || c === 'ArrowRight') && ui.i < rows().length) { change(c === 'ArrowRight' ? 1 : -1); return; }
     if (d) { ui.i = (ui.i + d + n) % n; click(); view(); }
     return;
@@ -886,6 +831,7 @@ size(); addEventListener('resize', size); $('boot').remove();
 if (Net.loadSession() || Net.roomCodeFromPath()) enterOnline(); else show('title');
 if (test) window.__g = {
   st, tick, draw, R, cam, cut, setQ, hud, A, game, get PL() { return PL; }, get ui() { return ui; }, pick, show, start, enter, launch, view, aimOf,
+  opponentDraw: (player, opponent) => renderOpponentDraw(getStage2(), {player, opponent, back}),
   total: totalOf, model, get rib() { return rib; }, Net, get onl() { return onl; }, enterOnline, hashOilOf: p => hashOil(p.oil), T
 };
 else requestAnimationFrame(loop);
