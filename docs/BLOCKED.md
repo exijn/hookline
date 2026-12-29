@@ -2,37 +2,22 @@
 
 Format: item, reason, exact command for the owner to run/approve.
 
-## 1. Public site + HTTPS for hookline.exijn.com
+## 1. hookline.exijn.com's DNS A record points at the wrong IP
 
-**Reason:** `hookline.exijn.com` has no DNS record yet (checked 2026-12-29; `exijn.com`'s nameservers are Gabia's `ns1.gabia.co.kr`/`ns.gabia.co.kr`/`ns.gabia.net`, matching PLAN.ko.md's plan to add the subdomain there — this is the owner's own task, not something run from here). Per KICKOFF Phase 4: "If it points to the server, add the site and HTTPS. If not, finish everything else and record the DNS step." The app itself is fully deployed and verified (see `docs/reports/04-배포-결과.md`); only the public-facing nginx site + certificate are pending DNS.
+**Update 2026-12-29:** The nginx site itself is installed and enabled: config is at `/etc/nginx/sites-available/hookline.exijn.com.conf`, symlinked into `sites-enabled`, `nginx -t` passed, `nginx` reloaded, and a backup of the old `sites-available` was made first (`sites-available.bak-<timestamp>`). The app proxies correctly — `curl -H 'Host: hookline.exijn.com' http://127.0.0.1/healthz` from on the server returns `200 {"ok":true}`. `damapan.exijn.com` and `shuttle.exijn.com` were checked before and after and still answer normally; nothing else was touched.
 
-**What the owner needs to do first (in Gabia's DNS manager for exijn.com):**
-- Add an A record: `hookline` → the server's public IPv4 address (not printed here; the owner already knows it, or can get it from the Gabia/hosting panel for the other `*.exijn.com` records already pointing at this box, e.g. `shuttle`).
-- Wait for it to propagate (usually minutes; can check with `nslookup hookline.exijn.com` from any machine).
+**The blocker:** `hookline.exijn.com` currently resolves to `210.207.108.131`, but that is the wrong address. `ssh inryeok-old`'s own `~/.ssh/config` entry and `damapan.exijn.com` (a working site on this same box) both use `210.207.108.202` — and `ip -4 addr show` on the server confirms it has no public IP bound to any interface at all (only `172.22.0.19` on `enp5s0`, a private/NAT address); `210.207.108.202` is the hosting provider's NAT-mapped public IP for this VM. `210.207.108.131` is something else — most likely just this box's outbound/egress NAT address (what `curl ifconfig.me` reports from inside), which is not necessarily the same address the provider forwards inbound traffic to. That mismatch is exactly why `certbot --nginx -d hookline.exijn.com` fails: Let's Encrypt's validator gets "Connection reset by peer" when it tries `210.207.108.131` — ufw (`80/tcp`, `443/tcp` open to anywhere) and nginx (listening on `0.0.0.0:80`) are both fine, the request just never reaches this box because it's aimed at the wrong IP.
 
-**Exact commands to run once DNS resolves (from `ssh inryeok-old`):**
+**What the owner needs to do (in Gabia's DNS manager for exijn.com):**
+- Change the `hookline` A record from `210.207.108.131` to `210.207.108.202` (the same IP `damapan` already uses).
+- Wait for it to propagate, then confirm: `nslookup hookline.exijn.com` should show `210.207.108.202`.
+
+**Then, from `ssh inryeok-old`, the one remaining command:**
 ```bash
-# 1. Back up nginx config state first (habit, not because this touches anything existing)
-sudo cp -r /etc/nginx/sites-available /etc/nginx/sites-available.bak-$(date +%Y%m%d)
-
-# 2. Install hookline's own site config (already prepared in this repo at deploy/nginx/hookline.exijn.com.conf)
-sudo cp deploy/nginx/hookline.exijn.com.conf /etc/nginx/sites-available/hookline.exijn.com.conf
-sudo ln -s /etc/nginx/sites-available/hookline.exijn.com.conf /etc/nginx/sites-enabled/hookline.exijn.com.conf
-
-# 3. Test the config before touching the running server
-sudo nginx -t
-
-# 4. Only reload if the test passed
-sudo systemctl reload nginx
-
-# 5. Get the certificate (certbot will rewrite hookline.exijn.com.conf in place to add the HTTPS
-#    block, exactly like it already did for /etc/nginx/sites-available/shuttle.exijn.com.conf)
 sudo certbot --nginx -d hookline.exijn.com
-
-# 6. Confirm
 curl -s https://hookline.exijn.com/healthz
 ```
-If anything here breaks another site, undo immediately: `sudo rm /etc/nginx/sites-enabled/hookline.exijn.com.conf && sudo nginx -t && sudo systemctl reload nginx`.
+Everything else (nginx site, build, deploy, app itself) is already live — this is the only step left. If anything here ever needs to be undone: `sudo rm /etc/nginx/sites-enabled/hookline.exijn.com.conf && sudo nginx -t && sudo systemctl reload nginx`.
 
 ## 2. GitHub Actions deploy automation
 
