@@ -31,6 +31,7 @@ run('plan is consistent', ['scripts/harness/task.mjs', 'check']);
   add('no secrets or server address in tracked files', !bad.length, bad.join('\n'));
 }
 run('build', ['npm', 'run', 'build']);
+run('shipped font glyph coverage', ['tests/glyphs.mjs']);
 run('unit tests', ['npm', 'test']);
 run('golden throws', ['npm', 'run', 'test:golden']);
 run('smoke: menus, start and one throw in all three offline modes', ['tests/smoke.mjs']);
