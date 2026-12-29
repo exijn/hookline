@@ -1134,6 +1134,10 @@
     {
      "at": "2026-12-29 09:57Z",
      "text": "done: verify full passed (465s, 14 checks incl. new UI.2 mouse/keyboard-start check). Screenshots docs/shots/ui2/01-title.jpg..04-setup.jpg compared against docs/plan/design/screens.jpg - layout, colours, text match closely. No screen mixes old and new parts (old .roster/.s-bag/.card/.bar CSS removed)."
+    },
+    {
+     "at": "2026-12-29 10:00Z",
+     "text": "Deployed: commit b8fe21d, release 20261229185847. healthz OK, pruned oldest release."
     }
    ],
    "evidence": "verify full passed (465s, 14 checks incl. new UI.2 mouse/keyboard-start check). Screenshots docs/shots/ui2/01-title.jpg..04-setup.jpg compared against docs/plan/design/screens.jpg - layout, colours, text match closely. No screen mixes old and new parts (old .roster/.s-bag/.card/.bar CSS removed).",
