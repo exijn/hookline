@@ -112,5 +112,19 @@ export function setVolume(kind, value) {
   }
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) { song?.pause(); context?.suspend().catch(() => {}); } else if (unlocked) { context?.resume().catch(() => {}); changeTrack(); } });
-addEventListener('pointerdown', unlock, {once: true, capture: true});
-addEventListener('keydown', unlock, {once: true, capture: true});
+// Browsers refuse sound before the first click or key, unless the player visits often or allowed it.
+// So: try at once, and if refused start on the very first input. Esc does not count as an input for
+// browsers, so keep listening until something is really playing.
+const gestures = ['pointerdown', 'pointerup', 'keydown'];
+const kick = () => {
+  unlock();
+  setTimeout(() => { if (context?.state === 'running' && (!musicLevel || song && !song.paused)) for (const g of gestures) removeEventListener(g, kick, true); }, 600);
+};
+for (const g of gestures) addEventListener(g, kick, true);
+export async function autoplay() {
+  if (unlocked || !musicLevel) return;
+  const first = new Audio(BASE + tracks.title); first.loop = true; first.volume = musicGain();
+  try { await first.play(); } catch { return; }
+  if (unlocked) { first.pause(); return; }
+  song = first; track = 'title'; unlock();
+}

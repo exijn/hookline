@@ -1775,6 +1775,85 @@
     "at": "2026-12-29T17:48:34.802Z",
     "code": "f0c9d8b6811fac49"
    }
+  },
+  {
+   "id": "FIX.8A",
+   "stage": "UI",
+   "title": "Loading, wide boot screens, complete Hangul fonts, first-input music",
+   "deps": [],
+   "doc": "docs/plan/FIX-8.md#A",
+   "accept": [
+    "No false load error after 25 seconds on the title screen",
+    "All three loading screens fill a wide window",
+    "Shipped fonts cover all 2350 KS X 1001 Hangul syllables and glyph test runs in verify quick",
+    "Music starts on load when allowed, or on first pointer/key input when blocked"
+   ],
+   "unlock": [],
+   "waitsForOwner": null,
+   "status": "done",
+   "notes": [
+    {
+     "at": "2026-12-29 23:45Z",
+     "text": "started at 6cb2062"
+    },
+    {
+     "at": "2026-12-29 23:46Z",
+     "text": "Applied supplied patch from main 6cb2062, replaced four WOFF2 fonts, updated font README, added glyph check to quick verify and 25-second title-stall browser regression. Next: browser test, wide loading captures, quick verify, immediate deploy."
+    },
+    {
+     "at": "2026-12-29 23:51Z",
+     "text": "done: Browser 13/13 passed including 25-second title idle and audio requests 200/206; three 1900x810 loading captures inspected; all 2350 KS X 1001 font coverage supplied and glyph test passed; page-load autoplay attempt and first-input fallback integrated; verify quick passed (76 s)."
+    }
+   ],
+   "evidence": "Browser 13/13 passed including 25-second title idle and audio requests 200/206; three 1900x810 loading captures inspected; all 2350 KS X 1001 font coverage supplied and glyph test passed; page-load autoplay attempt and first-input fallback integrated; verify quick passed (76 s).",
+   "verified": {
+    "at": "2026-12-29T23:50:56.484Z",
+    "code": "e370ff82452df5b3"
+   }
+  },
+  {
+   "id": "FIX.8B",
+   "stage": "UI",
+   "title": "Browser history and Back navigation",
+   "deps": [
+    "FIX.8A"
+   ],
+   "doc": "docs/plan/FIX-8.md#B",
+   "accept": [
+    "Forward menu steps have same-URL history entries and /r/CODE remains valid",
+    "Browser Back, on-screen Back and Escape stay in step",
+    "Match Back closes overlays or toggles pause, never quits; title Back leaves",
+    "Three quick Backs, Forward, and reload work on every screen"
+   ],
+   "unlock": [],
+   "waitsForOwner": null,
+   "status": "todo",
+   "notes": [],
+   "evidence": null,
+   "verified": null
+  },
+  {
+   "id": "FIX.8C",
+   "stage": "SV",
+   "title": "Ten distinct bowler bodies and poses",
+   "deps": [
+    "FIX.8B"
+   ],
+   "doc": "docs/plan/POSES.md",
+   "accept": [
+    "BODY table gives ten distinguishable stances, approaches, releases and finishes",
+    "No hand, arm or ball enters the body in stance and four-pose strips",
+    "Release position, timing, physics, golden throws and step contacts stay unchanged",
+    "Capture ten-bowler aim overview and four-pose strip per bowler; deploy for owner review without approving SV.2"
+   ],
+   "unlock": [
+    "client/src/motion.js"
+   ],
+   "waitsForOwner": null,
+   "status": "todo",
+   "notes": [],
+   "evidence": null,
+   "verified": null
   }
  ]
 }

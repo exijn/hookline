@@ -22,7 +22,7 @@ import {roomReasons, showClock, showConnection, showClosedRoom, showForfeit, sho
 
 const $ = i => document.getElementById(i), test = location.hash === '#test', reduced = matchMedia('(prefers-reduced-motion:reduce)').matches, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const loading = window.__loading;
-loading?.progress(45);
+loading?.progress(45); void Sound.autoplay();
 const R = new T.WebGLRenderer({canvas: $('c'), antialias: false, powerPreference: 'high-performance'});
 R.shadowMap.enabled = true; R.shadowMap.type = T.PCFShadowMap; R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.02;
 const cam = new T.PerspectiveCamera(34, 1, .05, 60); cam.layers.enable(1);
