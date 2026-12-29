@@ -24,5 +24,12 @@ export function designParts(K) {
   const segs=(p,x,y,v,c=YEL)=>{for(let i=0;i<10;i++)para(p,x+i*22,y,24,14,6,i<v?c:WH,i<v?1:.16,0,0,1,'눈금')};
   const wood=(y)=>`<path d="M0 ${y}H1440V810H0Z" fill="#0a1036"/><path d="M560 ${y}H880L1230 810H210Z" fill="#d99a4e"/><path d="M640 ${y}H672L466 810H338ZM768 ${y}H800L1102 810H974Z" fill="#c9873b"/><path d="M544 ${y}H560L210 810H150ZM880 ${y}H896L1290 810H1230Z" fill="#05081f"/>`;
   const art=(F,y=470)=>K.svg(F,S(1440,810,stripes(1440,810,.5)+wood(y)+`<path d="M0 ${y}H1440" stroke="#${NV}" stroke-width="14"/><path d="M0 ${y+9}H1440" stroke="#${RED}" stroke-width="5"/>`),0,0,'배경 그림');
-  return {NV, BLU, RED, YEL, WH, GR, S, at, sk, para, cut, pin, burst, stripes, LOGO, ic, BL, GC, ball, PP, photo, btn, head, segs, wood, art};
+  // Remaining-pin rack (docs/plan/design/design.js originally fixed this to a 7-pin demo; the real
+  // game passes the match's own 10-slot standing array).
+  const rack=(p,x,y,standing,s=1)=>{const pos=[[60,84],[45,60],[75,60],[30,36],[60,36],[90,36],[15,12],[45,12],[75,12],[105,12]];let b='';pos.forEach(([a,c],i)=>{b+=standing[i]?`<circle cx="${a}" cy="${c}" r="9.5" fill="#ffffff"/><circle cx="${a}" cy="${c}" r="4" fill="#${RED}"/>`:`<circle cx="${a}" cy="${c}" r="9.5" stroke="#ffffff" stroke-opacity=".35" stroke-width="2"/>`});K.svg(p,S(120*s,96*s,b,'0 0 120 96'),x,y,'남은 핀 그림')};
+  // design.js's own mock renderer has a built-in K.rect/K.shade for its static preview; the real
+  // parts.js module needs the same two primitives so consumers never fall back to plain CSS boxes.
+  const rect=(p,x,y,w,h,c,o=1,r=0,n='네모')=>K.svg(p,S(w,h,`<rect width="${w}" height="${h}" rx="${r}" ${at(c,o)}/>`),x,y,n);
+  const dim=(p,o=.5,n='어둡게')=>K.svg(p,S(1440,810,`<rect width="1440" height="810" ${at('000000',o)}/>`),0,0,n);
+  return {NV, BLU, RED, YEL, WH, GR, S, at, sk, para, cut, pin, burst, stripes, LOGO, ic, BL, GC, ball, PP, photo, btn, head, segs, wood, art, rack, rect, dim};
 }
