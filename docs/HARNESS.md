@@ -61,6 +61,9 @@ node scripts/harness/verify.mjs quick | full
 ## Things tests cannot see
 Look at the result yourself for anything visible: `npm run capture`, then open the pictures. Compare before and after. Speed, sound and feel on a real laptop belong to the owner; list them in the stage report.
 
+## Deploy after every task (standing rule, 2026-12-29)
+Owner's standing approval: after any finished task that changes client/shared/server code (not a docs-only task), deploy without being asked again - `scripts/deploy.sh` to the `hookline` service on `inryeok-old` only, restarting only that service. Gate it on `verify full` passing on the pushed commit and on nobody being mid-match (`healthz` `"rooms":0`; otherwise re-check every 2 minutes, up to 20, then deploy after the next task instead). Check the other sites on the server before and after; `scripts/rollback.sh` at once if anything breaks, and note the cause. Keep the newest 5 releases under `/opt/hookline/releases/` plus the active one; remove only older `hookline` releases. Never touch nginx, the firewall or any other service. If a deploy step is refused by permissions, do not retry or work around it - note it and move on. A deploy is not the same as owner approval; still stop at owner gates. Full detail: `AGENTS.md#deploy`.
+
 ## Recovery
 | Situation | Do |
 | --- | --- |

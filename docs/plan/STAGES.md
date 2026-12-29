@@ -41,5 +41,6 @@ Read `MODES.md`.
 - Client errors go to a size-limited log on the server: message, stack, version. No names, no addresses.
 - Before opening: long online test, two real laptops, credits page for sounds, short Korean guide for friends.
 
-## Deploy, every time
-`verify full` with `MATCHES=10`, check the other sites, `scripts/deploy.sh`, health check, check the other sites again, play one match on the live address.
+## Deploy, every task (standing rule, 2026-12-29)
+Deploy after every finished task that changes the game (client/shared/server code, not docs-only) - do not wait to be asked. `verify full` on the pushed commit, confirm the other sites and that `healthz` shows `"rooms":0` (nobody mid-match; otherwise re-check every 2 minutes up to 20), `scripts/deploy.sh`, health check, check the other sites again. `scripts/rollback.sh` at once if anything is wrong. Full detail: `AGENTS.md#deploy`, `docs/HARNESS.md`.
+For a stage-closing deploy specifically, also use `MATCHES=10` and play one match on the live address.

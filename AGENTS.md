@@ -42,9 +42,19 @@ Details and recovery: `docs/HARNESS.md`. Do not edit `docs/STATE.md`, `docs/plan
 
 ## Language
 - Code, comments, commits, docs in `docs/plan/`: English.
-- Everything written to the owner (chat, reports, questions): Korean, polite (존댓말), plain words, short sentences.
+- The owner's own prompts to the agent may be in English (standing rule, 2026-12-29). Everything written back to the owner (chat, reports, questions) stays Korean, polite (존댓말), plain words, short sentences, regardless of what language the owner's prompt used.
 - One report per stage: `docs/reports/NN-name.md` in Korean, then `code <file>`. If `code` is missing, skip that.
 - In-game text is Korean.
+
+## Deploy (standing rule, 2026-12-29)
+After every finished task that changes the game (client, shared or server code) - not a docs-only task - deploy it. Do not wait to be asked.
+1. `verify full` must pass on the exact commit, on `main`, already pushed.
+2. Check the other sites on the server answer normally. Confirm nobody is mid-match: `healthz` shows `"rooms":0`. If not, wait and re-check every 2 minutes for up to 20 minutes; if still busy after that, note it and deploy after the next task instead.
+3. Run `scripts/deploy.sh` (to the `hookline` service on `inryeok-old` only - this routine deploy is the owner's standing approval; it restarts only that one service).
+4. Confirm `healthz`, that the live page loads, and that the other sites still answer. If anything is wrong, run `scripts/rollback.sh` immediately and note the cause.
+5. Note the deployed commit and release name in the task.
+6. Keep the newest 5 releases under `/opt/hookline/releases/` plus the currently-active one; remove only older `hookline` releases there. Never touch nginx, the firewall, or any other service.
+If a deploy step is refused by permissions, do not retry or work around it - note it, move on to the next task, and say so in the report. A deploy happening is not the same as the owner approving anything - still stop at every owner gate.
 
 ## Asking the owner
 - Within a stage, do not stop to ask. Pick the sensible option, record it in `docs/DECISIONS.md` (Korean: what, why, how to change it), go on.
