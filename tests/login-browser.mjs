@@ -51,8 +51,28 @@ export async function openAccountMatch(browser, base) {
   await waiting.waitFor();
   assert.ok(await pA.getByText(a.id, {exact: true}).isVisible());
 
-  await pA.getByRole('button', {name: '로그아웃'}).click();
+  // A guest joining while logout is pending must not take the host back into online play.
+  const firstCode = await pA.evaluate(() => __g.onl.code);
+  const logoutRoute = '**/api/logout';
+  let finishLogout;
+  const logoutGate = new Promise(resolve => { finishLogout = resolve; });
+  await pA.route(logoutRoute, async route => { await logoutGate; await route.continue(); });
+  try {
+    await pA.getByRole('button', {name: '로그아웃'}).click();
+    await pB.goto(base + '/r/' + firstCode + '#test');
+    await pB.getByRole('button', {name: '회원가입', exact: true}).click();
+    await fill(pB, b);
+    await pB.getByLabel('비밀번호', {exact: true}).press('Enter');
+    await pB.waitForFunction(() => __g.ui.s === 'char');
+    await pA.waitForFunction(() => __g.ui.s === 'char');
+  } finally {
+    finishLogout();
+  }
   await title.waitFor();
+  await pA.unroute(logoutRoute);
+  await pB.getByRole('button', {name: '뒤로'}).click();
+  await pB.getByRole('button', {name: /온라인 대결/}).waitFor();
+  await pB.context().clearCookies();
   await title.click();
   await fill(pA, {id: a.id, password: b.password});
   await pA.getByRole('button', {name: '보기'}).click();
@@ -89,7 +109,7 @@ export async function openAccountMatch(browser, base) {
     'Copy places the full invite URL on the clipboard');
 
   await pB.goto(base + '/r/' + code + '#test');
-  await pB.getByRole('button', {name: '회원가입', exact: true}).click();
+  await pB.getByRole('button', {name: '회원가입', exact: true}).waitFor();
   await fill(pB, b);
   await pB.getByLabel('비밀번호', {exact: true}).press('Enter');
   for (const [p, char] of [[pA, 1], [pB, 6]]) {

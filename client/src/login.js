@@ -217,7 +217,7 @@ function addLogout(root, state, actions) {
     logout.disabled = true;
     try {
       if (!(await request('logout', {})).ok) throw new Error(unavailable);
-      if (logout.isConnected) actions.back();
+      actions.logout();
     } catch {
       if (!logout.isConnected) return;
       logout.disabled = false;

@@ -478,9 +478,13 @@ function view() {
   if (s === 'online' || S2_SCREENS.includes(s)) {
     $('ui').style.display = 'none';
     const st2 = getStage2(); $('stage2').style.display = 'block';
-    if (s === 'online') renderOnline(st2, {...onl, photo: onl.status === 'created-waiting' ? 'james' : PEOPLE[pick[0]].id},
-      {back, retry: () => enterOnline(onl.N)});
-    else if (s === 'title') renderTitle(st2); else if (s === 'char') renderChar(st2); else if (s === 'bag') renderBag(st2); else renderSetup(st2);
+    if (s === 'online') {
+      const session = onl;
+      renderOnline(st2, {...onl, photo: onl.status === 'created-waiting' ? 'james' : PEOPLE[pick[0]].id}, {
+        back, retry: () => enterOnline(onl.N),
+        logout: () => { if (onl === session && game.kind === 'online') leaveOnline(); }
+      });
+    } else if (s === 'title') renderTitle(st2); else if (s === 'char') renderChar(st2); else if (s === 'bag') renderBag(st2); else renderSetup(st2);
     return;
   }
   $('stage2').style.display = 'none';
@@ -509,13 +513,18 @@ function enter() {
 }
 function back() {
   const s = ui.s, k = ui.k;
-  if (s === 'char') k ? show('char', 0) : show('title');
+  if (s === 'char' && game.kind === 'online') leaveOnline();
+  else if (s === 'char') k ? show('char', 0) : show('title');
   else if (s === 'bag') k ? show('bag', 0) : show('char', need() - 1);
   else if (s === 'setup') show('bag', game.kind === 'two' ? 1 : 0);
   else if (s === 'pause') resume();
-  else if (s === 'online') {
-    if (Net.roomCodeFromPath()) history.replaceState(history.state, '', '/' + location.search + location.hash);
-    stopReconnect(); Net.close(); Net.clearSession(); onl = {status: 'idle', code: null, token: null, you: 0, opponentName: null, error: null, lastResult: null, endReason: null}; show('title'); }
+  else if (s === 'online') leaveOnline();
+}
+function leaveOnline() {
+  if (Net.roomCodeFromPath()) history.replaceState(history.state, '', '/' + location.search + location.hash);
+  stopReconnect(); Net.close(); Net.clearSession();
+  onl = {status: 'idle', code: null, token: null, you: 0, opponentName: null, error: null, lastResult: null, endReason: null};
+  show('title');
 }
 function pause() { if (st.mode === 'menu' || st.mode === 'load') return; st.held = st.mode; st.heldT = st.t; show('pause'); }
 function resume() { document.body.classList.remove('menu'); st.mode = st.held; st.t = st.heldT; hud(); }
@@ -618,8 +627,10 @@ async function enterOnline(N = 10) {
   }
 }
 async function onNetStart(m) {
+  const session = onl;
   stopReconnect(); onl.endReason = null;
   const ms = await Promise.all(m.players.map((pl, i) => getModel(pl.charIdx, m.players[0].charIdx === m.players[1].charIdx && i === 1)));
+  if (onl !== session) return;
   hideAll(); await Promise.resolve();
   PL = m.players.map((pl, i) => ({
     c: pl.charIdx, m: ms[i], bag: pl.bag, b: 0, human: i === onl.you, net: i !== onl.you, name: pl.name,
@@ -654,6 +665,7 @@ function onNetEnd(m) {
   st.mode = 'menu'; st.winner = m.winner; onl.forfeit = true; onl.endReason = '상대방의 연결이 끊어져 승리했습니다'; show('end');
 }
 async function onNetResync(m) {
+  const session = onl;
   stopReconnect(); onl.endReason = null;
   onl.you = m.you; onl.code = m.code; game.kind = 'online'; game.N = m.N;
   if (m.phase === 'lobby') {
@@ -663,6 +675,7 @@ async function onNetResync(m) {
     return;
   }
   const ms = await Promise.all(m.players.map((pl, i) => getModel(pl.charIdx, m.players[0].charIdx === m.players[1].charIdx && i === 1)));
+  if (onl !== session) return;
   hideAll(); await Promise.resolve();
   PL = m.players.map((pl, i) => ({
     c: pl.charIdx, m: ms[i], bag: pl.bag, b: pl.fresh ? 0 : 2, human: i === onl.you, net: i !== onl.you, name: pl.name,
