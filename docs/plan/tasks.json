@@ -719,6 +719,10 @@
     {
      "at": "2026-12-29 08:32Z",
      "text": "done: All 10 grip midpoint gaps <=0.70 cm in 120 Hz motion check, including 3 left-handers; thumb timing retained, ball follows hand; turn-start camera 481/481 checks at 3 sizes and 3 stances; 100 golden throws identical; verify full passed in 307 s; throw and side captures inspected; not deployed yet"
+    },
+    {
+     "at": "2026-12-29 08:57Z",
+     "text": "Deployed commit e40d7ff in release 20261229175417 after verify full (10 online matches); healthz rooms:0, Hookline and damapan HTTP 200. This includes the finished S4.2 grip/camera changes."
     }
    ],
    "evidence": "All 10 grip midpoint gaps <=0.70 cm in 120 Hz motion check, including 3 left-handers; thumb timing retained, ball follows hand; turn-start camera 481/481 checks at 3 sizes and 3 stances; 100 golden throws identical; verify full passed in 307 s; throw and side captures inspected; not deployed yet",
@@ -782,6 +786,10 @@
     {
      "at": "2026-12-29 08:39Z",
      "text": "done: Ten in-game captures each at player, turn start and throw under docs/shots/s4.4 (30 images); approved jerseys and portraits visually checked; unused job fields removed from all 10, no character job text; assets 9,411,189 to 8,845,480 bytes (-6.0%); 100 golden throws identical; verify full passed in 298 s; not deployed yet"
+    },
+    {
+     "at": "2026-12-29 08:57Z",
+     "text": "Deployed commit e40d7ff in release 20261229175417 after verify full (10 online matches); healthz rooms:0, Hookline and damapan HTTP 200. This includes all 10 bowlers."
     }
    ],
    "evidence": "Ten in-game captures each at player, turn start and throw under docs/shots/s4.4 (30 images); approved jerseys and portraits visually checked; unused job fields removed from all 10, no character job text; assets 9,411,189 to 8,845,480 bytes (-6.0%); 100 golden throws identical; verify full passed in 298 s; not deployed yet",
@@ -1075,6 +1083,10 @@
     {
      "at": "2026-12-29 08:42Z",
      "text": "Prepared local WOFF2 subsets for Black Han Sans and Gothic A1 (Regular/Medium/Bold), with both OFL license texts and font-display: swap declarations in an unimported CSS file. Build and verify quick pass; glyph coverage checked for current Korean game/design text. No screen changed. Left: implement shared UI parts on dev-only page, import fonts.css, compare with approved picture and run four-size overlap/same-host checks. Next: build the shared parts. not deployed yet"
+    },
+    {
+     "at": "2026-12-29 08:57Z",
+     "text": "Partial font assets are present in deployed commit e40d7ff, release 20261229175417; font URL HTTP 200. fonts.css is not imported yet, so screens are unchanged. Works: local WOFF2 and OFL texts. Left: shared parts, font import, dev page and four-size checks. Next: implement UI.1 shared parts."
     }
    ],
    "evidence": null,
