@@ -14,6 +14,7 @@ import * as Net from './net.js';
 import {onlineAccount, renderOnline} from './login.js';
 import {mountStage, icon, ballSvg, YEL, WH, laneMapSvg, laneMapInv, LANEMAP_STANCE_Y, LANEMAP_SPOT_Y, pinSvg} from './ui.js';
 import {renderTitle, renderPlayer, renderBag, renderSetup, renderOpponentDraw} from './menus.js';
+import {renderSettings} from './settings.js';
 import {drawOpponent} from './cpu-draw.js';
 import {renderResultBand, renderCelebration, renderKeyList, renderPause, renderEnd} from './match-screens.js';
 import {roomReasons, showClock, showConnection, showClosedRoom, showForfeit, showRematch} from './online-ui.js';
@@ -510,7 +511,12 @@ function view() {
   const s = ui.s;
   const st2 = getStage2(); $('stage2').style.display = 'block';
   // Only full-art screens fill the whole window. Player, ball, pause and end show the live 3D scene.
-  $('stage2').style.background = !['title', 'setup', 'online'].includes(s) ? '' : 'linear-gradient(#1537b4 50%, #0a1036 50%)';
+  $('stage2').style.background = !['title', 'setup', 'online', 'settings'].includes(s) ? '' : 'linear-gradient(#1537b4 50%, #0a1036 50%)';
+  if (s === 'settings') {
+    renderSettings(st2, {quality: Q, setQuality: q => { auto = false; setQ(q); },
+      close: () => show(ui.k ? 'pause' : 'title'), logout: () => { if (game.kind === 'online') leaveOnline(); }});
+    return;
+  }
   if (s === 'online') {
     const session = onl;
     if (Object.hasOwn(roomReasons, onl.error)) {
@@ -534,7 +540,7 @@ function view() {
   const label = st2.contains(active) && active.matches(':focus-visible') ? active.getAttribute('aria-label') : null;
   st2.replaceChildren();
   if (s === 'title') {
-    renderTitle(st2, ui.i, index => { ui.i = index; audio(); enter(); }, nextQ);
+    renderTitle(st2, ui.i, index => { ui.i = index; audio(); enter(); }, () => show('settings'));
   } else if (s === 'char') {
     renderPlayer(st2, {current: ui.i, quote: QUOTES[ui.i], back, advance: enter,
       select: index => { ui.i = index; audio(); view(); }});
@@ -546,8 +552,7 @@ function view() {
     renderSetup(st2, {kind: game.kind, player: pick[0], opponent: pick[1], level: game.lv,
       frames: game.N, current: ui.i, busy, back, start, change: saveSetup});
   } else if (s === 'pause') {
-    renderPause(st2, {graphics: ['낮음', '보통', '높음'][Q], resume, keys: showKeys,
-      cycleGraphics: () => { nextQ(); view(); },
+    renderPause(st2, {resume, keys: showKeys, settings: () => show('settings', 1),
       quit: () => { if (game.kind === 'online') leaveOnline(); else { PL = []; resetPins(); show('title'); } }});
   } else if (s === 'end') {
     const rows = PL.map((p, i) => {
@@ -591,7 +596,7 @@ function enter() {
   else if (s === 'pause') {
     if (i === 0) resume();
     else if (i === 1) showKeys();
-    else if (i === 2) { nextQ(); view(); }
+    else if (i === 2) show('settings', 1);
     else if (game.kind === 'online') leaveOnline();
     else { PL = []; resetPins(); show('title'); }
   }
@@ -603,6 +608,7 @@ function back() {
   else if (s === 'bag') k ? show('bag', 0) : show('char', need() - 1);
   else if (s === 'setup') show('bag', game.kind === 'two' ? 1 : 0);
   else if (s === 'pause') resume();
+  else if (s === 'settings') show(ui.k ? 'pause' : 'title');
   else if (s === 'online') leaveOnline();
 }
 function newOnlineMatch() {
@@ -947,6 +953,7 @@ function stage(dt) {
 addEventListener('keydown', e => {
   if (keysOpen) { if (e.code === 'Escape' && !e.repeat) hideKeys(); return; }
   if (st.mode === 'menu' && ui.s === 'online') { if (e.code === 'Escape') back(); return; }
+  if (st.mode === 'menu' && ui.s === 'settings') { if (e.code === 'Escape') back(); return; }
   const c = e.code;
   if (e.target.matches?.('#online-layer button, #stage2 .menu-action') && ['Enter', 'NumpadEnter', 'Space'].includes(c)) return;
   if (game.kind === 'online' && (reconnecting || onl.waiting?.length)) return;
@@ -1037,6 +1044,7 @@ function loop(t) { requestAnimationFrame(loop); const dt = Math.min(.05, (t - la
 await ready; loading?.progress(70); A = build(R); loading?.progress(95); A.ball.material = mat(7); resetPins(); guideInit();
 { const rt = new T.WebGLRenderTarget(8, 8, {type: T.HalfFloatType, samples: 4}); comp = new EffectComposer(R, rt); comp.addPass(new RenderPass(A.S, cam)); bloom = new UnrealBloomPass(new T.Vector2(512, 256), .26, .5, 1.15); comp.addPass(bloom); comp.addPass(new OutputPass()); }
 size(); addEventListener('resize', size);
+try { const saved = localStorage.getItem('hookline-quality'), savedQ = Number(saved); if (saved !== null && Number.isInteger(savedQ) && savedQ >= 0 && savedQ <= 2) { auto = false; setQ(savedQ); } } catch {}
 addEventListener('resize', () => {
   if (!overlayKey.startsWith('clock:')) return;
   overlayKey = '';

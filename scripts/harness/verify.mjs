@@ -44,6 +44,7 @@ if (level === 'full') {
   add('server starts', up);
   if (up) {
     run('accounts: HTTP, WebSocket, storage and restart', ['tests/accounts.mjs']);
+    run('UI.11: migrated records, once-only match result and deletion', ['tests/ui11-record.mjs']);
     run('bad input never kills the server', ['tests/malformed.mjs'], {URL});
     run('browser: CPU, two players, pause, restart', ['tests/browser.mjs'], {URL});
     run('UI.10: clock, missed turns, disconnect and rematch', ['tests/online-clock.mjs']);

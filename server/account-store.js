@@ -41,9 +41,13 @@ class JsonStore {
     this.dir = dir; this.file = path.join(dir, 'accounts.json');
     this.data = fs.existsSync(this.file) ? JSON.parse(fs.readFileSync(this.file, 'utf8')) : {users: {}, sessions: {}};
     const record = o => o && typeof o === 'object' && !Array.isArray(o);
-    if (!record(this.data?.users) || !record(this.data?.sessions)) throw Error('invalid store');
+    if (!record(this.data?.users) || !record(this.data?.sessions) ||
+        (this.data.records != null && !record(this.data.records)) ||
+        (this.data.matches != null && !record(this.data.matches))) throw Error('invalid store');
     this.data.users = Object.assign(Object.create(null), this.data.users);
     this.data.sessions = Object.assign(Object.create(null), this.data.sessions);
+    this.data.records = Object.assign(Object.create(null), this.data.records || {});
+    this.data.matches = Object.assign(Object.create(null), this.data.matches || {});
     writable(this.file);
     if (!fs.existsSync(this.file)) atomic(this.file, JSON.stringify(this.data));
   }
@@ -66,8 +70,24 @@ class JsonStore {
   deleteUser(id) {
     if (!this.getUser(id)) return false;
     delete this.data.users[id];
+    delete this.data.records[id];
     this.deleteSessions(id);
     this.save();
+    return true;
+  }
+  getRecord(id) { return this.getUser(id) ? {...(this.data.records[id] || {wins: 0, losses: 0, best: 0})} : null; }
+  saveMatch(matchId, ids, winner, totals, forfeit) {
+    if (this.data.matches[matchId]) return false;
+    if (ids.length !== 2 || ids.some(id => !this.getUser(id))) return false;
+    const records = {...this.data.records}, matches = {...this.data.matches, [matchId]: true};
+    ids.forEach((id, index) => {
+      const old = this.getRecord(id);
+      records[id] = {wins: old.wins + (index === winner ? 1 : 0),
+        losses: old.losses + (index === winner ? 0 : 1),
+        best: forfeit ? old.best : Math.max(old.best, totals[index])};
+    });
+    const next = {...this.data, records, matches};
+    writable(this.file); atomic(this.file, JSON.stringify(next)); this.data = next;
     return true;
   }
   addSession(hash, id, expires) { this.data.sessions[hash] = {id, expires}; this.save(); }
@@ -89,7 +109,7 @@ class SqliteStore {
     this.db = new DatabaseSync(this.file);
     try {
       fs.chmodSync(this.file, 0o600);
-      this.db.exec('PRAGMA busy_timeout=0; PRAGMA foreign_keys=ON; CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, salt TEXT NOT NULL, hash TEXT NOT NULL, n INTEGER NOT NULL, r INTEGER NOT NULL, p INTEGER NOT NULL, maxmem INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS sessions (hash TEXT PRIMARY KEY, id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires INTEGER NOT NULL)');
+      this.db.exec('PRAGMA busy_timeout=0; PRAGMA foreign_keys=ON; CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, salt TEXT NOT NULL, hash TEXT NOT NULL, n INTEGER NOT NULL, r INTEGER NOT NULL, p INTEGER NOT NULL, maxmem INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS sessions (hash TEXT PRIMARY KEY, id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS records (id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, wins INTEGER NOT NULL DEFAULT 0, losses INTEGER NOT NULL DEFAULT 0, best INTEGER NOT NULL DEFAULT 0); CREATE TABLE IF NOT EXISTS matches (id TEXT PRIMARY KEY)');
     } catch (error) { this.db.close(); throw error; }
   }
   backup() { backups(this.dir, this.file); }
@@ -123,6 +143,20 @@ class SqliteStore {
     });
   }
   deleteUser(id) { return Boolean(this.db.prepare('DELETE FROM users WHERE id=?').run(id).changes); }
+  getRecord(id) {
+    if (!this.getUser(id)) return null;
+    return {...(this.db.prepare('SELECT wins,losses,best FROM records WHERE id=?').get(id) || {wins: 0, losses: 0, best: 0})};
+  }
+  saveMatch(matchId, ids, winner, totals, forfeit) {
+    return this.transaction(() => {
+      if (this.db.prepare('SELECT 1 FROM matches WHERE id=?').get(matchId)) return false;
+      if (ids.length !== 2 || ids.some(id => !this.getUser(id))) return false;
+      this.db.prepare('INSERT INTO matches(id) VALUES (?)').run(matchId);
+      const update = this.db.prepare('INSERT INTO records (id,wins,losses,best) VALUES (?,?,?,?) ON CONFLICT(id) DO UPDATE SET wins=wins+excluded.wins,losses=losses+excluded.losses,best=MAX(best,excluded.best)');
+      ids.forEach((id, index) => update.run(id, index === winner ? 1 : 0, index === winner ? 0 : 1, forfeit ? 0 : totals[index]));
+      return true;
+    });
+  }
   addSession(hash,id,expires) { this.db.prepare('INSERT INTO sessions VALUES (?,?,?)').run(hash,id,expires); }
   getSession(hash) { return this.db.prepare('SELECT id,expires FROM sessions WHERE hash=?').get(hash) || null; }
   deleteSession(hash) { this.db.prepare('DELETE FROM sessions WHERE hash=?').run(hash); }

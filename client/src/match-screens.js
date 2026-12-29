@@ -145,7 +145,7 @@ export function renderKeyList(stage, {close, online}) {
 }
 
 // -- 14: pause (design.js#14) - a striped-header navy panel, 4 slanted buttons.
-export function renderPause(stage, {graphics, resume, keys, cycleGraphics, quit}) {
+export function renderPause(stage, {resume, keys, settings, quit}) {
   dim(stage, .62);
   const panel = K.g(stage, '멈춤 판', 500, 170, 440, 470);
   K.svg(panel, S(440, 470, `<path d="M0 0H440V444L414 470H0Z" fill="#${NV}"/>`), 0, 0, '판');
@@ -154,7 +154,7 @@ export function renderPause(stage, {graphics, resume, keys, cycleGraphics, quit}
   // overflow visible (bursts/pins/the logo need their bleed), so this one call clips explicitly.
   K.svg(panel, S(440, 100, stripes(440, 100, .5) + `<path d="M0 98H440" stroke="#${RED}" stroke-width="5"/>`), 0, 0, '줄무늬 머리').firstChild.style.overflow = 'hidden';
   K.t(panel, '잠시 멈춤', 220, 51, 38, 3, WH, 1);
-  const items = [['계속하기', resume, RED], ['조작법', keys, BLU], [`그래픽: ${graphics}`, cycleGraphics, BLU], ['처음 화면으로', quit, BLU]];
+  const items = [['계속하기', resume, RED], ['조작법', keys, BLU], ['설정', settings, BLU], ['처음 화면으로', quit, BLU]];
   items.forEach(([label, invoke, color], i) => action(btn(panel, 50, 130 + i * 80, 340, 62, label, color, 23), label, invoke, {index: i}));
 }
 
