@@ -1652,6 +1652,10 @@
     {
      "at": "2026-12-29 16:34Z",
      "text": "done: verify full passed (403s): unit/golden/smoke/accounts/malformed/browser/UI.10/online/camera/UI.1-4 all pass. golden.json regenerated and matches (77/100 throws unchanged, 23 differ only in pins, as predicted). Deploying client+server together next, checking rooms:0 first."
+    },
+    {
+     "at": "2026-12-29 16:44Z",
+     "text": "Deployed: main@81bdec2 (merged Codex's UI.11), release 20261230014320. healthz ok, rooms:0 before/after, client+server deployed together per PROTOCOL=4."
     }
    ],
    "evidence": "verify full passed (403s): unit/golden/smoke/accounts/malformed/browser/UI.10/online/camera/UI.1-4 all pass. golden.json regenerated and matches (77/100 throws unchanged, 23 differ only in pins, as predicted). Deploying client+server together next, checking rooms:0 first.",
