@@ -27,20 +27,30 @@ Tier names on screen: 하드볼, 우레탄, 엔트리, 미드 퍼포먼스, 어�
 
 | Tier | Ball | Cover | RG / diff at 15 lb | Mass bias | Character to aim for |
 | --- | --- | --- | --- | --- | --- |
-| 하드볼 | Brunswick T Zone | polyester | verify | none | almost straight |
-| 하드볼 | Storm Ice | polyester | verify | none | straightest |
-| 우레탄 | Hammer Black Pearl Urethane | urethane pearl | verify | none | early, smooth, small |
+| 하드볼 | Brunswick T Zone | polyester | 2.70 / .019 | none | almost straight |
+| 하드볼 | Storm Ice | polyester | 2.69 / .006 | none | straightest |
+| 우레탄 | Hammer Black Pearl Urethane | urethane pearl | 2.65 / .015 | none | early, smooth, small |
 | 우레탄 | Hammer Purple Pearl Urethane | urethane pearl | 2.65 / .015 | none | a little more than Black Pearl |
 | 엔트리 | Storm Tropical Surge | pearl | 2.58 / .024 | none | long, then a little |
 | 엔트리 | Brunswick Rhino | pearl | 2.524 / .030 | none | even, small |
-| 미드 퍼포먼스 | Hammer Arctic Vibe | verify | verify | none | the reference ball |
+| 미드 퍼포먼스 | Hammer Arctic Vibe | hybrid (HK22 - CT Max) | 2.510 / .042 | none | the reference ball |
 | 미드 퍼포먼스 | Hammer Hammerhead | solid | 2.481 / .048 | none | early and smooth |
-| 어퍼 미드 퍼포먼스 | Bionic | verify | verify | verify | long, clear turn |
+| 어퍼 미드 퍼포먼스 | Bionic (Storm) | hybrid (NRG Hybrid Reactive) | 2.47 / .050 | none (symmetric core) | long, clear turn |
 | 어퍼 미드 퍼포먼스 | Storm Phaze II | solid | 2.48 / .051 | none | strong through oil |
 | 하이 퍼포먼스 | Storm Ion Max Pearl | pearl | 2.47 / .055 | .014 | sharpest at the end |
 | 하이 퍼포먼스 | Hammer Black Widow Toxin | solid | 2.50 / .058 | .016 | earliest and largest |
 
-"verify" means the planning session has no source at hand: find the maker's page, write the numbers and the link here. If no source exists, mark it estimated. Friction values are not published; choose them to get the character in the last column and say so.
+All twelve now have a real published RG/differential at 15 lb (S2 research pass, 2026-12-29); none were estimated. Friction values are still not published for any of them; choose them to get the character in the last column and say so.
+
+Sources: [Storm Ice - BowlerX](https://www.bowlerx.com/storm-ice-storm-black-white-gold-bowling-ball/), [Hammer Black Pearl Urethane - bowlingthismonth](https://www.bowlingthismonth.com/bowling-ball-review/hammer-black-pearl-urethane/), [Hammer Arctic Vibe - carrydown](https://www.carrydown.com/balls/hammer-arctic-vibe/), [Storm Bionic - bowling.com](https://www.bowling.com/knowledge-hub/bowling-balls/ball-reviews/ball-review-storm-bionic), [Brunswick T Zone - bowlingindex](https://www.bowlingindex.com/brunswick-t-zone-deep-space.html).
+
+Known per-weight variation (RG/diff), from the same sources as above or the earlier pass:
+- Hammer Black Pearl Urethane: 16 lb 2.610/.030, 15 lb 2.650/.015, 14 lb 2.680/.013, 13 lb 2.631/.020, 12 lb 2.628/.026 (same core/diff pattern used for Purple Pearl Urethane, estimated, since Storm/Hammer urethane pearls from the same era commonly share a weight-block family - mark as estimated until a Purple Pearl-specific source is found).
+- Storm Tropical Surge: 14 lb 2.60/.025, 12 lb 2.64/.020 (existing source).
+- Brunswick Rhino: 16 lb 2.511/.030, 14 lb 2.540/.030, 12 lb 2.579/.030 (existing source).
+- Storm Phaze II: 16 lb 2.48/.051, 14 lb 2.53/.050, 12 lb 2.65/.035 (existing source).
+- Hammer Hammerhead: 16 lb 2.500/.039, 14 lb 2.510/.048, 12 lb 2.608/.040 (existing source).
+- Remaining balls (T Zone, Ice, Arctic Vibe, Bionic, Ion Max Pearl, Black Widow Toxin): only the 15 lb spec was found in this pass; per-weight tables are not yet sourced. S2.4 should either find them or use the same "RG rises, differential falls as weight drops" pattern seen in the sourced balls above as an estimated approximation, marked as such.
 
 Weights change the numbers. Known examples, RG / diff: Tropical Surge 14 lb 2.60/.025, 12 lb 2.64/.020; Rhino 16 lb 2.511/.030, 14 lb 2.540/.030, 12 lb 2.579/.030; Phaze II 16 lb 2.48/.051, 14 lb 2.53/.050, 12 lb 2.65/.035; Hammerhead 16 lb 2.500/.039, 14 lb 2.510/.048, 12 lb 2.608/.040.
 

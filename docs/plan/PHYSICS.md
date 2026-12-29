@@ -29,6 +29,14 @@ Sources: https://bowling-stars.com/us/blogs/news/bowling-oil-pattern-library (li
 
 Build each grid from the published load table (boards, loads, distances, forward and reverse) where it can be read. Otherwise shape it from length, volume and ratio and mark it "approximated" in the table above/implementation notes. Volume must matter: more oil means less friction and slower wear.
 
+### Main Street V2 full load table (read, 2026-12-29)
+From [the Kegel pattern file](https://oilpattern.com/docs/patterns/kegel/899.pdf) (also mirrored at [seniorbowling.cz](https://www.seniorbowling.cz/file/626/2022-04-main-street-v2.pdf)): 41 ft, 24.35 mL total (forward 14.65 mL, reverse 9.7 mL), 50µL Kegel pump, 36 ft drop brush, ratio 12.5:1. 293 forward board-crossings + 194 reverse = 487 total.
+- Forward: 2L/2R at 0→3 ft (2 loads), 8L/8R at 3→10 ft (3 loads), 10L/10R at 10→20 ft (4 loads), 13L/13R at 20→30 ft (4 loads), 2L/2R at 30→36 ft and 36→41 ft (0 loads).
+- Reverse: 2L/2R at 36→34 ft (0 loads), 15L/15R at 34→31 ft (1 load), 14L/14R at 31→23 ft (3 loads), 13L/13R at 23→16 ft (3 loads), 11L/11R at 16→10 ft (3 loads), 10L/10R at 10→6 ft (2 loads), 2L/2R at 6→0 ft (0 loads).
+
+### Other nine patterns (status, 2026-12-29)
+Length/volume/ratio in the table above are confirmed from [bowling-stars.com](https://bowling-stars.com/us/blogs/news/bowling-oil-pattern-library) and the PBA's/USBC's own pattern pages (e.g. the [2026 PBA Shark 48 page](https://patternlibrary.kegel.net/pattern/daec2269-51d3-ef11-8eea-6045bd057455), the [2026 USBC Senior Championships page](https://patternlibrary.kegel.net/pattern/937caad5-d272-f011-bec2-00224803f80b)). The Kegel/PBA/USBC pattern library hosts the full board-by-board load table for each as a PDF (e.g. `patternlibrary.kegel.net`, `pba.com/sites/pba/files/...`), but reading all nine board-by-board tables in full was not finished in this research pass - S2.1 should pull each pattern's own PDF from its page above and transcribe it the same way Main Street V2 is done here, or approximate from length/volume/ratio and mark it so if a given PDF turns out not to be readable.
+
 Measured by the planning session with the branch model (side = 1/ratio; 제임스, 에마, 라이언; one ball): the Main Street line failed on 8 of the other 9 patterns for each of them, which is good. Repeating one line gave up to 12 strikes in a row on the easy patterns, so wear alone is too weak and carry-down/pattern shape must do real work.
 
 <a id="shared-lane"></a>
