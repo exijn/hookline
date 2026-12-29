@@ -749,15 +749,26 @@
     "client/src/people.js"
    ],
    "waitsForOwner": null,
-   "status": "doing",
+   "status": "done",
    "notes": [
     {
      "at": "2026-12-29 09:42Z",
      "text": "started at 59be483"
+    },
+    {
+     "at": "2026-12-29 09:54Z",
+     "text": "Measured ten bowlers. Planted displacement 43.67-59.70 cm before, 0.00 cm after. Knee maximum 9.94 to 7.50 degrees per 120 Hz frame. Slide 34.24-46.65 cm forward, toes at least 26.23 cm short of the foul line. Ryan and Chloe take five steps. Zero approach collision proxy frames, grip 0.70 cm, all release coordinates and T identical. Side and throw-camera strips saved in docs/shots/s4.3. Existing throw camera crops the first steps for some players. Camera follow-up and proxy limits are in docs/handover-steps.md."
+    },
+    {
+     "at": "2026-12-29 09:58Z",
+     "text": "done: All ten pass motion-check --check at 120 Hz: max 0.00 cm planted displacement; Ryan and Chloe 5 steps, remaining bowlers 4; one forward slide on opposite foot with toe margin at least 26.23 cm; max knee change 7.50 deg; no approach collision proxy overlaps; grip max 0.70 cm; exact release coordinates and T. Reviewed 40 before/after strips for stride and style. Golden 100 identical and verify full passed in 398 s."
     }
    ],
-   "evidence": null,
-   "verified": null
+   "evidence": "All ten pass motion-check --check at 120 Hz: max 0.00 cm planted displacement; Ryan and Chloe 5 steps, remaining bowlers 4; one forward slide on opposite foot with toe margin at least 26.23 cm; max knee change 7.50 deg; no approach collision proxy overlaps; grip max 0.70 cm; exact release coordinates and T. Reviewed 40 before/after strips for stride and style. Golden 100 identical and verify full passed in 398 s.",
+   "verified": {
+    "at": "2026-12-29T09:58:26.870Z",
+    "code": "57df13355d9fbce1"
+   }
   },
   {
    "id": "S4.4",

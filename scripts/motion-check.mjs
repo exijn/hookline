@@ -6,7 +6,9 @@ import path from 'node:path';
 
 const base = process.env.URL || 'http://localhost:5173';
 const chrome = process.env.CHROME || ['/usr/bin/google-chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', 'C:/Program Files/Google/Chrome/Application/chrome.exe'].find(p => fs.existsSync(p));
-const [out, label = 'after'] = process.argv.slice(2);
+const argv = process.argv.slice(2);
+const verify = argv.includes('--check');
+const [out, label = 'after'] = argv.filter(arg => arg !== '--check');
 const ids = ['tom', 'james', 'victor', 'emma', 'grace', 'otto', 'ryan', 'chloe', 'max', 'tyler'];
 if (out) fs.mkdirSync(out, {recursive: true});
 
@@ -46,19 +48,23 @@ try {
       const feet = {L: [], R: []}, previousAngle = {};
       const maxKnee = {L: 0, R: 0};
       const collision = Object.fromEntries(['ballThigh','ballBody','armThigh','armBody'].map(key => [key, {frames: 0, minCm: Infinity}]));
-      const mark = (key, distance) => {
+      const mark = (key, distance, u) => {
         const m = collision[key];
-        m.minCm = Math.min(m.minCm, distance * 100);
-        if (distance < 0) m.frames++;
+        if (distance * 100 < m.minCm) { m.minCm = distance * 100; m.worstU = u; }
+        if (distance < 0) {
+          m.frames++;
+          m.firstU ??= u;
+          m.lastU = u;
+        }
       };
-      let gripCm = 0, surfaceCm = 0;
+      let gripCm = 0, surfaceCm = 0, gripU = 0;
       const sample = u => {
         g.st.t = u * R.c.T;
         g.st.clock = 1 + g.st.t;
         g.tick(0);
         P.root.updateWorldMatrix(true, true);
       };
-      let samples = 0;
+      let samples = 0, unsupportedFrames = 0;
       for (let t = 0; t < R.c.T; t = ++samples / 120) {
         const u = t / R.c.T;
         sample(u);
@@ -83,12 +89,13 @@ try {
           if (previousAngle[s] !== undefined) maxKnee[s] = Math.max(maxKnee[s], Math.abs(angle - previousAngle[s]));
           previousAngle[s] = angle;
         }
+        if (Object.values(feet).every(runs => runs.at(-1).phase === 'swinging')) unsupportedFrames++;
         const chest = position('chest'), hips = position('hips');
         const trunk = [hips.clone().lerp(chest,.15), hips.clone().lerp(chest,.88)];
         const thighDistance = point => Math.min(...Object.values(world).map(({hip,knee}) => segmentDistance(point, hip.clone().lerp(knee,.10), knee))) - .065 * R.k;
         const torsoDistance = point => segmentDistance(point,...trunk) - .135 * R.k;
-        mark('ballThigh', thighDistance(ball) - .1085);
-        mark('ballBody', torsoDistance(ball) - .1085);
+        mark('ballThigh', thighDistance(ball) - .1085, u);
+        mark('ballBody', torsoDistance(ball) - .1085, u);
         const arms = [];
         for (const s of ['L','R']) {
           const shoulder = position('uarm'+s), elbow = position('farm'+s), wrist = position('hand'+s), finger = position('f3'+s);
@@ -98,14 +105,16 @@ try {
             arms.push([elbow.clone().lerp(wrist,f), .026], [wrist.clone().lerp(finger,f), .014]);
           }
         }
-        mark('armThigh', Math.min(...arms.map(([point,r]) => thighDistance(point) - r * R.k)));
-        mark('armBody', Math.min(...arms.map(([point,r]) => torsoDistance(point) - r * R.k)));
+        mark('armThigh', Math.min(...arms.map(([point,r]) => thighDistance(point) - r * R.k)), u);
+        mark('armBody', Math.min(...arms.map(([point,r]) => torsoDistance(point) - r * R.k)), u);
         const finger = position('f3'+A);
         const hole = new Vector3(0,.955,.27).normalize().multiplyScalar(.1085).applyQuaternion(g.A.ball.quaternion).add(ball);
-        gripCm = Math.max(gripCm, 100 * finger.distanceTo(hole));
+        const gap = 100 * finger.distanceTo(hole);
+        if (gap > gripCm) { gripCm = gap; gripU = u; }
         surfaceCm = Math.max(surfaceCm, 100 * Math.abs(finger.distanceTo(ball) - .1085));
       }
-      const row = {name: player.name, hand: A, samples, T: R.c.T, release: R.rel.toArray(), gripCm, surfaceCm,
+      const stepCount = Object.values(feet).flatMap(runs => runs.slice(0,-1)).filter(run => run.phase === 'swinging').length;
+      const row = {name: player.name, hand: A, samples, stepCount, unsupportedFrames, T: R.c.T, release: R.rel.toArray(), gripCm, gripU, surfaceCm,
         feet: Object.fromEntries(Object.entries(feet).map(([s,runs]) => [s,runs.map(({first,last,...run}) => run)])), maxKnee, collision};
       const images = {};
       if (capture) {
@@ -113,18 +122,23 @@ try {
         const panel = document.createElement('canvas');
         panel.width = 1280; panel.height = 360;
         const ctx = panel.getContext('2d');
-        const times = [0,.16,.31,.46,.61,.73,.85,.99];
+        const times = [0,.16,.31,.46,.61,.75,.9,1.15];
         for (const view of ['throw', 'side']) {
           for (const [n,u] of times.entries()) {
-            sample(u);
+            g.st.mode = 'swing';
             g.cam.position.copy(camera.position);
             g.cam.quaternion.copy(camera.quaternion);
             g.cam.fov = camera.fov;
+            if (u < 1) sample(u);
+            else {
+              sample(.99);
+              for (let i = 0; i < Math.round((u-.99)*R.c.T*120); i++) g.tick(1/120);
+            }
             if (view === 'side') {
               const x = g.A.ball.position.x;
-              g.cam.position.set(x + R.c.hand * 4.8, 1.12, 1.42);
-              g.cam.lookAt(x, .92, 1.42);
-              g.cam.fov = 28;
+              g.cam.position.set(x + R.c.hand * 4.8, 1.65, 1.64);
+              g.cam.lookAt(x, .92, 1.64);
+              g.cam.fov = 32;
             }
             g.cam.updateProjectionMatrix();
             g.cam.updateMatrixWorld(true);
@@ -144,7 +158,28 @@ try {
     for (const [view, jpg] of Object.entries(images)) fs.writeFileSync(path.join(out, [label,id,view].join('-')+'.jpg'), Buffer.from(jpg,'base64'));
     const planted = Math.max(...Object.values(row.feet).flat().filter(p => p.phase === 'planted').map(p => p.maxFromStartCm));
     const slides = row.feet[row.hand === 'L' ? 'R' : 'L'].filter(p => p.phase === 'sliding');
-    console.log(id+': planted '+planted.toFixed(2)+' cm; slide '+slides.map(s => s.pathCm.toFixed(2)).join(', ')+' cm; knee '+Math.max(...Object.values(row.maxKnee)).toFixed(2)+' degrees; grip '+row.gripCm.toFixed(2)+' cm; collision frames '+Object.values(row.collision).map(x => x.frames).join('/'));
+    console.log(id+': '+row.stepCount+' steps; planted '+planted.toFixed(2)+' cm; slide '+slides.map(s => s.pathCm.toFixed(2)).join(', ')+' cm; knee '+Math.max(...Object.values(row.maxKnee)).toFixed(2)+' degrees; grip '+row.gripCm.toFixed(2)+' cm at '+row.gripU.toFixed(3)+' (surface '+row.surfaceCm.toFixed(2)+' cm); collision frames '+Object.values(row.collision).map(x => x.frames).join('/'));
   }
   if (out) fs.writeFileSync(path.join(out,label+'.json'), JSON.stringify(rows,null,2)+'\n');
+  if (verify) {
+    const before = JSON.parse(fs.readFileSync(new URL('../docs/shots/s4.3/before.json',import.meta.url),'utf8'));
+    for (const row of rows) {
+      const original = before.find(r => r.id === row.id);
+      const opposite = row.hand === 'L' ? 'R' : 'L';
+      const slide = row.feet[opposite].filter(run => run.phase === 'sliding');
+      const expectedSteps = ['ryan','chloe'].includes(row.id) ? 5 : 4;
+      const checks = {
+        steps: row.stepCount === expectedSteps && row.unsupportedFrames === 0,
+        contact: Object.values(row.feet).flat().filter(run => run.phase === 'planted').every(run => run.maxFromStartCm <= 1),
+        slide: !row.feet[row.hand].some(run => run.phase === 'sliding') && slide.length === 1 && slide[0].pathCm > 0 && slide[0].backtrackCm < .01 && slide[0].minToeCm > 0,
+        knees: Math.max(...Object.values(row.maxKnee)) < 12,
+        collisionProxies: Object.values(row.collision).every(entry => entry.frames === 0),
+        grip: row.gripCm <= 1,
+        release: row.T === original.T && row.release.every((value, i) => value === original.release[i])
+      };
+      const failed = Object.keys(checks).filter(key => !checks[key]);
+      if (failed.length) { console.error(row.id+': '+failed.join(', ')); process.exitCode = 1; }
+    }
+    if (!process.exitCode) console.log('Motion checks passed for all ten bowlers.');
+  }
 } finally { await browser.close(); }

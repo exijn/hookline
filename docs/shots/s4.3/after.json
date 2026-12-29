@@ -1,0 +1,1608 @@
+[
+  {
+    "id": "tom",
+    "name": "톰",
+    "hand": "R",
+    "samples": 204,
+    "stepCount": 4,
+    "unsupportedFrames": 0,
+    "T": 1.7,
+    "release": [
+      -0.091031723054397,
+      0.6505841547413426,
+      3.5317993900061033
+    ],
+    "gripCm": 0.7020375930233419,
+    "gripU": 0.5882352941176471,
+    "surfaceCm": 0.7020375930233386,
+    "feet": {
+      "L": [
+        {
+          "phase": "planted",
+          "start": 0,
+          "end": 0.2107843137254902,
+          "pathCm": 1.636079110213169e-12,
+          "maxFromStartCm": 6.28650001660909e-14,
+          "minToeCm": 340.0011433051397,
+          "backtrackCm": 6.661338147750939e-13
+        },
+        {
+          "phase": "swinging",
+          "start": 0.2156862745098039,
+          "end": 0.4264705882352941,
+          "pathCm": 126.62599594188892,
+          "maxFromStartCm": 123.58850519649663,
+          "minToeCm": 216.4068099882602,
+          "backtrackCm": 0
+        },
+        {
+          "phase": "planted",
+          "start": 0.4313725490196078,
+          "end": 0.6666666666666666,
+          "pathCm": 2.0295057324967232e-12,
+          "maxFromStartCm": 1.0477500027681815e-13,
+          "minToeCm": 216.30997144519992,
+          "backtrackCm": 7.993605777301127e-13
+        },
+        {
+          "phase": "swinging",
+          "start": 0.6715686274509803,
+          "end": 0.8431372549019608,
+          "pathCm": 146.08180626713127,
+          "maxFromStartCm": 143.44560716095063,
+          "minToeCm": 72.82907903545366,
+          "backtrackCm": 0
+        },
+        {
+          "phase": "sliding",
+          "start": 0.8480392156862745,
+          "end": 0.9803921568627452,
+          "pathCm": 44.139392218570386,
+          "maxFromStartCm": 44.139392218570386,
+          "minToeCm": 28.580360323945442,
+          "backtrackCm": 0
+        },
+        {
+          "phase": "planted",
+          "start": 0.9852941176470589,
+          "end": 0.9950980392156863,
+          "pathCm": 7.775259525853951e-14,
+          "maxFromStartCm": 7.468261590855957e-14,
+          "minToeCm": 28.439417959819664,
+          "backtrackCm": 6.661338147750939e-14
+        }
+      ],
+      "R": [
+        {
+          "phase": "planted",
+          "start": 0,
+          "end": 0.024509803921568627,
+          "pathCm": 1.3519324887714555e-13,
+          "maxFromStartCm": 4.585973723508303e-14,
+          "minToeCm": 342.3349390006103,
+          "backtrackCm": 4.440892098500626e-14
+        },
+        {
+          "phase": "swinging",
+          "start": 0.029411764705882356,
+          "end": 0.20098039215686275,
+          "pathCm": 63.012457939654574,
+          "maxFromStartCm": 56.99236819114289,
+          "minToeCm": 285.23751835386986,
+          "backtrackCm": 0
+        },
+        {
+          "phase": "planted",
+          "start": 0.20588235294117646,
+          "end": 0.4362745098039216,
+          "pathCm": 2.240268120345987e-12,
+          "maxFromStartCm": 8.953324472521798e-14,
+          "minToeCm": 285.1569444615815,
+          "backtrackCm": 9.325873406851315e-13
+        },
+        {
+          "phase": "swinging",
+          "start": 0.4411764705882353,
+          "end": 0.6568627450980392,
+          "pathCm": 149.50327654427073,
+          "maxFromStartCm": 146.92771905005068,
+          "minToeCm": 138.21508337932698,
+          "backtrackCm": 0
+        },
+        {
+          "phase": "planted",
+          "start": 0.6617647058823529,
+          "end": 0.8480392156862745,
+          "pathCm": 1.2298074725232736e-12,
+          "maxFromStartCm": 5.253434695803222e-14,
+          "minToeCm": 138.1278156469361,
+          "backtrackCm": 3.552713678800501e-13
+        },
+        {
+          "phase": "swinging",
+          "start": 0.8529411764705882,
+          "end": 0.9950980392156863,
+          "pathCm": 29.660635757136937,
+          "maxFromStartCm": 29.219214791180214,
+          "minToeCm": 127.28098859678485,
+          "backtrackCm": 0
+        }
+      ]
+    },
+    "maxKnee": {
+      "L": 6.968931818925398,
+      "R": 4.902270232722458
+    },
+    "collision": {
+      "ballThigh": {
+        "frames": 0,
+        "minCm": 9.064611606717142,
+        "worstU": 0.5049019607843137
+      },
+      "ballBody": {
+        "frames": 0,
+        "minCm": 11.423019683200085,
+        "worstU": 0.681372549019608
+      },
+      "armThigh": {
+        "frames": 0,
+        "minCm": 15.634556797186056,
+        "worstU": 0.4705882352941177
+      },
+      "armBody": {
+        "frames": 0,
+        "minCm": 5.957584572144501,
+        "worstU": 0
+      }
+    }
+  },
+  {
+    "id": "james",
+    "name": "제임스",
+    "hand": "R",
+    "samples": 204,
+    "stepCount": 4,
+    "unsupportedFrames": 0,
+    "T": 1.7,
+    "release": [
+      -0.08936793323463878,
+      0.6079967281786608,
+      3.31575754741998
+    ],
+    "gripCm": 0.701099302053493,
+    "gripU": 0.4607843137254902,
+    "surfaceCm": 0.7010993020534872,
+    "feet": {
+      "L": [
+        {
+          "phase": "planted",
+          "start": 0,
+          "end": 0.2107843137254902,
+          "pathCm": 1.5408227075969451e-12,
+          "maxFromStartCm": 9.159339953157541e-14,
+          "minToeCm": 319.55202226113664,
+          "backtrackCm": 6.217248937900877e-13
+        },
+        {
+          "phase": "swinging",
+          "start": 0.2156862745098039,
+          "end": 0.4264705882352941,
+          "pathCm": 118.37542112362519,
+          "maxFromStartCm": 115.53584427788859,
+          "minToeCm": 204.0107500225294,
+          "backtrackCm": 0
+        },
+        {
+          "phase": "planted",
+          "start": 0.4313725490196078,
+          "end": 0.6666666666666666,
+          "pathCm": 1.7505078971472336e-12,
+          "maxFromStartCm": 5.2662502028650517e-14,
+          "minToeCm": 203.92020077548713,
+          "backtrackCm": 6.661338147750939e-13
+        },
+        {
+          "phase": "swinging",
+          "start": 0.6715686274509803,
+          "end": 0.8431372549019608,
+          "pathCm": 136.56354847789208,
+          "maxFromStartCm": 134.09911629681707,
+          "minToeCm": 69.78810717179408,
+          "backtrackCm": 0
+        },
+        {
+          "phase": "sliding",
+          "start": 0.8480392156862745,
+          "end": 0.9803921568627452,
+          "pathCm": 41.26340016636088,
+          "maxFromStartCm": 41.263400166360874,
+          "minToeCm": 28.422495043314548,
+          "backtrackCm": 0
+        },
+        {
+          "phase": "planted",
+          "start": 0.9852941176470589,
+          "end": 0.9950980392156863,
+          "pathCm": 7.484458880589804e-14,
+          "maxFromStartCm": 5.79553433516819e-14,
+          "minToeCm": 28.290736066151577,
+          "backtrackCm": 1.1102230246251565e-14
+        }
+      ],
+      "R": [
+        {
+          "phase": "planted",
+          "start": 0,
+          "end": 0.024509803921568627,
+          "pathCm": 1.1210896713779404e-13,
+          "maxFromStartCm": 4.441434166503682e-14,
+          "minToeCm": 321.73375474199804,
+          "backtrackCm": 4.440892098500626e-14
+        },
+        {
+          "phase": "swinging",
+          "start": 0.029411764705882356,
+          "end": 0.20098039215686275,
+          "pathCm": 58.90675282873567,
+          "maxFromStartCm": 53.27891429620296,
+          "minToeCm": 268.3566694588621,
+          "backtrackCm": 0
+        },
+        {
+          "phase": "planted",
+          "start": 0.20588235294117646,
+          "end": 0.4362745098039216,
+          "pathCm": 1.794363893375182e-12,
+          "maxFromStartCm": 5.964321401387378e-14,
+          "minToeCm": 268.28130896089584,
+          "backtrackCm": 7.993605777301127e-13
+        },
+        {
+          "phase": "swinging",
+          "start": 0.4411764705882353,
+          "end": 0.6568627450980392,
+          "pathCm": 139.76208588646816,
+          "maxFromStartCm": 137.35434408954427,
+          "minToeCm": 130.9137598824726,
+          "backtrackCm": 0
+        },
+        {
+          "phase": "planted",
+          "start": 0.6617647058823529,
+          "end": 0.8480392156862745,
+          "pathCm": 1.3036024223004585e-12,
+          "maxFromStartCm": 8.917558584610713e-14,
+          "minToeCm": 130.8321626666332,
+          "backtrackCm": 3.9968028886505635e-13
+        },
+        {
+          "phase": "swinging",
+          "start": 0.8529411764705882,
+          "end": 0.9950980392156863,
+          "pathCm": 27.728036588607377,
+          "maxFromStartCm": 27.315377305264764,
+          "minToeCm": 120.6891460264729,
+          "backtrackCm": 0
+        }
+      ]
+    },
+    "maxKnee": {
+      "L": 6.960488717367383,
+      "R": 4.904391291882632
+    },
+    "collision": {
+      "ballThigh": {
+        "frames": 0,
+        "minCm": 8.657157496941796,
+        "worstU": 0.5
+      },
+      "ballBody": {
+        "frames": 0,
+        "minCm": 9.218183590775713,
+        "worstU": 0.7107843137254902
+      },
+      "armThigh": {
+        "frames": 0,
+        "minCm": 15.310447286514242,
+        "worstU": 0.4705882352941177
+      },
+      "armBody": {
+        "frames": 0,
+        "minCm": 6.268064589521402,
+        "worstU": 0.7352941176470589
+      }
+    }
+  },
+  {
+    "id": "victor",
+    "name": "빅터",
+    "hand": "L",
+    "samples": 194,
+    "stepCount": 4,
+    "unsupportedFrames": 0,
+    "T": 1.61,
+    "release": [
+      0.09363015261461764,
+      0.6674187708114585,
+      3.720117108623406
+    ],
+    "gripCm": 0.7014757812596378,
+    "gripU": 0.5745341614906833,
+    "surfaceCm": 0.7014757812596251,
+    "feet": {
+      "L": [
+        {
+          "phase": "planted",
+          "start": 0,
+          "end": 0.020703933747412008,
+          "pathCm": 8.029796030622514e-14,
+          "maxFromStartCm": 3.37661150723213e-14,
+          "minToeCm": 360.4277108623406,
+          "backtrackCm": 0
+        },
+        {
+          "phase": "swinging",
+          "start": 0.02587991718426501,
+          "end": 0.20186335403726707,
+          "pathCm": 66.66920542709599,
+          "maxFromStartCm": 60.25775294887895,
+          "minToeCm": 300.16315527620253,
+          "backtrackCm": 0
+        },
+        {
+          "phase": "planted",
+          "start": 0.20703933747412007,
+          "end": 0.43995859213250516,
+          "pathCm": 1.9397912055961027e-12,
+          "maxFromStartCm": 1.1104181638668013e-13,
+          "minToeCm": 300.1113628349824,
+          "backtrackCm": 7.105427357601002e-13
+        },
+        {
+          "phase": "swinging",
+          "start": 0.44513457556935815,
+          "end": 0.6573498964803313,
+          "pathCm": 157.48251076690576,
+          "maxFromStartCm": 154.78271630717563,
+          "minToeCm": 145.07791754268771,
+          "backtrackCm": 0
+        },
+        {
+          "phase": "planted",
+          "start": 0.6625258799171843,
+          "end": 0.8488612836438924,
+          "pathCm": 1.2127859325254986e-12,
+          "maxFromStartCm": 5.1553693594682285e-14,
+          "minToeCm": 145.0121821932044,
+          "backtrackCm": 3.9968028886505635e-13
+        },
+        {
+          "phase": "swinging",
+          "start": 0.8540372670807453,
+          "end": 0.9989648033126294,
+          "pathCm": 32.38825550162196,
+          "maxFromStartCm": 31.86106888541404,
+          "minToeCm": 132.95902004102348,
+          "backtrackCm": 0
+        }
+      ],
+      "R": [
+        {
+          "phase": "planted",
+          "start": 0,
+          "end": 0.2122153209109731,
+          "pathCm": 1.7992408519035159e-12,
+          "maxFromStartCm": 5.578801654593729e-14,
+          "minToeCm": 357.96581910612184,
+          "backtrackCm": 6.217248937900877e-13
+        },
+        {
+          "phase": "swinging",
+          "start": 0.21739130434782605,
+          "end": 0.4296066252587991,
+          "pathCm": 133.6414892010568,
+          "maxFromStartCm": 130.4308915987195,
+          "minToeCm": 227.4868345943625,
+          "backtrackCm": 0
+        },
+        {
+          "phase": "planted",
+          "start": 0.4347826086956521,
+          "end": 0.6677018633540373,
+          "pathCm": 1.8506534632194048e-12,
+          "maxFromStartCm": 9.192921513844874e-14,
+          "minToeCm": 227.4855560265308,
+          "backtrackCm": 5.773159728050814e-13
+        },
+        {
+          "phase": "swinging",
+          "start": 0.6728778467908901,
+          "end": 0.8436853002070394,
+          "pathCm": 154.0347731557449,
+          "maxFromStartCm": 151.25935229173126,
+          "minToeCm": 76.10422599367367,
+          "backtrackCm": 0
+        },
+        {
+          "phase": "sliding",
+          "start": 0.8488612836438924,
+          "end": 0.9834368530020703,
+          "pathCm": 46.65379651222961,
+          "maxFromStartCm": 46.65379651222961,
+          "minToeCm": 29.320633363687588,
+          "backtrackCm": 0
+        },
+        {
+          "phase": "planted",
+          "start": 0.9886128364389233,
+          "end": 0.9989648033126294,
+          "pathCm": 6.938893903907228e-14,
+          "maxFromStartCm": 4.718447854656915e-14,
+          "minToeCm": 29.30326965092562,
+          "backtrackCm": 0
+        }
+      ]
+    },
+    "maxKnee": {
+      "L": 4.938965198451626,
+      "R": 7.220562762845162
+    },
+    "collision": {
+      "ballThigh": {
+        "frames": 0,
+        "minCm": 10.062842341358934,
+        "worstU": 0.48654244306418215
+      },
+      "ballBody": {
+        "frames": 0,
+        "minCm": 14.47972380094119,
+        "worstU": 0
+      },
+      "armThigh": {
+        "frames": 0,
+        "minCm": 15.585752655883974,
+        "worstU": 0.4658385093167702
+      },
+      "armBody": {
+        "frames": 0,
+        "minCm": 5.880152885801521,
+        "worstU": 0
+      }
+    }
+  },
+  {
+    "id": "emma",
+    "name": "에마",
+    "hand": "L",
+    "samples": 194,
+    "stepCount": 4,
+    "unsupportedFrames": 0,
+    "T": 1.61,
+    "release": [
+      0.04190726141550746,
+      0.5814213928281775,
+      3.061072219233375
+    ],
+    "gripCm": 0.7009033447644561,
+    "gripU": 0.11387163561076603,
+    "surfaceCm": 0.7009033447644641,
+    "feet": {
+      "L": [
+        {
+          "phase": "planted",
+          "start": 0,
+          "end": 0.020703933747412008,
+          "pathCm": 1.4823270330485318e-13,
+          "maxFromStartCm": 4.585973723508303e-14,
+          "minToeCm": 298.43922192333747,
+          "backtrackCm": 8.881784197001252e-14
+        },
+        {
+          "phase": "swinging",
+          "start": 0.02587991718426501,
+          "end": 0.20186335403726707,
+          "pathCm": 54.2370903200126,
+          "maxFromStartCm": 49.02121104087848,
+          "minToeCm": 249.41214122985116,
+          "backtrackCm": 0
+        },
+        {
+          "phase": "planted",
+          "start": 0.20703933747412007,
+          "end": 0.43995859213250516,
+          "pathCm": 1.5656117992116606e-12,
+          "maxFromStartCm": 8.886119947416683e-14,
+          "minToeCm": 249.37034229928886,
+          "backtrackCm": 5.773159728050814e-13
+        },
+        {
+          "phase": "swinging",
+          "start": 0.44513457556935815,
+          "end": 0.6573498964803313,
+          "pathCm": 128.11601856613083,
+          "maxFromStartCm": 125.91966726690956,
+          "minToeCm": 123.24653547602824,
+          "backtrackCm": 0
+        },
+        {
+          "phase": "planted",
+          "start": 0.6625258799171843,
+          "end": 0.8488612836438924,
+          "pathCm": 1.1581432651362489e-12,
+          "maxFromStartCm": 6.923611508150808e-14,
+          "minToeCm": 123.19322326602125,
+          "backtrackCm": 3.9968028886505635e-13
+        },
+        {
+          "phase": "swinging",
+          "start": 0.8540372670807453,
+          "end": 0.9989648033126294,
+          "pathCm": 26.348667689913345,
+          "maxFromStartCm": 25.919788000473527,
+          "minToeCm": 113.708800421579,
+          "backtrackCm": 0
+        }
+      ],
+      "R": [
+        {
+          "phase": "planted",
+          "start": 0,
+          "end": 0.2122153209109731,
+          "pathCm": 1.798175782033586e-12,
+          "maxFromStartCm": 9.04082224356802e-14,
+          "minToeCm": 296.43641051011093,
+          "backtrackCm": 7.549516567451064e-13
+        },
+        {
+          "phase": "swinging",
+          "start": 0.21739130434782605,
+          "end": 0.4296066252587991,
+          "pathCm": 108.72074256569444,
+          "maxFromStartCm": 106.1088399485318,
+          "minToeCm": 190.288441729264,
+          "backtrackCm": 0
+        },
+        {
+          "phase": "planted",
+          "start": 0.4347826086956521,
+          "end": 0.6677018633540373,
+          "pathCm": 1.1199064183072847e-12,
+          "maxFromStartCm": 9.321907481344795e-14,
+          "minToeCm": 190.287405609108,
+          "backtrackCm": 3.552713678800501e-13
+        },
+        {
+          "phase": "swinging",
+          "start": 0.6728778467908901,
+          "end": 0.8436853002070394,
+          "pathCm": 125.3111965344552,
+          "maxFromStartCm": 123.0533212363588,
+          "minToeCm": 67.13478653653762,
+          "backtrackCm": 0
+        },
+        {
+          "phase": "sliding",
+          "start": 0.8488612836438924,
+          "end": 0.9834368530020703,
+          "pathCm": 37.9540472845786,
+          "maxFromStartCm": 37.95404728457859,
+          "minToeCm": 29.075212665306495,
+          "backtrackCm": 0
+        },
+        {
+          "phase": "planted",
+          "start": 0.9886128364389233,
+          "end": 0.9989648033126294,
+          "pathCm": 8.546134523555452e-14,
+          "maxFromStartCm": 4.6111025347562033e-14,
+          "minToeCm": 29.061086844377172,
+          "backtrackCm": 3.885780586188048e-14
+        }
+      ]
+    },
+    "maxKnee": {
+      "L": 4.9170453277668855,
+      "R": 7.231150870622315
+    },
+    "collision": {
+      "ballThigh": {
+        "frames": 0,
+        "minCm": 4.96381331905764,
+        "worstU": 0.49171842650103514
+      },
+      "ballBody": {
+        "frames": 0,
+        "minCm": 9.906123194520426,
+        "worstU": 0
+      },
+      "armThigh": {
+        "frames": 0,
+        "minCm": 13.32634759542455,
+        "worstU": 0.4606625258799172
+      },
+      "armBody": {
+        "frames": 0,
+        "minCm": 5.237876728694657,
+        "worstU": 0
+      }
+    }
+  },
+  {
+    "id": "grace",
+    "name": "그레이스",
+    "hand": "R",
+    "samples": 204,
+    "stepCount": 4,
+    "unsupportedFrames": 0,
+    "T": 1.7,
+    "release": [
+      -0.03686692218019633,
+      0.532969000230434,
+      2.7854373603879576
+    ],
+    "gripCm": 0.7003085377072343,
+    "gripU": 0.5245098039215687,
+    "surfaceCm": 0.7003085377072282,
+    "feet": {
+      "L": [
+        {
+          "phase": "planted",
+          "start": 0,
+          "end": 0.2107843137254902,
+          "pathCm": 1.701149776098712e-12,
+          "maxFromStartCm": 9.171947447016607e-14,
+          "minToeCm": 270.2951087036335,
+          "backtrackCm": 7.105427357601002e-13
+        },
+        {
+          "phase": "swinging",
+          "start": 0.2156862745098039,
+          "end": 0.4264705882352941,
+          "pathCm": 98.24017159663778,
+          "maxFromStartCm": 95.883596946773,
+          "minToeCm": 174.40670796844876,
+          "backtrackCm": 0
+        },
+        {
+          "phase": "planted",
+          "start": 0.4313725490196078,
+          "end": 0.6666666666666666,
+          "pathCm": 1.2133529414219724e-12,
+          "maxFromStartCm": 6.866350197783356e-14,
+          "minToeCm": 174.33185994003662,
+          "backtrackCm": 3.9968028886505635e-13
+        },
+        {
+          "phase": "swinging",
+          "start": 0.6715686274509803,
+          "end": 0.8431372549019608,
+          "pathCm": 113.33456142304118,
+          "maxFromStartCm": 111.28932062846577,
+          "minToeCm": 63.0150415211269,
+          "backtrackCm": 0
+        },
+        {
+          "phase": "sliding",
+          "start": 0.8480392156862745,
+          "end": 0.9803921568627452,
+          "pathCm": 34.244638578903285,
+          "maxFromStartCm": 34.244638578903285,
+          "minToeCm": 28.68570669054292,
+          "backtrackCm": 0
+        },
+        {
+          "phase": "planted",
+          "start": 0.9852941176470589,
+          "end": 0.9950980392156863,
+          "pathCm": 1.0872601662807577e-13,
+          "maxFromStartCm": 5.2662502028650517e-14,
+          "minToeCm": 28.576359459479082,
+          "backtrackCm": 5.551115123125783e-14
+        }
+      ],
+      "R": [
+        {
+          "phase": "planted",
+          "start": 0,
+          "end": 0.024509803921568627,
+          "pathCm": 2.0872307859585379e-13,
+          "maxFromStartCm": 4.9655531527733737e-14,
+          "minToeCm": 272.1057360387957,
+          "backtrackCm": 8.881784197001252e-14
+        },
+        {
+          "phase": "swinging",
+          "start": 0.029411764705882356,
+          "end": 0.20098039215686275,
+          "pathCm": 48.88691800346004,
+          "maxFromStartCm": 44.21635533169744,
+          "minToeCm": 227.80737271802792,
+          "backtrackCm": 0
+        },
+        {
+          "phase": "planted",
+          "start": 0.20588235294117646,
+          "end": 0.4362745098039216,
+          "pathCm": 1.7929735161357407e-12,
+          "maxFromStartCm": 9.038958074123782e-14,
+          "minToeCm": 227.74536632732168,
+          "backtrackCm": 7.105427357601002e-13
+        },
+        {
+          "phase": "swinging",
+          "start": 0.4411764705882353,
+          "end": 0.6568627450980392,
+          "pathCm": 115.98903868609248,
+          "maxFromStartCm": 113.99084543748583,
+          "minToeCm": 113.74333361213695,
+          "backtrackCm": 0
+        },
+        {
+          "phase": "planted",
+          "start": 0.6617647058823529,
+          "end": 0.8480392156862745,
+          "pathCm": 8.329337571770126e-13,
+          "maxFromStartCm": 4.744904746134193e-14,
+          "minToeCm": 113.67584421210275,
+          "backtrackCm": 1.7763568394002505e-13
+        },
+        {
+          "phase": "swinging",
+          "start": 0.8529411764705882,
+          "end": 0.9950980392156863,
+          "pathCm": 23.011593510259463,
+          "maxFromStartCm": 22.66912614311753,
+          "minToeCm": 105.56795854263923,
+          "backtrackCm": 0
+        }
+      ]
+    },
+    "maxKnee": {
+      "L": 6.962095801898187,
+      "R": 4.869704995949405
+    },
+    "collision": {
+      "ballThigh": {
+        "frames": 0,
+        "minCm": 3.9120384140208673,
+        "worstU": 0.5
+      },
+      "ballBody": {
+        "frames": 0,
+        "minCm": 4.778378438369756,
+        "worstU": 0.7205882352941178
+      },
+      "armThigh": {
+        "frames": 0,
+        "minCm": 12.952072704404765,
+        "worstU": 0.4607843137254902
+      },
+      "armBody": {
+        "frames": 0,
+        "minCm": 5.321848837576453,
+        "worstU": 0.7450980392156863
+      }
+    }
+  },
+  {
+    "id": "otto",
+    "name": "오토",
+    "hand": "R",
+    "samples": 214,
+    "stepCount": 4,
+    "unsupportedFrames": 0,
+    "T": 1.78,
+    "release": [
+      -0.07215862424910663,
+      0.557974593654968,
+      2.8695471200056235
+    ],
+    "gripCm": 0.7006474754001994,
+    "gripU": 0.46816479400749067,
+    "surfaceCm": 0.7006474754001832,
+    "feet": {
+      "L": [
+        {
+          "phase": "planted",
+          "start": 0,
+          "end": 0.21067415730337077,
+          "pathCm": 1.680393970040371e-12,
+          "maxFromStartCm": 8.968100940422724e-14,
+          "minToeCm": 276.7123083168939,
+          "backtrackCm": 7.105427357601002e-13
+        },
+        {
+          "phase": "swinging",
+          "start": 0.2153558052434457,
+          "end": 0.42602996254681647,
+          "pathCm": 101.78839675162631,
+          "maxFromStartCm": 99.34811648422026,
+          "minToeCm": 177.3614736136515,
+          "backtrackCm": 0
+        },
+        {
+          "phase": "planted",
+          "start": 0.4307116104868914,
+          "end": 0.6694756554307116,
+          "pathCm": 1.230976552613139e-12,
+          "maxFromStartCm": 6.888752704931531e-14,
+          "minToeCm": 177.2629130824709,
+          "backtrackCm": 4.218847493575595e-13
+        },
+        {
+          "phase": "swinging",
+          "start": 0.6741573033707865,
+          "end": 0.8426966292134831,
+          "pathCm": 117.25127928514094,
+          "maxFromStartCm": 115.1471093779644,
+          "minToeCm": 61.922533742894444,
+          "backtrackCm": 0
+        },
+        {
+          "phase": "sliding",
+          "start": 0.8473782771535581,
+          "end": 0.9831460674157303,
+          "pathCm": 35.60256417391356,
+          "maxFromStartCm": 35.60256417391356,
+          "minToeCm": 26.23100665254655,
+          "backtrackCm": 0
+        },
+        {
+          "phase": "planted",
+          "start": 0.9878277153558052,
+          "end": 0.997191011235955,
+          "pathCm": 6.699573456208391e-14,
+          "maxFromStartCm": 3.521787733787174e-14,
+          "minToeCm": 26.212416547168015,
+          "backtrackCm": 3.3306690738754696e-14
+        }
+      ],
+      "R": [
+        {
+          "phase": "planted",
+          "start": 0,
+          "end": 0.02340823970037453,
+          "pathCm": 2.2830366453441496e-13,
+          "maxFromStartCm": 8.95258500891726e-14,
+          "minToeCm": 278.5887120005623,
+          "backtrackCm": 1.3322676295501878e-13
+        },
+        {
+          "phase": "swinging",
+          "start": 0.02808988764044944,
+          "end": 0.20131086142322097,
+          "pathCm": 50.73835295969897,
+          "maxFromStartCm": 45.87457829998543,
+          "minToeCm": 232.6716313897332,
+          "backtrackCm": 0
+        },
+        {
+          "phase": "planted",
+          "start": 0.20599250936329586,
+          "end": 0.4353932584269663,
+          "pathCm": 1.3781314541057454e-12,
+          "maxFromStartCm": 9.163084613369932e-14,
+          "minToeCm": 232.61682175068748,
+          "backtrackCm": 5.329070518200751e-13
+        },
+        {
+          "phase": "swinging",
+          "start": 0.44007490636704116,
+          "end": 0.6554307116104869,
+          "pathCm": 120.12794756059198,
+          "maxFromStartCm": 118.06254369071063,
+          "minToeCm": 114.5518634283939,
+          "backtrackCm": 0
+        },
+        {
+          "phase": "planted",
+          "start": 0.6601123595505618,
+          "end": 0.8473782771535581,
+          "pathCm": 1.0006126736668192e-12,
+          "maxFromStartCm": 7.479857277010653e-14,
+          "minToeCm": 114.40338967958085,
+          "backtrackCm": 2.220446049250313e-13
+        },
+        {
+          "phase": "swinging",
+          "start": 0.8520599250936329,
+          "end": 0.997191011235955,
+          "pathCm": 24.31982777593197,
+          "maxFromStartCm": 23.939058361057917,
+          "minToeCm": 105.46698827077023,
+          "backtrackCm": 0
+        }
+      ]
+    },
+    "maxKnee": {
+      "L": 6.697107575470966,
+      "R": 4.637333492160167
+    },
+    "collision": {
+      "ballThigh": {
+        "frames": 0,
+        "minCm": 2.08112625396374,
+        "worstU": 0.6320224719101124
+      },
+      "ballBody": {
+        "frames": 0,
+        "minCm": 5.602691376600523,
+        "worstU": 0.6413857677902621
+      },
+      "armThigh": {
+        "frames": 0,
+        "minCm": 14.156390917779868,
+        "worstU": 0.47752808988764045
+      },
+      "armBody": {
+        "frames": 0,
+        "minCm": 6.268215002810601,
+        "worstU": 0
+      }
+    }
+  },
+  {
+    "id": "ryan",
+    "name": "라이언",
+    "hand": "R",
+    "samples": 179,
+    "stepCount": 5,
+    "unsupportedFrames": 0,
+    "T": 1.49,
+    "release": [
+      -0.09756656364021059,
+      0.6399353417759622,
+      3.628731574317279
+    ],
+    "gripCm": 0.7021160133344295,
+    "gripU": 0.11185682326621924,
+    "surfaceCm": 0.7021160133344057,
+    "feet": {
+      "L": [
+        {
+          "phase": "planted",
+          "start": 0,
+          "end": 0.011185682326621925,
+          "pathCm": 1.4603109756382613e-13,
+          "maxFromStartCm": 5.578801654593729e-14,
+          "minToeCm": 349.40404856820004,
+          "backtrackCm": 4.440892098500626e-14
+        },
+        {
+          "phase": "swinging",
+          "start": 0.016778523489932886,
+          "end": 0.13982102908277405,
+          "pathCm": 42.702135135376395,
+          "maxFromStartCm": 33.35835882917439,
+          "minToeCm": 316.01660241774397,
+          "backtrackCm": 0
+        },
+        {
+          "phase": "planted",
+          "start": 0.14541387024608501,
+          "end": 0.3131991051454139,
+          "pathCm": 9.118116484651535e-13,
+          "maxFromStartCm": 6.28650001660909e-14,
+          "minToeCm": 315.8725244788101,
+          "backtrackCm": 2.6645352591003757e-13
+        },
+        {
+          "phase": "swinging",
+          "start": 0.3187919463087248,
+          "end": 0.45861297539149887,
+          "pathCm": 104.21236872628924,
+          "maxFromStartCm": 100.3644019106904,
+          "minToeCm": 215.30461120030623,
+          "backtrackCm": 0
+        },
+        {
+          "phase": "planted",
+          "start": 0.46420581655480986,
+          "end": 0.6655480984340045,
+          "pathCm": 1.2950122715595572e-12,
+          "maxFromStartCm": 9.159339953157541e-14,
+          "minToeCm": 215.2779522106402,
+          "backtrackCm": 4.884981308350689e-13
+        },
+        {
+          "phase": "swinging",
+          "start": 0.6711409395973155,
+          "end": 0.8445190156599552,
+          "pathCm": 142.9362780435142,
+          "maxFromStartCm": 140.09290982506042,
+          "minToeCm": 75.1671864690904,
+          "backtrackCm": 0
+        },
+        {
+          "phase": "sliding",
+          "start": 0.8501118568232662,
+          "end": 0.9843400447427293,
+          "pathCm": 45.326462240638854,
+          "maxFromStartCm": 45.32646224063886,
+          "minToeCm": 29.66003945615232,
+          "backtrackCm": 0
+        },
+        {
+          "phase": "planted",
+          "start": 0.9899328859060403,
+          "end": 0.9955257270693513,
+          "pathCm": 4.509747244882934e-14,
+          "maxFromStartCm": 4.509747244882934e-14,
+          "minToeCm": 29.65701528723153,
+          "backtrackCm": 0
+        }
+      ],
+      "R": [
+        {
+          "phase": "planted",
+          "start": 0,
+          "end": 0.14541387024608501,
+          "pathCm": 1.004363948842893e-12,
+          "maxFromStartCm": 1.1802648553503947e-13,
+          "minToeCm": 351.7991574317279,
+          "backtrackCm": 3.552713678800501e-13
+        },
+        {
+          "phase": "swinging",
+          "start": 0.15100671140939598,
+          "end": 0.3076062639821029,
+          "pathCm": 83.80320652553942,
+          "maxFromStartCm": 78.97670858692301,
+          "minToeCm": 272.8112597059307,
+          "backtrackCm": 0
+        },
+        {
+          "phase": "planted",
+          "start": 0.3131991051454139,
+          "end": 0.4697986577181208,
+          "pathCm": 1.3429508408780753e-12,
+          "maxFromStartCm": 6.686678350658489e-14,
+          "minToeCm": 272.7605649353087,
+          "backtrackCm": 5.773159728050814e-13
+        },
+        {
+          "phase": "swinging",
+          "start": 0.4753914988814318,
+          "end": 0.6599552572706935,
+          "pathCm": 133.23709374905724,
+          "maxFromStartCm": 130.22413549795334,
+          "minToeCm": 142.2271530891588,
+          "backtrackCm": 0
+        },
+        {
+          "phase": "planted",
+          "start": 0.6655480984340045,
+          "end": 0.8445190156599552,
+          "pathCm": 9.457676134588951e-13,
+          "maxFromStartCm": 7.025865653487839e-14,
+          "minToeCm": 142.22713187304063,
+          "backtrackCm": 3.3306690738754696e-13
+        },
+        {
+          "phase": "swinging",
+          "start": 0.8501118568232662,
+          "end": 0.9955257270693513,
+          "pathCm": 30.584249941595164,
+          "maxFromStartCm": 30.12380215079018,
+          "minToeCm": 131.10928379180743,
+          "backtrackCm": 0
+        }
+      ]
+    },
+    "maxKnee": {
+      "L": 6.991956661936314,
+      "R": 5.728563884147491
+    },
+    "collision": {
+      "ballThigh": {
+        "frames": 0,
+        "minCm": 10.44866249331098,
+        "worstU": 0.4809843400447427
+      },
+      "ballBody": {
+        "frames": 0,
+        "minCm": 14.13830634317233,
+        "worstU": 0
+      },
+      "armThigh": {
+        "frames": 0,
+        "minCm": 15.52668408544916,
+        "worstU": 0.45861297539149887
+      },
+      "armBody": {
+        "frames": 0,
+        "minCm": 6.235487901839761,
+        "worstU": 0
+      }
+    }
+  },
+  {
+    "id": "chloe",
+    "name": "클로이",
+    "hand": "L",
+    "samples": 179,
+    "stepCount": 5,
+    "unsupportedFrames": 0,
+    "T": 1.49,
+    "release": [
+      0.042083633561072316,
+      0.5924241153207398,
+      3.0939427857529287
+    ],
+    "gripCm": 0.7014307869527919,
+    "gripU": 0.48657718120805366,
+    "surfaceCm": 0.7014307869527934,
+    "feet": {
+      "L": [
+        {
+          "phase": "planted",
+          "start": 0,
+          "end": 0.14541387024608501,
+          "pathCm": 1.0058813998981659e-12,
+          "maxFromStartCm": 5.907440274120146e-14,
+          "minToeCm": 301.5522785752928,
+          "backtrackCm": 3.9968028886505635e-13
+        },
+        {
+          "phase": "swinging",
+          "start": 0.15100671140939598,
+          "end": 0.3076062639821029,
+          "pathCm": 70.88939773992742,
+          "maxFromStartCm": 66.80664785186377,
+          "minToeCm": 234.73594452093533,
+          "backtrackCm": 0
+        },
+        {
+          "phase": "planted",
+          "start": 0.3131991051454139,
+          "end": 0.4697986577181208,
+          "pathCm": 1.128973306556221e-12,
+          "maxFromStartCm": 6.061909215660398e-14,
+          "minToeCm": 234.69328292844773,
+          "backtrackCm": 4.884981308350689e-13
+        },
+        {
+          "phase": "swinging",
+          "start": 0.4753914988814318,
+          "end": 0.6599552572706935,
+          "pathCm": 112.70567946120862,
+          "maxFromStartCm": 110.15700853689015,
+          "minToeCm": 124.27465648999822,
+          "backtrackCm": 0
+        },
+        {
+          "phase": "planted",
+          "start": 0.6655480984340045,
+          "end": 0.8445190156599552,
+          "pathCm": 8.165131126905604e-13,
+          "maxFromStartCm": 6.690187733356917e-14,
+          "minToeCm": 124.27463860259749,
+          "backtrackCm": 3.1086244689504383e-13
+        },
+        {
+          "phase": "swinging",
+          "start": 0.8501118568232662,
+          "end": 0.9955257270693513,
+          "pathCm": 25.871313862272732,
+          "maxFromStartCm": 25.48181961814855,
+          "minToeCm": 115.15903711399358,
+          "backtrackCm": 0
+        }
+      ],
+      "R": [
+        {
+          "phase": "planted",
+          "start": 0,
+          "end": 0.011185682326621925,
+          "pathCm": 5.662672059513587e-14,
+          "maxFromStartCm": 4.6111025347562033e-14,
+          "minToeCm": 299.52624840417633,
+          "backtrackCm": 4.440892098500626e-14
+        },
+        {
+          "phase": "swinging",
+          "start": 0.016778523489932886,
+          "end": 0.13982102908277405,
+          "pathCm": 36.12187131566732,
+          "maxFromStartCm": 28.21794135373435,
+          "minToeCm": 271.28234015540727,
+          "backtrackCm": 0
+        },
+        {
+          "phase": "planted",
+          "start": 0.14541387024608501,
+          "end": 0.3131991051454139,
+          "pathCm": 1.184434154897816e-12,
+          "maxFromStartCm": 9.171947447016607e-14,
+          "minToeCm": 271.16182600854506,
+          "backtrackCm": 4.440892098500626e-13
+        },
+        {
+          "phase": "swinging",
+          "start": 0.3187919463087248,
+          "end": 0.45861297539149887,
+          "pathCm": 88.15357266558176,
+          "maxFromStartCm": 84.89856535273036,
+          "minToeCm": 186.09101657125063,
+          "backtrackCm": 0
+        },
+        {
+          "phase": "planted",
+          "start": 0.46420581655480986,
+          "end": 0.6655480984340045,
+          "pathCm": 9.053650143315651e-13,
+          "maxFromStartCm": 7.756677862503847e-14,
+          "minToeCm": 186.0685588216513,
+          "backtrackCm": 2.886579864025407e-13
+        },
+        {
+          "phase": "swinging",
+          "start": 0.6711409395973155,
+          "end": 0.8445190156599552,
+          "pathCm": 120.91025016570877,
+          "maxFromStartCm": 118.50503598696956,
+          "minToeCm": 67.54841047744267,
+          "backtrackCm": 0
+        },
+        {
+          "phase": "sliding",
+          "start": 0.8501118568232662,
+          "end": 0.9843400447427293,
+          "pathCm": 38.34179792322414,
+          "maxFromStartCm": 38.34179792322415,
+          "minToeCm": 29.053778714186496,
+          "backtrackCm": 0
+        },
+        {
+          "phase": "planted",
+          "start": 0.9899328859060403,
+          "end": 0.9955257270693513,
+          "pathCm": 5.551115123125783e-15,
+          "maxFromStartCm": 5.551115123125783e-15,
+          "minToeCm": 29.051220560121205,
+          "backtrackCm": 0
+        }
+      ]
+    },
+    "maxKnee": {
+      "L": 5.746661490726268,
+      "R": 6.998010527823936
+    },
+    "collision": {
+      "ballThigh": {
+        "frames": 0,
+        "minCm": 5.049101584181885,
+        "worstU": 0.48657718120805366
+      },
+      "ballBody": {
+        "frames": 0,
+        "minCm": 10.039102757848624,
+        "worstU": 0.005592841163310962
+      },
+      "armThigh": {
+        "frames": 0,
+        "minCm": 13.280258620232125,
+        "worstU": 0.45302013422818793
+      },
+      "armBody": {
+        "frames": 0,
+        "minCm": 5.283843473356583,
+        "worstU": 0
+      }
+    }
+  },
+  {
+    "id": "max",
+    "name": "맥스",
+    "hand": "R",
+    "samples": 184,
+    "stepCount": 4,
+    "unsupportedFrames": 0,
+    "T": 1.53,
+    "release": [
+      -0.09298301452237959,
+      0.5982093421453052,
+      3.40858081720393
+    ],
+    "gripCm": 0.7021168418938131,
+    "gripU": 0.5010893246187365,
+    "surfaceCm": 0.702116841893792,
+    "feet": {
+      "L": [
+        {
+          "phase": "planted",
+          "start": 0,
+          "end": 0.21241830065359477,
+          "pathCm": 1.55690116360877e-12,
+          "maxFromStartCm": 4.9960036108132044e-14,
+          "minToeCm": 328.544272216643,
+          "backtrackCm": 6.661338147750939e-13
+        },
+        {
+          "phase": "swinging",
+          "start": 0.21786492374727667,
+          "end": 0.42483660130718953,
+          "pathCm": 121.39526531976152,
+          "maxFromStartCm": 118.49801902155734,
+          "minToeCm": 209.97938788560342,
+          "backtrackCm": 0
+        },
+        {
+          "phase": "planted",
+          "start": 0.43028322440087147,
+          "end": 0.6699346405228758,
+          "pathCm": 1.4285064763532801e-12,
+          "maxFromStartCm": 9.485749680535095e-14,
+          "minToeCm": 209.7813685178944,
+          "backtrackCm": 5.329070518200751e-13
+        },
+        {
+          "phase": "swinging",
+          "start": 0.6753812636165578,
+          "end": 0.8442265795206972,
+          "pathCm": 139.92370144713442,
+          "maxFromStartCm": 137.41891001767783,
+          "minToeCm": 71.97947739791564,
+          "backtrackCm": 0
+        },
+        {
+          "phase": "sliding",
+          "start": 0.8496732026143791,
+          "end": 0.9803921568627451,
+          "pathCm": 42.30090507881521,
+          "maxFromStartCm": 42.30090507881522,
+          "minToeCm": 29.531530217042256,
+          "backtrackCm": 0
+        },
+        {
+          "phase": "planted",
+          "start": 0.985838779956427,
+          "end": 0.9967320261437908,
+          "pathCm": 1.126513366323929e-13,
+          "maxFromStartCm": 6.620737537031164e-14,
+          "minToeCm": 29.396203466021625,
+          "backtrackCm": 3.3306690738754696e-14
+        }
+      ],
+      "R": [
+        {
+          "phase": "planted",
+          "start": 0,
+          "end": 0.021786492374727667,
+          "pathCm": 9.739973952566483e-14,
+          "maxFromStartCm": 4.972820174300706e-14,
+          "minToeCm": 330.785081720393,
+          "backtrackCm": 4.440892098500626e-14
+        },
+        {
+          "phase": "swinging",
+          "start": 0.027233115468409584,
+          "end": 0.20152505446623095,
+          "pathCm": 60.634230711457505,
+          "maxFromStartCm": 54.814113395684906,
+          "minToeCm": 275.9430638905145,
+          "backtrackCm": 0
+        },
+        {
+          "phase": "planted",
+          "start": 0.20697167755991283,
+          "end": 0.43572984749455335,
+          "pathCm": 1.7446490906718626e-12,
+          "maxFromStartCm": 1.3737082323984316e-13,
+          "minToeCm": 275.8852488785186,
+          "backtrackCm": 7.549516567451064e-13
+        },
+        {
+          "phase": "swinging",
+          "start": 0.44117647058823534,
+          "end": 0.6590413943355119,
+          "pathCm": 143.6297708082421,
+          "maxFromStartCm": 141.150913343622,
+          "minToeCm": 134.722113886886,
+          "backtrackCm": 0
+        },
+        {
+          "phase": "planted",
+          "start": 0.6644880174291938,
+          "end": 0.8496732026143791,
+          "pathCm": 9.6273109884371e-13,
+          "maxFromStartCm": 5.552849575635886e-14,
+          "minToeCm": 134.71425014227034,
+          "backtrackCm": 2.886579864025407e-13
+        },
+        {
+          "phase": "swinging",
+          "start": 0.855119825708061,
+          "end": 0.9967320261437908,
+          "pathCm": 28.865214229100825,
+          "maxFromStartCm": 28.420398955225867,
+          "minToeCm": 124.11731397765224,
+          "backtrackCm": 0
+        }
+      ]
+    },
+    "maxKnee": {
+      "L": 7.4971989465325635,
+      "R": 5.311276291060523
+    },
+    "collision": {
+      "ballThigh": {
+        "frames": 0,
+        "minCm": 9.723342385041294,
+        "worstU": 0.47930283224400866
+      },
+      "ballBody": {
+        "frames": 0,
+        "minCm": 13.007223852781962,
+        "worstU": 0
+      },
+      "armThigh": {
+        "frames": 0,
+        "minCm": 15.106287832212459,
+        "worstU": 0.46296296296296297
+      },
+      "armBody": {
+        "frames": 0,
+        "minCm": 6.472741094144091,
+        "worstU": 0
+      }
+    }
+  },
+  {
+    "id": "tyler",
+    "name": "타일러",
+    "hand": "R",
+    "samples": 189,
+    "stepCount": 4,
+    "unsupportedFrames": 0,
+    "T": 1.57,
+    "release": [
+      -0.09707791973489303,
+      0.5814461717594119,
+      3.2979412161589727
+    ],
+    "gripCm": 0.7003754106809993,
+    "gripU": 0.5201698513800425,
+    "surfaceCm": 0.7003754106810047,
+    "feet": {
+      "L": [
+        {
+          "phase": "planted",
+          "start": 0,
+          "end": 0.21231422505307854,
+          "pathCm": 1.3181607730791781e-12,
+          "maxFromStartCm": 9.321907481344795e-14,
+          "minToeCm": 318.0565494587549,
+          "backtrackCm": 4.440892098500626e-13
+        },
+        {
+          "phase": "swinging",
+          "start": 0.21762208067940553,
+          "end": 0.4299363057324841,
+          "pathCm": 117.43912623728755,
+          "maxFromStartCm": 114.61854663633441,
+          "minToeCm": 203.38725461944574,
+          "backtrackCm": 0
+        },
+        {
+          "phase": "planted",
+          "start": 0.43524416135881105,
+          "end": 0.6687898089171974,
+          "pathCm": 1.5782538077399932e-12,
+          "maxFromStartCm": 9.489809492268386e-14,
+          "minToeCm": 203.38722513021202,
+          "backtrackCm": 6.217248937900877e-13
+        },
+        {
+          "phase": "swinging",
+          "start": 0.6740976645435244,
+          "end": 0.8439490445859872,
+          "pathCm": 135.26051776946437,
+          "maxFromStartCm": 132.82993286484103,
+          "minToeCm": 70.34159876999546,
+          "backtrackCm": 0
+        },
+        {
+          "phase": "sliding",
+          "start": 0.8492569002123141,
+          "end": 0.9819532908704883,
+          "pathCm": 40.93860535620186,
+          "maxFromStartCm": 40.93860535620186,
+          "minToeCm": 29.27722441441918,
+          "backtrackCm": 0
+        },
+        {
+          "phase": "planted",
+          "start": 0.9872611464968153,
+          "end": 0.9978768577494692,
+          "pathCm": 1.425405241679128e-13,
+          "maxFromStartCm": 5.907440274120146e-14,
+          "minToeCm": 29.21966648025539,
+          "backtrackCm": 2.220446049250313e-14
+        }
+      ],
+      "R": [
+        {
+          "phase": "planted",
+          "start": 0,
+          "end": 0.021231422505307854,
+          "pathCm": 1.2011303459260837e-13,
+          "maxFromStartCm": 4.5237384280404215e-14,
+          "minToeCm": 320.22012161589726,
+          "backtrackCm": 4.440892098500626e-14
+        },
+        {
+          "phase": "swinging",
+          "start": 0.026539278131634817,
+          "end": 0.2016985138004246,
+          "pathCm": 58.57140088399794,
+          "maxFromStartCm": 52.94312976071767,
+          "minToeCm": 267.26302877285184,
+          "backtrackCm": 0
+        },
+        {
+          "phase": "planted",
+          "start": 0.2070063694267516,
+          "end": 0.43524416135881105,
+          "pathCm": 1.8759031595209433e-12,
+          "maxFromStartCm": 9.490887587850057e-14,
+          "minToeCm": 267.2126037659104,
+          "backtrackCm": 7.549516567451064e-13
+        },
+        {
+          "phase": "swinging",
+          "start": 0.44055201698513796,
+          "end": 0.6581740976645436,
+          "pathCm": 138.66706860622566,
+          "maxFromStartCm": 136.27446482248993,
+          "minToeCm": 130.93504545366764,
+          "backtrackCm": 0
+        },
+        {
+          "phase": "planted",
+          "start": 0.6634819532908706,
+          "end": 0.8492569002123141,
+          "pathCm": 1.0142851068260813e-12,
+          "maxFromStartCm": 4.486331644569074e-14,
+          "minToeCm": 130.9075578659444,
+          "backtrackCm": 2.886579864025407e-13
+        },
+        {
+          "phase": "swinging",
+          "start": 0.8545647558386411,
+          "end": 0.9978768577494692,
+          "pathCm": 28.175242372238856,
+          "maxFromStartCm": 27.72863325375542,
+          "minToeCm": 120.49916843846707,
+          "backtrackCm": 0
+        }
+      ]
+    },
+    "maxKnee": {
+      "L": 7.4258145929030945,
+      "R": 5.119420616287243
+    },
+    "collision": {
+      "ballThigh": {
+        "frames": 0,
+        "minCm": 9.91516365466928,
+        "worstU": 0.4883227176220807
+      },
+      "ballBody": {
+        "frames": 0,
+        "minCm": 12.603393434077015,
+        "worstU": 0
+      },
+      "armThigh": {
+        "frames": 0,
+        "minCm": 15.532150338168002,
+        "worstU": 0.4617834394904458
+      },
+      "armBody": {
+        "frames": 0,
+        "minCm": 6.561459907903763,
+        "worstU": 0
+      }
+    }
+  }
+]
