@@ -1803,6 +1803,10 @@
     {
      "at": "2026-12-29 23:51Z",
      "text": "done: Browser 13/13 passed including 25-second title idle and audio requests 200/206; three 1900x810 loading captures inspected; all 2350 KS X 1001 font coverage supplied and glyph test passed; page-load autoplay attempt and first-input fallback integrated; verify quick passed (76 s)."
+    },
+    {
+     "at": "2026-12-29 23:54Z",
+     "text": "Deployed main@3971296 as release 20261230085235. Live title stayed loaded 25 s with no console errors; 4 font files byte-identical; healthz rooms=0; page 200, unauthenticated account endpoint 401; three other sites unchanged; five releases retained."
     }
    ],
    "evidence": "Browser 13/13 passed including 25-second title idle and audio requests 200/206; three 1900x810 loading captures inspected; all 2350 KS X 1001 font coverage supplied and glyph test passed; page-load autoplay attempt and first-input fallback integrated; verify quick passed (76 s).",
