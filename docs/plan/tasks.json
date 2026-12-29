@@ -1204,6 +1204,10 @@
     {
      "at": "2026-12-29 11:14Z",
      "text": "Deployed: commit 96ac448 (merged with Codex's S4.3), release 20261229201214. healthz OK. Pruned oldest release."
+    },
+    {
+     "at": "2026-12-29 11:53Z",
+     "text": "Serious live-tested bug fixed: about 0.6s after release the roll/deck camera swept through the bowler (confirmed down to 6-10cm from 제임스's forearm with a reproduction script, matching the owner's report exactly). Root cause: the UI.3 swing camera-tracking fix left cp/tp at a moving, unpredictable point by the moment 'roll' begins, and the roll-camera's own transition math (tp.x=cp.x) swept through wherever the stationary follow-through bowler model happened to be. Fixed by hiding the thrower (like the opponent already was) during roll/deck - nobody is onscreen while the ball is rolling, camera sweeps toward the ball only, there is no geometry left for it to clip. New tests/camera-clearance.mjs: for all 10 bowlers (both hands), from the first step through the pins clearing, the camera stays >=0.8m from 15 representative bones whenever the bowler is visible. Verified this test actually catches the bug (reran it against the pre-fix code: 10/10 failures, 0.06-0.73m, all during 'roll' - matches the report) before confirming the fix passes 10/10. verify full passed (418s, 16 checks)."
     }
    ],
    "evidence": "verify full passed (309s, 15 checks incl. new gauge/UI.3 checks). tests/ui3.mjs: 18/18, incl. keyboard==mouse same score (95==95), gauge box edges, every cancel case, every throw starts neutral, ball-change keeps aim, no number while aiming. Screenshots docs/shots/ui3/swing-early.jpg (wide, bowler in frame at the first step) through just-released.jpg (tight SV.1 release framing, opponent not visible) confirm the two live-tested camera fixes.",
