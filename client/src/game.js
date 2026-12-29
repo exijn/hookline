@@ -599,7 +599,7 @@ async function start() {
     turn(0);
     if (game.kind === 'solo') say('연습 모드', '화살표로 조준하고 Space로 던지세요. 결과를 보고 다음 투구를 고쳐 보세요.', 3400);
   } catch (e) { console.error(e); s2err('캐릭터를 불러오지 못했습니다. 인터넷 연결을 확인하고 경기 시작을 다시 눌러 주세요.'); }
-  busy = 0; if (ui.s === 'setup') view();
+  busy = 0; if (st.mode === 'menu' && ui.s === 'setup') view();
 }
 // -- online 1:1: the server owns turn order, frame, score and oil state (server/rooms.js runs the
 // exact same shared/physics.js + shared/rules.js code). This client only sends the thrower's inputs
