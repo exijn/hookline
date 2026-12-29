@@ -1095,6 +1095,10 @@
     {
      "at": "2026-12-29 09:28Z",
      "text": "done: verify full passed (322s, all 13 checks incl. new UI.1 shared-parts check). Shared parts render on client/dev-ui.html (dist/dev-ui.html), screenshot docs/shots/ui1/dev-parts.jpg compared against docs/plan/design/screens.jpg - colours/shapes/fonts match. tests/ui-sizes.mjs confirms no overlap and same-host-only requests at all 4 sizes (1280x720, 1366x768, 1440x900, 1920x1080)."
+    },
+    {
+     "at": "2026-12-29 09:32Z",
+     "text": "Deployed: commit bef5e73, release 20261229183049. healthz {ok:true,rooms:0} over HTTPS, live page 200, dev-ui.html reachable. Other site (damapan) still answers (301). shuttle container appears to already be down/absent before this session touched anything - noted below, not touched. Pruned release 20261229145614 (6th oldest) to keep newest 5."
     }
    ],
    "evidence": "verify full passed (322s, all 13 checks incl. new UI.1 shared-parts check). Shared parts render on client/dev-ui.html (dist/dev-ui.html), screenshot docs/shots/ui1/dev-parts.jpg compared against docs/plan/design/screens.jpg - colours/shapes/fonts match. tests/ui-sizes.mjs confirms no overlap and same-host-only requests at all 4 sizes (1280x720, 1366x768, 1440x900, 1920x1080).",
