@@ -1487,13 +1487,26 @@
    ],
    "unlock": [],
    "waitsForOwner": null,
-   "status": "doing",
+   "status": "done",
    "notes": [
     {
      "at": "2026-12-29 14:43Z",
      "text": "started at 59d194d"
+    },
+    {
+     "at": "2026-12-29 16:01Z",
+     "text": "Record test failure was SQLite row prototype, masked by cleanup EBUSY; fixed both. Screens 22/23 now live in settings.js and settings.css with graphics persistence, owner record, logout and confirmed deletion. Next: browser captures, full verify, merge/deploy."
+    },
+    {
+     "at": "2026-12-29 16:05Z",
+     "text": "done: Migration: 2 legacy accounts in JSON and SQLite survived; record saved once after duplicate call and reconnect; forfeit 1W/1L and best unchanged. Delete: active match 409, missing session 401, foreign Origin 403, owner record 200, other user's record unavailable; data and sessions removed, other account survives restart. Screens 22/23 captured at 1440x810, 1280x720, 1366x768 with zero page errors and cancel focused. Differences from approved art: sound/music rows hidden per request, their area is empty; panel/buttons are rectangular rather than fully cut corners, and account record text is added. Quick verify passed in 54s."
     }
-   ]
+   ],
+   "evidence": "Migration: 2 legacy accounts in JSON and SQLite survived; record saved once after duplicate call and reconnect; forfeit 1W/1L and best unchanged. Delete: active match 409, missing session 401, foreign Origin 403, owner record 200, other user's record unavailable; data and sessions removed, other account survives restart. Screens 22/23 captured at 1440x810, 1280x720, 1366x768 with zero page errors and cancel focused. Differences from approved art: sound/music rows hidden per request, their area is empty; panel/buttons are rectangular rather than fully cut corners, and account record text is added. Quick verify passed in 54s.",
+   "verified": {
+    "at": "2026-12-29T16:05:16.775Z",
+    "code": "7cd316dccbcbd88c"
+   }
   },
   {
    "id": "UI.12",

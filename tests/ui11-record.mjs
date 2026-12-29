@@ -20,8 +20,9 @@ async function legacy(mode) {
     for (const id of users) db.prepare('INSERT INTO users VALUES (?,?,?,?,?,?,?)').run(id, 'old', 'old', 32768, 8, 1, 67108864);
     db.close();
   }
+  let store;
   try {
-    let store = await openStore(dir, mode);
+    store = await openStore(dir, mode);
     assert.ok(store.getUser(users[0]), 'old account survives migration');
     assert.deepEqual(store.getRecord(users[0]), empty);
     assert.equal(store.saveMatch('normal', users, 0, [180, 90], false), true);
@@ -29,15 +30,15 @@ async function legacy(mode) {
     assert.equal(store.saveMatch('forfeit', users, 1, [70, 80], true), true);
     assert.deepEqual(store.getRecord(users[0]), {wins: 1, losses: 1, best: 180});
     assert.deepEqual(store.getRecord(users[1]), {wins: 1, losses: 1, best: 90});
-    store.close?.();
+    store.close?.(); store = null;
     store = await openStore(dir, mode);
     assert.ok(store.getUser(users[0]));
     assert.deepEqual(store.getRecord(users[0]), {wins: 1, losses: 1, best: 180});
     assert.equal(store.deleteUser(users[0]), true);
     assert.equal(store.getRecord(users[0]), null);
     assert.ok(store.getUser(users[1]));
-    store.close?.();
-  } finally { await fs.rm(dir, {recursive: true, force: true, maxRetries: 10, retryDelay: 50}); }
+    store.close?.(); store = null;
+  } finally { store?.close?.(); await fs.rm(dir, {recursive: true, force: true, maxRetries: 10, retryDelay: 50}); }
 }
 
 const waitFor = (ws, type) => withTimeout(new Promise(resolve => {

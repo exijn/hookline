@@ -14,6 +14,7 @@ import * as Net from './net.js';
 import {onlineAccount, renderOnline} from './login.js';
 import {mountStage, icon, ballSvg, YEL, WH, laneMapSvg, laneMapInv, LANEMAP_STANCE_Y, LANEMAP_SPOT_Y, pinSvg} from './ui.js';
 import {renderTitle, renderPlayer, renderBag, renderSetup, renderOpponentDraw} from './menus.js';
+import {renderSettings} from './settings.js';
 import {roomReasons, showClock, showConnection, showClosedRoom, showForfeit, showRematch} from './online-ui.js';
 
 const $ = i => document.getElementById(i), test = location.hash === '#test', reduced = matchMedia('(prefers-reduced-motion:reduce)').matches, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -481,12 +482,15 @@ function saveSetup(key, index) {
 const S2_SCREENS = ['title', 'char', 'bag', 'setup']; // UI.2: new design, mouse + keyboard, no help bars
 function view() {
   const s = ui.s;
-  if (s === 'online' || S2_SCREENS.includes(s)) {
+  if (s === 'online' || s === 'settings' || S2_SCREENS.includes(s)) {
     $('ui').style.display = 'none';
     const st2 = getStage2(); $('stage2').style.display = 'block';
     // Full-art screens fill the whole window; player and ball choice show the live 3D scene.
     $('stage2').style.background = s === 'char' || s === 'bag' ? '' : 'linear-gradient(#1537b4 50%, #0a1036 50%)';
-    if (s === 'online') {
+    if (s === 'settings') {
+      renderSettings(st2, {quality: Q, setQuality: q => { auto = false; setQ(q); },
+        close: () => show(ui.k ? 'pause' : 'title'), logout: () => { if (game.kind === 'online') leaveOnline(); }});
+    } else if (s === 'online') {
       const session = onl;
       if (Object.hasOwn(roomReasons, onl.error)) {
         showClosedRoom(st2, onl.error, newOnlineMatch, leaveOnline);
@@ -501,7 +505,7 @@ function view() {
       const label = st2.contains(active) && active.matches(':focus-visible') ? active.getAttribute('aria-label') : null;
       st2.replaceChildren();
       if (s === 'title') {
-        renderTitle(st2, ui.i, index => { ui.i = index; audio(); enter(); }, nextQ);
+        renderTitle(st2, ui.i, index => { ui.i = index; audio(); enter(); }, () => show('settings'));
       } else if (s === 'char') {
         renderPlayer(st2, {current: ui.i, quote: QUOTES[ui.i], back, advance: enter,
           select: index => { ui.i = index; audio(); view(); }});
@@ -525,7 +529,7 @@ function view() {
     return;
   }
   if (s === 'end') { const t = PL.map(totalOf), w = PL[st.winner]; u.innerHTML = `<h1>${PL.length > 1 ? `${w.name} 승리` : `${t[0]}점`}</h1>${onl.endReason ? `<p class="d">${onl.endReason}</p>` : ''}${PL.length > 1 ? `<p class="big">${PL.map((p, i) => `${p.name} ${t[i]}`).join(' : ')}</p>` : ''}<nav>${['다시 하기', game.kind === 'online' ? '새 경기' : '캐릭터 다시 고르기', '처음 화면'].map((x, i) => `<button data-i="${i}" class="${i === ui.i ? 'on' : ''}">${x}</button>`).join('')}</nav>` + K(kb(['↑', '↓'], '고르기'), kb(['Enter'], '결정')); }
-  if (s === 'pause') u.innerHTML = `<h2>잠시 멈춤</h2><nav>${['계속하기', '처음 화면으로 나가기'].map((x, i) => `<button data-i="${i}" class="${i === ui.i ? 'on' : ''}">${x}</button>`).join('')}</nav>` + K(kb(['↑', '↓'], '고르기'), kb(['Enter'], '결정'));
+  if (s === 'pause') u.innerHTML = `<h2>잠시 멈춤</h2><nav>${['계속하기', '설정', '처음 화면으로 나가기'].map((x, i) => `<button data-i="${i}" class="${i === ui.i ? 'on' : ''}">${x}</button>`).join('')}</nav>` + K(kb(['↑', '↓'], '고르기'), kb(['Enter'], '결정'));
   u.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { ui.i = +b.dataset.i; audio(); b.blur(); enter(); });
 }
 function want(i, alt) { show3d = null; const id = i + (alt ? 'b' : ''); want.id = id; getModel(i, alt).then(m => { if (want.id === id && ui.s === 'char') show3d = m; }, () => { if (want.id === id) s2err('이 캐릭터 모형을 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 다시 골라 주세요.'); }); }
@@ -557,6 +561,7 @@ function enter() {
   }
   else if (s === 'pause') {
     if (i === 0) resume();
+    else if (i === 1) show('settings', 1);
     else if (game.kind === 'online') leaveOnline();
     else { PL = []; resetPins(); show('title'); }
   }
@@ -568,6 +573,7 @@ function back() {
   else if (s === 'bag') k ? show('bag', 0) : show('char', need() - 1);
   else if (s === 'setup') show('bag', game.kind === 'two' ? 1 : 0);
   else if (s === 'pause') resume();
+  else if (s === 'settings') show(ui.k ? 'pause' : 'title');
   else if (s === 'online') leaveOnline();
 }
 function newOnlineMatch() {
@@ -890,6 +896,7 @@ function stage(dt) {
 // -- keyboard: reads key position (event.code), not the character, so it works regardless of 한/영 state
 addEventListener('keydown', e => {
   if (st.mode === 'menu' && ui.s === 'online') { if (e.code === 'Escape') back(); return; }
+  if (st.mode === 'menu' && ui.s === 'settings') { if (e.code === 'Escape') back(); return; }
   const c = e.code;
   if (e.target.matches?.('#online-layer button, #stage2 .menu-action') && ['Enter', 'NumpadEnter', 'Space'].includes(c)) return;
   if (game.kind === 'online' && (reconnecting || onl.waiting?.length)) return;
@@ -900,7 +907,7 @@ addEventListener('keydown', e => {
   if (/^(Space|Arrow|Enter|Tab)/.test(c) && c !== 'Tab') e.preventDefault(); if (st.mode === 'load') return; audio();
   if (c === 'KeyG' && !e.repeat) { nextQ(); return; }
   if (st.mode === 'menu') {
-    const s = ui.s, n = {title: MENU.length, char: 10, bag: 10, setup: rows().length + 1, end: 3, pause: 2}[s];
+    const s = ui.s, n = {title: MENU.length, char: 10, bag: 10, setup: rows().length + 1, end: 3, pause: 3}[s];
     if (c === 'Enter' || c === 'NumpadEnter' || (c === 'Space' && s !== 'bag')) { if (!e.repeat) enter(); return; }
     if (c === 'Escape') { back(); return; }
     if (s === 'bag' && c === 'Space') { toggle(); click(); view(); return; }
@@ -980,6 +987,7 @@ function loop(t) { requestAnimationFrame(loop); const dt = Math.min(.05, (t - la
 await ready; loading?.progress(70); A = build(R); loading?.progress(95); A.ball.material = mat(7); resetPins(); guideInit();
 { const rt = new T.WebGLRenderTarget(8, 8, {type: T.HalfFloatType, samples: 4}); comp = new EffectComposer(R, rt); comp.addPass(new RenderPass(A.S, cam)); bloom = new UnrealBloomPass(new T.Vector2(512, 256), .26, .5, 1.15); comp.addPass(bloom); comp.addPass(new OutputPass()); }
 size(); addEventListener('resize', size);
+try { const saved = localStorage.getItem('hookline-quality'), savedQ = Number(saved); if (saved !== null && Number.isInteger(savedQ) && savedQ >= 0 && savedQ <= 2) { auto = false; setQ(savedQ); } } catch {}
 addEventListener('resize', () => {
   if (!overlayKey.startsWith('clock:')) return;
   overlayKey = '';

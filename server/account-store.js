@@ -145,7 +145,7 @@ class SqliteStore {
   deleteUser(id) { return Boolean(this.db.prepare('DELETE FROM users WHERE id=?').run(id).changes); }
   getRecord(id) {
     if (!this.getUser(id)) return null;
-    return this.db.prepare('SELECT wins,losses,best FROM records WHERE id=?').get(id) || {wins: 0, losses: 0, best: 0};
+    return {...(this.db.prepare('SELECT wins,losses,best FROM records WHERE id=?').get(id) || {wins: 0, losses: 0, best: 0})};
   }
   saveMatch(matchId, ids, winner, totals, forfeit) {
     return this.transaction(() => {
