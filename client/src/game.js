@@ -3,9 +3,9 @@ import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
-import {ready, LaneBall, Deck, score, HZ, LANE, BOARD, RB, CG, END, SPOTS, newOil, wear, entry, HALF, FT} from '../../shared/physics.js';
+import {ready, LaneBall, Deck, score, HZ, LANE, BOARD, RB, CG, END, SPOTS, newOil, wear, HALF, FT} from '../../shared/physics.js';
 import {build} from './scene.js';
-import {PEOPLE, BALLS, LEVEL} from '../../shared/data.js';
+import {PEOPLE, BALLS} from '../../shared/data.js';
 import {person} from './people.js';
 import {rig, pose} from './motion.js';
 import {frameNow as frameNowRaw, total as totalRaw, live as liveRaw, lineFor, par as rulesPar, bestBag, cpuThink, freshRack, hashOil} from '../../shared/rules.js';
@@ -80,7 +80,7 @@ const speedKmh = p => C(p).v * (.88 + .24 * SPEED_STEPS[p.speed]);
 const parFor = (p, a, pow = SPEED_STEPS[p.speed], rev = p.rev) => rulesPar(C(p), a, pow, rev);
 
 function statHTML(h) {
-  return `<b>${h.tip}</b><p>속도<b>${h.v.toFixed(1)}km/h</b></p><p>회전수<b>${h.rpm}rpm</b></p>${h.gut ? '' : `<p>브레이크 포인트<b>${h.bp.toFixed(1)}쪽, ${h.bd.toFixed(0)}피트</b></p><p>핀에 닿은 자리<b>${h.at.toFixed(1)}쪽</b></p><p>입사각<b>${h.ea.toFixed(1)}°</b></p>`}`;
+  return `<b>${h.tip}</b><p>속도<b>${h.v.toFixed(1)}km/h</b></p><p>회전수<b>${h.rpm}rpm</b></p>${h.gut ? '' : `<p>브레이크 포인트<b>${h.noTurn ? '꺾임 없음' : `${h.bp.toFixed(1)}쪽, ${h.bd.toFixed(0)}피트`}</b></p><p>핀에 닿은 자리<b>${h.at.toFixed(1)}쪽</b></p><p>입사각<b>${h.ea.toFixed(1)}°</b></p>`}`;
 }
 function keysHTML(p, m) {
   if (m === 'clear') return kb(['Space'], '넘기기');
@@ -91,7 +91,6 @@ function keysHTML(p, m) {
 }
 function promptText(p, m) {
   if (p.human && m === 'aim') {
-    if (p.fresh && st.dry) return '레인이 말라 공이 더 휩니다. 선을 다시 맞추세요';
     if (p.throws === 0) return '← → 서는 위치, Shift + ← → 에임 스팟\n↑ ↓ 속도, Shift + ↑ ↓ 회전, Space로 던지기';
     if (p.throws < 3) return '공이 갈 길은 에임 스팟까지만 보입니다. 던진 뒤 궤적을 보고 다음 투구를 고치세요';
     if (game.kind === 'solo' && p.throws < 6) return '두껍게/얇게 맞았다는 안내를 보고 조준을 조금씩 고쳐 보세요';
@@ -112,7 +111,7 @@ function hud() {
   $('info').innerHTML = `<ul>${p.bag.map((b, i) => `<li class="${i === p.b ? 'on' : ''}">${BALLS[b].n}<i>${BALLS[b].hard ? '스페어용' : BALLS[b].g.replace(' 마이볼', '')}</i></li>`).join('')}</ul>` +
     `<p>서는 쪽수<b>${a.board.toFixed(1)}</b></p><p>에임 스팟<b>${target(p, a).toFixed(1)}</b></p><p>속도<b>${speedKmh(p).toFixed(1)}km/h</b></p><p>회전<b>${['약하게', '기본', '강하게'][p.rev + 1]}</b></p>`;
   const h = st.shot, m = st.mode;
-  $('stat').innerHTML = h && (m === 'clear' || m === 'deck') ? statHTML(h) : '';
+  $('stat').innerHTML = h && m === 'clear' && st.tabHeld ? statHTML(h) : '';
   const now = m === 'clear' ? st.stand : st.pins;
   $('rack').innerHTML = `<svg width="132" height="132" viewBox="-48 -8 96 96">${SPOTS.map((s, i) => `<circle cx="${s[0] * 66}" cy="${(s[1] + LANE) * 66 + 60}" r="6.5" fill="${now[i] ? '#f4f1ea' : 'none'}" stroke="#f4f1ea" stroke-opacity="${now[i] ? 1 : .3}"/>`).join('')}</svg>`;
   $('keys').innerHTML = keysHTML(p, m) + `<button id="gq" aria-label="그래픽 품질 바꾸기">그래픽: ${['낮음', '보통', '높음'][Q]} (G)</button><button id="ps">메뉴 (Esc)</button>`;
@@ -192,7 +191,6 @@ function toAim() {
   // Online: tell the server we can actually aim now, so its 40s clock starts here - not the moment
   // it sent the result, while we might still be watching the previous throw's animation.
   if (p.human && game.kind === 'online') Net.send({t: 'aimReady'});
-  if (p.human && p.fresh && p.rolls.length > 2) { const o = parFor(p, aimOf(p)); st.dry = Math.abs(entry(o, ballOf(p), p.oil) - entry(o, ballOf(p), null)) > .045; } else st.dry = false;
   A.ball.material = mat(p.bag[p.b]); hud();
 }
 // CPU: same physics as a player, searched ahead against the true lane state, then thrown with a per-level aim error
@@ -219,19 +217,25 @@ function analyse(p, L) {
   const r = st.shot = {...st.shot0, gut: !!L.gutter};
   if (L.gutter) { r.tip = `거터. 다음엔 ${side(-L.gutter)}으로`; return; }
   const x = L.x + L.vx / -L.vz * .2, u = x * s;
-  r.bp = b(far[0]); r.bd = far[1] / FT; r.at = b(x); r.ea = Math.abs(Math.atan2(L.vx, -L.vz)) * 180 / Math.PI;
-  r.tip = !p.fresh ? '스페어 도전' : u > .028 && u < .098 ? '포켓 적중' : u >= .098 ? `얇게 맞음. 다음엔 조금 ${side(-s)}으로` : u > -.03 ? `두껍게 맞음. 다음엔 조금 ${side(s)}으로` : '브루클린. 반대편 포켓으로 넘어감';
+  r.bp = b(far[0]); r.bd = far[1] / FT; r.noTurn = far[1] < .3; r.at = b(x); r.ea = Math.abs(Math.atan2(L.vx, -L.vz)) * 180 / Math.PI;
+  if (!p.fresh) r.tip = '스페어 도전';
+  else if (u > .028 && u < .098) r.tip = '포켓 적중';
+  else if (u >= .098) r.tip = `얇게 맞음. 다음엔 조금 ${side(-s)}으로`;
+  else if (u > -.03) r.tip = `두껍게 맞음. 다음엔 조금 ${side(s)}으로`;
+  else { r.crossed = true; r.tip = `${side(-s)}으로 ${u < -.12 ? '크게 ' : ''}벗어남`; }
 }
 function leave(stand) {
   const u = stand.map((q, i) => q ? i : -1).filter(i => i >= 0); if (!u.length) return '';
-  const n = u.map(i => i + 1).join('-'); if (u.includes(0) || u.length < 2) return `${n}번 핀 남음`;
+  const label = u.length <= 4 ? `${u.map(i => i + 1).join('-')}번 핀` : `${u.length}개 핀`;
+  if (u.includes(0) || u.length < 2) return `${label} 남음`;
   const seen = new Set([u[0]]), go = [u[0]];
   while (go.length) { const a = go.pop(); for (const b of u) if (!seen.has(b) && Math.hypot(SPOTS[a][0] - SPOTS[b][0], SPOTS[a][1] - SPOTS[b][1]) < .32) { seen.add(b); go.push(b); } }
-  return seen.size < u.length ? `${n} 스플릿` : `${n}번 핀 남음`;
+  return seen.size < u.length ? `${label} 스플릿` : `${label} 남음`;
 }
 function finish(stand) {
   const p = me(), before = st.pins.filter(Boolean).length, left = stand.filter(Boolean).length, down = before - left, N = game.N;
   wear(p.oil, st.lane.path); st.stand = stand; st.win = 0; st.rep = 0;
+  $('msg').classList.add('low'); // keep the result text clear of the standing pins through the whole clearing animation
   if (p.fresh && !st.lane.gutter) p.last = st.lane.path;
   if (st.off2) {
     p.extra = down; const o = PL[1 - st.cur]; st.next = RACK();
@@ -250,7 +254,7 @@ function finish(stand) {
       let n = 0; for (let i = p.rolls.length - 1; i >= 0 && p.rolls[i] === 10; i--) n++;
       const nm = ['', '', '더블', '터키', '포배거', '파이브배거'][n] || (n > 5 ? `${n}번 연속` : '');
       say('스트라이크!', nm, 2300); A.drawLED('스트라이크'); st.win = 1;
-      st.shot.tip = st.shot.tip === '포켓 적중' ? '포켓 적중, 스트라이크' : '포켓은 비껴갔지만 스트라이크';
+      st.shot.tip = st.shot.tip === '포켓 적중' ? '포켓 적중, 스트라이크' : st.shot.crossed ? '브루클린! 반대편 포켓으로 넘어가 스트라이크' : '포켓은 비껴갔지만 스트라이크';
       if (n > 1 && st.rec.length > 30) st.rep = 1.9;
       cheer(1);
     } else if (clean) { say('스페어!', '', 2100); st.shot.tip = '스페어 처리'; A.drawLED('스페어'); st.win = .8; cheer(.6); }
@@ -354,7 +358,7 @@ function tick(dt) {
     if (st.mode !== 'menu') person3d(dt);
   }
   const on = (i, v) => $(i).style.opacity = v ? 1 : 0, m = st.mode, hm = m !== 'menu' && me()?.human;
-  A.aim.visible = hm && m === 'aim'; on('info', m === 'aim'); on('stat', (m === 'clear' || m === 'deck') && !!st.shot && me()?.human && !st.cutw); if (m !== 'aim') on('prompt', 0);
+  A.aim.visible = hm && m === 'aim'; on('info', m === 'aim'); on('stat', m === 'clear' && st.tabHeld && !!st.shot && me()?.human && !st.cutw); if (m !== 'aim') on('prompt', 0);
   if (rollG) rollG.gain.setTargetAtTime(m === 'roll' ? .16 + .02 * st.lane.speed + (st.lane.gutter ? .2 : 0) : 0, ac.currentTime, .05);
   A.front.intensity = m === 'menu' && ui.s !== 'title' || m === 'clear' && st.win ? 14 : 42;
   A.sparks(dt * (st.stop > 0 ? .1 : st.slow));
@@ -379,9 +383,9 @@ const rows = () => [...(game.kind === 'cpu' ? [['CPU 실력', 'lv']] : []), ['�
 const rval = k => k === 'lv' ? ['쉬움', '보통', '어려움'][game.lv] : `${game.N}프레임`;
 function view() {
   const u = $('ui'), s = ui.s; u.className = 's-' + s; const K = (...a) => `<footer>${a.join('')}</footer>`;
-  if (s === 'title') u.innerHTML = `<h1>3D 볼링 대전</h1><nav>${MENU.map((m, i) => `<button data-i="${i}" class="${i === ui.i ? 'on' : ''}">${m[0]}</button>`).join('')}</nav>` + K(kb(['↑', '↓'], '고르기'), kb(['Enter'], '결정'));
-  if (s === 'char') { const c = PEOPLE[ui.i]; u.innerHTML = `<h2>${who(ui.k)} 캐릭터</h2><div class="card"><h1>${c.n}</h1><b class="style">${c.st}</b><p class="d">${c.d}</p><p>${c.from}, ${c.hand > 0 ? '오른손' : '왼손'}</p>${bar('속도', (c.v - 22) / 9)}${bar('회전', c.rpm / 560)}${bar('난이도', c.lv / 4)}<p>난이도 ${LEVEL[c.lv]}, 평균 ${c.v}km/h, ${c.rpm}rpm</p></div><div class="roster">${PEOPLE.map((p, i) => `<button data-i="${i}" class="${i === ui.i ? 'on' : ''}"><img src="char/${p.id}_p.jpg" alt=""><span>${p.n}</span></button>`).join('')}</div>` + K(kb(['←', '→', '↑', '↓'], '고르기'), kb(['Enter'], '결정'), kb(['Esc'], '뒤로')); want(ui.i, ui.k === 1 && pick[0] === ui.i); }
-  if (s === 'bag') { const b = BALLS[ui.i], my = ui.sel.filter(i => !BALLS[i].hard).length, hd = ui.sel.length - my, ok = my === 2 && hd === 1; u.innerHTML = `<h2>${who(ui.k)} 볼 가방: 마이볼 2개와 하드볼 1개</h2><div class="list">${BALLS.map((x, i) => `<button data-i="${i}" class="${i === ui.i ? 'on' : ''}"><i class="sw" style="background:radial-gradient(circle at 35% 30%,#fff8,transparent 30%),linear-gradient(135deg,${x.c[0]},${x.c[1]} 55%,${x.c[2]})"></i><b>${x.n}</b><span>${x.g}</span><u>${ui.sel.includes(i) ? '담음' : ''}</u></button>`).join('')}</div><div class="card"><h1>${b.n}</h1><b class="style">${b.g}</b><p class="d">${b.d}</p>${bar('오일 위 마찰', (b.muO - .02) / .032)}${bar('끝에서 꺾임', b.muD * b.lat / .31)}</div>` + K(kb(['↑', '↓'], '고르기'), kb(['Space'], '담기 (먼저 담은 공과 바뀜)'), ok ? kb(['Enter'], '결정') : `<span>마이볼 ${my}/2, 하드볼 ${hd}/1</span>`, kb(['Esc'], '뒤로')); }
+  if (s === 'title') u.innerHTML = `<h1>훅라인</h1><nav>${MENU.map((m, i) => `<button data-i="${i}" class="${i === ui.i ? 'on' : ''}">${m[0]}</button>`).join('')}</nav>` + K(kb(['↑', '↓'], '고르기'), kb(['Enter'], '결정'));
+  if (s === 'char') { const c = PEOPLE[ui.i]; u.innerHTML = `<h2>${who(ui.k)} 캐릭터</h2><div class="card"><h1>${c.n}</h1><b class="style">${c.st}</b><p>${c.hand > 0 ? '오른손' : '왼손'}</p>${bar('속도', (c.v - 22) / 9)}${bar('회전', c.rpm / 560)}<p>평균 ${c.v}km/h, ${c.rpm}rpm</p></div><div class="roster">${PEOPLE.map((p, i) => `<button data-i="${i}" class="${i === ui.i ? 'on' : ''}"><img src="char/${p.id}_p.jpg" alt=""><span>${p.n}</span></button>`).join('')}</div>` + K(kb(['←', '→', '↑', '↓'], '고르기'), kb(['Enter'], '결정'), kb(['Esc'], '뒤로')); want(ui.i, ui.k === 1 && pick[0] === ui.i); }
+  if (s === 'bag') { const b = BALLS[ui.i], my = ui.sel.filter(i => !BALLS[i].hard).length, hd = ui.sel.length - my, ok = my === 2 && hd === 1; u.innerHTML = `<h2>${who(ui.k)} 볼 가방: 마이볼 2개와 하드볼 1개</h2><div class="list">${BALLS.map((x, i) => `<button data-i="${i}" class="${i === ui.i ? 'on' : ''}"><i class="sw" style="background:radial-gradient(circle at 35% 30%,#fff8,transparent 30%),linear-gradient(135deg,${x.c[0]},${x.c[1]} 55%,${x.c[2]})"></i><b>${x.n}</b><span>${x.g}</span><u>${ui.sel.includes(i) ? '담음' : ''}</u></button>`).join('')}</div><div class="card"><h1>${b.n}</h1><b class="style">${b.g}</b></div>` + K(kb(['↑', '↓'], '고르기'), kb(['Space'], '담기 (먼저 담은 공과 바뀜)'), ok ? kb(['Enter'], '결정') : `<span>마이볼 ${my}/2, 하드볼 ${hd}/1</span>`, kb(['Esc'], '뒤로')); }
   if (s === 'setup') { const r = rows(); u.innerHTML = `<h2>경기 설정</h2><nav>${r.map((x, i) => `<button data-i="${i}" class="${ui.i === i ? 'on' : ''}">${x[0]}<b>${rval(x[1])}</b></button>`).join('')}<button data-i="${r.length}" class="${ui.i === r.length ? 'on' : ''}">${busy ? '불러오는 중' : '경기 시작'}</button></nav><p class="help"><b>조작</b> ← → 서는 위치, Shift + ← → 에임 스팟, ↑ ↓ 속도, Shift + ↑ ↓ 회전, Space로 던지기.</p><p class="help"><b>표시</b> 던지기 전에는 에임 스팟까지만 보이고, 던진 뒤에 전체 궤적과 입사각, 핀에 닿은 자리가 보입니다.</p>` + K(kb(['↑', '↓'], '고르기'), kb(['←', '→'], '바꾸기'), kb(['Enter'], '결정'), kb(['Esc'], '뒤로')); }
   if (s === 'end') { const t = PL.map(totalOf), w = PL[st.winner]; u.innerHTML = `<h1>${PL.length > 1 ? `${w.name} 승리` : `${t[0]}점`}</h1>${onl.endReason ? `<p class="d">${onl.endReason}</p>` : ''}${PL.length > 1 ? `<p class="big">${PL.map((p, i) => `${p.name} ${t[i]}`).join(' : ')}</p>` : ''}<nav>${['다시 하기', '캐릭터 다시 고르기', '처음 화면'].map((x, i) => `<button data-i="${i}" class="${i === ui.i ? 'on' : ''}">${x}</button>`).join('')}</nav>` + K(kb(['↑', '↓'], '고르기'), kb(['Enter'], '결정')); }
   if (s === 'pause') u.innerHTML = `<h2>잠시 멈춤</h2><nav>${['계속하기', '처음 화면으로 나가기'].map((x, i) => `<button data-i="${i}" class="${i === ui.i ? 'on' : ''}">${x}</button>`).join('')}</nav>` + K(kb(['↑', '↓'], '고르기'), kb(['Enter'], '결정'));
@@ -569,7 +573,7 @@ function stage(dt) {
   const s = ui.s, t = st.clock; A.aim.visible = false; if (s === 'pause') return;
   const m = s === 'char' ? show3d : s === 'end' ? PL[st.winner].m : null; if (shown && shown !== m) shown.G.visible = false; if (s !== 'end') PL.forEach(p => p.m.G.visible = false); else PL.forEach(p => { if (p.m !== m) p.m.G.visible = false; }); shown = m; A.ball.visible = A.blob.visible = false;
   if (s === 'bag') { A.ball.visible = true; A.ball.material = mat(ui.i); A.ball.position.set(.0, 1.12, 3.0); A.ball.rotation.set(.5, t * .7, 0); tp.set(.0, 1.2, 3.95); tl.set(.0, 1.12, 0); fov = 34; A.follow.position.set(1.2, 2.4, 4.2); A.follow.target.position.copy(A.ball.position); }
-  else if (m) { m.G.visible = true; m.G.position.set(s === 'end' ? .55 : -.12, 0, 1.5); m.G.rotation.y = s === 'end' ? -.2 : Math.sin(t * .45) * .55; const bl = s === 'char'; pose(m.R, 0, {idle: 1, t, ball: bl, win: s === 'end' ? 1 : 0}); if (bl) { A.ball.visible = true; A.ball.material = mat(bestBag(ui.i)[0]); A.ball.position.copy(m.R.ball).applyAxisAngle(new T.Vector3(0, 1, 0), m.G.rotation.y).add(m.G.position); A.ball.rotation.set(.4, m.G.rotation.y, 0); } tp.set(-.12, 1.28, 5.7); tl.set(-.12, 1.0, 1.5); fov = 30; A.follow.position.set(1.3, 2.7, 4.4); A.follow.target.position.set(0, 1.15, 1.5); }
+  else if (m) { m.G.visible = true; m.G.position.set(s === 'end' ? .55 : -.12, 0, 1.5); m.G.rotation.y = s === 'end' ? -.2 : Math.sin(t * .45) * .55; const bl = s === 'char'; pose(m.R, 0, {idle: 1, t, ball: bl, win: s === 'end' ? 1 : 0}); if (bl) { A.ball.visible = true; A.ball.material = mat(bestBag(ui.i)[0]); A.ball.position.copy(m.R.ball).applyAxisAngle(new T.Vector3(0, 1, 0), m.G.rotation.y).add(m.G.position); A.ball.rotation.set(.4, m.G.rotation.y, 0); } tp.set(-.12, 1.28, 5.7); tl.set(-.12, 1.0, 1.5); fov = 27; A.follow.position.set(1.3, 2.7, 4.4); A.follow.target.position.set(0, 1.15, 1.5); }
   else { tp.set(Math.sin(t * .12) * 1.1, 1.15 + Math.sin(t * .09) * .2, 3.4); tl.set(0, .5, -10); fov = 34; }
 }
 // -- keyboard: reads key position (event.code), not the character, so it works regardless of 한/영 state
@@ -588,7 +592,7 @@ addEventListener('keydown', e => {
     return;
   }
   if (c === 'Escape') { pause(); return; }
-  const p = me(); if (c === 'Tab') { e.preventDefault(); if (st.mode === 'aim' && p.human) { oilM.visible = !oilM.visible; if (oilM.visible) drawOil(); } return; }
+  const p = me(); if (c === 'Tab') { e.preventDefault(); if (!e.repeat) { st.tabHeld = true; if (st.mode === 'aim' && p.human) { oilM.visible = !oilM.visible; if (oilM.visible) drawOil(); } if (st.mode === 'clear') hud(); } return; }
   if (st.mode === 'clear') { if (c === 'Space' && !e.repeat) st.fast = 2.6; return; }
   if (!p.human || st.mode !== 'aim') return;
   const a = aimOf(p);
@@ -608,7 +612,7 @@ function move(d, shift) {
   a.ang = clamp(Math.atan((a.board - t) * BOARD / ARW) * 180 / Math.PI, -8, 8); hud();
 }
 function nudge(dt) { if (!st.held_ || st.mode !== 'aim') return; st.ht += dt; while (st.ht > .26) { st.ht -= .035; move(st.held_ === 'ArrowRight' ? 1 : -1, st.shift); } }
-addEventListener('keyup', e => { if (e.code === st.held_) st.held_ = 0; });
+addEventListener('keyup', e => { if (e.code === st.held_) st.held_ = 0; if (e.code === 'Tab') { st.tabHeld = false; if (st.mode === 'clear') hud(); } });
 addEventListener('blur', () => { st.held_ = 0; });
 
 // -- quality

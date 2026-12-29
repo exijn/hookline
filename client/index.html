@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko"><head><base href="/"><meta charset="utf-8"><title>3D 볼링 대전</title>
+<html lang="ko"><head><base href="/"><meta charset="utf-8"><title>훅라인</title>
 <meta name="claude:search" content="키보드로 하는 실사풍 3D 볼링 게임. 구질이 다른 캐릭터 10명과 공 10종을 골라 CPU나 옆 사람과 1대1로 대결하고, 칠수록 오일이 마르는 레인을 읽으며 던진다.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%B3%3C/text%3E%3C/svg%3E">
@@ -30,6 +30,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .roster{position:absolute;right:clamp(14px,3vw,44px);top:50%;transform:translateY(-54%);display:grid;grid-template-columns:repeat(5,minmax(0,92px));gap:6px;max-width:44vw}.roster button{padding:0;background:#0d1220;position:relative;outline-offset:0}.roster img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;opacity:.75}.roster span{display:block;padding:3px 0 5px;font-weight:700;font-size:14px}.roster .on{outline:3px solid var(--gold)}.roster .on img{opacity:1}
 .s-bag .list{display:flex;flex-direction:column;gap:3px;width:min(370px,42vw)}.s-bag .list button{display:grid;grid-template-columns:30px 1fr auto 42px;align-items:center;gap:10px;background:#0d1220c8;padding:7px 12px;text-align:left}.s-bag .list .on{background:#33405c;outline:2px solid var(--gold)}.s-bag .list span{color:var(--dim);font-size:14px}.s-bag .list u{text-decoration:none;color:var(--gold);font-weight:800;text-align:right}.sw{width:28px;height:28px;border-radius:50%}.s-bag .card{position:absolute;right:clamp(18px,5vw,80px);top:50%;transform:translateY(-50%)}
 #boot{position:fixed;inset:auto auto 40px 40px;font-size:20px;font-weight:700}
+#boot.fail{inset:0;display:grid;place-items:center;text-align:center;padding:0 24px;max-width:none}
 @media(max-width:900px){.roster{top:auto;bottom:66px;transform:none;left:14px;right:14px;max-width:none;grid-template-columns:repeat(10,1fr)}.roster span{font-size:11px}#sheet img{width:40px}#sheet strong{width:52px;font-size:25px}#sheet li{font-size:11px}}
 @media(max-height:560px){.s-bag .list button{padding:2px 10px}.s-bag h2{margin-bottom:6px}}
 @media(max-width:700px){#info{width:200px;bottom:110px}#rack{bottom:110px}#sheet img{display:none}}
@@ -45,6 +46,6 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 <div class="hud" id="msg"><b></b><span></span></div>
 <div class="hud panel" id="keys"></div>
 <main id="ui"></main><div id="boot">볼링장을 준비하는 중</div>
-<script>addEventListener('error',e=>fail(),true);addEventListener('unhandledrejection',()=>fail());function fail(){const g=document.getElementById('boot');if(g)g.textContent='이 브라우저에서 3D를 불러오지 못했습니다. 크롬이나 엣지 최신 버전으로 열어 주세요.'}</script>
+<script>addEventListener('error',e=>fail(),true);addEventListener('unhandledrejection',()=>fail());function fail(){document.querySelectorAll('.hud').forEach(e=>e.style.display='none');const g=document.getElementById('boot');if(g){g.className='fail';g.textContent='이 브라우저에서 3D를 불러오지 못했습니다. 크롬이나 엣지 최신 버전으로 열어 주세요.'}}</script>
 <script type="module" src="/src/game.js"></script>
 </body></html>

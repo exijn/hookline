@@ -224,10 +224,26 @@
    ],
    "unlock": [],
    "waitsForOwner": null,
-   "status": "todo",
-   "notes": [],
-   "evidence": null,
-   "verified": null
+   "status": "done",
+   "notes": [
+    {
+     "at": "2026-12-29 04:22Z",
+     "text": "started at f12e1b6"
+    },
+    {
+     "at": "2026-12-29 04:53Z",
+     "text": "Verified visually via headless screenshots (not just tests): title heading '훅라인' confirmed (document.title too); char select screen now shows only name/style/hand/speed/rpm, no description/job/difficulty; ball-bag screen shows only name+tier, no friction bars; result text ('7핀 1-3-6번 핀 남음') now sits below the standing pins with no overlap and good contrast; pin-left text lists numbers only for <=4 pins, else a count; Tab-held stat panel during 'clear' correctly shows the crossed-over miss description and '꺾임 없음' for a straight no-turn throw, and is hidden the rest of the time including while pins are still falling (deck mode); char-screen camera fov reduced 30->27 gives comfortable head/feet margin at 1280x720, 1366x768 and 1440x900 (screenshots compared side by side); end screen (shares the same camera code) still frames fine. WebGL-missing fallback (hides .hud panels, centers the message) verified by code review only, not a live screenshot - forcing a real WebGL failure headlessly was not attempted."
+    },
+    {
+     "at": "2026-12-29 04:53Z",
+     "text": "done: Checked each accept line: (1) Brooklyn only on a crossed-over throw that still strikes (finish() checks st.shot.crossed); other crossed-over misses say 'side으로 [크게] 벗어남' - confirmed via a straight-down-the-gutter throw producing '왼쪽으로 크게 벗어남', not 브루클린. (2) No-turn breakpoint shows '꺾임 없음' - confirmed in the same throw's stat panel. (3) Pin-left text: 3 pins standing showed '1-3-6번 핀 남음' (listed); code change makes 5+ pins show only a count. (4) Result text repositioned below the pins via .low class, screenshot shows no overlap. (5) Stat panel opacity/content gated on m==='clear' && st.tabHeld, verified in screenshot 04b with Tab held showing full stats, and never auto-showing during 'deck'. (6) Title/heading '훅라인' confirmed via document.title and the title screen screenshot. (7) Char screen screenshot shows no description/job/difficulty text. (8) Char-screen margins fixed (fov 30->27), screenshots at all 3 required resolutions show comfortable head-to-cap and feet margins; end screen (same camera path) also checked. (9) Help text already was first-throw-only; removed the 레인이 말라 line (code review, grep confirms 0 remaining references to st.dry). (10) Ball-bag screenshot shows only name+tier, no friction bars. (11) WebGL-missing fallback hides .hud and centers the message - code review only. verify full passed (309s): build, unit, golden (unchanged), bad-input, browser, online all PASS."
+    }
+   ],
+   "evidence": "Checked each accept line: (1) Brooklyn only on a crossed-over throw that still strikes (finish() checks st.shot.crossed); other crossed-over misses say 'side으로 [크게] 벗어남' - confirmed via a straight-down-the-gutter throw producing '왼쪽으로 크게 벗어남', not 브루클린. (2) No-turn breakpoint shows '꺾임 없음' - confirmed in the same throw's stat panel. (3) Pin-left text: 3 pins standing showed '1-3-6번 핀 남음' (listed); code change makes 5+ pins show only a count. (4) Result text repositioned below the pins via .low class, screenshot shows no overlap. (5) Stat panel opacity/content gated on m==='clear' && st.tabHeld, verified in screenshot 04b with Tab held showing full stats, and never auto-showing during 'deck'. (6) Title/heading '훅라인' confirmed via document.title and the title screen screenshot. (7) Char screen screenshot shows no description/job/difficulty text. (8) Char-screen margins fixed (fov 30->27), screenshots at all 3 required resolutions show comfortable head-to-cap and feet margins; end screen (same camera path) also checked. (9) Help text already was first-throw-only; removed the 레인이 말라 line (code review, grep confirms 0 remaining references to st.dry). (10) Ball-bag screenshot shows only name+tier, no friction bars. (11) WebGL-missing fallback hides .hud and centers the message - code review only. verify full passed (309s): build, unit, golden (unchanged), bad-input, browser, online all PASS.",
+   "verified": {
+    "at": "2026-12-29T04:52:34.596Z",
+    "code": "f2497abad4283d2a"
+   }
   },
   {
    "id": "SV.1",
