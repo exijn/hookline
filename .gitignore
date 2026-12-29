@@ -16,3 +16,7 @@ shared/dist/
 # 2026-12-29, could reveal operational details about the shared hosting box even without an IP).
 docs/SERVER.md
 docs/deploy-checks/
+
+# Harness local results (scripts/harness/*.mjs). Ball design images (docs/plan/ROSTER.md#designs).
+.harness/
+client/public/balls/

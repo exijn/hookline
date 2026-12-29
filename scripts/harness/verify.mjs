@@ -1,0 +1,55 @@
+// node scripts/harness/verify.mjs [quick|full]   quick: about a minute. full: also starts its own server for the browser, online and bad-input tests.
+import fs from 'node:fs';
+import net from 'node:net';
+import path from 'node:path';
+import {spawn, spawnSync} from 'node:child_process';
+import {ROOT, LOCAL, VERIFY, LOCKS, load, readJSON, files, codeHash, lockState, active, matches, git} from './lib.mjs';
+
+const level = process.argv[2] || 'quick', res = [], t0 = Date.now(), before = codeHash();
+if (!['quick', 'full'].includes(level)) { console.error('use quick or full'); process.exit(1); }
+const win = process.platform === 'win32';
+const add = (name, ok, detail = '') => { res.push({name, ok, detail}); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '\n' + detail : ''}`); };
+const run = (name, args, env = {}, ms = 900000) => {
+  const npm = args[0] === 'npm', r = spawnSync(npm ? (win ? 'npm.cmd' : 'npm') : process.execPath, npm ? args.slice(1) : args, {cwd: ROOT, encoding: 'utf8', timeout: ms, shell: npm && win, env: {...process.env, ...env}, maxBuffer: 64e6});
+  add(name, r.status === 0, ((r.stdout || '') + (r.stderr || '') + (r.error ? r.error.message : '')).split('\n').slice(-25).join('\n'));
+};
+
+run('plan is consistent', ['scripts/harness/task.mjs', 'check']);
+{ // locked files may only differ from the recorded state while a task that unlocks them is in progress
+  const d = load(), was = readJSON(LOCKS), now = lockState(d), open = active(d).flatMap(t => t.unlock);
+  const diff = was ? [...new Set([...Object.keys(was), ...Object.keys(now)])].filter(f => was[f] !== now[f] && !matches(f, open)) : [];
+  add('locked files untouched', !!was && !diff.length, was ? diff.join('\n') : 'docs/plan/locks.json is missing');
+}
+{ // public repository: no keys, no server address
+  const bad = [], pub = /\b(?!(?:0|10|127|255)\.)(?!192\.168\.)(?!172\.(?:1[6-9]|2\d|3[01])\.)(?!169\.254\.)(?!(?:192\.0\.2|198\.51\.100|203\.0\.113)\.)(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\b/;
+  for (const f of files()) {
+    if (/(^|\/)\.env(\.|$)|\.(pem|key|p12)$/.test(f)) bad.push(f + ': secret file');
+    if (!/\.(m?js|json|md|html|yml|yaml|sh|service|conf|txt|py)$/.test(f) || /package-lock|client\/public\/|^handoff\//.test(f)) continue;
+    fs.readFileSync(path.join(ROOT, f), 'utf8').split('\n').forEach((l, i) => { if (l.length < 4000 && (pub.test(l) || /-----BEGIN [A-Z ]*PRIVATE KEY|ghp_[A-Za-z0-9]{30}|github_pat_[A-Za-z0-9]{10}|sk-ant-[a-z0-9]/.test(l))) bad.push(`${f}:${i + 1}`); });
+  }
+  add('no secrets or server address in tracked files', !bad.length, bad.join('\n'));
+}
+run('build', ['npm', 'run', 'build']);
+run('unit tests', ['npm', 'test']);
+run('golden throws', ['npm', 'run', 'test:golden']);
+
+if (level === 'full') {
+  const port = await new Promise(r => { const s = net.createServer().listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => r(p)); }); });
+  const srv = spawn(process.execPath, ['server/index.js'], {cwd: ROOT, env: {...process.env, PORT: String(port), HOST: '127.0.0.1'}, stdio: 'ignore'});
+  const URL = `http://127.0.0.1:${port}`; let up = false;
+  for (let i = 0; i < 60 && !up; i++) { await new Promise(r => setTimeout(r, 250)); up = await fetch(URL + '/healthz').then(r => r.ok, () => false); }
+  add('server starts', up);
+  if (up) {
+    run('bad input never kills the server', ['tests/malformed.mjs'], {URL});
+    run('browser: CPU, two players, pause, restart', ['tests/browser.mjs'], {URL});
+    run('online: both sides agree, reconnect works', ['tests/online.mjs'], {URL, MATCHES: process.env.MATCHES || '3'});
+    add('server still alive', srv.exitCode === null);
+  }
+  srv.kill();
+}
+const ok = res.every(r => r.ok) && before === codeHash();
+if (before !== codeHash()) console.log('FAIL  code changed while verifying');
+fs.mkdirSync(LOCAL, {recursive: true});
+fs.writeFileSync(VERIFY, JSON.stringify({ok, level, code: codeHash(), commit: git('rev-parse', '--short', 'HEAD'), at: new Date().toISOString(), failed: res.filter(r => !r.ok).map(r => r.name)}, null, 1));
+console.log(`\n${ok ? 'VERIFY PASSED' : 'VERIFY FAILED'} (${level}, ${Math.round((Date.now() - t0) / 1000)} s)`);
+process.exit(ok ? 0 : 1);

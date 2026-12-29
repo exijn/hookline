@@ -1,0 +1,802 @@
+{
+ "version": 1,
+ "locks": [
+  "shared/physics.js",
+  "shared/data.js",
+  "client/src/scene.js",
+  "client/src/motion.js",
+  "client/src/people.js",
+  "client/public/char/**",
+  "tests/golden.mjs",
+  "tests/golden.json",
+  "handoff/**"
+ ],
+ "stages": [
+  {
+   "id": "S1",
+   "title": "Stabilise",
+   "goal": "What is live today is safe, reconnects by itself, and has one command that checks everything.",
+   "ownerGate": null,
+   "approved": null
+  },
+  {
+   "id": "S2",
+   "title": "Physics, once",
+   "goal": "Oil, shared lane, core effect, 12 balls, weights and balance land together, then get re-tuned once.",
+   "ownerGate": "Owner plays at least 3 matches and says reading the lane is fun. Nothing in S3 starts before this.",
+   "approved": null
+  },
+  {
+   "id": "S3",
+   "title": "Screen and flow",
+   "goal": "The game fills the screen. Scoreboard cut on every throw. Three menu screens.",
+   "ownerGate": "Owner approves the look of aim, throw, result, cut and menus.",
+   "approved": null
+  },
+  {
+   "id": "S4",
+   "title": "Realism and sound",
+   "goal": "Hands, steps, release, clothes, ball designs and recorded sound.",
+   "ownerGate": "Owner approves motion, outfits and sound on a real laptop.",
+   "approved": null
+  },
+  {
+   "id": "S5",
+   "title": "Game elements",
+   "goal": "Reasons to play another match.",
+   "ownerGate": "Owner approves.",
+   "approved": null
+  },
+  {
+   "id": "S6",
+   "title": "Release",
+   "goal": "Later features, laptop check, public opening.",
+   "ownerGate": "Owner decides to open it to friends.",
+   "approved": null
+  }
+ ],
+ "tasks": [
+  {
+   "id": "S1.1",
+   "stage": "S1",
+   "title": "Remove the server address from tracked files",
+   "deps": [],
+   "doc": "docs/plan/STAGES.md#s1",
+   "accept": [
+    "No IPv4 address of the server in any tracked file; the detail lives only in the git-ignored docs/SERVER.md",
+    "docs/BLOCKED.md still tells the owner which DNS record to change, pointing to docs/SERVER.md for the value",
+    "No history rewrite"
+   ],
+   "unlock": [],
+   "waitsForOwner": null,
+   "status": "done",
+   "notes": [
+    {
+     "at": "2026-12-29 02:12Z",
+     "text": "started at 96f17a3"
+    },
+    {
+     "at": "2026-12-29 02:13Z",
+     "text": "Moved the real IPv4 addresses out of docs/BLOCKED.md, docs/DECISIONS.md and docs/reports/05-...md into the git-ignored docs/SERVER.md (added an Addresses section there). git grep for the pattern across tracked files now returns 0 matches. BLOCKED.md still names the exact A-record fix, pointing to docs/SERVER.md for the value. No history rewrite. Next: run verify full."
+    },
+    {
+     "at": "2026-12-29 02:19Z",
+     "text": "done: Checked: (1) git grep -n for the server's two real IPv4 addresses across all tracked files returns 0 matches (was 4 lines in docs/BLOCKED.md, docs/DECISIONS.md, docs/reports/05-...md); the two real values now live only in the git-ignored docs/SERVER.md under a new Addresses section. (2) docs/BLOCKED.md item 1 still names the exact DNS fix (change the hookline A record to the same IP damapan uses) and points to docs/SERVER.md for the value instead of stating it inline. (3) No git history rewrite: all changes are new commits, old commits with the address untouched. verify full passed: build, 9 unit tests, 100 golden throws, bad-input/browser/online checks (288s), codeHash f5ab317de984da16 matches the passing run."
+    }
+   ],
+   "evidence": "Checked: (1) git grep -n for the server's two real IPv4 addresses across all tracked files returns 0 matches (was 4 lines in docs/BLOCKED.md, docs/DECISIONS.md, docs/reports/05-...md); the two real values now live only in the git-ignored docs/SERVER.md under a new Addresses section. (2) docs/BLOCKED.md item 1 still names the exact DNS fix (change the hookline A record to the same IP damapan uses) and points to docs/SERVER.md for the value instead of stating it inline. (3) No git history rewrite: all changes are new commits, old commits with the address untouched. verify full passed: build, 9 unit tests, 100 golden throws, bad-input/browser/online checks (288s), codeHash f5ab317de984da16 matches the passing run.",
+   "verified": {
+    "at": "2026-12-29T02:18:05.313Z",
+    "code": "f5ab317de984da16"
+   }
+  },
+  {
+   "id": "S1.2",
+   "stage": "S1",
+   "title": "Client reconnects by itself",
+   "deps": [],
+   "doc": "docs/plan/STAGES.md#s1",
+   "accept": [
+    "When the socket drops during a match the client retries at 0.5, 1, 2, 4, then every 5 s until the 60 s server window ends, and sends resume",
+    "On success play continues with no input from the player; on failure the screen says the match ended and why",
+    "tests/online.mjs has a case that closes the socket without reloading the page, during own turn and opponent turn, and passes"
+   ],
+   "unlock": [],
+   "waitsForOwner": null,
+   "status": "todo",
+   "notes": [],
+   "evidence": null,
+   "verified": null
+  },
+  {
+   "id": "S1.3",
+   "stage": "S1",
+   "title": "CI runs the same checks as verify",
+   "deps": [],
+   "doc": "docs/HARNESS.md",
+   "accept": [
+    ".github/workflows/test.yml calls scripts/harness/verify.mjs full",
+    "The CI run on main is green"
+   ],
+   "unlock": [],
+   "waitsForOwner": null,
+   "status": "todo",
+   "notes": [],
+   "evidence": null,
+   "verified": null
+  },
+  {
+   "id": "S1.4",
+   "stage": "S1",
+   "title": "Deploy S1",
+   "deps": [
+    "S1.1",
+    "S1.2",
+    "S1.3"
+   ],
+   "doc": "docs/plan/STAGES.md#s1",
+   "accept": [
+    "verify full passes on the deployed commit",
+    "healthz ok; the other sites on the server answer the same before and after"
+   ],
+   "unlock": [],
+   "waitsForOwner": null,
+   "status": "todo",
+   "notes": [],
+   "evidence": null,
+   "verified": null
+  },
+  {
+   "id": "S1.5",
+   "stage": "S1",
+   "title": "HTTPS on hookline.exijn.com",
+   "deps": [],
+   "doc": "docs/BLOCKED.md",
+   "accept": [
+    "https://hookline.exijn.com/healthz returns ok",
+    "An online match works over https (wss)"
+   ],
+   "unlock": [],
+   "waitsForOwner": "Gabia: change the hookline A record to the same address damapan uses",
+   "status": "todo",
+   "notes": [],
+   "evidence": null,
+   "verified": null
+  },
+  {
+   "id": "S2.1",
+   "stage": "S2",
+   "title": "One oil model in shared/",
+   "deps": [
+    "S1.4"
+   ],
+   "doc": "docs/plan/PHYSICS.md#oil",
+   "accept": [
+    "The ideas in feature/oil-system are ported by hand; the branch is not merged as is",
+    "There is one LaneBall and one oil grid for client, server, CPU and tests; no second copy of the physics or of cpuThink",
+    "Four patterns, wear and carry-down work; same grid + same input = same result",
+    "A human never receives a precomputed line, on any pattern",
+    "tests/golden.mjs reads a new tests/golden.json and can write it; handoff/tools/golden.json stays as history"
+   ],
+   "unlock": [
+    "shared/physics.js",
+    "tests/golden.mjs",
+    "tests/golden.json"
+   ],
+   "waitsForOwner": null,
+   "status": "todo",
+   "notes": [],
+   "evidence": null,
+   "verified": null
+  },
+  {
+   "id": "S2.2",
+   "stage": "S2",
+   "title": "Both players share one lane",
+   "deps": [
+    "S2.1"
+   ],
+   "doc": "docs/plan/PHYSICS.md#shared-lane",
+   "accept": [
+    "CPU, two-player and online matches keep one oil grid per match, changed by every throw",
+    "Server and both clients agree on the oil hash after every throw",
+    "Measured and reported: how far 6 opponent throws move my ball, for all 90 pairs"
+   ],
+   "unlock": [
+    "shared/physics.js",
+    "tests/golden.mjs",
+    "tests/golden.json"
+   ],
+   "waitsForOwner": null,
+   "status": "todo",
+   "notes": [],
+   "evidence": null,
+   "verified": null
+  },
+  {
+   "id": "S2.3",
+   "stage": "S2",
+   "title": "Core shape affects the ball",
+   "deps": [
+    "S2.1"
+   ],
+   "doc": "docs/plan/PHYSICS.md#core",
+   "accept": [
+    "Differential and mass bias change the axis or the hook during the roll, by a documented formula",
+    "For James, the average entry angle rises from entry to mid to upper mid to high performance",
+    "Setting both to zero reproduces the old ball exactly"
+   ],
+   "unlock": [
+    "shared/physics.js",
+    "shared/data.js",
+    "tests/golden.mjs",
+    "tests/golden.json"
+   ],
+   "waitsForOwner": null,
+   "status": "todo",
+   "notes": [],
+   "evidence": null,
+   "verified": null
+  },
+  {
+   "id": "S2.4",
+   "stage": "S2",
+   "title": "Twelve balls, player weights",
+   "deps": [
+    "S2.3"
+   ],
+   "doc": "docs/plan/ROSTER.md#balls",
+   "accept": [
+    "12 balls in 6 tiers; every spec has a source link or is marked estimated in docs/plan/ROSTER.md",
+    "Each player uses the RG and differential for his or her own weight",
+    "No two balls give James the same hook (within 1.5 boards) and the same breakpoint (within 1.5 ft)"
+   ],
+   "unlock": [
+    "shared/data.js",
+    "shared/physics.js",
+    "tests/golden.mjs",
+    "tests/golden.json"
+   ],
+   "waitsForOwner": null,
+   "status": "todo",
+   "notes": [],
+   "evidence": null,
+   "verified": null
+  },
+  {
+   "id": "S2.5",
+   "stage": "S2",
+   "title": "Two-ball bag",
+   "deps": [
+    "S2.4"
+   ],
+   "doc": "docs/plan/GAME.md#bag",
+   "accept": [
+    "Every mode: exactly 2 different balls, any tiers",
+    "Server validates it; CPU picks and uses 2 balls; the second ball is preselected on the second throw"
+   ],
+   "unlock": [
+    "shared/data.js",
+    "tests/golden.mjs",
+    "tests/golden.json"
+   ],
+   "waitsForOwner": null,
+   "status": "todo",
+   "notes": [],
+   "evidence": null,
+   "verified": null
+  },
+  {
+   "id": "S2.6",
+   "stage": "S2",
+   "title": "Balance",
+   "deps": [
+    "S2.2",
+    "S2.4",
+    "S2.5"
+   ],
+   "doc": "docs/plan/PHYSICS.md#balance",
+   "accept": [
+    "scripts/balance.mjs prints the table in PHYSICS.md and all targets there are met, or the miss is explained in the report",
+    "Tom no longer strikes forever from one aim"
+   ],
+   "unlock": [
+    "shared/data.js",
+    "shared/physics.js",
+    "tests/golden.mjs",
+    "tests/golden.json"
+   ],
+   "waitsForOwner": null,
+   "status": "todo",
+   "notes": [],
+   "evidence": null,
+   "verified": null
+  },
+  {
+   "id": "S2.7",
+   "stage": "S2",
+   "title": "Re-tune CPU and freeze the new baseline",
+   "deps": [
+    "S2.6"
+   ],
+   "doc": "docs/plan/PHYSICS.md#baseline",
+   "accept": [
+    "CPU averages: easy 110-130, normal 150-170, hard 190-215 over 30+ games each",
+    "The final tests/golden.json is written once more and frozen; the report lists what changed against the prototype"
+   ],
+   "unlock": [
+    "shared/data.js",
+    "shared/physics.js",
+    "tests/golden.mjs",
+    "tests/golden.json"
+   ],
+   "waitsForOwner": null,
+   "status": "todo",
+   "notes": [],
+   "evidence": null,
+   "verified": null
+  },
+  {
+   "id": "S2.8",
+   "stage": "S2",
+   "title": "Deploy S2 and ask the owner to play",
+   "deps": [
+    "S2.7"
+   ],
+   "doc": "docs/plan/STAGES.md#s2",
+   "accept": [
+    "Deployed; Korean report says what to try and what to look for"
+   ],
+   "unlock": [],
+   "waitsForOwner": null,
+   "status": "todo",
+   "notes": [],
+   "evidence": null,
+   "verified": null
+  },
+  {
+   "id": "S3.1",
+   "stage": "S3",
+   "title": "Clear the screen",
+   "deps": [
+    "S2.8"
+   ],
+   "doc": "docs/plan/UI.md#hud",
+   "accept": [
+    "Bottom key bar, left stat panel, right rack panel and always-on numbers are gone",
+    "Top right always shows my total, frame, ball picture and ball name",
+    "A changed value shows next to the aim spot and leaves after 1.5 s"
+   ],
+   "unlock": [],
+   "waitsForOwner": null,
+   "status": "todo",
+   "notes": [],
+   "evidence": null,
+   "verified": null
+  },
+  {
+   "id": "S3.2",
+   "stage": "S3",
+   "title": "Scoreboard cut",
+   "deps": [
+    "S3.1"
+   ],
+   "doc": "docs/plan/UI.md#cut",
+   "accept": [
+    "Shown after every throw: 1.0 s at frame end, 0.6 s mid-frame, Space skips",
+    "Late strike and spare totals fill in order; numbers match shared scoring in a test",
+    "Time from pins stopping to next aim is not longer than before by more than 0.3 s"
+   ],
+   "unlock": [],
+   "waitsForOwner": null,
+   "status": "todo",
+   "notes": [],
+   "evidence": null,
+   "verified": null
+  },
+  {
+   "id": "S3.3",
+   "stage": "S3",
+   "title": "Three menu screens",
+   "deps": [
+    "S3.1"
+   ],
+   "doc": "docs/plan/UI.md#menu",
+   "accept": [
+    "Title, player, balls; CPU level, frames and pattern live on the player screen",
+    "Only name, style, hand, speed, RPM are shown for a player; only name and tier for a ball",
+    "Everything works by keyboard alone"
+   ],
+   "unlock": [],
+   "waitsForOwner": null,
+   "status": "todo",
+   "notes": [],
+   "evidence": null,
+   "verified": null
+  },
+  {
+   "id": "S3.4",
+   "stage": "S3",
+   "title": "Practice throws and first-match coach",
+   "deps": [
+    "S3.3"
+   ],
+   "doc": "docs/plan/GAME.md#practice",
+   "accept": [
+    "2 unscored throws each before every scored match, skippable",
+    "The coach teaches one key at a time, once ever per browser"
+   ],
+   "unlock": [],
+   "waitsForOwner": null,
+   "status": "todo",
+   "notes": [],
+   "evidence": null,
+   "verified": null
+  },
+  {
+   "id": "S3.5",
+   "stage": "S3",
+   "title": "Result words and opponent path",
+   "deps": [
+    "S3.1"
+   ],
+   "doc": "docs/plan/GAME.md#feedback",
+   "accept": [
+    "Feedback states what happened; a direction to correct is given only against the easy CPU and in practice",
+    "The opponent path stays visible for a moment after the throw"
+   ],
+   "unlock": [],
+   "waitsForOwner": null,
+   "status": "todo",
+   "notes": [],
+   "evidence": null,
+   "verified": null
+  },
+  {
+   "id": "S3.6",
+   "stage": "S3",
+   "title": "Deploy S3 and ask the owner",
+   "deps": [
+    "S3.2",
+    "S3.3",
+    "S3.4",
+    "S3.5"
+   ],
+   "doc": "docs/plan/STAGES.md#s3",
+   "accept": [
+    "Screens captured into docs/shots/s3",
+    "Deployed; Korean report"
+   ],
+   "unlock": [],
+   "waitsForOwner": null,
+   "status": "todo",
+   "notes": [],
+   "evidence": null,
+   "verified": null
+  },
+  {
+   "id": "S4.1",
+   "stage": "S4",
+   "title": "Motion measuring tool",
+   "deps": [
+    "S3.6"
+   ],
+   "doc": "docs/plan/REALISM.md#measure",
+   "accept": [
+    "scripts/motion-check.mjs reports finger-to-ball gap, planted-foot travel, ball-hand gap at release and limb overlap for all 10 players"
+   ],
+   "unlock": [],
+   "waitsForOwner": null,
+   "status": "todo",
+   "notes": [],
+   "evidence": null,
+   "verified": null
+  },
+  {
+   "id": "S4.2",
+   "stage": "S4",
+   "title": "Grip and release",
+   "deps": [
+    "S4.1"
+   ],
+   "doc": "docs/plan/REALISM.md#grip",
+   "accept": [
+    "Targets in REALISM.md met for all 10, including 3 left-handers",
+    "The path of the ball after release is unchanged (golden)"
+   ],
+   "unlock": [
+    "client/src/motion.js",
+    "client/src/people.js"
+   ],
+   "waitsForOwner": null,
+   "status": "todo",
+   "notes": [],
+   "evidence": null,
+   "verified": null
+  },
+  {
+   "id": "S4.3",
+   "stage": "S4",
+   "title": "Steps, slide and arm swing",
+   "deps": [
+    "S4.1"
+   ],
+   "doc": "docs/plan/REALISM.md#steps",
+   "accept": [
+    "Planted foot moves 1 cm or less; two-handers take 5 steps; slide foot is opposite the throwing hand",
+    "Each style is recognisable from motion alone in captured strips"
+   ],
+   "unlock": [
+    "client/src/motion.js",
+    "client/src/people.js"
+   ],
+   "waitsForOwner": null,
+   "status": "todo",
+   "notes": [],
+   "evidence": null,
+   "verified": null
+  },
+  {
+   "id": "S4.4",
+   "stage": "S4",
+   "title": "Ten bowlers, new outfits",
+   "deps": [
+    "S4.1"
+   ],
+   "doc": "docs/plan/ROSTER.md#players",
+   "accept": [
+    "Outfits and looks follow the table; job text is gone everywhere",
+    "Portraits re-rendered; load size grows by no more than 10 percent"
+   ],
+   "unlock": [
+    "client/src/people.js",
+    "client/public/char/**",
+    "shared/data.js"
+   ],
+   "waitsForOwner": null,
+   "status": "todo",
+   "notes": [],
+   "evidence": null,
+   "verified": null
+  },
+  {
+   "id": "S4.5",
+   "stage": "S4",
+   "title": "Ball designs",
+   "deps": [
+    "S2.4"
+   ],
+   "doc": "docs/plan/ROSTER.md#designs",
+   "accept": [
+    "Images load from a git-ignored folder; the game still builds and runs without them, with plain colours",
+    "No design file and no maker logo is in the repository"
+   ],
+   "unlock": [
+    "client/src/scene.js"
+   ],
+   "waitsForOwner": "Put the image files the makers allowed into Downloads/hookline-balls",
+   "status": "todo",
+   "notes": [],
+   "evidence": null,
+   "verified": null
+  },
+  {
+   "id": "S4.6",
+   "stage": "S4",
+   "title": "Recorded sound",
+   "deps": [
+    "S3.6"
+   ],
+   "doc": "docs/plan/REALISM.md#sound",
+   "accept": [
+    "Sounds follow physics events; total 2 MB or less; effects and background have separate volume",
+    "docs/plan/SOUND-CREDITS.md lists source, author and licence of every file"
+   ],
+   "unlock": [],
+   "waitsForOwner": "Choose and download the sounds into Downloads/hookline-sounds",
+   "status": "todo",
+   "notes": [],
+   "evidence": null,
+   "verified": null
+  },
+  {
+   "id": "S4.7",
+   "stage": "S4",
+   "title": "Deploy S4 and ask the owner",
+   "deps": [
+    "S4.2",
+    "S4.3",
+    "S4.4",
+    "S4.5",
+    "S4.6"
+   ],
+   "doc": "docs/plan/STAGES.md#s4",
+   "accept": [
+    "Deployed; Korean report with before and after strips"
+   ],
+   "unlock": [],
+   "waitsForOwner": null,
+   "status": "todo",
+   "notes": [],
+   "evidence": null,
+   "verified": null
+  },
+  {
+   "id": "S5.1",
+   "stage": "S5",
+   "title": "Deciding moments",
+   "deps": [
+    "S4.7"
+   ],
+   "doc": "docs/plan/MODES.md#moments",
+   "accept": [
+    "In the last two frames one line says what is needed, computed from real scoring and covered by unit tests"
+   ],
+   "unlock": [
+    "client/src/scene.js"
+   ],
+   "waitsForOwner": null,
+   "status": "todo",
+   "notes": [],
+   "evidence": null,
+   "verified": null
+  },
+  {
+   "id": "S5.2",
+   "stage": "S5",
+   "title": "Strike streak and split shows",
+   "deps": [
+    "S4.7"
+   ],
+   "doc": "docs/plan/MODES.md#moments",
+   "accept": [
+    "Neon fills with a streak and goes out when it ends",
+    "A converted split gets a strike-level celebration"
+   ],
+   "unlock": [
+    "client/src/scene.js"
+   ],
+   "waitsForOwner": null,
+   "status": "todo",
+   "notes": [],
+   "evidence": null,
+   "verified": null
+  },
+  {
+   "id": "S5.3",
+   "stage": "S5",
+   "title": "Ten-bowler challenge",
+   "deps": [
+    "S4.7"
+   ],
+   "doc": "docs/plan/MODES.md#challenge",
+   "accept": [
+    "Ten opponents, each with a different ball and pattern, progress kept in the browser",
+    "No stat rewards"
+   ],
+   "unlock": [],
+   "waitsForOwner": null,
+   "status": "todo",
+   "notes": [],
+   "evidence": null,
+   "verified": null
+  },
+  {
+   "id": "S5.4",
+   "stage": "S5",
+   "title": "Spare challenge",
+   "deps": [
+    "S4.7"
+   ],
+   "doc": "docs/plan/MODES.md#spares",
+   "accept": [
+    "Stages from single pins to splits; every stage proven solvable by script"
+   ],
+   "unlock": [],
+   "waitsForOwner": null,
+   "status": "todo",
+   "notes": [],
+   "evidence": null,
+   "verified": null
+  },
+  {
+   "id": "S5.5",
+   "stage": "S5",
+   "title": "Result page, records, nickname",
+   "deps": [
+    "S4.7"
+   ],
+   "doc": "docs/plan/MODES.md#records",
+   "accept": [
+    "Strike, spare and pocket rates match a hand-checked game",
+    "Works when browser storage is blocked",
+    "Nickname is length-limited and escaped"
+   ],
+   "unlock": [],
+   "waitsForOwner": null,
+   "status": "todo",
+   "notes": [],
+   "evidence": null,
+   "verified": null
+  },
+  {
+   "id": "S5.6",
+   "stage": "S5",
+   "title": "Deploy S5 and ask the owner",
+   "deps": [
+    "S5.1",
+    "S5.2",
+    "S5.3",
+    "S5.4",
+    "S5.5"
+   ],
+   "doc": "docs/plan/STAGES.md#s5",
+   "accept": [
+    "Deployed; Korean report"
+   ],
+   "unlock": [],
+   "waitsForOwner": null,
+   "status": "todo",
+   "notes": [],
+   "evidence": null,
+   "verified": null
+  },
+  {
+   "id": "S6.1",
+   "stage": "S6",
+   "title": "Best shot, per-ball results, reactions",
+   "deps": [
+    "S5.6"
+   ],
+   "doc": "docs/plan/MODES.md#later",
+   "accept": [
+    "Each one can be left out without touching the others"
+   ],
+   "unlock": [],
+   "waitsForOwner": null,
+   "status": "todo",
+   "notes": [],
+   "evidence": null,
+   "verified": null
+  },
+  {
+   "id": "S6.2",
+   "stage": "S6",
+   "title": "Laptop and error check",
+   "deps": [
+    "S5.6"
+   ],
+   "doc": "docs/plan/STAGES.md#s6",
+   "accept": [
+    "Client errors reach a server log without personal data",
+    "Owner laptop holds the frame target in STAGES.md"
+   ],
+   "unlock": [],
+   "waitsForOwner": null,
+   "status": "todo",
+   "notes": [],
+   "evidence": null,
+   "verified": null
+  },
+  {
+   "id": "S6.3",
+   "stage": "S6",
+   "title": "Open to friends",
+   "deps": [
+    "S6.1",
+    "S6.2",
+    "S1.5"
+   ],
+   "doc": "docs/plan/STAGES.md#s6",
+   "accept": [
+    "10 real matches between two laptops with no blocking error"
+   ],
+   "unlock": [],
+   "waitsForOwner": "Play with a friend and decide",
+   "status": "todo",
+   "notes": [],
+   "evidence": null,
+   "verified": null
+  }
+ ]
+}

@@ -1,43 +1,65 @@
 # Hookline
 
-1:1 web bowling game. Players win by calculating the ball's path on the lane, not by reflexes.
-Repo: https://github.com/exijn/hookline. Target URL: https://hookline.exijn.com
+1:1 web bowling game. Players win by working out the ball's path, not by reflexes.
+Repo (public): https://github.com/exijn/hookline. Site: https://hookline.exijn.com
 
-## Language and reports
-- Code, comments, commit messages: English.
-- Every report, question and summary for the owner: Korean, polite (존댓말), plain words, short sentences.
-- Write each report as Markdown in `docs/reports/NN-name.md`, then open it with `code <file>`. If `code` is missing, skip opening and continue.
-- In-game text is Korean. Character names are the existing Korean spellings (톰, 제임스, ...).
+## Start of every session
+Assume you know nothing from earlier chats. Everything needed is in this repository.
+1. `node scripts/harness/task.mjs next` shows what is in progress and what can start.
+2. `node scripts/harness/task.mjs show <ID>` shows the spec to read, what "done" means, and which locked files it may edit.
+3. Read `docs/plan/GAME.md` once per session, then only the spec of the current task.
 
-## Working unattended
-- The owner is away. Never ask a question and wait. Pick the most sensible option, record it in `docs/DECISIONS.md` (Korean: what, why, how to change it), continue.
-- Never repeat an action that was denied or blocked. Record it in `docs/BLOCKED.md` with the exact command the owner can run, and go on with other work.
-- Before ending a turn, stop dev servers and other background processes you started.
-- After a context compaction, reread this file, `handoff/KICKOFF.md` and `docs/PROGRESS.md`.
+If something is in progress, continue it: read its notes, `git log -5`, `git status`.
+After a context compaction, do steps 1 and 2 again.
 
-## Locked: approved by the owner, must stay identical
-- Graphics: scene, lighting, reflections, materials, post-processing, characters, throwing motion, ball and pin look, camera style, impact effects, sounds.
-- Physics: `LaneBall` friction ODE (1/960 s), Rapier pin deck (1/240 s fixed), pin colliders, ball and character constants, hand-off point at LANE - 0.3 m.
-- Pinned versions: three 0.187.0, @dimforge/rapier3d-compat 0.21.0. Do not upgrade.
-- `npm run test:golden` (100 throws from `handoff/tools/golden.json`) must pass on every commit. Never edit golden.json to make it pass.
-- Port code by moving it. Do not rewrite, "clean up", restyle or swap libraries in locked modules. Splitting files is fine if output is identical.
+## Loop for each task
+1. `task.mjs start <ID>`. One task at a time.
+2. Write or extend the test that proves the "done when" lines, then build.
+3. `task.mjs note <ID> "..."` at each milestone: what works, what is left, next step.
+4. `node scripts/harness/verify.mjs quick` while working, `full` before finishing.
+5. `task.mjs done <ID> "evidence"`: how each line was checked, with numbers. It refuses without a passing full verify of the same code.
+6. Commit (`S2.3: ...`), push, go to the next task.
 
-## Game rules that override older text in the plan
-1. No timing input at all: no timing bar, no hold-to-fill power, no momentum gauge, no focus skill.
-2. Before the throw, show the line only as far as the aim spot (the arrows, 15 ft). Never show the predicted hook, the hit point, or a hint of the result. After the throw, show the full path actually travelled.
-3. No randomness in physics. Same lane state + same inputs = same result.
-4. Friction is always read from an oil grid (39 boards x 60 ft).
-5. Easy to operate for beginners, believable for real bowlers. Keyboard only, laptop first.
-6. Runs on the owner's own server, not Cloudflare.
+Details and recovery: `docs/HARNESS.md`. Do not edit `docs/STATE.md`, `docs/plan/tasks.json` or `docs/plan/locks.json` by hand.
 
-## Server safety (ssh inreok-old)
-Other services may be running there.
-- Look first, read-only: OS, running services, ports, web server, docker, disk, memory.
-- Only add: own directory, own service, own port on 127.0.0.1, own site config for hookline.exijn.com.
-- Never stop, restart, edit or delete anything that existed before. A web server may be reloaded only after its config test passes.
-- Never touch: SSH config, firewall rules, other sites' config, databases, OS upgrades, reboots.
-- Back up any file before adding to it. If the new site breaks something, undo at once.
-- Never print, copy or commit secrets, keys, .env contents or the server's IP. The repo may be public.
+## Where things are
+| Need | File |
+| --- | --- |
+| Direction and rules that must not change | `docs/plan/GAME.md` |
+| Stages, order, owner gates | `docs/plan/STAGES.md` |
+| Oil, shared lane, core, balance | `docs/plan/PHYSICS.md` |
+| Players, balls, weights, outfits | `docs/plan/ROSTER.md` |
+| HUD, scoreboard cut, menus | `docs/plan/UI.md` |
+| Hands, steps, sound | `docs/plan/REALISM.md` |
+| Moments, challenges, records | `docs/plan/MODES.md` |
+| Why something was decided | `docs/DECISIONS.md` |
+| Waiting on the owner | `docs/STATE.md`, `docs/BLOCKED.md` |
+
+`handoff/` and `docs/PROGRESS.md` are history. Where they differ from `docs/plan/`, `docs/plan/` wins.
+
+## Language
+- Code, comments, commits, docs in `docs/plan/`: English.
+- Everything written to the owner (chat, reports, questions): Korean, polite (존댓말), plain words, short sentences.
+- One report per stage: `docs/reports/NN-name.md` in Korean, then `code <file>`. If `code` is missing, skip that.
+- In-game text is Korean.
+
+## Asking the owner
+- Within a stage, do not stop to ask. Pick the sensible option, record it in `docs/DECISIONS.md` (Korean: what, why, how to change it), go on.
+- At an owner gate, stop. Say in Korean what to try. Record approval with `task.mjs approve <STAGE> "the owner's own words"` only after the owner says so in the chat. Never approve for the owner.
+- Never repeat an action that was denied. `task.mjs block <ID> "reason and exact step"`, then take another task.
+
+## Locked files
+Graphics, motion, physics and data were approved by the owner. `docs/plan/tasks.json` lists them, and only a task that names a file may change it. Pinned: three 0.187.0, @dimforge/rapier3d-compat 0.21.0. Move code, do not restyle or rewrite it on the side.
+
+## Server safety
+Other services run on the same server. SSH alias: `HOOKLINE_SSH_HOST`, default in `scripts/deploy.sh`.
+- Add only: own directory, own service, own port on 127.0.0.1, own site config.
+- Never stop, restart, edit or delete anything that existed before. Reload the web server only after its config test passes.
+- Never touch SSH config, firewall, databases, OS upgrades, reboots. Back up a file before adding to it.
+- Check the other sites before and after each deploy. If one breaks, undo at once.
+
+## Public repository
+Never commit or print secrets, keys, `.env` contents or the server's address. Ball design images and the server notes stay in git-ignored folders.
 
 ## Git
-- Small commits. Push to origin after each finished phase. No force push, no history rewrite.
+Small commits, push after each task. No force push, no history rewrite. Unfinished work that must be saved goes to `wip/<ID>`.

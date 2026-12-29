@@ -12,7 +12,9 @@
     "test:online": "node tests/online.mjs",
     "simulate": "node scripts/simulate.mjs",
     "server": "node server/index.js",
-    "capture": "node scripts/capture.mjs"
+    "capture": "node scripts/capture.mjs",
+    "task": "node scripts/harness/task.mjs",
+    "verify": "node scripts/harness/verify.mjs"
   },
   "dependencies": {
     "three": "0.187.0",

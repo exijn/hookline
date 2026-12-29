@@ -67,6 +67,17 @@ Format: what was decided, why, how to change it later.
 - How to change: `scripts/deploy.sh`/`scripts/rollback.sh` and `deploy/hookline.service` all read the port from one place; change `HOOKLINE_PORT`/the unit's `Environment=PORT=`.
 
 ## 2026-12-28 — SSH alias name
-- What: The instructions say `ssh inreok-old`, but `~/.ssh/config` has no such host. The matching host is `inryeok-old` (HostName 210.207.108.202). Used `inryeok-old` for all Phase 4 server work.
+- What: The instructions say `ssh inreok-old`, but `~/.ssh/config` has no such host. The matching host is `inryeok-old` (its own HostName - see `docs/SERVER.md`, git-ignored, for the value; see also the 2026-12-29 harness-install entry below on why this line no longer states it directly). Used `inryeok-old` for all Phase 4 server work.
 - Why: Likely a spelling slip between "inreok" and "inryeok" in the handoff text; `inryeok-old` is the only config entry matching "the server" described (old cloud box, key `inreok-bot-cloud.pem`).
 - How to change: If a different host was actually meant, tell me and I will redo Phase 4 against the correct host.
+
+## 2026-12-29 — Installed the task-harness from hookline-plan.zip
+- What: Followed `INSTALL.md` from the owner's handoff zip exactly: replaced `CLAUDE.md`, added `docs/HARNESS.md`, `docs/plan/*` (including `tasks.json`), `scripts/harness/*.mjs`, `.claude/settings.json`, `.claude/commands/*.md`; added `.harness/` and `client/public/balls/` to `.gitignore`; added `"task"`/`"verify"` npm scripts. `INSTALL.md` itself and the source zip were read but never copied into the repo or committed, per its own "delete this file when done" note.
+- Why: the owner's own handoff package, meant to replace the earlier ad hoc docs/reports + DECISIONS/BLOCKED flow with one scripted source of truth (`docs/plan/tasks.json`) that a brand-new session can pick up unattended.
+- No real conflicts turned up: none of the copied paths already existed, and the specific locked-physics facts that used to sit inline in the old `CLAUDE.md` (friction ODE 1/960 s, Rapier deck 1/240 s, hand-off at LANE - 0.3 m, pinned `three`/`rapier3d-compat` versions) all carried over into `docs/plan/PHYSICS.md` and the new `CLAUDE.md`, so nothing was lost by the replacement `INSTALL.md` asked for.
+- How to change: if a past report or decision needs the server's real address again, it lives only in `docs/SERVER.md` (git-ignored) from now on - see the S1.1 entry below for why, and never put the literal address back into a tracked file.
+
+## 2026-12-29 — S1.1: server address moved out of tracked files
+- What: `docs/BLOCKED.md`, `docs/DECISIONS.md` (the entry just above) and `docs/reports/05-수정및배포-결과.md` had the server's real IPv4 addresses written directly in Korean/English prose (found by `git grep` for the two addresses across tracked files, matching `docs/plan/STAGES.md#s1`'s listed known gap). Replaced each with a reference to `docs/SERVER.md` (git-ignored, already excluded before this task) and added the actual values there instead.
+- Why: this is a public repository; `scripts/harness/verify.mjs`'s "no secrets or server address" check would fail on exactly this, and task `S1.1`'s accept line is literally this.
+- How to change: git history still has the old commits with the address in them (no history rewrite, per `S1.1`'s own accept line and `CLAUDE.md`'s git rules) - if that is ever a real problem, it needs the owner's decision on rewriting a public repo's history, which this harness explicitly does not do on its own.
