@@ -9,7 +9,7 @@ function place(parent, tag, x, y, width, height) {
   return item;
 }
 
-const K = {
+export const K = {
   g(parent, name, x, y, width, height) {
     const group = place(parent, 'div', x, y, width, height);
     group.dataset.part = name;
@@ -47,7 +47,7 @@ const K = {
 };
 const {NV, BLU, RED, YEL, WH, GR, S, para, cut, pin, burst, LOGO, ic, GC, ball, photo, btn, head, segs, art} = designParts(K);
 
-function action(group, label, invoke, {id, index, pressed, disabled} = {}) {
+export function action(group, label, invoke, {id, index, pressed, disabled} = {}) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'menu-action';
@@ -63,7 +63,7 @@ function action(group, label, invoke, {id, index, pressed, disabled} = {}) {
   group.replaceWith(button);
   return button;
 }
-function header(stage, title, step, back) {
+export function header(stage, title, step, back) {
   head(stage, title, step);
   action(stage.querySelector('[data-part="뒤로"]'), '뒤로', back, {id: 'hdrBack'});
 }

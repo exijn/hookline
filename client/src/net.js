@@ -10,19 +10,25 @@ export function wsUrl() {
 
 export function connect(url = wsUrl()) {
   return new Promise((resolve, reject) => {
-    ws = new WebSocket(url);
-    ws.onopen = () => resolve(ws);
-    ws.onerror = e => reject(e);
-    ws.onmessage = e => {
+    const socket = new WebSocket(url);
+    ws = socket;
+    socket.onopen = () => resolve(socket);
+    socket.onerror = reject;
+    socket.onmessage = e => {
+      if (ws !== socket) return;
       let m; try { m = JSON.parse(e.data); } catch { return; }
       if (!m || typeof m.t !== 'string') return;
       (handlers[m.t] || []).forEach(f => f(m));
     };
-    ws.onclose = ev => (handlers['_close'] || []).forEach(f => f(ev));
+    socket.onclose = ev => { if (ws === socket) (handlers['_close'] || []).forEach(f => f(ev)); };
   });
 }
 export function on(type, fn) { (handlers[type] ??= []).push(fn); }
-export function send(msg) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(msg)); }
+export function send(msg) {
+  if (!isOpen()) return false;
+  ws.send(JSON.stringify(msg));
+  return true;
+}
 export function isOpen() { return !!ws && ws.readyState === 1; }
 export function close(code, reason) { ws?.close(code, reason); }
 

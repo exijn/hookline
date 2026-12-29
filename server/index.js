@@ -48,8 +48,6 @@ const wss = new WebSocketServer({server, path: '/ws', verifyClient(info, done) {
   info.req.account = a; done(true);
 }});
 
-const num = v => typeof v === 'number' && Number.isFinite(v);
-const int4 = v => Number.isInteger(v);
 function send(ws, msg) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(msg)); }
 // One bad message, request, or timer firing must never take down the whole process (and every
 // other room with it) - every entry point that runs on untrusted or delayed input goes through this.
@@ -57,21 +55,47 @@ function safe(label, fn) {
   try { fn(); } catch (e) { console.error(`${label} error:`, e); }
 }
 
-function scheduleTurnTimer(room) {
-  clearTimeout(room.turnTimer);
-  if (room.phase !== 'playing' && room.phase !== 'off2') return;
-  room.turnTimer = setTimeout(() => safe('auto-throw', () => autoThrow(room)), TURN_SECONDS * 1000);
+// Local integration tests can shorten delays without changing production clock rules.
+function duration(name, fallback) {
+  const value = Number(process.env[name]);
+  return process.env.NODE_ENV === 'test' && Number.isFinite(value) && value > 0 ? value : fallback;
 }
-// The 40s clock is meant to be "40s to aim", not "40s including the few seconds of roll/deck/clear
-// animation the client is still showing for the previous throw". The real countdown only starts once
-// the current player's own client signals it has reached its 'aim' state (the 'aimReady' message).
-// AIM_READY_GRACE_MS is the safe upper limit: if that signal never arrives (old client, lost
-// message, bug), the real countdown starts anyway so nobody can stall the match indefinitely.
+const TURN_MS = duration('HOOKLINE_TEST_TURN_MS', TURN_SECONDS * 1000);
+const RECONNECT_MS = duration('HOOKLINE_TEST_RECONNECT_MS', RECONNECT_SECONDS * 1000);
 const AIM_READY_GRACE_MS = 8000;
-function armTurnTimer(room) {
+const playing = room => room.phase === 'playing' || room.phase === 'off2';
+
+function clockInfo(room) {
+  const c = room.clock;
+  if (!c || c.phase !== 'throw' || !c.endsAt) return null;
+  return {by: room.cur, remainingMs: Math.max(0, c.endsAt - Date.now())};
+}
+
+function waitingInfo(room) {
+  return room.players.flatMap((p, by) => p.disconnectedUntil ?
+    [{by, remainingMs: Math.max(0, p.disconnectedUntil - Date.now())}] : []);
+}
+
+function scheduleClock(room, phase, remaining) {
   clearTimeout(room.turnTimer);
-  if (room.phase !== 'playing' && room.phase !== 'off2') return;
-  room.turnTimer = setTimeout(() => safe('turn-timer-fallback', () => scheduleTurnTimer(room)), AIM_READY_GRACE_MS);
+  const running = playing(room) && room.bothConnected();
+  const clock = {phase, endsAt: running ? Date.now() + remaining : null, remaining};
+  room.clock = clock;
+  if (running) room.turnTimer = setTimeout(() => safe('turn deadline', () => {
+    if (room.clock !== clock) return;
+    if (phase === 'ready') scheduleClock(room, 'throw', TURN_MS);
+    else autoThrow(room);
+  }), remaining);
+  room.broadcast({t: 'clock', clock: clockInfo(room), turn: room.turnId});
+}
+
+function armTurn(room) {
+  room.turnId++;
+  scheduleClock(room, 'ready', AIM_READY_GRACE_MS);
+}
+function pauseClock(room) {
+  const c = room.clock;
+  if (c?.endsAt) scheduleClock(room, c.phase, Math.max(0, c.endsAt - Date.now()));
 }
 function defaultAim(room, idx) {
   const p = room.players[idx];
@@ -79,10 +103,16 @@ function defaultAim(room, idx) {
 }
 function autoThrow(room) {
   const idx = room.cur;
-  if (!room.players[idx]) return;
+  if (!playing(room) || !room.bothConnected()) return;
+  if (++room.players[idx].misses >= 3) {
+    endMatch(room, room.other(idx), 'missed');
+    return;
+  }
   applyThrow(room, idx, defaultAim(room, idx), true);
 }
 function applyThrow(room, idx, aim, auto = false) {
+  if (!auto) room.players[idx].misses = 0;
+  room.players[idx].lastAim = null;
   const result = resolveThrow(room, idx, aim);
   room.touch();
   room.broadcast({t: 'throwInput', by: idx, ...aim, auto});
@@ -105,22 +135,41 @@ function applyThrow(room, idx, aim, auto = false) {
     oilHash: result.oilHash, rolls: room.players.map(p => p.rolls), pins: room.pins, cur: room.cur, note
   });
   if (winner != null) { endMatch(room, winner); return; }
-  armTurnTimer(room);
+  armTurn(room);
 }
-function endMatch(room, winner) {
+function endMatch(room, winner, reason = null) {
   room.phase = 'over';
   clearTimeout(room.turnTimer);
-  room.players.forEach(p => p.rematchWanted = false);
+  room.clock = null;
+  room.players.forEach(p => {
+    p.rematchWanted = false;
+    clearTimeout(p.disconnectTimer);
+    p.disconnectedUntil = null;
+  });
   releaseIpSlot(room);
-  room.broadcast({t: 'end', winner, totals: totals(room)});
+  room.end = {t: 'end', winner, totals: totals(room), forfeit: !!reason, reason};
+  room.broadcast(room.end);
+}
+function leaveRoom(room, idx) {
+  const p = room.players[idx];
+  p.left = true;
+  p.connected = false;
+  p.rematchWanted = false;
+  if (playing(room)) endMatch(room, room.players[room.other(idx)].connected ? room.other(idx) : null, 'left');
+  else if (room.phase === 'lobby') {
+    room.phase = 'over';
+    releaseIpSlot(room);
+    room.send(room.other(idx), {t: 'error', code: 'room_closed'});
+  } else room.broadcast({t: 'rematchRefused'});
 }
 function startMatch(room) {
-  if (!room.bothPicked()) return; // defensive: never start without two valid, legal picks
+  if (!room.bothPicked() || !room.bothConnected() || room.players.some(p => p.left)) return; // defensive: never start without two valid, legal picks
+  room.end = null;
   room.phase = 'playing'; room.off2 = false; room.cur = 0; room.pins = freshRack();
-  room.players.forEach(p => { p.oil = newOil(); p.rolls = []; p.fresh = true; p.extra = null; p.throws = 0; p.lastAim = null; p.ready = false; });
+  room.players.forEach(p => { p.oil = newOil(); p.rolls = []; p.fresh = true; p.extra = null; p.throws = 0; p.lastAim = null; p.ready = false; p.misses = 0; p.rematchWanted = false; });
   room.touch();
   room.broadcast({t: 'start', N: room.N, players: room.players.map(p => ({name: p.name, charIdx: p.charIdx, bag: p.bag})), cur: room.cur, pins: room.pins});
-  armTurnTimer(room);
+  armTurn(room);
 }
 
 function rateOk(meta) {
@@ -145,15 +194,25 @@ wss.on('connection', (ws, req) => {
     const room = meta.room, idx = meta.idx, p = room.players[idx];
     if (p.ws !== ws) return;
     p.connected = false; p.ws = null;
-    if (room.phase === 'over') return;
+    if (p.left) return;
+    if (room.phase === 'over') {
+      leaveRoom(room, idx);
+      return;
+    }
+    p.disconnectedUntil = Date.now() + RECONNECT_MS;
+    pauseClock(room);
+    room.broadcast({t: 'connection', waiting: waitingInfo(room)});
     clearTimeout(p.disconnectTimer);
     p.disconnectTimer = setTimeout(() => safe('disconnect-timeout', () => {
       if (p.connected || room.phase === 'over') return;
-      clearTimeout(room.turnTimer);
-      room.phase = 'over';
-      releaseIpSlot(room);
-      room.send(room.other(idx), {t: 'end', winner: room.other(idx), forfeit: true});
-    }), RECONNECT_SECONDS * 1000);
+      if (room.phase === 'lobby') leaveRoom(room, idx);
+      else {
+        const other = room.other(idx);
+        p.left = true;
+        endMatch(room, room.players[other].connected ? other : null, 'timeout');
+      }
+    }), RECONNECT_MS);
+
   }));
 });
 
@@ -177,6 +236,7 @@ function handle(ws, meta, m) {
     if (meta.room) return send(ws, {t: 'error', code: 'already_in_room'});
     const room = getRoom(m.code);
     if (!room) return send(ws, {t: 'error', code: 'room_not_found'});
+    if (room.phase === 'over') return send(ws, {t: 'error', code: 'room_closed'});
     if (room.players.some(p => p.accountId === meta.accountId)) return send(ws, {t: 'error', code: 'same_account'});
     const idx = room.players.findIndex(p => !p.token);
     if (idx < 0) return send(ws, {t: 'error', code: 'room_full'});
@@ -196,21 +256,35 @@ function handle(ws, meta, m) {
     if (idx < 0) return send(ws, {t: 'error', code: 'bad_token'});
     const p = room.players[idx];
     const previous = p.ws;
-    clearTimeout(p.disconnectTimer); p.ws = ws; p.connected = true;
+    if (room.phase === 'over' && !room.end) return send(ws, {t: 'error', code: 'room_closed'});
+    if (p.left && room.phase !== 'over') return send(ws, {t: 'error', code: 'room_closed'});
+    clearTimeout(p.disconnectTimer);
+    p.disconnectedUntil = null;
+    p.ws = ws; p.connected = true;
     if (previous && previous !== ws) previous.close(1008, 'connection replaced');
     meta.room = room; meta.idx = idx;
+    if (room.bothConnected() && room.clock && !room.clock.endsAt) {
+      scheduleClock(room, room.clock.phase, room.clock.remaining);
+    }
     send(ws, {
-      t: 'resync', code: room.code, you: idx, phase: room.phase, N: room.N, cur: room.cur, pins: room.pins,
+      t: 'resync', turn: room.turnId, clock: clockInfo(room), waiting: waitingInfo(room), end: room.end,
+      rematch: room.players.map(q => q.rematchWanted), rematchRefused: room.players.some(q => q.left), code: room.code, you: idx, phase: room.phase, N: room.N, cur: room.cur, pins: room.pins,
       players: room.players.map(q => ({name: q.name, charIdx: q.charIdx, bag: q.bag, rolls: q.rolls, connected: q.connected, fresh: q.fresh, oil: q.oil ? Array.from(q.oil) : null}))
     });
-    room.send(room.other(idx), {t: 'opponentReconnected'});
+    room.send(room.other(idx), {t: 'connection', waiting: waitingInfo(room)});
     room.touch();
     return;
   }
   if (!meta.room) return;
   const room = meta.room, idx = meta.idx;
   if (room.players[idx].ws !== ws) return;
+  if (t === 'leave') {
+    leaveRoom(room, idx);
+    ws.close(1000, 'left');
+    return;
+  }
   if (t === 'pick') {
+    if (room.phase !== 'lobby') return;
     if (!validatePick(m)) return send(ws, {t: 'error', code: 'bad_pick'});
     room.players[idx].charIdx = m.charIdx; room.players[idx].bag = m.bag;
     room.touch();
@@ -222,29 +296,35 @@ function handle(ws, meta, m) {
     if (room.phase === 'lobby' && room.bothPicked() && room.players.every(p => p.ready)) startMatch(room);
     return;
   }
+  const currentTurn = m.turn == null || m.turn === room.turnId;
   if (t === 'aim') {
-    if (int4(m.power) && int4(m.ballSlot) && num(m.board) && num(m.ang)) room.players[idx].lastAim = {board: m.board, ang: m.ang, power: m.power, ballSlot: m.ballSlot};
+    if (currentTurn && playing(room) && room.bothConnected() && room.cur === idx && validateThrow(m)) room.players[idx].lastAim = {board: m.board, ang: m.ang, power: m.power, ballSlot: m.ballSlot};
     return;
   }
   if (t === 'throw') {
-    if ((room.phase !== 'playing' && room.phase !== 'off2') || room.cur !== idx) return send(ws, {t: 'error', code: 'not_your_turn'});
+    if (!playing(room) || !room.bothConnected() || room.cur !== idx) return send(ws, {t: 'error', code: 'not_your_turn'});
+    if (!currentTurn) return send(ws, {t: 'error', code: 'turn_expired'});
     if (!validateThrow(m)) return send(ws, {t: 'error', code: 'bad_throw'});
+    if (room.clock?.phase === 'throw' && Date.now() >= room.clock.endsAt) {
+      autoThrow(room);
+      return;
+    }
     room.players[idx].lastAim = {board: m.board, ang: m.ang, power: m.power, ballSlot: m.ballSlot};
     applyThrow(room, idx, room.players[idx].lastAim);
     return;
   }
   if (t === 'rematch') {
     if (room.phase !== 'over') return send(ws, {t: 'error', code: 'not_over'});
+    if (!room.bothConnected() || room.players.some(p => p.left)) return send(ws, {t: 'rematchRefused'});
     room.players[idx].rematchWanted = true;
-    room.send(room.other(idx), {t: 'opponentRematch'});
+    room.broadcast({t: 'rematchState', wanted: room.players.map(p => p.rematchWanted)});
     if (room.players.every(p => p.rematchWanted)) startMatch(room);
     return;
   }
   if (t === 'aimReady') {
-    // The current player's client has reached its own 'aim' state - start the real 40s clock now
-    // instead of the moment the result was sent (while they may still be watching the previous
-    // throw's animation). Ignored if it's not actually their turn (stale/late message).
-    if (room.cur === idx && (room.phase === 'playing' || room.phase === 'off2')) scheduleTurnTimer(room);
+    if (currentTurn && room.cur === idx && playing(room) && room.bothConnected() && room.clock?.phase === 'ready') {
+      scheduleClock(room, 'throw', TURN_MS);
+    }
     return;
   }
   if (t === 'ping') { send(ws, {t: 'pong'}); return; }

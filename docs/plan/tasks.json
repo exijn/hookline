@@ -1437,8 +1437,17 @@
    ],
    "unlock": [],
    "waitsForOwner": null,
-   "status": "todo",
-   "notes": []
+   "status": "doing",
+   "notes": [
+    {
+     "at": "2026-12-29 13:29Z",
+     "text": "started at 7542f3c"
+    },
+    {
+     "at": "2026-12-29 13:38Z",
+     "text": "Implemented the server-authoritative 20 s clock and 60 s reconnect window. Short-clock wire and browser scenarios pass, including a cancelled hold, missed-turn reset and rematch. Added the seven approved-size screen comparisons."
+    }
+   ]
   },
   {
    "id": "UI.11",

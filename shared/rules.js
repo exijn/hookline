@@ -86,7 +86,7 @@ export function par(c, aim, pow = .5, rev = 0) {
 
 // One power gauge, 9 boxes (UI.md#match): box i (0..8) sets speed and revs together. The middle box
 // (4) is today's old default (pow .5, rev 0) - the CPU always throws at this box.
-export const GAUGE_BOXES = 9, GAUGE_STEP_S = .14, CPU_POWER = 4, PROTOCOL = 2;
+export const GAUGE_BOXES = 9, GAUGE_STEP_S = .14, CPU_POWER = 4, PROTOCOL = 3;
 export function powerOf(i) { return {pow: i / 8, rev: i / 4 - 1}; }
 // Pure function of elapsed hold time alone (not frame count), so it is identical at any frame rate.
 export function boxFromHold(t) { return Math.min(GAUGE_BOXES - 1, Math.max(0, Math.floor(t / GAUGE_STEP_S))); }
