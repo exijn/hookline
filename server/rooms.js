@@ -3,7 +3,7 @@
 // inputs alone - pin counts, score and the oil grid are never trusted from a client.
 import {ready, LaneBall, Deck, newOil, wear, score, LANE} from '../shared/physics.js';
 import {PEOPLE, BALLS} from '../shared/data.js';
-import {par, frameAdvance, freshRack, total, hashOil} from '../shared/rules.js';
+import {par, powerOf, frameAdvance, freshRack, total, hashOil} from '../shared/rules.js';
 
 await ready;
 
@@ -34,7 +34,7 @@ function emptyPlayer() {
   return {
     ws: null, token: null, ip: null, name: '', connected: false,
     charIdx: null, bag: null, oil: null, rolls: [], fresh: true, extra: null, throws: 0,
-    lastAim: null, // {board, ang, speed, rev, ballSlot} - used for the 40s auto-throw
+    lastAim: null, // {board, ang, power, ballSlot} - used for the 40s auto-throw
     disconnectTimer: null, rematchWanted: false
   };
 }
@@ -106,7 +106,7 @@ function legalBag(bag) {
 }
 
 export function validateThrow(m) {
-  return m && num(m.board, 2, 37) && num(m.ang, -8, 8) && int(m.speed, 0, 4) && int(m.rev, -1, 1) && int(m.ballSlot, 0, 2);
+  return m && num(m.board, 2, 37) && num(m.ang, -8, 8) && int(m.power, 0, 8) && int(m.ballSlot, 0, 2);
 }
 export function validatePick(m) {
   return m && int(m.charIdx, 0, PEOPLE.length - 1) && legalBag(m.bag);
@@ -117,7 +117,8 @@ export function validatePick(m) {
 export function resolveThrow(room, playerIdx, aim) {
   const p = room.players[playerIdx];
   const char = PEOPLE[p.charIdx], ball = BALLS[p.bag[aim.ballSlot]];
-  const o = par(char, {board: aim.board, ang: aim.ang}, [0, .25, .5, .75, 1][aim.speed], aim.rev);
+  const {pow, rev} = powerOf(aim.power);
+  const o = par(char, {board: aim.board, ang: aim.ang}, pow, rev);
   const L = new LaneBall(o, ball, p.oil);
   while (L.d < LANE - .3 && !L.gutter) L.step();
   const before = room.pins.filter(Boolean).length;

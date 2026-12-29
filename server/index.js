@@ -10,7 +10,7 @@ import {
   randToken, releaseIpSlot, TURN_SECONDS, RECONNECT_SECONDS, MAX_MSG_BYTES, MAX_MSGS_PER_10S
 } from './rooms.js';
 import {newOil} from '../shared/physics.js';
-import {freshRack} from '../shared/rules.js';
+import {freshRack, PROTOCOL, CPU_POWER} from '../shared/rules.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const DIST = path.resolve(here, '..', 'dist');
@@ -69,7 +69,7 @@ function armTurnTimer(room) {
 }
 function defaultAim(room, idx) {
   const p = room.players[idx];
-  return p.lastAim || {board: 20, ang: 0, speed: 2, rev: 0, ballSlot: p.fresh ? 0 : 2};
+  return p.lastAim || {board: 20, ang: 0, power: CPU_POWER, ballSlot: p.fresh ? 0 : 2};
 }
 function autoThrow(room) {
   const idx = room.cur;
@@ -151,6 +151,9 @@ wss.on('connection', (ws, req) => {
 
 function handle(ws, meta, m) {
   const {t} = m;
+  // An old open tab (stale bundle, pre-power-gauge protocol) must be told to reload rather than
+  // send throws the server can no longer validate - see shared/rules.js#PROTOCOL.
+  if ((t === 'create' || t === 'join' || t === 'resume') && m.protocol !== PROTOCOL) return send(ws, {t: 'error', code: 'stale_client'});
   if (t === 'create') {
     if (meta.room) return send(ws, {t: 'error', code: 'already_in_room'});
     const {room, error} = createRoom(meta.ip);
@@ -208,13 +211,13 @@ function handle(ws, meta, m) {
     return;
   }
   if (t === 'aim') {
-    if (int4(m.speed) && int4(m.rev) && int4(m.ballSlot) && num(m.board) && num(m.ang)) room.players[idx].lastAim = {board: m.board, ang: m.ang, speed: m.speed, rev: m.rev, ballSlot: m.ballSlot};
+    if (int4(m.power) && int4(m.ballSlot) && num(m.board) && num(m.ang)) room.players[idx].lastAim = {board: m.board, ang: m.ang, power: m.power, ballSlot: m.ballSlot};
     return;
   }
   if (t === 'throw') {
     if ((room.phase !== 'playing' && room.phase !== 'off2') || room.cur !== idx) return send(ws, {t: 'error', code: 'not_your_turn'});
     if (!validateThrow(m)) return send(ws, {t: 'error', code: 'bad_throw'});
-    room.players[idx].lastAim = {board: m.board, ang: m.ang, speed: m.speed, rev: m.rev, ballSlot: m.ballSlot};
+    room.players[idx].lastAim = {board: m.board, ang: m.ang, power: m.power, ballSlot: m.ballSlot};
     applyThrow(room, idx, room.players[idx].lastAim);
     return;
   }

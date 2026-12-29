@@ -8,10 +8,10 @@ import {build} from './scene.js';
 import {PEOPLE, BALLS} from '../../shared/data.js';
 import {person} from './people.js';
 import {rig, pose} from './motion.js';
-import {frameNow as frameNowRaw, total as totalRaw, live as liveRaw, lineFor, par as rulesPar, bestBag, cpuThink, freshRack, hashOil} from '../../shared/rules.js';
+import {frameNow as frameNowRaw, total as totalRaw, live as liveRaw, lineFor, par as rulesPar, bestBag, cpuThink, freshRack, hashOil, powerOf, boxFromHold, GAUGE_BOXES, GAUGE_STEP_S, CPU_POWER, PROTOCOL} from '../../shared/rules.js';
 import {makeRng} from '../../shared/rng.js';
 import * as Net from './net.js';
-import {mountStage, icon, headerHTML, ballSvg, segGauge, logoSvg, btn, YEL, WH} from './ui.js';
+import {mountStage, icon, headerHTML, ballSvg, segGauge, logoSvg, btn, YEL, WH, laneMapSvg, laneMapInv, LANEMAP_STANCE_Y, LANEMAP_SPOT_Y} from './ui.js';
 
 const $ = i => document.getElementById(i), test = location.hash === '#test', reduced = matchMedia('(prefers-reduced-motion:reduce)').matches, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const R = new T.WebGLRenderer({canvas: $('c'), antialias: false, powerPreference: 'high-performance'});
@@ -20,9 +20,7 @@ const cam = new T.PerspectiveCamera(34, 1, .05, 60); cam.layers.enable(1);
 let A, comp, bloom, Q = 1;
 const mats = [], mat = i => mats[i] ??= A.ballMat(BALLS[i].c, BALLS[i].p);
 const RACK = freshRack;
-const st = {mode: 'load', pins: RACK(), slow: 1, shake: 0, acc: 0, stop: 0, t: 0, cur: 0, clock: 0};
-// No timing input: speed and revs are discrete choices the player makes while aiming, not something charged or released.
-const SPEED_STEPS = [0, .25, .5, .75, 1], SPEED_DEFAULT = 2;
+const st = {mode: 'load', pins: RACK(), slow: 1, shake: 0, acc: 0, stop: 0, t: 0, cur: 0, clock: 0, power: CPU_POWER, holding: false, holdT: 0};
 let game = {kind: 'cpu', N: 5, lv: 0}, PL = [];
 try { Object.assign(game, JSON.parse(localStorage.bowl || '{}'), {kind: 'cpu'}); } catch {}
 // -- online 1:1: the server is authoritative. See client/src/net.js and server/.
@@ -75,60 +73,99 @@ const side = v => v > 0 ? '오른쪽' : '왼쪽', pk = p => Math.sign(C(p).rot) 
 const target = (p, a) => a.board - Math.tan(a.ang * Math.PI / 180) * ARW / BOARD;
 // Small close-up strip (SV.1): ~9 boards around the aim spot, with the player's own marker only -
 // never a hint of where to actually aim. Fades 1.5s after the last stance/spot key (st.aimStripT).
+// SV.1's close-up strip keeps its board ticks, arrows and marker but never prints a board number
+// (UI.md#match) - a bowler reads this by eye, the same way they read the real lane.
 function aimStripHTML(p, a) {
   const t = target(p, a), lo = clamp(Math.round(a.board) - 4, 1, 31), hi = lo + 8, pct = v => clamp((v - lo) / (hi - lo) * 100, 0, 100);
-  let nums = ''; for (let b = lo; b <= hi; b++) nums += `<i style="left:${pct(b)}%">${b}</i>`;
-  return `<b class="stance" style="left:${pct(a.board)}%"></b><b class="spot" style="left:${pct(t)}%"></b><div class="track">${nums}</div>`;
+  let ticks = ''; for (let b = lo; b <= hi; b++) ticks += `<i style="left:${pct(b)}%"></i>`;
+  return `<b class="stance" style="left:${pct(a.board)}%"></b><b class="spot" style="left:${pct(t)}%"></b><div class="track">${ticks}</div>`;
 }
 const me = () => PL[st.cur], C = p => PEOPLE[p.c], ballOf = p => BALLS[p.bag[p.b]];
 const frameNowOf = p => frameNowRaw(p.rolls, game.N);
 const totalOf = p => totalRaw(p.rolls, game.N);
 const liveOf = p => liveRaw(p.rolls, game.N);
-const speedKmh = p => C(p).v * (.88 + .24 * SPEED_STEPS[p.speed]);
-const parFor = (p, a, pow = SPEED_STEPS[p.speed], rev = p.rev) => rulesPar(C(p), a, pow, rev);
+const parFor = (p, a, power = st.power) => { const {pow, rev} = powerOf(power); return rulesPar(C(p), a, pow, rev); };
 
 function statHTML(h) {
   return `<b>${h.tip}</b><p>속도<b>${h.v.toFixed(1)}km/h</b></p><p>회전수<b>${h.rpm}rpm</b></p>${h.gut ? '' : `<p>브레이크 포인트<b>${h.noTurn ? '꺾임 없음' : `${h.bp.toFixed(1)}쪽, ${h.bd.toFixed(0)}피트`}</b></p><p>핀에 닿은 자리<b>${h.at.toFixed(1)}쪽</b></p><p>입사각<b>${h.ea.toFixed(1)}°</b></p>`}`;
-}
-function keysHTML(p, m) {
-  if (m === 'clear') return kb(['Space'], '넘기기');
-  if (!p.human) return `<span>${p.name} 차례</span>`;
-  if (m === 'swing') return '<span>던지는 중</span>';
-  if (m === 'aim') return kb(['←', '→'], '서는 위치') + kb(['Shift', '←', '→'], '에임 스팟') + kb(['↑', '↓'], '속도') + kb(['Shift', '↑', '↓'], '회전') + kb(['Space'], '던지기') + kb(['Q'], '공 바꾸기') + kb(['C'], '이전 조준') + kb(['Tab'], '레인 상태');
-  return '';
 }
 // Shown only on the very first throw of a match - everywhere else, reading the lane is the
 // player's own job (S1.6/SV.1 defect: this used to also cover throws 2-3, and a solo-only hint
 // up to throw 6, hiding the lane far longer than intended).
 function promptText(p, m) {
-  if (p.human && m === 'aim' && p.throws === 0) return '← → 서는 위치, Shift + ← → 에임 스팟\n↑ ↓ 속도, Shift + ↑ ↓ 회전, Space로 던지기';
+  if (p.human && m === 'aim' && p.throws === 0) return '← → 서는 위치, Shift + ← → 에임 스팟\nSpace를 누르고 있다가 떼면 던집니다';
   return '';
+}
+// -- UI.3 HUD parts: current ball, power gauge, lane map (docs/plan/UI.md#match). No board number,
+// power box or earlier aim/path is ever shown - see analyse()/finish() for the post-throw stats,
+// which are the real thrown result, not a pre-throw forecast.
+function ballHudHTML(p) {
+  const b = BALLS[p.bag[p.b]];
+  return `<button id="ballhud-btn" aria-label="공 바꾸기 (Q)">${ballSvg(p.bag[p.b], 40)}<b>${b.n}</b></button>`;
+}
+const HOT = ['#ffd84a', '#ffc629', '#ffb020', '#ff9f1c', '#ff8a20', '#fb7428', '#f45c2c', '#ec442c', '#e8352b'];
+function gaugeHTML() {
+  const filled = st.holding ? boxFromHold(st.holdT) + 1 : 0;
+  let boxes = ''; for (let i = 0; i < GAUGE_BOXES; i++) boxes += `<i style="${i < filled ? `background:${HOT[i]}` : ''}"></i>`;
+  return `<span>약하게</span><div class="bar">${boxes}</div><span>강하게</span><button id="throwBtn" class="${st.holding ? 'on' : ''}" aria-label="던지기 (Space)">던지기</button>`;
+}
+function topHudHTML() {
+  return `<button id="th-menu" aria-label="메뉴 (Esc)">${icon('menu', 22, WH, 2.6)}</button><button id="th-help" aria-label="조작법 (?)">${icon('help', 22, WH, 2.6)}</button><button id="th-lane" aria-label="레인 상태 (Tab)">${icon('lane', 22, WH, 2.6)}</button>`;
 }
 function hud() {
   if (!PL.length || st.mode === 'menu') return;
   const p = me(), a = aimOf(p), N = game.N;
   if (game.kind === 'online' && p.human && st.mode === 'aim') {
     const now = performance.now();
-    if (!hud.lastAimSend || now - hud.lastAimSend > 200) { hud.lastAimSend = now; Net.send({t: 'aim', board: a.board, ang: a.ang, speed: p.speed, rev: p.rev, ballSlot: p.b}); }
+    // power is only ever decided at release; a fixed middle value here is just the auto-throw
+    // fallback's input if the 40s clock runs out before any throw (see server/index.js#defaultAim).
+    if (!hud.lastAimSend || now - hud.lastAimSend > 200) { hud.lastAimSend = now; Net.send({t: 'aim', board: a.board, ang: a.ang, power: CPU_POWER, ballSlot: p.b}); }
   }
   $('sheet').innerHTML = PL.map((q, k) => {
     const f = score(q.rolls, N), fr = frameNowOf(q), over = f[N - 1].s != null;
     return `<section class="${k ? 'r' : 'l'}${k === st.cur ? ' now' : ''}"><img src="char/${PEOPLE[q.c].id}_p.jpg" alt=""><div><p><b>${q.name}</b></p><ol>${f.map((x, i) => `<li class="${i === fr && !over ? 'on' : ''}"><small>${x.m.join('') || '&nbsp;'}</small>${x.s ?? '&nbsp;'}</li>`).join('')}</ol></div><strong>${liveOf(q)}</strong></section>`;
   }).join('');
-  $('info').innerHTML = `<ul>${p.bag.map((b, i) => `<li class="${i === p.b ? 'on' : ''}">${BALLS[b].n}<i>${BALLS[b].hard ? '스페어용' : BALLS[b].g.replace(' 마이볼', '')}</i></li>`).join('')}</ul>` +
-    `<p>서는 쪽수<b>${a.board.toFixed(1)}</b></p><p>에임 스팟<b>${target(p, a).toFixed(1)}</b></p><p>속도<b>${speedKmh(p).toFixed(1)}km/h</b></p><p>회전<b>${['약하게', '기본', '강하게'][p.rev + 1]}</b></p>`;
-  if (p.human && st.mode === 'aim') $('aimstrip').innerHTML = aimStripHTML(p, a);
+  if (p.human && st.mode === 'aim') {
+    $('aimstrip').innerHTML = aimStripHTML(p, a);
+    $('ballhud').innerHTML = ballHudHTML(p); $('ballhud-btn').onclick = () => { if (!st.holding) { p.b = (p.b + 1) % 3; A.ball.material = mat(p.bag[p.b]); hud(); } };
+    $('gauge').innerHTML = gaugeHTML();
+    const tb = $('throwBtn'); tb.onpointerdown = e => { e.preventDefault(); startHold(); }; tb.onpointerup = releaseHold; tb.onpointerleave = () => { if (st.holding) cancelHold(); };
+    drawLaneMap(p, a);
+  }
   const h = st.shot, m = st.mode;
   $('stat').innerHTML = h && m === 'clear' && st.tabHeld ? statHTML(h) : '';
   const now = m === 'clear' ? st.stand : st.pins;
   $('rack').innerHTML = `<svg width="132" height="132" viewBox="-48 -8 96 96">${SPOTS.map((s, i) => `<circle cx="${s[0] * 66}" cy="${(s[1] + LANE) * 66 + 60}" r="6.5" fill="${now[i] ? '#f4f1ea' : 'none'}" stroke="#f4f1ea" stroke-opacity="${now[i] ? 1 : .3}"/>`).join('')}</svg>`;
-  $('keys').innerHTML = keysHTML(p, m) + `<button id="gq" aria-label="그래픽 품질 바꾸기">그래픽: ${['낮음', '보통', '높음'][Q]} (G)</button><button id="ps">메뉴 (Esc)</button>`;
-  $('gq').onclick = () => { nextQ(); $('gq').blur(); }; $('ps').onclick = () => pause();
+  $('tophud').innerHTML = topHudHTML();
+  $('th-menu').onclick = () => pause(); $('th-help').onclick = () => openHelp(); $('th-lane').onclick = () => { if (st.mode === 'aim' && p.human) { oilM.visible = !oilM.visible; if (oilM.visible) drawOil(); } };
   const pr = promptText(p, m); $('prompt').textContent = pr; $('prompt').style.opacity = pr ? 1 : 0;
+}
+function openHelp() { if (st.holding) cancelHold(); if (st.mode !== 'menu') pause(); }
+// Only repaints the existing boxes/button in place - never replaces #gauge's innerHTML, which would
+// tear off the throw button's pointerup/pointerleave listeners mid-hold.
+function drawGauge() {
+  const bar = document.querySelector('#gauge .bar'); if (!bar) return;
+  const filled = st.holding ? boxFromHold(st.holdT) + 1 : 0;
+  [...bar.children].forEach((el, i) => el.style.background = i < filled ? HOT[i] : '');
+  $('throwBtn')?.classList.toggle('on', st.holding);
+}
+// -- one power gauge, hold Space or the throw button, release to throw (UI.md#match). A full tap
+// (pressed and released before the next frame) still gives box 0 - it never fails. While holding,
+// stance/spot/ball and Space-to-skip are all ignored; Esc, losing focus, opening the key list, or
+// (online) the ball change button all cancel without throwing.
+function startHold() {
+  const p = me(); if (!p || !p.human || st.mode !== 'aim' || st.holding) return;
+  st.holding = true; st.holdT = 0; click(); drawGauge();
+}
+function cancelHold() { if (!st.holding) return; st.holding = false; st.holdT = 0; drawGauge(); }
+function releaseHold() {
+  if (!st.holding) return;
+  const p = me(); st.power = boxFromHold(st.holdT); st.holding = false; st.held_ = 0; oilM.visible = false;
+  st.mode = 'swing'; st.t = 0; throwView(p, 0); cut(); hud();
 }
 
 // -- aim line: only as far as the aim spot (15ft), board numbers the player can read. After the throw, the full path.
-let rib, mark, trace, oilM, oilC;
+let rib, mark, oilM, oilC;
 function guideInit() {
   A.aim.clear(); A.aim.position.set(0, 0, 0);
   const mk = (col, op) => {
@@ -137,7 +174,7 @@ function guideInit() {
     const m = new T.Mesh(g, new T.ShaderMaterial({transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: {c: {value: new T.Color(col)}, t: {value: 0}, o: {value: op}}, vertexShader: 'attribute float a;varying float v;void main(){v=a;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform vec3 c;uniform float t,o;varying float v;void main(){float k=.55+.45*smoothstep(.35,.65,abs(fract(v*.9-t*1.6)-.5)*2.);gl_FragColor=vec4(c*(.8+k*.7),o*k*smoothstep(0.,.6,v));}'}));
     m.frustumCulled = false; m.renderOrder = 2; A.aim.add(m); return m;
   };
-  rib = mk('#ffb52e', .95); trace = mk('#58b4ff', .45);
+  rib = mk('#ffb52e', .95);
   mark = new T.Mesh(new T.RingGeometry(.075, .105, 40).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({color: new T.Color(2.2, .35, .12), transparent: true, depthWrite: false})); mark.renderOrder = 3; A.aim.add(mark);
   oilC = document.createElement('canvas'); oilC.width = 39; oilC.height = 60; const tx = new T.CanvasTexture(oilC);
   oilM = new T.Mesh(new T.PlaneGeometry(2 * HALF, LANE).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({map: tx, transparent: true, depthWrite: false})); oilM.position.set(0, .003, -LANE / 2); oilM.visible = false; oilM.renderOrder = 1; A.aim.add(oilM);
@@ -150,14 +187,14 @@ function strip(m, path, w, max = 99) {
 }
 function guide() {
   const p = me(); if (!p || !rib) return;
-  const a = aimOf(p), key = [st.cur, a.board, a.ang, p.bag[p.b], p.rev, p.speed, p.throws].join();
+  const a = aimOf(p), key = [st.cur, a.board, a.ang, p.bag[p.b], p.throws].join();
   if (guide.k === key) return; guide.k = key;
-  const L = new LaneBall(parFor(p, a), ballOf(p), p.oil);
+  // The 15ft preview always uses the middle power, regardless of a live gauge hold - showing more
+  // than the aim spot, or letting the hold itself leak curvature information, is never allowed here.
+  const L = new LaneBall(parFor(p, a, CPU_POWER), ballOf(p), p.oil);
   while (L.d < LANE - .2 && !L.gutter) L.step();
   strip(rib, L.path, .014, ARW);
   const h = C(p).hand; mark.position.set(h * (20 - target(p, a)) * BOARD, .006, -ARW); mark.scale.setScalar(.42);
-  const l = p.last && p.fresh ? p.last : null; trace.visible = !!l;
-  if (l) strip(trace, l, .012);
 }
 function drawOil() {
   const p = me(), c = oilC.getContext('2d'), im = c.createImageData(39, 60);
@@ -175,17 +212,17 @@ const hideAll = () => Object.values(model).forEach(p => p.then(m => m.G.visible 
 // Humans (local or online) always start a ball at a neutral aim (board 20, aim spot board 20 = ang 0)
 // and never see LINES or a solver result - the aim has to be their own work. CPU keeps using the
 // precomputed line as its starting point (shared/rules.js#cpuThink then refines it per level).
-const NEUTRAL_AIM = () => ({board: 20, ang: 0});
-const aimOf = p => {
-  const k = p.bag[p.b] + (p.fresh ? '' : 's');
-  return p.aim[k] ??= (p.aim[p.bag[p.b]] ? {...p.aim[p.bag[p.b]]} : (p.human || p.net ? NEUTRAL_AIM() : {board: lineFor(p.c, p.bag[p.b])[0], ang: lineFor(p.c, p.bag[p.b])[1]}));
-};
+// p.aim is a single live object for the whole turn, reset fresh in toAim() - changing the ball
+// (Q) does not touch it, but nothing before this turn (an earlier throw's board/spot, power or
+// path) is ever remembered or shown (UI.md#match, GAME.md#6).
+const aimOf = p => p.aim;
 
 // -- progression
 function toAim() {
   const p = me();
   st.mode = 'aim'; st.t = 0; st.slow = 1; p.u = 0; st.shot = null; oilM.visible = false; p.plan = null;
-  st.aimGlided = false; st.aimStripT = 0; turnStartView(p); cut(); // wide turn-start shot; the first arrow key glides to cutAim()
+  p.aim = p.human || p.net ? {board: 20, ang: 0} : {board: lineFor(p.c, p.bag[p.b])[0], ang: lineFor(p.c, p.bag[p.b])[1]};
+  st.aimGlided = false; st.aimStripT = 0; st.holding = false; st.holdT = 0; turnStartView(p); cut(); // wide turn-start shot; the first arrow key glides to cutAim()
   A.drawLED(); A.ball.visible = A.blob.visible = true; A.ball.material = mat(p.bag[p.b]); A.ball.quaternion.set(0, 0, 0, 1);
   if (p.net) {
     // Online opponent: a throwInput for this turn may have already arrived (and queued) while we
@@ -193,10 +230,8 @@ function toAim() {
     const qi = pendingThrows.findIndex(m => m.by === st.cur);
     if (qi >= 0) applyNetThrow(p, pendingThrows.splice(qi, 1)[0]);
   }
-  else if (!p.human) { p.rev = 0; p.speed = SPEED_DEFAULT; p.job = think(p); }
+  else if (!p.human) p.job = think(p);
   else if (p.fresh && p.b === 2) p.b = 0;
-  else if (!p.fresh) delete p.aim[p.bag[p.b] + 's'];
-  if (p.human) { const a = aimOf(p); p.aimSnapshot = {board: a.board, ang: a.ang}; } // KeyC restores this
   // Online: tell the server we can actually aim now, so its 40s clock starts here - not the moment
   // it sent the result, while we might still be watching the previous throw's animation.
   if (p.human && game.kind === 'online') Net.send({t: 'aimReady'});
@@ -212,8 +247,8 @@ function* think(p) {
   return {board: r.value.board, ang: r.value.ang};
 }
 function launch() {
-  const p = me(), a = aimOf(p), o = parFor(p, a);
-  if (game.kind === 'online' && p.human) Net.send({t: 'throw', board: a.board, ang: a.ang, speed: p.speed, rev: p.rev, ballSlot: p.b});
+  const p = me(), a = aimOf(p), o = parFor(p, a, st.power);
+  if (game.kind === 'online' && p.human) Net.send({t: 'throw', board: a.board, ang: a.ang, power: st.power, ballSlot: p.b});
   st.lane = new LaneBall(o, ballOf(p), p.oil); p.throws++;
   st.shot0 = {v: o.v * 3.6, rpm: Math.round(o.rpm)};
   st.rec = []; st.off = A.ball.position.clone().sub(new T.Vector3(o.x, RB, 0));
@@ -245,7 +280,6 @@ function finish(stand) {
   const p = me(), before = st.pins.filter(Boolean).length, left = stand.filter(Boolean).length, down = before - left, N = game.N;
   wear(p.oil, st.lane.path); st.stand = stand; st.win = 0; st.rep = 0;
   $('msg').classList.add('low'); // keep the result text clear of the standing pins through the whole clearing animation
-  if (p.fresh && !st.lane.gutter) p.last = st.lane.path;
   if (st.off2) {
     p.extra = down; const o = PL[1 - st.cur]; st.next = RACK();
     st.after = () => {
@@ -288,9 +322,10 @@ function person3d(dt) {
   const cur = me();
   PL.forEach((p, i) => {
     const m = p.m, G = m.G, c = C(p); if (!m) return; const active = i === st.cur;
-    // Opponent stays out of frame while the current player aims or throws (UI.md#cameras); he may
-    // still appear at turn change, during the roll/result, or in celebrations.
-    G.visible = active || (Q > 0 && st.mode !== 'aim' && st.mode !== 'swing');
+    // Opponent stays out of frame while the current player aims, throws, or the ball is rolling
+    // toward the pins - he would otherwise suddenly pop into the close throw-view shot, large, right
+    // at release. He may appear once the result is actually shown, or in celebrations (UI.md#cameras).
+    G.visible = active || (Q > 0 && st.mode === 'clear');
     if (active && st.mode !== 'clear') { const a = aimOf(p), x0 = c.hand * (20 - a.board) * BOARD; G.rotation.y = Math.PI; G.position.set(x0 + m.R.rel.x, 0, m.R.rel.z + .06); pose(m.R, Math.min(p.u, 1.7), {t: st.clock}); }
     else if (active && st.win) { G.rotation.y += (-.25 * c.hand - G.rotation.y) * Math.min(1, dt * 7); G.position.set(.15 * c.hand, 0, .9); pose(m.R, 0, {idle: 1, win: st.win * clamp((st.t - .15) * 5, 0, 1), t: st.clock}); }
     else if (active) pose(m.R, 1.7, {t: st.clock});
@@ -314,7 +349,17 @@ function turnStartView(p) { const h = C(p).hand, x = p.m.G.position.x; tp.set(x 
 // (not the player's stance), so the aim line and spot stay clear. docs/plan/UI.md#cameras.
 function cutAim() { tp.set(0, 1.95, 2.3); tl.set(0, -.25, -9); fov = 34; }
 // Cut to this for the throw itself: behind and to the open side, ball visible through release.
-function throwView(p) { const h = C(p).hand; tp.set(-1.9 * h, 1.75, 4.9); tl.set(.1 * h, .55, -5); fov = 34; }
+// Blends from a wider first-step framing (u=0, the hard cut at release-hold/CPU-plan/net-throw) to
+// the tuned close release shot (u=1, SV.1) as the approach plays out, so the bowler - and the ball -
+// never walk out of frame partway through, without the camera dipping into the lane itself.
+function throwView(p, u = 1) {
+  const h = C(p).hand, x = p.m.G.position.x, k = clamp(u, 0, 1);
+  const sx0 = x - 1.55 * h, sy0 = 2.05, sz0 = 6.7, lx0 = x - 1.05 * h, ly0 = .75, lz0 = -3.6, fov0 = 32;
+  const sx1 = -1.9 * h, sy1 = 1.75, sz1 = 4.9, lx1 = .1 * h, ly1 = .55, lz1 = -5, fov1 = 34;
+  tp.set(sx0 + (sx1 - sx0) * k, sy0 + (sy1 - sy0) * k, sz0 + (sz1 - sz0) * k);
+  tl.set(lx0 + (lx1 - lx0) * k, ly0 + (ly1 - ly0) * k, lz0 + (lz1 - lz0) * k);
+  fov = fov0 + (fov1 - fov0) * k;
+}
 
 function tick(dt) {
   st.clock += dt; st.t += dt; if (st.aimStripT > 0) st.aimStripT -= dt; if (st.mode === 'load') return;
@@ -325,14 +370,17 @@ function tick(dt) {
       if (p.job) { for (let t0 = performance.now(); performance.now() - t0 < 7;) { const r = p.job.next(); if (r.done) { p.plan = r.value; p.job = null; A.ball.material = mat(p.bag[p.b]); hud(); break; } } }
       if (!p.human && p.plan) {
         const a = aimOf(p), k = 1 - Math.exp(-dt * 5); a.board += (p.plan.board - a.board) * k; a.ang += (p.plan.ang - a.ang) * k;
-        if (st.t > 1.5 && Math.abs(a.board - p.plan.board) < .03) { a.board = p.plan.board; a.ang = p.plan.ang; st.mode = 'swing'; st.t = 0; throwView(p); cut(); hud(); }
+        if (st.t > 1.5 && Math.abs(a.board - p.plan.board) < .03) { a.board = p.plan.board; a.ang = p.plan.ang; st.power = CPU_POWER; st.mode = 'swing'; st.t = 0; throwView(p, 0); cut(); hud(); }
       }
       if (st.aimGlided) cutAim(); else turnStartView(p);
-      if (p.human) { nudge(dt); guide(); }
-      rib.material.uniforms.t.value = trace.material.uniforms.t.value = st.clock;
+      if (p.human) {
+        nudge(dt); guide();
+        if (st.holding) { const before = boxFromHold(st.holdT); st.holdT += dt; if (boxFromHold(st.holdT) !== before) drawGauge(); }
+      }
+      rib.material.uniforms.t.value = st.clock;
     } else if (st.mode === 'swing') {
       p.u = st.t / c.T;
-      
+      throwView(p, p.u); // tracks the bowler from the first step through release (docs/plan/UI.md#cameras)
       if (st.t >= c.T) { person3d(0); launch(); }
     } else if (st.mode === 'roll' || st.mode === 'deck') {
       p.u += dt / c.T; const slow = st.stop > 0 ? 0 : st.slow; st.stop -= dt; st.acc += dt * slow; let done = false;
@@ -386,7 +434,9 @@ function tick(dt) {
     if (st.mode !== 'menu') person3d(dt);
   }
   const on = (i, v) => $(i).style.opacity = v ? 1 : 0, m = st.mode, hm = m !== 'menu' && me()?.human;
-  A.aim.visible = hm && m === 'aim'; on('info', m === 'aim'); on('stat', m === 'clear' && st.tabHeld && !!st.shot && me()?.human && !st.cutw); on('aimstrip', hm && m === 'aim' && st.aimStripT > 0); if (m !== 'aim') on('prompt', 0);
+  A.aim.visible = hm && m === 'aim';
+  on('tophud', m !== 'menu'); on('ballhud', hm && m === 'aim'); on('lanemap', hm && m === 'aim'); on('gauge', hm && m === 'aim');
+  on('stat', m === 'clear' && st.tabHeld && !!st.shot && me()?.human && !st.cutw); on('aimstrip', hm && m === 'aim' && st.aimStripT > 0); if (m !== 'aim') on('prompt', 0);
   if (rollG) rollG.gain.setTargetAtTime(m === 'roll' ? .16 + .02 * st.lane.speed + (st.lane.gutter ? .2 : 0) : 0, ac.currentTime, .05);
   A.front.intensity = m === 'menu' && ui.s !== 'title' || m === 'clear' && st.win ? 14 : 42;
   A.sparks(dt * (st.stop > 0 ? .1 : st.slow));
@@ -531,10 +581,10 @@ async function start() {
     hideAll(); await Promise.resolve();
     PL = ms.map((m, k) => {
       const c = pick[k], bag = game.kind === 'cpu' && k === 1 ? bestBag(c) : [...(bags[k] || bestBag(c))], nm = PEOPLE[c].n;
-      return {c, m, bag, b: 0, human: !(game.kind === 'cpu' && k === 1), name: game.kind === 'cpu' ? (k ? `CPU ${nm}` : nm) : (pick[0] === pick[1] && n > 1 ? `${nm} ${k + 1}` : nm), rolls: [], fresh: true, oil: newOil(), aim: {}, rev: 0, speed: SPEED_DEFAULT, u: 0, extra: null, throws: 0, last: null};
+      return {c, m, bag, b: 0, human: !(game.kind === 'cpu' && k === 1), name: game.kind === 'cpu' ? (k ? `CPU ${nm}` : nm) : (pick[0] === pick[1] && n > 1 ? `${nm} ${k + 1}` : nm), rolls: [], fresh: true, oil: newOil(), aim: {board: 20, ang: 0}, u: 0, extra: null, throws: 0};
     });
     PL.forEach(p => p.bag.forEach(mat));
-    st.cur = 0; st.off2 = false; st.win = 0; st.cutw = 0; st.after = null; st.deck?.free(); st.deck = null; guide.k = ''; st.rep = 0; resetPins(); document.body.classList.remove('menu');
+    st.cur = 0; st.off2 = false; st.win = 0; st.cutw = 0; st.after = null; st.deck?.free(); st.deck = null; guide.k = ''; st.rep = 0; resetPins(); document.body.classList.remove('menu'); $('stage2').style.display = 'none';
     game.seed = (Date.now() ^ (Math.random() * 0xffffffff)) >>> 0; game.rng = makeRng(game.seed);
     turn(0);
     if (game.kind === 'solo') say('연습 모드', '화살표로 조준하고 Space로 던지세요. 결과를 보고 다음 투구를 고쳐 보세요.', 3400);
@@ -559,7 +609,7 @@ async function tryResume() {
   if (!reconnecting) return;
   const session = Net.loadSession();
   if (!session) { giveUpReconnect('세션 정보를 찾을 수 없어 경기가 종료되었습니다'); return; }
-  try { if (!Net.isOpen()) await Net.connect(); Net.send({t: 'resume', code: session.code, token: session.token}); } catch {}
+  try { if (!Net.isOpen()) await Net.connect(); Net.send({t: 'resume', code: session.code, token: session.token, protocol: PROTOCOL}); } catch {}
   if (!reconnecting) return; // resumed, or gave up, while connecting
   if (Date.now() >= reconnectDeadline) { giveUpReconnect('연결이 끊겨 경기가 종료되었습니다'); return; }
   reconnectTimer = setTimeout(tryResume, nextDelay());
@@ -580,7 +630,7 @@ function registerNetHandlers() {
   });
   Net.on('opponentJoined', m => { onl.opponentName = m.name; if (onl.you === 0) show('char', 0); });
   Net.on('error', m => {
-    onl.status = 'error'; onl.error = m.code;
+    onl.status = 'error'; onl.error = m.code === 'stale_client' ? '새 버전이 올라왔습니다. 새로고침 해주세요.' : m.code;
     if (reconnecting && (m.code === 'bad_token' || m.code === 'room_not_found')) { giveUpReconnect('경기를 더 이상 이어갈 수 없어 종료되었습니다'); return; }
     if (ui.s === 'online') view();
   });
@@ -604,9 +654,9 @@ async function enterOnline(N = 10) {
     if (!Net.isOpen()) await Net.connect();
     registerNetHandlers();
     const existing = Net.loadSession(), codeFromUrl = Net.roomCodeFromPath();
-    if (existing) Net.send({t: 'resume', code: existing.code, token: existing.token});
-    else if (codeFromUrl) { onl.code = codeFromUrl; onl.status = 'joining'; view(); Net.send({t: 'join', code: codeFromUrl}); }
-    else Net.send({t: 'create', N});
+    if (existing) Net.send({t: 'resume', code: existing.code, token: existing.token, protocol: PROTOCOL});
+    else if (codeFromUrl) { onl.code = codeFromUrl; onl.status = 'joining'; view(); Net.send({t: 'join', code: codeFromUrl, protocol: PROTOCOL}); }
+    else Net.send({t: 'create', N, protocol: PROTOCOL});
   } catch (e) { onl.status = 'error'; onl.error = '서버에 연결하지 못했습니다'; view(); }
 }
 function charName(players, i) { return players[0].charIdx === players[1].charIdx ? `${PEOPLE[players[i].charIdx].n} ${i + 1}` : PEOPLE[players[i].charIdx].n; }
@@ -616,24 +666,33 @@ async function onNetStart(m) {
   hideAll(); await Promise.resolve();
   PL = m.players.map((pl, i) => ({
     c: pl.charIdx, m: ms[i], bag: pl.bag, b: 0, human: i === onl.you, net: i !== onl.you, name: charName(m.players, i),
-    rolls: [], fresh: true, oil: newOil(), aim: {}, rev: 0, speed: SPEED_DEFAULT, u: 0, extra: null, throws: 0, last: null
+    rolls: [], fresh: true, oil: newOil(), aim: {board: 20, ang: 0}, u: 0, extra: null, throws: 0
   }));
   PL.forEach(p => p.bag.forEach(mat));
   game.N = m.N; st.off2 = false; st.win = 0; st.cutw = 0; st.after = null; st.deck?.free(); st.deck = null; guide.k = ''; st.rep = 0; pendingThrows = [];
-  resetPins(); document.body.classList.remove('menu');
+  resetPins(); document.body.classList.remove('menu'); $('stage2').style.display = 'none';
   turn(m.cur);
 }
 // Queue of opponent throws received before we were ready to animate them (real network latency
 // can land a 'throwInput' while this client is still mid-animation on the previous throw).
 let pendingThrows = [];
 function applyNetThrow(p, m) {
-  p.rev = m.rev; p.speed = m.speed; p.b = m.ballSlot;
+  p.b = m.ballSlot; st.power = m.power;
   Object.assign(aimOf(p), {board: m.board, ang: m.ang});
-  st.mode = 'swing'; st.t = 0; throwView(p); cut();
+  st.mode = 'swing'; st.t = 0; throwView(p, 0); cut();
 }
 function onNetThrowInput(m) {
-  if (!PL.length || m.by === onl.you) return;
-  const p = PL[m.by]; if (!p || !p.net) return;
+  if (!PL.length) return;
+  const p = PL[m.by]; if (!p) return;
+  if (m.by === onl.you) {
+    // The server's echo of our own manual throw - we already started animating it locally the
+    // instant we sent 'throw', so st.mode is already past 'aim' and this is a no-op. If instead the
+    // 40s clock ran out without us throwing (m.auto), we are still in 'aim' (maybe mid gauge-hold)
+    // and must cancel the hold and play the server's forced throw ourselves.
+    if (st.mode === 'aim' && st.cur === m.by) { if (st.holding) cancelHold(); applyNetThrow(p, m); }
+    return;
+  }
+  if (!p.net) return;
   if (st.mode === 'aim' && st.cur === m.by) applyNetThrow(p, m);
   else pendingThrows.push(m);
 }
@@ -654,11 +713,11 @@ async function onNetResync(m) {
   hideAll(); await Promise.resolve();
   PL = m.players.map((pl, i) => ({
     c: pl.charIdx, m: ms[i], bag: pl.bag, b: pl.fresh ? 0 : 2, human: i === onl.you, net: i !== onl.you, name: charName(m.players, i),
-    rolls: pl.rolls, fresh: pl.fresh, oil: new Float32Array(pl.oil), aim: {}, rev: 0, speed: SPEED_DEFAULT, u: 0, extra: null, throws: pl.rolls.length, last: null
+    rolls: pl.rolls, fresh: pl.fresh, oil: new Float32Array(pl.oil), aim: {board: 20, ang: 0}, u: 0, extra: null, throws: pl.rolls.length
   }));
   PL.forEach(p => p.bag.forEach(mat));
   st.off2 = m.phase === 'off2'; st.win = 0; st.cutw = 0; st.after = null; st.deck?.free(); st.deck = null; guide.k = ''; st.rep = 0; pendingThrows = [];
-  st.pins = m.pins; syncPinsVisual(st.pins); document.body.classList.remove('menu');
+  st.pins = m.pins; syncPinsVisual(st.pins); document.body.classList.remove('menu'); $('stage2').style.display = 'none';
   turn(m.cur);
 }
 
@@ -686,32 +745,64 @@ addEventListener('keydown', e => {
     if (d) { ui.i = (ui.i + d + n) % n; click(); view(); }
     return;
   }
-  if (c === 'Escape') { pause(); return; }
+  if (c === 'Escape') { if (st.holding) cancelHold(); else pause(); return; }
+  if (c === 'Slash' && !e.repeat) { openHelp(); return; }
   const p = me(); if (c === 'Tab') { e.preventDefault(); if (!e.repeat) { st.tabHeld = true; if (st.mode === 'aim' && p.human) { oilM.visible = !oilM.visible; if (oilM.visible) drawOil(); } if (st.mode === 'clear') hud(); } return; }
   if (st.mode === 'clear') { if (c === 'Space' && !e.repeat) st.fast = 2.6; return; }
   if (!p.human || st.mode !== 'aim') return;
-  const a = aimOf(p);
-  // The first arrow key (stance, spot, speed or revs) glides the camera once to the lane view and
-  // holds it there until Space; C/Q/Tab never move it. docs/plan/UI.md#cameras.
+  // The first arrow key (stance or spot) glides the camera once to the lane view and holds it
+  // there until release; Q/Tab never move it. docs/plan/UI.md#cameras.
   if (!st.aimGlided && c.startsWith('Arrow')) { st.aimGlided = true; if (reduced) cut(); }
+  if (st.holding) return; // ignore any aim/ball change and key repeat while the gauge is filling
   if (c === 'ArrowLeft' || c === 'ArrowRight') { if (!e.repeat) { st.held_ = c; st.shift = e.shiftKey; st.ht = 0; move(c === 'ArrowRight' ? 1 : -1, e.shiftKey); } return; }
   if (e.repeat) return;
-  if (c === 'ArrowUp') { if (e.shiftKey) p.rev = Math.min(1, p.rev + 1); else p.speed = Math.min(SPEED_STEPS.length - 1, p.speed + 1); }
-  else if (c === 'ArrowDown') { if (e.shiftKey) p.rev = Math.max(-1, p.rev - 1); else p.speed = Math.max(0, p.speed - 1); }
-  else if (c === 'KeyQ') { p.b = (p.b + 1) % 3; A.ball.material = mat(p.bag[p.b]); }
-  else if (c === 'KeyC') { if (p.aimSnapshot) Object.assign(a, p.aimSnapshot); }
-  else if (c === 'Space') { st.held_ = 0; oilM.visible = false; st.mode = 'swing'; st.t = 0; throwView(p); cut(); }
+  if (c === 'KeyQ') { p.b = (p.b + 1) % 3; A.ball.material = mat(p.bag[p.b]); }
+  else if (c === 'Space') { startHold(); return; }
   else return;
   hud();
 });
-function move(d, shift) {
-  const p = me(), a = aimOf(p), h = C(p).hand, s = d * h;
-  let t = target(p, a); if (shift) t = clamp(t - s * .25, 1, 39); else a.board = clamp(Math.round((a.board - s * .5) * 2) / 2, 2, 37);
+// Absolute setters (used by both keyboard deltas and mouse drag on the lane map) - moving the
+// stance keeps aiming at the same spot (recomputes the throwing angle), same as it always has.
+function setStance(v) {
+  const p = me(), a = aimOf(p), t = target(p, a);
+  a.board = clamp(Math.round(v * 2) / 2, 2, 37);
   a.ang = clamp(Math.atan((a.board - t) * BOARD / ARW) * 180 / Math.PI, -8, 8); st.aimStripT = 1.5; hud();
 }
-function nudge(dt) { if (!st.held_ || st.mode !== 'aim') return; st.ht += dt; while (st.ht > .26) { st.ht -= .035; move(st.held_ === 'ArrowRight' ? 1 : -1, st.shift); } }
-addEventListener('keyup', e => { if (e.code === st.held_) st.held_ = 0; if (e.code === 'Tab') { st.tabHeld = false; if (st.mode === 'clear') hud(); } });
-addEventListener('blur', () => { st.held_ = 0; });
+function setSpot(v) {
+  const p = me(), a = aimOf(p), t = clamp(Math.round(v * 4) / 4, 1, 39);
+  a.ang = clamp(Math.atan((a.board - t) * BOARD / ARW) * 180 / Math.PI, -8, 8); st.aimStripT = 1.5; hud();
+}
+function move(d, shift) {
+  const p = me(), a = aimOf(p), h = C(p).hand, s = d * h;
+  if (shift) setSpot(target(p, a) - s * .25); else setStance(a.board - s * .5);
+}
+function nudge(dt) { if (!st.held_ || st.mode !== 'aim' || st.holding) return; st.ht += dt; while (st.ht > .26) { st.ht -= .035; move(st.held_ === 'ArrowRight' ? 1 : -1, st.shift); } }
+// -- lane map drag (mouse): the aim spot and stance handles, as an alternative to the keyboard.
+let lmDrag = null;
+function drawLaneMap(p, a) {
+  const el = $('lanemap'); if (!el) return; el.innerHTML = laneMapSvg(a.board, target(p, a));
+  const svg = el.querySelector('svg');
+  const xOf = e => { const r = svg.getBoundingClientRect(); return (e.clientX - r.left) / r.width * 118; };
+  svg.onpointerdown = e => {
+    if (st.holding) return;
+    const r = svg.getBoundingClientRect(), y = (e.clientY - r.top) / r.height * 236;
+    if (!st.aimGlided) { st.aimGlided = true; if (reduced) cut(); }
+    lmDrag = Math.abs(y - LANEMAP_SPOT_Y) < Math.abs(y - LANEMAP_STANCE_Y) ? 'spot' : 'stance';
+    svg.setPointerCapture(e.pointerId); laneMapDragTo(xOf(e));
+  };
+  svg.onpointermove = e => { if (lmDrag) laneMapDragTo(xOf(e)); };
+  svg.onpointerup = svg.onpointercancel = () => { lmDrag = null; };
+}
+function laneMapDragTo(x) {
+  const p = me(); if (!p || !p.human || st.mode !== 'aim' || st.holding) return;
+  const v = laneMapInv(x);
+  if (lmDrag === 'spot') setSpot(v); else setStance(v);
+}
+addEventListener('keyup', e => { if (e.code === st.held_) st.held_ = 0; if (e.code === 'Space') releaseHold(); if (e.code === 'Tab') { st.tabHeld = false; if (st.mode === 'clear') hud(); } });
+addEventListener('blur', () => { st.held_ = 0; if (st.holding) cancelHold(); });
+// Safety net: any mouse-up that isn't on the throw button itself cancels a hold (releasing outside
+// the button must never throw - UI.md#match).
+addEventListener('pointerup', e => { if (st.holding && e.target.id !== 'throwBtn') cancelHold(); });
 
 // -- quality
 let auto = true, fr = [], lastT = 0;
