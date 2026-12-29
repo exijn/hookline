@@ -1296,10 +1296,22 @@
    ],
    "unlock": [],
    "waitsForOwner": null,
-   "status": "todo",
-   "notes": [],
-   "evidence": null,
-   "verified": null
+   "status": "done",
+   "notes": [
+    {
+     "at": "2026-12-29 11:58Z",
+     "text": "started at 4c5bf99"
+    },
+    {
+     "at": "2026-12-29 11:58Z",
+     "text": "done: Online requires login; all three offline modes start without it. Verified signup, login, retained wrong-password fields, two signed-out invite flows, copy, concurrent logout and reconnect. Chrome and Edge completed one 10-frame match in 34 throws; score and oil agreed. Full branch verification ran MATCHES=10 and all 100 golden throws agreed. Full main verification passed."
+    }
+   ],
+   "evidence": "Online requires login; all three offline modes start without it. Verified signup, login, retained wrong-password fields, two signed-out invite flows, copy, concurrent logout and reconnect. Chrome and Edge completed one 10-frame match in 34 throws; score and oil agreed. Full branch verification ran MATCHES=10 and all 100 golden throws agreed. Full main verification passed.",
+   "verified": {
+    "at": "2026-12-29T11:57:31.205Z",
+    "code": "04bb3a3d11812453"
+   }
   },
   {
    "id": "UI.8",
