@@ -61,16 +61,19 @@ function action(group, label, invoke, {id, index, pressed, disabled} = {}) {
 }
 
 // -- 10: result band (design.js#10) - pins down, how many/which are left, a spare hint, the rack.
-export function renderResultBand(stage, {down, label, spareHint, standing}) {
+// Reused for every plain two-line announcement (ties, solo tutorial, network status) that has no
+// approved mockup of its own - those just omit the rack and spare hint design.js never drew for them.
+export function renderResultBand(stage, {main, label = '', spareHint, standing}) {
   const group = K.g(stage, '결과 띠', 400, 604, 640, 132);
+  group.style.pointerEvents = 'none';
   para(group, 8, 10, 640, 132, 36, '050a26', .7);
   para(group, 0, 0, 640, 132, 36, NV);
   para(group, 0, 0, 300, 132, 36, RED);
   para(group, 268, 0, 56, 132, 36, YEL);
-  K.t(group, `${down}핀`, 142, 68, 78, 3, WH, 1);
+  K.t(group, main, 142, 68, 78, 3, WH, 1);
   K.t(group, label, 348, 46, 27, 3, WH);
   if (spareHint) K.t(group, '스페어에 도전하세요', 340, 86, 14, 1, GR);
-  rack(group, 492, 26, standing);
+  if (standing) rack(group, 492, 26, standing);
 }
 
 // -- 12: strike/spare celebration (design.js#12) - only "스트라이크!" is in the approved design;
@@ -99,7 +102,7 @@ const KEY_ROWS = [
   ['lane', '레인 상태', '왼쪽 위 버튼', ['Tab']],
   ['menu', '잠시 멈춤', '왼쪽 위 버튼', ['Esc']]
 ];
-export function renderKeyList(stage, {close}) {
+export function renderKeyList(stage, {close, online}) {
   dim(stage, .6);
   const panel = K.g(stage, '조작법', 370, 130, 700, 536);
   cut(panel, 0, 0, 700, 536, NV, .98, 34);
@@ -125,6 +128,7 @@ export function renderKeyList(stage, {close}) {
       x += w + 7;
     });
   });
+  if (online) K.t(panel, '온라인 경기에서는 잠시 멈춰 있어도 상대의 시간 제한은 계속 흐릅니다.', 30, 498, 13, 1, YEL);
 }
 
 // -- 14: pause (design.js#14) - a striped-header navy panel, 4 slanted buttons.
@@ -132,7 +136,10 @@ export function renderPause(stage, {graphics, resume, keys, cycleGraphics, quit}
   dim(stage, .62);
   const panel = K.g(stage, '멈춤 판', 500, 170, 440, 470);
   K.svg(panel, S(440, 470, `<path d="M0 0H440V444L414 470H0Z" fill="#${NV}"/>`), 0, 0, '판');
-  K.svg(panel, S(440, 100, stripes(440, 100, .5) + `<path d="M0 98H440" stroke="#${RED}" stroke-width="5"/>`), 0, 0, '줄무늬 머리');
+  // stripes() draws past its own width on both sides on purpose (so the pattern never ends on a
+  // sliver at the edge) and relies on its SVG viewport to crop that - K.svg otherwise leaves
+  // overflow visible (bursts/pins/the logo need their bleed), so this one call clips explicitly.
+  K.svg(panel, S(440, 100, stripes(440, 100, .5) + `<path d="M0 98H440" stroke="#${RED}" stroke-width="5"/>`), 0, 0, '줄무늬 머리').firstChild.style.overflow = 'hidden';
   K.t(panel, '잠시 멈춤', 220, 51, 38, 3, WH, 1);
   const items = [['계속하기', resume, RED], ['조작법', keys, BLU], [`그래픽: ${graphics}`, cycleGraphics, BLU], ['처음 화면으로', quit, BLU]];
   items.forEach(([label, invoke, color], i) => action(btn(panel, 50, 130 + i * 80, 340, 62, label, color, 23), label, invoke, {index: i}));
@@ -141,15 +148,16 @@ export function renderPause(stage, {graphics, resume, keys, cycleGraphics, quit}
 // -- 15: end (design.js#15) - burst + big win text, a frame-by-frame table, 3 buttons. design.js's
 // demo is fixed at 5 frames (step 72, box 78); 10-frame games shrink both by the same factor so the
 // scoring strip still ends exactly where the total column starts, as it does in the approved demo.
-export function renderEnd(stage, {rows, restart, rechoose, titleScreen}) {
+export function renderEnd(stage, {rows, reason, restart, rechoose, titleScreen}) {
   K.svg(stage, S(700, 400, burst(330, 170, 330, 190, 20, .76, NV) + burst(330, 164, 304, 170, 20, .76, YEL)), 20, 16, '폭죽');
   K.t(stage, '승리!', 354, 186, 128, 3, NV, 1, 1);
   K.t(stage, '승리!', 350, 176, 128, 3, RED, 1, 1);
+  if (reason) K.t(stage, reason, 48, 312, 16, 1, YEL);
   const table = K.g(stage, '점수표', 48, 340, 690, 220);
   cut(table, 0, 0, 690, 220, NV, .96, 26);
   const n = rows[0].marks.length, scale = n > 5 ? 5 / n : 1;
   const frameW = 72 * scale, boxW = 78 * scale, fs = Math.round(16 * scale), ts = Math.round(22 * scale);
-  rows.forEach(({player, marks, totals, color, lead}, k) => {
+  rows.forEach(({player, marks, perFrame, final, side, lead}, k) => {
     const y = 22 + k * 92, row = K.g(table, PP[player][1] + ' 줄', 18, y, 654, 84);
     photo(row, player, 0, 0, 92, 84, 16, lead ? 1 : .8);
     K.t(row, PP[player][1], 102, 42, 20, 3, WH, 0, lead ? 1 : .7);
@@ -157,10 +165,10 @@ export function renderEnd(stage, {rows, restart, rechoose, titleScreen}) {
       const x = 172 + i * frameW;
       para(row, x, 4, boxW, 76, 12, WH, lead ? .18 : .1);
       K.t(row, mark, x + boxW / 2 + 2 * scale, 24, fs, 1, lead ? YEL : GR, 1);
-      K.t(row, String(totals[i]), x + boxW / 2 - 2 * scale, 54, ts, 3, WH, 1, lead ? 1 : .7);
+      K.t(row, String(perFrame[i] ?? ''), x + boxW / 2 - 2 * scale, 54, ts, 3, WH, 1, lead ? 1 : .7);
     });
-    para(row, 538, 0, 116, 84, 16, color, 1, lead ? YEL : 0, 4);
-    K.t(row, String(totals[totals.length - 1]), 596, 44, 46, 3, WH, 1);
+    para(row, 538, 0, 116, 84, 16, side ? BLU : RED, 1, lead ? YEL : 0, 4);
+    K.t(row, String(final), 596, 44, 46, 3, WH, 1);
   });
   [['다시 하기', restart, RED, 48, 250, 28], ['선수 고르기', rechoose, BLU, 300, 220, 22], ['처음 화면', titleScreen, BLU, 522, 216, 22]]
     .forEach(([label, invoke, color, x, w, fs2]) => action(btn(stage, x, 600, w, 72, label, color, fs2), label, invoke));

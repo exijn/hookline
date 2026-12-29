@@ -107,14 +107,24 @@ async function playMatch(p, {kind, c0, c1, N, lv = 1}) {
   await p.close();
 }
 
-// 4) restart: pause -> exit to title
+// 4) pause -> key list (UI.4, screen 13) -> close -> exit to title (UI.4, screen 14's 4 buttons:
+// 계속하기/조작법/그래픽/처음 화면으로)
 {
   const p = await newPage();
   await p.evaluate(() => { Object.assign(__g.game, {kind: 'cpu', N: 5, lv: 1}); __g.pick[0] = 0; __g.pick[1] = 8; __g.start(); });
   await p.waitForFunction(() => __g.st.mode === 'aim', null, {timeout: 30000});
   await p.keyboard.press('Escape');
   await T(p, 5);
-  await p.keyboard.press('ArrowDown'); // "처음 화면으로 나가기"
+  await p.keyboard.press('ArrowDown'); // "조작법"
+  await p.keyboard.press('Enter');
+  await T(p, 5);
+  const keysShown = await p.evaluate(() => document.getElementById('fxstage').style.display === 'block');
+  check('조작법 opens the key list over the pause menu', keysShown);
+  await p.keyboard.press('Escape'); // closes the key list only, still paused
+  await T(p, 5);
+  const stillPaused = await p.evaluate(() => document.getElementById('fxstage').style.display !== 'block' && __g.ui.s === 'pause');
+  check('Escape closes the key list without leaving pause', stillPaused);
+  await p.keyboard.press('ArrowDown'); await p.keyboard.press('ArrowDown'); // "조작법" -> "그래픽" -> "처음 화면으로"
   await p.keyboard.press('Enter');
   await T(p, 5);
   const atTitle = await p.evaluate(() => __g.ui.s === 'title');

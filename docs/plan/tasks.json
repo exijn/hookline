@@ -1250,8 +1250,17 @@
    ],
    "unlock": [],
    "waitsForOwner": null,
-   "status": "todo",
-   "notes": [],
+   "status": "doing",
+   "notes": [
+    {
+     "at": "2026-12-29 14:21Z",
+     "text": "started at 0361ec3"
+    },
+    {
+     "at": "2026-12-29 14:21Z",
+     "text": "Rebuilt screens 10/12/13/14/15 via parts.js (rack/rect/dim added), new match-screens.js + #fxstage overlay stage. Wired into game.js (say/sayCelebrate/showKeys/pause/end now route through stage2/fxstage). Verified pixel match against design.js render (found+fixed one real bug: stripes() header overflow in pause panel). tests/ui4.mjs added, browser.mjs updated for 4-button pause. quick verify + targeted browser/ui2/ui4 tests pass. Next: push, merge origin/main (Speed section), verify+deploy, then UI.5."
+    }
+   ],
    "evidence": null,
    "verified": null
   },
