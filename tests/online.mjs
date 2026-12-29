@@ -124,6 +124,37 @@ check('zero score/oil mismatches across all matches', mismatches === 0, `${misma
   await pA.close(); await pB.close();
 }
 
+// -- reconnect without a page reload, during own turn: the client's own backoff loop must redial,
+// not a reload (ws.close() with a non-[1000,1008,1009] code simulates a real dropped connection).
+{
+  const {pA, pB} = await createMatch(10, 3, 8);
+  const curHuman = await pA.evaluate(() => __g.PL[__g.st.cur].human);
+  const page = curHuman ? pA : pB;
+  const before = await stateOf(pA);
+  await page.evaluate(() => __g.Net.close(4000, 'simulated drop'));
+  let resumed = false;
+  try { await page.waitForFunction(() => __g.st.mode === 'aim', null, {timeout: 15000}); resumed = true; } catch {}
+  const after = await stateOf(pA);
+  check('reconnect without reload during own turn resumes', resumed && JSON.stringify(before) === JSON.stringify(after));
+  if (resumed) { const r = await throwTurn(pA, pB); check('play continues after own-turn no-reload reconnect', r === 'aim' || r === 'menu'); }
+  await pA.close(); await pB.close();
+}
+
+// -- reconnect without a page reload, during opponent's turn
+{
+  const {pA, pB} = await createMatch(10, 4, 9);
+  let guard = 0;
+  while ((await pA.evaluate(() => __g.st.cur)) === 0 && guard++ < 6) await throwTurn(pA, pB);
+  const before = await stateOf(pA);
+  await pA.evaluate(() => __g.Net.close(4000, 'simulated drop'));
+  let resumed = false;
+  try { await pA.waitForFunction(() => __g.st.mode === 'aim', null, {timeout: 15000}); resumed = true; } catch {}
+  const after = await stateOf(pA);
+  check('reconnect without reload during opponent turn resumes', resumed && JSON.stringify(before) === JSON.stringify(after));
+  if (resumed) { const r = await throwTurn(pA, pB); check('play continues after opponent-turn no-reload reconnect', r === 'aim' || r === 'menu'); }
+  await pA.close(); await pB.close();
+}
+
 check('no console/page errors across all online scenarios', errors.length === 0, errors.slice(0, 5).join(' | '));
 await b.close();
 const fail = results.filter(r => !r.pass);

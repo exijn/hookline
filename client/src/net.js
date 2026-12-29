@@ -18,13 +18,13 @@ export function connect(url = wsUrl()) {
       if (!m || typeof m.t !== 'string') return;
       (handlers[m.t] || []).forEach(f => f(m));
     };
-    ws.onclose = () => (handlers['_close'] || []).forEach(f => f());
+    ws.onclose = ev => (handlers['_close'] || []).forEach(f => f(ev));
   });
 }
 export function on(type, fn) { (handlers[type] ??= []).push(fn); }
 export function send(msg) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(msg)); }
 export function isOpen() { return !!ws && ws.readyState === 1; }
-export function close() { ws?.close(); }
+export function close(code, reason) { ws?.close(code, reason); }
 
 // room code <-> token are kept in sessionStorage so a page refresh can resume the same match.
 const KEY = 'hookline-room';

@@ -25,7 +25,7 @@ const SPEED_STEPS = [0, .25, .5, .75, 1], SPEED_DEFAULT = 2;
 let game = {kind: 'cpu', N: 5, lv: 0}, PL = [];
 try { Object.assign(game, JSON.parse(localStorage.bowl || '{}'), {kind: 'cpu'}); } catch {}
 // -- online 1:1: the server is authoritative. See client/src/net.js and server/.
-let onl = {status: 'idle', code: null, token: null, you: 0, opponentName: null, error: null, lastResult: null};
+let onl = {status: 'idle', code: null, token: null, you: 0, opponentName: null, error: null, lastResult: null, endReason: null};
 const cp = new T.Vector3(-1.2, 1.5, 4.6), cl = new T.Vector3(0, .4, -9), tp = cp.clone(), tl = cl.clone();
 let fov = 34;
 const cut = () => { cp.copy(tp); cl.copy(tl); cam.fov = fov; };
@@ -383,7 +383,7 @@ function view() {
   if (s === 'char') { const c = PEOPLE[ui.i]; u.innerHTML = `<h2>${who(ui.k)} 캐릭터</h2><div class="card"><h1>${c.n}</h1><b class="style">${c.st}</b><p class="d">${c.d}</p><p>${c.from}, ${c.hand > 0 ? '오른손' : '왼손'}</p>${bar('속도', (c.v - 22) / 9)}${bar('회전', c.rpm / 560)}${bar('난이도', c.lv / 4)}<p>난이도 ${LEVEL[c.lv]}, 평균 ${c.v}km/h, ${c.rpm}rpm</p></div><div class="roster">${PEOPLE.map((p, i) => `<button data-i="${i}" class="${i === ui.i ? 'on' : ''}"><img src="char/${p.id}_p.jpg" alt=""><span>${p.n}</span></button>`).join('')}</div>` + K(kb(['←', '→', '↑', '↓'], '고르기'), kb(['Enter'], '결정'), kb(['Esc'], '뒤로')); want(ui.i, ui.k === 1 && pick[0] === ui.i); }
   if (s === 'bag') { const b = BALLS[ui.i], my = ui.sel.filter(i => !BALLS[i].hard).length, hd = ui.sel.length - my, ok = my === 2 && hd === 1; u.innerHTML = `<h2>${who(ui.k)} 볼 가방: 마이볼 2개와 하드볼 1개</h2><div class="list">${BALLS.map((x, i) => `<button data-i="${i}" class="${i === ui.i ? 'on' : ''}"><i class="sw" style="background:radial-gradient(circle at 35% 30%,#fff8,transparent 30%),linear-gradient(135deg,${x.c[0]},${x.c[1]} 55%,${x.c[2]})"></i><b>${x.n}</b><span>${x.g}</span><u>${ui.sel.includes(i) ? '담음' : ''}</u></button>`).join('')}</div><div class="card"><h1>${b.n}</h1><b class="style">${b.g}</b><p class="d">${b.d}</p>${bar('오일 위 마찰', (b.muO - .02) / .032)}${bar('끝에서 꺾임', b.muD * b.lat / .31)}</div>` + K(kb(['↑', '↓'], '고르기'), kb(['Space'], '담기 (먼저 담은 공과 바뀜)'), ok ? kb(['Enter'], '결정') : `<span>마이볼 ${my}/2, 하드볼 ${hd}/1</span>`, kb(['Esc'], '뒤로')); }
   if (s === 'setup') { const r = rows(); u.innerHTML = `<h2>경기 설정</h2><nav>${r.map((x, i) => `<button data-i="${i}" class="${ui.i === i ? 'on' : ''}">${x[0]}<b>${rval(x[1])}</b></button>`).join('')}<button data-i="${r.length}" class="${ui.i === r.length ? 'on' : ''}">${busy ? '불러오는 중' : '경기 시작'}</button></nav><p class="help"><b>조작</b> ← → 서는 위치, Shift + ← → 에임 스팟, ↑ ↓ 속도, Shift + ↑ ↓ 회전, Space로 던지기.</p><p class="help"><b>표시</b> 던지기 전에는 에임 스팟까지만 보이고, 던진 뒤에 전체 궤적과 입사각, 핀에 닿은 자리가 보입니다.</p>` + K(kb(['↑', '↓'], '고르기'), kb(['←', '→'], '바꾸기'), kb(['Enter'], '결정'), kb(['Esc'], '뒤로')); }
-  if (s === 'end') { const t = PL.map(totalOf), w = PL[st.winner]; u.innerHTML = `<h1>${PL.length > 1 ? `${w.name} 승리` : `${t[0]}점`}</h1>${PL.length > 1 ? `<p class="big">${PL.map((p, i) => `${p.name} ${t[i]}`).join(' : ')}</p>` : ''}<nav>${['다시 하기', '캐릭터 다시 고르기', '처음 화면'].map((x, i) => `<button data-i="${i}" class="${i === ui.i ? 'on' : ''}">${x}</button>`).join('')}</nav>` + K(kb(['↑', '↓'], '고르기'), kb(['Enter'], '결정')); }
+  if (s === 'end') { const t = PL.map(totalOf), w = PL[st.winner]; u.innerHTML = `<h1>${PL.length > 1 ? `${w.name} 승리` : `${t[0]}점`}</h1>${onl.endReason ? `<p class="d">${onl.endReason}</p>` : ''}${PL.length > 1 ? `<p class="big">${PL.map((p, i) => `${p.name} ${t[i]}`).join(' : ')}</p>` : ''}<nav>${['다시 하기', '캐릭터 다시 고르기', '처음 화면'].map((x, i) => `<button data-i="${i}" class="${i === ui.i ? 'on' : ''}">${x}</button>`).join('')}</nav>` + K(kb(['↑', '↓'], '고르기'), kb(['Enter'], '결정')); }
   if (s === 'pause') u.innerHTML = `<h2>잠시 멈춤</h2><nav>${['계속하기', '처음 화면으로 나가기'].map((x, i) => `<button data-i="${i}" class="${i === ui.i ? 'on' : ''}">${x}</button>`).join('')}</nav>` + K(kb(['↑', '↓'], '고르기'), kb(['Enter'], '결정'));
   if (s === 'online') {
     const link = onl.code ? `${location.origin}/r/${onl.code}` : '';
@@ -421,7 +421,7 @@ function back() {
   else if (s === 'bag') k ? show('bag', 0) : show('char', need() - 1);
   else if (s === 'setup') show('bag', game.kind === 'two' ? 1 : 0);
   else if (s === 'pause') resume();
-  else if (s === 'online') { Net.close(); Net.clearSession(); onl = {status: 'idle', code: null, token: null, you: 0, opponentName: null, error: null, lastResult: null}; show('title'); }
+  else if (s === 'online') { stopReconnect(); Net.close(); Net.clearSession(); onl = {status: 'idle', code: null, token: null, you: 0, opponentName: null, error: null, lastResult: null, endReason: null}; show('title'); }
 }
 function pause() { if (st.mode === 'menu' || st.mode === 'load') return; st.held = st.mode; st.heldT = st.t; show('pause'); }
 function resume() { document.body.classList.remove('menu'); st.mode = st.held; st.t = st.heldT; hud(); }
@@ -445,6 +445,32 @@ async function start() {
 // -- online 1:1: the server owns turn order, frame, score and oil state (server/rooms.js runs the
 // exact same shared/physics.js + shared/rules.js code). This client only sends the thrower's inputs
 // and replays whatever the network tells it; see client/src/net.js for the transport.
+// A dropped socket during a match retries with backoff until the server's own reconnect window
+// closes the room; the server side of 'resume'/'resync' already works, this only has to keep
+// calling it. RECONNECT_WINDOW_MS must match RECONNECT_SECONDS in server/rooms.js.
+const RECONNECT_WINDOW_MS = 60000, RECONNECT_DELAYS = [500, 1000, 2000, 4000];
+let reconnecting = false, reconnectDeadline = 0, reconnectN = 0, reconnectTimer = null;
+function stopReconnect() { reconnecting = false; clearTimeout(reconnectTimer); reconnectTimer = null; }
+function giveUpReconnect(reason) {
+  stopReconnect(); Net.clearSession();
+  onl.endReason = reason; st.winner = 1 - onl.you; st.mode = 'menu'; show('end');
+}
+function nextDelay() { const d = RECONNECT_DELAYS[reconnectN] ?? 5000; if (reconnectN < RECONNECT_DELAYS.length) reconnectN++; return d; }
+async function tryResume() {
+  if (!reconnecting) return;
+  const session = Net.loadSession();
+  if (!session) { giveUpReconnect('세션 정보를 찾을 수 없어 경기가 종료되었습니다'); return; }
+  try { if (!Net.isOpen()) await Net.connect(); Net.send({t: 'resume', code: session.code, token: session.token}); } catch {}
+  if (!reconnecting) return; // resumed, or gave up, while connecting
+  if (Date.now() >= reconnectDeadline) { giveUpReconnect('연결이 끊겨 경기가 종료되었습니다'); return; }
+  reconnectTimer = setTimeout(tryResume, nextDelay());
+}
+function startReconnect() {
+  if (reconnecting) return;
+  reconnecting = true; reconnectN = 0; reconnectDeadline = Date.now() + RECONNECT_WINDOW_MS;
+  say('연결이 끊겼습니다', '다시 연결을 시도합니다', 2000);
+  reconnectTimer = setTimeout(tryResume, nextDelay());
+}
 let netHandlersRegistered = false;
 function registerNetHandlers() {
   if (netHandlersRegistered) return; netHandlersRegistered = true;
@@ -454,7 +480,11 @@ function registerNetHandlers() {
     if (onl.you === 0) { onl.status = 'created-waiting'; view(); } else { onl.status = 'ready'; show('char', 0); }
   });
   Net.on('opponentJoined', m => { onl.opponentName = m.name; if (onl.you === 0) show('char', 0); });
-  Net.on('error', m => { onl.status = 'error'; onl.error = m.code; if (ui.s === 'online') view(); });
+  Net.on('error', m => {
+    onl.status = 'error'; onl.error = m.code;
+    if (reconnecting && (m.code === 'bad_token' || m.code === 'room_not_found')) { giveUpReconnect('경기를 더 이상 이어갈 수 없어 종료되었습니다'); return; }
+    if (ui.s === 'online') view();
+  });
   Net.on('start', onNetStart);
   Net.on('throwInput', onNetThrowInput);
   Net.on('result', m => { onl.lastResult = m; });
@@ -462,7 +492,11 @@ function registerNetHandlers() {
   Net.on('resync', onNetResync);
   Net.on('message', m => say(m.text, '', 2600));
   Net.on('opponentReconnected', () => say('상대가 다시 연결했습니다', '', 1500));
-  Net.on('_close', () => { if (game.kind === 'online' && st.mode !== 'menu') say('연결이 끊겼습니다', '다시 연결을 시도합니다', 2000); });
+  Net.on('_close', ev => {
+    if (game.kind !== 'online' || st.mode === 'menu') return;
+    if (ev && [1000, 1008, 1009].includes(ev.code)) return; // closed on purpose (idle, rate limit, oversized) - never retry
+    startReconnect();
+  });
 }
 async function enterOnline(N = 10) {
   game.kind = 'online'; onl.status = Net.loadSession() ? 'connecting' : (Net.roomCodeFromPath() ? 'joining' : 'connecting');
@@ -478,6 +512,7 @@ async function enterOnline(N = 10) {
 }
 function charName(players, i) { return players[0].charIdx === players[1].charIdx ? `${PEOPLE[players[i].charIdx].n} ${i + 1}` : PEOPLE[players[i].charIdx].n; }
 async function onNetStart(m) {
+  stopReconnect(); onl.endReason = null;
   const ms = await Promise.all(m.players.map((pl, i) => getModel(pl.charIdx, m.players[0].charIdx === m.players[1].charIdx && i === 1)));
   hideAll(); await Promise.resolve();
   PL = m.players.map((pl, i) => ({
@@ -509,9 +544,11 @@ function onNetEnd(m) {
   // this client's own in-flight animation for the deciding throw before it records the last roll.
   // Only a forfeit (no corresponding local throw to trigger it) needs to be driven from the network.
   if (!m.forfeit) return;
-  st.mode = 'menu'; st.winner = m.winner; onl.forfeit = true; show('end');
+  stopReconnect();
+  st.mode = 'menu'; st.winner = m.winner; onl.forfeit = true; onl.endReason = '상대방의 연결이 끊어져 승리했습니다'; show('end');
 }
 async function onNetResync(m) {
+  stopReconnect(); onl.endReason = null;
   onl.you = m.you; onl.code = m.code; game.kind = 'online'; game.N = m.N;
   if (m.players.some(p => p.charIdx == null)) { show('char', 0); return; } // disconnected before the match started
   const ms = await Promise.all(m.players.map((pl, i) => getModel(pl.charIdx, m.players[0].charIdx === m.players[1].charIdx && i === 1)));

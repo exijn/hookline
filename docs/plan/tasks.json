@@ -110,15 +110,26 @@
    ],
    "unlock": [],
    "waitsForOwner": null,
-   "status": "doing",
+   "status": "done",
    "notes": [
     {
      "at": "2026-12-29 02:50Z",
      "text": "started at 292ba3b"
+    },
+    {
+     "at": "2026-12-29 03:29Z",
+     "text": "Implemented client-side retry: client/src/game.js adds stopReconnect/giveUpReconnect/tryResume/startReconnect; on a dropped socket during a match (st.mode!=='menu'), retries connect+resume at 0.5/1/2/4s then every 5s until the server's 60s RECONNECT_WINDOW_MS; on success onNetResync stops the loop and play continues untouched; on bad_token/room_not_found or timeout, giveUpReconnect shows the end screen with onl.endReason explaining why. Closes with code 1000/1008/1009 (idle/rate-limit/oversize) never retry - net.js's onclose now passes the CloseEvent through. onNetEnd's forfeit path also sets endReason for the winner. client/src/net.js: close(code, reason) now forwards args (needed so the test can simulate a real drop without a clean 1000 closure)."
+    },
+    {
+     "at": "2026-12-29 04:21Z",
+     "text": "done: Checked: (1) code review - client/src/game.js's startReconnect/tryResume schedule retries at 500/1000/2000/4000ms then every 5000ms via setTimeout chain, stopping at Date.now()>=reconnectDeadline (60000ms from drop, matching server RECONNECT_SECONDS). (2) tests/online.mjs ran with MATCHES=2: 12/12 passed, including two new cases that call __g.Net.close(4000,'simulated drop') (no page reload) during the local player's own turn and the opponent's turn - both resume automatically and play continues (result aim/menu). (3) The two pre-existing page-reload reconnect cases still pass unchanged. (4) Close codes 1000/1008/1009 (idle/rate-limit/oversize) are excluded from retry by code review of the _close handler. (5) verify full passed in full (326s): build, unit, golden, bad-input, browser, online all PASS."
     }
    ],
-   "evidence": null,
-   "verified": null
+   "evidence": "Checked: (1) code review - client/src/game.js's startReconnect/tryResume schedule retries at 500/1000/2000/4000ms then every 5000ms via setTimeout chain, stopping at Date.now()>=reconnectDeadline (60000ms from drop, matching server RECONNECT_SECONDS). (2) tests/online.mjs ran with MATCHES=2: 12/12 passed, including two new cases that call __g.Net.close(4000,'simulated drop') (no page reload) during the local player's own turn and the opponent's turn - both resume automatically and play continues (result aim/menu). (3) The two pre-existing page-reload reconnect cases still pass unchanged. (4) Close codes 1000/1008/1009 (idle/rate-limit/oversize) are excluded from retry by code review of the _close handler. (5) verify full passed in full (326s): build, unit, golden, bad-input, browser, online all PASS.",
+   "verified": {
+    "at": "2026-12-29T03:36:31.965Z",
+    "code": "f3ca31c90cb65744"
+   }
   },
   {
    "id": "S1.3",
