@@ -1345,6 +1345,10 @@
     {
      "at": "2026-12-29 15:37Z",
      "text": "done: verify quick passed (47s). client/src/cpu-draw.js + tests/cpu-draw.test.mjs: 900 draws each of the 9 landed 70-130 (never the player), 100 simulated rematches never repeated. Live smoke in Chrome: drawn opponent != player, 5 consecutive 다시 하기 rematches each differed from the last. need()/playerCount() split so cpu keeps 2 participants while dropping the manual CPU-pick step."
+    },
+    {
+     "at": "2026-12-29 15:41Z",
+     "text": "Deployed: main@a52f099, release 20261230003912. healthz ok, page loads, rooms:0 before/after."
     }
    ],
    "evidence": "verify quick passed (47s). client/src/cpu-draw.js + tests/cpu-draw.test.mjs: 900 draws each of the 9 landed 70-130 (never the player), 100 simulated rematches never repeated. Live smoke in Chrome: drawn opponent != player, 5 consecutive 다시 하기 rematches each differed from the last. need()/playerCount() split so cpu keeps 2 participants while dropping the manual CPU-pick step.",
