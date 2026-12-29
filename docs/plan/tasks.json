@@ -20,6 +20,13 @@
    "approved": null
   },
   {
+   "id": "SV",
+   "title": "Look and motion",
+   "goal": "Visible defects fixed, cameras and aim help rebuilt, throwing motion and characters corrected, before any physics change.",
+   "ownerGate": "Owner plays on his laptop and approves cameras, throwing motion and characters.",
+   "approved": null
+  },
+  {
    "id": "S2",
    "title": "Physics, once",
    "goal": "Oil, shared lane, core effect, 12 balls, weights and balance land together, then get re-tuned once.",
@@ -103,8 +110,13 @@
    ],
    "unlock": [],
    "waitsForOwner": null,
-   "status": "todo",
-   "notes": [],
+   "status": "doing",
+   "notes": [
+    {
+     "at": "2026-12-29 02:50Z",
+     "text": "started at 292ba3b"
+    }
+   ],
    "evidence": null,
    "verified": null
   },
@@ -132,7 +144,8 @@
    "deps": [
     "S1.1",
     "S1.2",
-    "S1.3"
+    "S1.3",
+    "S1.6"
    ],
    "doc": "docs/plan/STAGES.md#s1",
    "accept": [
@@ -180,17 +193,70 @@
    }
   },
   {
-   "id": "S2.1",
-   "stage": "S2",
-   "title": "One oil model in shared/",
+   "id": "S1.6",
+   "stage": "S1",
+   "title": "Wrong and overlapping text",
+   "deps": [],
+   "doc": "docs/plan/UI.md#defects",
+   "accept": [
+    "브루클린 is said only when the ball truly enters the pocket from the other side; otherwise a plain miss-side line, e.g. 왼쪽으로 크게 벗어남",
+    "A breakpoint with no real turn shows nothing or 꺾임 없음, never \"0피트\"",
+    "5 or more pins left prints only the count, not every number; 4 or fewer still lists the numbers",
+    "The big result text never overlaps a still-standing pin, at every step of the clearing, with enough contrast",
+    "The five-line stat panel never appears while pins are still falling; Tab still shows it",
+    "Page title and heading say 훅라인, not 3D 볼링 대전",
+    "Player screens show no description, job or difficulty text (matches ROSTER.md); no mention of timing",
+    "All ten players fit with a margin on the player screen at 1280x720, 1366x768 and 1440x900",
+    "The two-line aim help shows only on the first throw of a match, at the bottom, never over the lane; the \"레인이 말라...다시 맞추세요\" line is gone",
+    "The ball screen shows no friction bars; only name and tier, per UI.md",
+    "With WebGL missing, only the centred message shows, no empty panels"
+   ],
+   "unlock": [],
+   "waitsForOwner": null,
+   "status": "todo",
+   "notes": [],
+   "evidence": null,
+   "verified": null
+  },
+  {
+   "id": "SV.1",
+   "stage": "SV",
+   "title": "Cameras and aim help",
    "deps": [
     "S1.4"
+   ],
+   "doc": "docs/plan/UI.md#cameras",
+   "accept": [
+    "Turn start uses the farther offset view; the player is whole or nearly whole and never over his own lane's aim line for stance boards 2 to 37",
+    "While aiming, the first arrow key glides once (0.4s) to the lane view in front of the player and holds it until Space; no other camera movement while aiming; C, Q, Tab do not move it",
+    "An aim close-up strip (about 9 boards, board numbers, arrows, marker) appears while stance or spot changes and disappears 1.5s after the last key; one key press moves the marker 6px or more; it shows only the player's own aim, never a hint",
+    "Throw cuts to the behind/open-side view; the ball is visible from the top of the backswing until it rolls",
+    "Rolling view is smooth from the throw view, no jump",
+    "Pin view: the blue sign takes at most 15% of the frame, no cut-off 스트라이크/스페어 letters, all ten pins plus flying ones stay in frame",
+    "The opponent is not in frame while I aim or throw; he may appear at turn change and in celebrations",
+    "With reduced motion on, every camera move is a cut, not a glide",
+    "A test script checks, at 1280x720/1366x768/1440x900, for all ten players and stance 2/20/37: the aim line and spot are unobstructed, the player covers 10% or less at turn start, the ball is visible at release"
+   ],
+   "unlock": [],
+   "waitsForOwner": null,
+   "status": "todo",
+   "notes": [],
+   "evidence": null,
+   "verified": null
+  },
+  {
+   "id": "S2.1",
+   "stage": "S2",
+   "title": "One oil model in shared/, ten real patterns",
+   "deps": [
+    "SV.2"
    ],
    "doc": "docs/plan/PHYSICS.md#oil",
    "accept": [
     "The ideas in feature/oil-system are ported by hand; the branch is not merged as is",
-    "There is one LaneBall and one oil grid for client, server, CPU and tests; no second copy of the physics or of cpuThink",
-    "Four patterns, wear and carry-down work; same grid + same input = same result",
+    "There is one LaneBall and one oil grid class for client, server, CPU and tests; no second copy of the physics or of cpuThink",
+    "All ten real patterns from PHYSICS.md are built from their published load tables where readable, else approximated from length/volume/ratio and marked so; wear and carry-down work; same grid + same input = same result",
+    "One pattern is drawn uniformly at match start from the match seed (server draws it online); a rematch never repeats the previous one; practice mode lets the player choose",
     "A human never receives a precomputed line, on any pattern",
     "tests/golden.mjs reads a new tests/golden.json and can write it; handoff/tools/golden.json stays as history"
    ],
@@ -208,15 +274,16 @@
   {
    "id": "S2.2",
    "stage": "S2",
-   "title": "Both players share one lane",
+   "title": "Each player keeps his own lane",
    "deps": [
     "S2.1"
    ],
    "doc": "docs/plan/PHYSICS.md#shared-lane",
    "accept": [
-    "CPU, two-player and online matches keep one oil grid per match, changed by every throw",
-    "Server and both clients agree on the oil hash after every throw",
-    "Measured and reported: how far 6 opponent throws move my ball, for all 90 pairs"
+    "Both players start from the same drawn pattern but each has his own oil grid, changed only by his own throws (practice throws included)",
+    "True for CPU, two-player and online matches, including extra frames and reconnect",
+    "Server and the owning client agree on that player's oil hash after every one of his own throws",
+    "Pattern name and length are shown before the match; nothing hints where to throw"
    ],
    "unlock": [
     "shared/physics.js",
@@ -305,7 +372,7 @@
   {
    "id": "S2.6",
    "stage": "S2",
-   "title": "Balance",
+   "title": "Balance on ten patterns",
    "deps": [
     "S2.2",
     "S2.4",
@@ -313,8 +380,9 @@
    ],
    "doc": "docs/plan/PHYSICS.md#balance",
    "accept": [
-    "scripts/balance.mjs prints the table in PHYSICS.md and all targets there are met, or the miss is explained in the report",
-    "Tom no longer strikes forever from one aim"
+    "scripts/balance.mjs prints, per pattern: first non-strike when repeating one good aim (target throw 3-6, averaged over players), same first-ball-aim 10-frame average per player (target 130-200, averaged over the ten patterns, highest minus lowest 50 or less), whether a strike line survives re-aiming for 12 throws with 3+ balls",
+    "Tom no longer strikes forever from one aim on any pattern",
+    "Misses targeted are explained in the report with the actual numbers; no randomness is added to fix a miss"
    ],
    "unlock": [
     "shared/data.js",
@@ -331,13 +399,13 @@
   {
    "id": "S2.7",
    "stage": "S2",
-   "title": "Re-tune CPU and freeze the new baseline",
+   "title": "Re-tune CPU and freeze the new baseline, ten patterns",
    "deps": [
     "S2.6"
    ],
    "doc": "docs/plan/PHYSICS.md#baseline",
    "accept": [
-    "CPU averages: easy 110-130, normal 150-170, hard 190-215 over 30+ games each",
+    "CPU averages: easy 110-130, normal 150-170, hard 190-215 over 30+ games each, holding across all ten patterns (the CPU reads its own worn lane)",
     "The final tests/golden.json is written once more and frozen; the report lists what changed against the prototype"
    ],
    "unlock": [
@@ -469,6 +537,28 @@
    "verified": null
   },
   {
+   "id": "S3.7",
+   "stage": "S3",
+   "title": "Players stand on their own lanes",
+   "deps": [
+    "S2.8"
+   ],
+   "doc": "docs/plan/UI.md#own-lanes",
+   "accept": [
+    "In two-player and online matches, two separate lanes are visible, each showing its own player's oil wear",
+    "In CPU and solo/practice, a single lane is shown as before",
+    "Camera composition from UI.md/SV.1 stays readable with two lanes present"
+   ],
+   "unlock": [
+    "client/src/scene.js"
+   ],
+   "waitsForOwner": null,
+   "status": "todo",
+   "notes": [],
+   "evidence": null,
+   "verified": null
+  },
+  {
    "id": "S3.6",
    "stage": "S3",
    "title": "Deploy S3 and ask the owner",
@@ -476,7 +566,8 @@
     "S3.2",
     "S3.3",
     "S3.4",
-    "S3.5"
+    "S3.5",
+    "S3.7"
    ],
    "doc": "docs/plan/STAGES.md#s3",
    "accept": [
@@ -492,10 +583,10 @@
   },
   {
    "id": "S4.1",
-   "stage": "S4",
+   "stage": "SV",
    "title": "Motion measuring tool",
    "deps": [
-    "S3.6"
+    "S1.4"
    ],
    "doc": "docs/plan/REALISM.md#measure",
    "accept": [
@@ -510,7 +601,7 @@
   },
   {
    "id": "S4.2",
-   "stage": "S4",
+   "stage": "SV",
    "title": "Grip and release",
    "deps": [
     "S4.1"
@@ -532,7 +623,7 @@
   },
   {
    "id": "S4.3",
-   "stage": "S4",
+   "stage": "SV",
    "title": "Steps, slide and arm swing",
    "deps": [
     "S4.1"
@@ -554,7 +645,7 @@
   },
   {
    "id": "S4.4",
-   "stage": "S4",
+   "stage": "SV",
    "title": "Ten bowlers, new outfits",
    "deps": [
     "S4.1"
@@ -569,6 +660,28 @@
     "client/public/char/**",
     "shared/data.js"
    ],
+   "waitsForOwner": null,
+   "status": "todo",
+   "notes": [],
+   "evidence": null,
+   "verified": null
+  },
+  {
+   "id": "SV.2",
+   "stage": "SV",
+   "title": "Deploy SV and ask the owner",
+   "deps": [
+    "SV.1",
+    "S4.2",
+    "S4.3",
+    "S4.4"
+   ],
+   "doc": "docs/plan/STAGES.md#sv",
+   "accept": [
+    "Deployed",
+    "Korean report with before and after pictures from the same moments"
+   ],
+   "unlock": [],
    "waitsForOwner": null,
    "status": "todo",
    "notes": [],

@@ -1,6 +1,6 @@
 # Stages
 
-Order matters. All physics lands in one stage because oil, balls, weights and core shape each move every aim line and the CPU tuning; doing them apart means re-tuning several times. Effects come after the lane is fun.
+Order matters. Plan change 1 (2026-12-29, owner) put stage SV (visible defects, cameras, motion) before S2: the deployed build has real screen and camera problems the owner can see today, and camera/motion work should not be redone once oil/physics also changes the lane. All physics still lands in one S2 stage because oil, balls, weights and core shape each move every aim line and the CPU tuning; doing them apart means re-tuning several times.
 
 <a id="s1"></a>
 ## S1 Stabilise
@@ -9,8 +9,14 @@ Starting point `96f17a3`, checked by the planning session on 2026-12-29: build, 
 - On a dropped socket the client says it is reconnecting but nothing calls `connect()`; only a page reload resumes (`client/src/game.js`, the `_close` handler). The server side of resume works.
 - CI does not run `tests/malformed.mjs`.
 - The site has no HTTPS yet: the DNS record points to the wrong address. Only the owner can change it.
+- Wrong/overlapping on-screen text and layout, seen on the deployed build (S1.6, UI.md#defects).
 
 Reconnect notes: keep the token in the session storage already used, queue nothing while offline, show one small line. A socket closed on purpose (leaving, idle, limits) must not retry.
+
+<a id="sv"></a>
+## SV Look and motion
+Read `UI.md#cameras` and `REALISM.md#defects`. Physics and data stay locked (S4.1-S4.4 may touch `client/src/motion.js` and `client/src/people.js` only, never `shared/physics.js` or `shared/data.js`); golden throws must not change.
+Owner gate: he plays on his own laptop and approves cameras, throwing motion and characters. Nothing in S2 starts before this.
 
 <a id="s2"></a>
 ## S2 Physics, once
@@ -19,7 +25,7 @@ Owner gate: he plays at least 3 matches. Ask him: did you have to change your li
 
 <a id="s3"></a>
 ## S3 Screen and flow
-Read `UI.md`. Physics is locked again.
+Read `UI.md`, including `UI.md#own-lanes` (S3.7, two lanes side by side once S2 gives each player his own). Physics is locked again.
 
 <a id="s4"></a>
 ## S4 Realism and sound

@@ -8,7 +8,7 @@
 
 <a id="challenge"></a>
 ## Ten-bowler challenge
-Beat the ten players one after another. Each brings his own balls, a CPU level and an oil pattern, so one answer never works twice. A win earns a stamp. No stats, no unlocks of balls.
+Beat the ten players one after another. Each brings his own balls, a CPU level and one of the ten real oil patterns (PHYSICS.md#oil) - one opponent per pattern - so one answer never works twice. A win earns a stamp. No stats, no unlocks of balls.
 
 <a id="spares"></a>
 ## Spare challenge

@@ -4,6 +4,16 @@
 ## Measure first
 Write a tool that samples each approach at 120 fps or finer and prints one table for all ten. Planning session numbers on today's motion: last finger joint 1.0 to 4.7 cm off the ball, holes not turned to the hand, planted foot travels 23 to 37 cm in total, everyone takes 4 steps.
 
+<a id="defects"></a>
+## Known defects (S4.1-S4.4)
+- In the forward swing the fingers and the ball come out through the thigh (제임스, about 85% of the approach). No part of hand, arm or ball may enter the body at any sampled frame, for all ten.
+- The hand is flat beside the ball. It must hold it as described under Grip.
+- The free arm is locked straight out to the side for the whole approach. It should help hold the ball at first, then swing out for balance.
+- Shoulders balloon under the shirt in the aiming pose; hair looks like a cap; eyes are wide open and stare; wrists hang in the spare and win poses. Fix these in the character pipeline and poses.
+- Fine striped patterns flicker on some shirts (에마). Use textures that stay calm at game distance.
+
+Judge by pictures from the real game cameras as well as from the side. S4.4 may also change hair, faces and body shape. Physics files stay locked; golden throws must not change.
+
 <a id="grip"></a>
 ## Grip and release
 - Middle and ring finger and thumb sit in their own holes. Gap from fingertip to its hole 0.5 cm or less. No thumb for 타일러, 라이언, 클로이.

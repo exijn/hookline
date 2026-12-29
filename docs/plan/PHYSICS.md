@@ -3,18 +3,39 @@
 `LaneBall`: friction ODE at 1/960 s. `Deck`: Rapier at a fixed 1/240 s. Hand-off at LANE - 0.3 m. Everything runs the same in the browser and in Node, because the server re-simulates each throw.
 
 <a id="oil"></a>
-## Oil
+## Oil: ten real patterns (plan change 1, 2026-12-29)
 Today `main` has a wear-only grid (39 x 41, value = dryness). `feature/oil-system` (`13ad161`) has a second model in `shared/oil.js` (39 x 61, value = oil amount) with its own ball class and its own copy of `cpuThink`. It conflicts with `main` in `client/src/game.js`, was made before the neutral aim fix, and starts people on a computed line. So port, do not merge.
 
-Take from the branch: patterns house 40 ft/.35, short 35/.5, long 45/.6, flat 41/.95 (length / edge-to-centre ratio); wear 0.004 per throw (0.02 broke a good line on throw 2); carry-down 0.35; the lane view; the charts and search scripts.
+Take from the branch: wear 0.004 per throw (0.02 broke a good line on throw 2); carry-down 0.35; the lane view; the charts and search scripts.
 
 Target: one grid, 39 boards x 61 ft, value = oil amount, read by the one `LaneBall`. Friction blends from `muO` to `muD` by oil. Wear removes oil under the ball, carry-down puts part of it further down the lane.
 
-<a id="shared-lane"></a>
-## Shared lane
-One grid per match. Every throw changes it for both, including practice throws and gutter balls up to where they leave the lane. Practice mode has one grid for one person.
+One of ten real patterns is drawn uniformly at match start from the match seed (online, the server draws it). A rematch never repeats the previous pattern. Practice mode lets the player choose. Randomness is only in this one draw; ball and pin physics stay deterministic. In MODES.md each of the ten challenge opponents owns one pattern.
 
-Measured on today's wear model (10 players, default lines): six of my own throws move my ball 1.8 boards on average; six of the opponent's move it only 0.3, and 0.5 or more in 17 percent of pairs. Sharing alone is therefore not enough. Carry-down and pattern shape have to make the opponent matter.
+| Pattern | Length ft | Volume mL | Ratio |
+| --- | --- | --- | --- |
+| Kegel Main Street V2 | 41 | 24.35 | 12.5 |
+| USBC Senior Championships 2026 | 42 | 25.95 | 7.19 |
+| USBC Women's Open Championships 2026 | 38 | 27.05 | 5.05 |
+| Kegel Route 66 | 45 | 23.3 | 4.3 at 22 ft, 2.6 at 43 ft |
+| PBA Scorpion 43 | 43 | 27.06 | 3.10 |
+| PBA Viper 37 | 37 | 25.555 | 2.65 |
+| PBA Shark 48 | 48 | 32.435 | 2.51 |
+| PBA Chameleon 39 | 39 | 32.935 | 2.46 |
+| PBA Bear 38 | 38 | 29.58 | 2.01 |
+| PBA Cheetah 35 | 35 | 28.785 | 1.56 |
+
+Sources: https://bowling-stars.com/us/blogs/news/bowling-oil-pattern-library (links the PBA, USBC and Kegel sheets), https://www.czechbowling.cz/files/6tjaz0m7llyp2p2w/main-street-v2.pdf, https://www.czechbowling.cz/files/7asb57flxsy1jl2s/mcr-dvojic-2hd.pdf.
+
+Build each grid from the published load table (boards, loads, distances, forward and reverse) where it can be read. Otherwise shape it from length, volume and ratio and mark it "approximated" in the table above/implementation notes. Volume must matter: more oil means less friction and slower wear.
+
+Measured by the planning session with the branch model (side = 1/ratio; 제임스, 에마, 라이언; one ball): the Main Street line failed on 8 of the other 9 patterns for each of them, which is good. Repeating one line gave up to 12 strikes in a row on the easy patterns, so wear alone is too weak and carry-down/pattern shape must do real work.
+
+<a id="shared-lane"></a>
+## Each player's own lane (plan change 1 - replaces the old shared-lane plan everywhere)
+Both players draw the same pattern at match start, but from then on each has his own oil grid, moved only by his own throws (practice throws included). True for CPU, two-player and online matches, including extra frames and reconnect. Server and the owning client agree on that player's own oil hash after every one of his own throws. Pattern name and length are shown before the match; nothing hints where to throw.
+
+(The older "share one grid between both players" idea measured 1.8 boards of drift from 6 of my own throws vs only 0.3 from 6 of the opponent's - the owner decided a shared lane was not worth the server/client complexity when each player's own worn line is already the real skill test; own lanes also let two-player and online show two lanes side by side, UI.md#own-lanes.)
 
 <a id="core"></a>
 ## Core shape
@@ -32,22 +53,20 @@ Simulated on `051f898` physics: each player finds the middle of his strike zone 
 
 Average 205. Tom's ball hardly hooks, so the lane never punishes him. Average width of the strike zone: 2.25 boards.
 
-`scripts/balance.mjs` has to print, for the house pattern and the shared lane:
+`scripts/balance.mjs` has to print, per pattern, over all ten patterns (plan change 1 replaces the single shared-lane target table):
 
 | Measure | Target |
 | --- | --- |
-| Same first-ball aim for 10 frames, every player | 130 to 200 |
-| Highest minus lowest player | 50 or less |
-| First non-strike when repeating one aim | throw 3 to 6 |
-| Strike zone width on a fresh lane | 1.0 to 2.5 boards, Tom at the narrow end |
-| My ball moved by 6 opponent throws, average of pairs | 0.7 boards or more |
-| Re-solving the aim each throw | strikes stay possible for 12 throws on every pattern |
+| First non-strike when repeating one good aim, averaged over the players | throw 3 to 6, on every pattern |
+| Same first-ball aim for 10 frames, averaged over the ten patterns, per player | 130 to 200 |
+| Highest minus lowest player (same measure) | 50 or less |
+| Re-aiming to the current lane each throw | a strike line exists for 12 throws, for every player and pattern with 3+ balls |
 | Average entry angle for James by tier | rises from entry to high performance |
 
 These are starting targets from the planning session, not measured results. If one cannot be met without breaking another, record both numbers, choose, and tell the owner in the report.
 
-For Tom, change what a nearly straight ball does at the pins (low entry angle leaves corner pins on small misses), not a hidden rule for one player. Never add randomness.
+For Tom, change what a nearly straight ball does at the pins (low entry angle leaves corner pins on small misses), not a hidden rule for one player. Never add randomness to fix a miss.
 
 <a id="baseline"></a>
 ## Baseline
-Recompute the line tables for all players, balls and patterns, then tune `CPU_AIM_ERROR_DEG`. The CPU reads the real, shared, worn lane; its level is how large its aim error is. The error comes from the match seed.
+Recompute the line tables for all players, balls and patterns, then tune `CPU_AIM_ERROR_DEG`. The CPU reads its own real, worn lane; its level is how large its aim error is. The error comes from the match seed. CPU averages (110-130 / 150-170 / 190-215) must hold across all ten patterns.
