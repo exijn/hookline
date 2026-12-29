@@ -158,10 +158,26 @@
    ],
    "unlock": [],
    "waitsForOwner": "Gabia: change the hookline A record to the same address damapan uses",
-   "status": "todo",
-   "notes": [],
-   "evidence": null,
-   "verified": null
+   "status": "done",
+   "notes": [
+    {
+     "at": "2026-12-29 02:43Z",
+     "text": "started at 1979029"
+    },
+    {
+     "at": "2026-12-29 02:50Z",
+     "text": "Owner changed the Gabia A record to the correct server IP (matches docs/SERVER.md). Issued the cert: sudo certbot --nginx -d hookline.exijn.com on inryeok-old succeeded, expires 2027-03-29, auto-renew scheduled. Checked damapan and shuttle before (301, 301) and after (301, 301) - unaffected."
+    },
+    {
+     "at": "2026-12-29 02:50Z",
+     "text": "done: Checked: (1) curl https://hookline.exijn.com/healthz from an external machine returns 200 {\"ok\":true,\"rooms\":0}. (2) Ran a real wss match: two ws clients connected to wss://hookline.exijn.com/ws, created+joined a room, picked chars/bags, both readied, start arrived, two throws each returned a result (down=8, cur=0 both times) - confirms an online match works over https/wss end to end against the live production server. damapan.exijn.com and shuttle.exijn.com answered 301 before and after (unaffected). No other service touched."
+    }
+   ],
+   "evidence": "Checked: (1) curl https://hookline.exijn.com/healthz from an external machine returns 200 {\"ok\":true,\"rooms\":0}. (2) Ran a real wss match: two ws clients connected to wss://hookline.exijn.com/ws, created+joined a room, picked chars/bags, both readied, start arrived, two throws each returned a result (down=8, cur=0 both times) - confirms an online match works over https/wss end to end against the live production server. damapan.exijn.com and shuttle.exijn.com answered 301 before and after (unaffected). No other service touched.",
+   "verified": {
+    "at": "2026-12-29T02:33:51.049Z",
+    "code": "12cda1107dd25f0f"
+   }
   },
   {
    "id": "S2.1",
