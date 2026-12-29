@@ -15,6 +15,7 @@ async function open(width = 1440, height = 810) {
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
   await page.goto(base + '/#test');
   await page.waitForFunction(() => window.__g);
+  await page.locator('#boot').waitFor({state: 'hidden'});
   return page;
 }
 

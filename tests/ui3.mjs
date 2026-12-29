@@ -21,6 +21,7 @@ async function newPage() {
   p.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
   await p.goto(base + '/#test');
   await p.waitForFunction(() => window.__g, null, {timeout: 60000});
+  await p.locator('#boot').waitFor({state: 'hidden'});
   return p;
 }
 const T = (p, n) => p.evaluate(n => { for (let i = 0; i < n; i++) __g.tick(1 / 60); }, n);
@@ -32,6 +33,7 @@ async function waitAimOrMenu(p) {
 async function startSolo(p, charIdx = 0, N = 5) {
   await p.evaluate(({charIdx, N}) => { Object.assign(__g.game, {kind: 'solo', N, lv: 1}); __g.pick[0] = charIdx; __g.start(); }, {charIdx, N});
   await p.waitForFunction(() => __g.st.mode === 'aim', null, {timeout: 30000});
+  await p.locator('#boot').waitFor({state: 'hidden'});
 }
 // Plays a whole match at a fixed sequence of (absolute board, hold-ticks) pairs, by keyboard -
 // character 0 (톰) is right-handed (hand 1), so ArrowRight always lowers the board by .5.
