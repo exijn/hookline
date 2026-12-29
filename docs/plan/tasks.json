@@ -1281,6 +1281,10 @@
     {
      "at": "2026-12-29 11:58Z",
      "text": "done: Full verification passed on integrated main. tests/accounts.mjs passed for JSON and SQLite: signup, login, logout, validation, limits, sessions, Origin, restart, persistence, account names, room binding and stale client. Started CPU, two-player and practice games with the store unavailable locally."
+    },
+    {
+     "at": "2026-12-29 12:10Z",
+     "text": "First accounts deployment: verified main 4f60883, release 20261229210910. Node v22.22.1 supports SQLite. Backed up and installed the Hookline unit, reloaded systemd, and checked persistent state owner ubuntu and mode 0700. Health before and after: 0 rooms. No production test accounts."
     }
    ],
    "evidence": "Full verification passed on integrated main. tests/accounts.mjs passed for JSON and SQLite: signup, login, logout, validation, limits, sessions, Origin, restart, persistence, account names, room binding and stale client. Started CPU, two-player and practice games with the store unavailable locally.",
@@ -1313,6 +1317,10 @@
     {
      "at": "2026-12-29 11:58Z",
      "text": "done: Online requires login; all three offline modes start without it. Verified signup, login, retained wrong-password fields, two signed-out invite flows, copy, concurrent logout and reconnect. Chrome and Edge completed one 10-frame match in 34 throws; score and oil agreed. Full branch verification ran MATCHES=10 and all 100 golden throws agreed. Full main verification passed."
+    },
+    {
+     "at": "2026-12-29 12:10Z",
+     "text": "Deployed with UI.6 in release 20261229210910 at 4f60883. Hookline page 200, unauthenticated GET /api/me 401 and health OK. Damapan 200 before and after; Shuttle remained unavailable, matching the baseline. Pruned older Hookline release 20261229183049. Local Chrome and Edge confirmed account forms, invite, logout, pointer aiming, power gauge, reconnect and a 34-throw 10-frame match."
     }
    ],
    "evidence": "Online requires login; all three offline modes start without it. Verified signup, login, retained wrong-password fields, two signed-out invite flows, copy, concurrent logout and reconnect. Chrome and Edge completed one 10-frame match in 34 throws; score and oil agreed. Full branch verification ran MATCHES=10 and all 100 golden throws agreed. Full main verification passed.",
