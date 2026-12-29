@@ -951,6 +951,10 @@
     {
      "at": "2026-12-29 23:04Z",
      "text": "done: Five owner tracks each under 1.2 MB; local browser music test passed mute/no download, rapid screen changes, single playback and pause; separate effects/music volumes survived reload; quick verify passed same code."
+    },
+    {
+     "at": "2026-12-29 23:08Z",
+     "text": "Deploy blocked before upload: local npm ci returned EPERM unlink on Rollup binary while Vite was running. AGENTS.md says not to retry a permission-refused deploy step. Main 721281b is pushed; live release remains previous. No server restart occurred."
     }
    ],
    "evidence": "Five owner tracks each under 1.2 MB; local browser music test passed mute/no download, rapid screen changes, single playback and pause; separate effects/music volumes survived reload; quick verify passed same code.",
