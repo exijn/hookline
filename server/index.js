@@ -1,5 +1,4 @@
-// Node server: serves the built client and a WebSocket on the same port. In-memory rooms only,
-// no database, no accounts. Run `npm run build` first; PORT defaults to 8787.
+// Node server: serves the built client and a WebSocket on the same port.
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -11,17 +10,20 @@ import {
 } from './rooms.js';
 import {newOil} from '../shared/physics.js';
 import {freshRack} from '../shared/rules.js';
+import {createAccounts, clientIp} from './accounts.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const DIST = path.resolve(here, '..', 'dist');
 const PORT = +(process.env.PORT || 8787);
 const HOST = process.env.HOST || '0.0.0.0'; // production systemd unit sets HOST=127.0.0.1; nginx reverse-proxies to it
 const MIME = {'.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.css': 'text/css'};
+const accounts = await createAccounts();
 
-function serveStatic(req, res) {
+async function serveStatic(req, res) {
   try {
     const url = new URL(req.url, 'http://x');
     if (url.pathname === '/healthz') { res.writeHead(200, {'content-type': 'application/json'}); res.end(JSON.stringify({ok: true, rooms: roomCount()})); return; }
+    if (await accounts.handle(req, res, url.pathname)) return;
     let p;
     try { p = decodeURIComponent(url.pathname); } catch { res.writeHead(400); res.end('bad url'); return; }
     if (p.includes('..')) { res.writeHead(400); res.end('bad path'); return; }
@@ -39,9 +41,13 @@ function serveStatic(req, res) {
 }
 
 const server = http.createServer(serveStatic);
-const wss = new WebSocketServer({server, path: '/ws'});
+const wss = new WebSocketServer({server, path: '/ws', verifyClient(info, done) {
+  if (!accounts.originAllowed(info.req)) return done(false, 403);
+  const a = accounts.auth(info.req);
+  if (!a) return done(false, accounts.isAvailable() ? 401 : 503);
+  info.req.account = a; done(true);
+}});
 
-function ip(req) { return (req.headers['x-forwarded-for']?.split(',')[0] || req.socket.remoteAddress || '').trim(); }
 const num = v => typeof v === 'number' && Number.isFinite(v);
 const int4 = v => Number.isInteger(v);
 function send(ws, msg) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(msg)); }
@@ -125,8 +131,9 @@ function rateOk(meta) {
 }
 
 wss.on('connection', (ws, req) => {
-  const meta = {room: null, idx: null, ip: ip(req), times: []};
+  const meta = {room: null, idx: null, ip: clientIp(req), accountId: req.account.id, times: []};
   ws.on('message', raw => safe('message', () => {
+    if (accounts.auth(req)?.id !== meta.accountId) { ws.close(1008, 'login required'); return; }
     if (raw.length > MAX_MSG_BYTES) { ws.close(1009, 'too large'); return; }
     if (!rateOk(meta)) { ws.close(1008, 'rate limit'); return; }
     let m; try { m = JSON.parse(raw); } catch { return; }
@@ -136,6 +143,7 @@ wss.on('connection', (ws, req) => {
   ws.on('close', () => safe('close', () => {
     if (!meta.room) return;
     const room = meta.room, idx = meta.idx, p = room.players[idx];
+    if (p.ws !== ws) return;
     p.connected = false; p.ws = null;
     if (room.phase === 'over') return;
     clearTimeout(p.disconnectTimer);
@@ -156,22 +164,23 @@ function handle(ws, meta, m) {
     const {room, error} = createRoom(meta.ip);
     if (error) return send(ws, {t: 'error', code: error});
     const idx = 0, token = randToken();
-    Object.assign(room.players[idx], {ws, token, ip: meta.ip, name: String(m.name || '선수1').slice(0, 20), connected: true});
+    Object.assign(room.players[idx], {ws, token, ip: meta.ip, accountId: meta.accountId, name: meta.accountId, connected: true});
     meta.room = room; meta.idx = idx;
     room.N = m.N === 5 ? 5 : 10;
-    send(ws, {t: 'room', code: room.code, you: idx, token});
+    send(ws, {t: 'room', code: room.code, you: idx, token, names: room.players.map(p => p.name || null)});
     return;
   }
   if (t === 'join') {
     if (meta.room) return send(ws, {t: 'error', code: 'already_in_room'});
     const room = getRoom(m.code);
     if (!room) return send(ws, {t: 'error', code: 'room_not_found'});
+    if (room.players.some(p => p.accountId === meta.accountId)) return send(ws, {t: 'error', code: 'same_account'});
     const idx = room.players.findIndex(p => !p.token);
     if (idx < 0) return send(ws, {t: 'error', code: 'room_full'});
     const token = randToken();
-    Object.assign(room.players[idx], {ws, token, ip: meta.ip, name: String(m.name || '선수2').slice(0, 20), connected: true});
+    Object.assign(room.players[idx], {ws, token, ip: meta.ip, accountId: meta.accountId, name: meta.accountId, connected: true});
     meta.room = room; meta.idx = idx;
-    send(ws, {t: 'room', code: room.code, you: idx, token});
+    send(ws, {t: 'room', code: room.code, you: idx, token, names: room.players.map(p => p.name || null)});
     room.send(room.other(idx), {t: 'opponentJoined', name: room.players[idx].name});
     room.touch();
     return;
@@ -180,10 +189,12 @@ function handle(ws, meta, m) {
     if (meta.room) return send(ws, {t: 'error', code: 'already_in_room'});
     const room = getRoom(m.code);
     if (!room) return send(ws, {t: 'error', code: 'room_not_found'});
-    const idx = room.players.findIndex(p => p.token === m.token);
+    const idx = room.players.findIndex(p => p.token && p.token === m.token && p.accountId === meta.accountId);
     if (idx < 0) return send(ws, {t: 'error', code: 'bad_token'});
     const p = room.players[idx];
+    const previous = p.ws;
     clearTimeout(p.disconnectTimer); p.ws = ws; p.connected = true;
+    if (previous && previous !== ws) previous.close(1008, 'connection replaced');
     meta.room = room; meta.idx = idx;
     send(ws, {
       t: 'resync', code: room.code, you: idx, phase: room.phase, N: room.N, cur: room.cur, pins: room.pins,
@@ -195,6 +206,7 @@ function handle(ws, meta, m) {
   }
   if (!meta.room) return;
   const room = meta.room, idx = meta.idx;
+  if (room.players[idx].ws !== ws) return;
   if (t === 'pick') {
     if (!validatePick(m)) return send(ws, {t: 'error', code: 'bad_pick'});
     room.players[idx].charIdx = m.charIdx; room.players[idx].bag = m.bag;
@@ -237,4 +249,4 @@ function handle(ws, meta, m) {
 
 setInterval(() => sweepIdleRooms(), 60000).unref();
 
-server.listen(PORT, HOST, () => console.log(`hookline server listening on ${HOST}:${PORT}`));
+server.listen(PORT, HOST, () => console.log(`hookline server listening on ${HOST}:${server.address().port}`));
