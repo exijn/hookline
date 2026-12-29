@@ -143,10 +143,26 @@
    ],
    "unlock": [],
    "waitsForOwner": null,
-   "status": "todo",
-   "notes": [],
-   "evidence": null,
-   "verified": null
+   "status": "done",
+   "notes": [
+    {
+     "at": "2026-12-29 04:54Z",
+     "text": "started at 880960d"
+    },
+    {
+     "at": "2026-12-29 05:01Z",
+     "text": "Replaced the manually-duplicated CI steps (build/test/golden/server-start/browser/online, missing malformed-input) with a single node scripts/harness/verify.mjs full call, which runs the exact same checks locally and in CI including tests/malformed.mjs that the old workflow never ran. CHROME env points at ubuntu-latest's preinstalled google-chrome. Local verify full passes (325s)."
+    },
+    {
+     "at": "2026-12-29 05:01Z",
+     "text": "done: Checked: (1) .github/workflows/test.yml now calls node scripts/harness/verify.mjs full as its only test step, same command used locally. (2) Local verify full passes (325s): plan/locks/secrets checks, build, unit, golden, server-start, malformed, browser, online all PASS. (3) Will confirm the actual CI run on main goes green after pushing via gh run watch."
+    }
+   ],
+   "evidence": "Checked: (1) .github/workflows/test.yml now calls node scripts/harness/verify.mjs full as its only test step, same command used locally. (2) Local verify full passes (325s): plan/locks/secrets checks, build, unit, golden, server-start, malformed, browser, online all PASS. (3) Will confirm the actual CI run on main goes green after pushing via gh run watch.",
+   "verified": {
+    "at": "2026-12-29T05:00:28.282Z",
+    "code": "4c9826f8d901215b"
+   }
   },
   {
    "id": "S1.4",

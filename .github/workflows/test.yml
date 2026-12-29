@@ -15,21 +15,7 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
-      - run: npm run build
-      - run: npm test
-      - run: npm run test:golden
-      - name: start server for browser tests
-        run: |
-          npm run server &
-          for i in $(seq 1 20); do curl -sf http://localhost:8787/healthz && break; sleep 1; done
-      - name: browser tests (CPU/2P/practice)
+      - name: verify full
         env:
           CHROME: /usr/bin/google-chrome
-          URL: http://localhost:8787
-        run: npm run test:browser
-      - name: online 1:1 tests
-        env:
-          CHROME: /usr/bin/google-chrome
-          URL: http://localhost:8787
-          MATCHES: 3
-        run: npm run test:online
+        run: node scripts/harness/verify.mjs full
