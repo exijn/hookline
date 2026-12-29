@@ -1293,10 +1293,26 @@
    ],
    "unlock": [],
    "waitsForOwner": null,
-   "status": "todo",
-   "notes": [],
-   "evidence": null,
-   "verified": null
+   "status": "done",
+   "notes": [
+    {
+     "at": "2026-12-29 14:21Z",
+     "text": "started at 0361ec3"
+    },
+    {
+     "at": "2026-12-29 14:21Z",
+     "text": "Rebuilt screens 10/12/13/14/15 via parts.js (rack/rect/dim added), new match-screens.js + #fxstage overlay stage. Wired into game.js (say/sayCelebrate/showKeys/pause/end now route through stage2/fxstage). Verified pixel match against design.js render (found+fixed one real bug: stripes() header overflow in pause panel). tests/ui4.mjs added, browser.mjs updated for 4-button pause. quick verify + targeted browser/ui2/ui4 tests pass. Next: push, merge origin/main (Speed section), verify+deploy, then UI.5."
+    },
+    {
+     "at": "2026-12-29 14:57Z",
+     "text": "done: verify full passed (613s) on commit 845f940, pushed to origin/feature/ui4. Screens 10/12/13/14/15 rebuilt via parts.js/match-screens.js on #fxstage + stage2; pixel-matched against a direct render of design.js (one real bug found+fixed: pause header stripe overflow). tests/ui4.mjs (new) + tests/browser.mjs (pause/keylist) + tests/ui10-browser.mjs (online forfeit/rematch, after fixing a stage2-visibility regression found while merging origin/main) all pass."
+    }
+   ],
+   "evidence": "verify full passed (613s) on commit 845f940, pushed to origin/feature/ui4. Screens 10/12/13/14/15 rebuilt via parts.js/match-screens.js on #fxstage + stage2; pixel-matched against a direct render of design.js (one real bug found+fixed: pause header stripe overflow). tests/ui4.mjs (new) + tests/browser.mjs (pause/keylist) + tests/ui10-browser.mjs (online forfeit/rematch, after fixing a stage2-visibility regression found while merging origin/main) all pass.",
+   "verified": {
+    "at": "2026-12-29T14:55:48.713Z",
+    "code": "0a64f7c04540dcac"
+   }
   },
   {
    "id": "UI.5",

@@ -56,6 +56,7 @@ if (level === 'full') {
     run('UI.2: menus start a match by mouse alone and keyboard alone', ['tests/ui2.mjs'], {URL});
     run('UI.3: power gauge, no aim memory, mouse and keyboard agree', ['tests/ui3.mjs'], {URL});
     run('UI.3: match-screen elements match design.js (scoreboard, bar, map, banner, rack)', ['tests/ui3-match.mjs'], {URL});
+    run('UI.4: result band, strike celebration, key list, pause, end', ['tests/ui4.mjs'], {URL});
     add('server still alive', srv.exitCode === null);
   }
   if (srv.exitCode === null && srv.signalCode === null) {

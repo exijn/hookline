@@ -14,6 +14,7 @@ import * as Net from './net.js';
 import {onlineAccount, renderOnline} from './login.js';
 import {mountStage, icon, ballSvg, YEL, WH, laneMapSvg, laneMapInv, LANEMAP_STANCE_Y, LANEMAP_SPOT_Y, pinSvg} from './ui.js';
 import {renderTitle, renderPlayer, renderBag, renderSetup, renderOpponentDraw} from './menus.js';
+import {renderResultBand, renderCelebration, renderKeyList, renderPause, renderEnd} from './match-screens.js';
 import {roomReasons, showClock, showConnection, showClosedRoom, showForfeit, showRematch} from './online-ui.js';
 
 const $ = i => document.getElementById(i), test = location.hash === '#test', reduced = matchMedia('(prefers-reduced-motion:reduce)').matches, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -71,8 +72,18 @@ function cheer(v) {
 const click = () => { if (!ac) return; const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.frequency.value = 520; g.gain.setValueAtTime(.12, t); g.gain.exponentialRampToValueAtTime(.001, t + .07); o.connect(g).connect(out); o.start(t); o.stop(t + .08); };
 
 // -- on-screen text
-const kb = (k, l) => `<span>${k.map(x => `<kbd>${x}</kbd>`).join('')}${l}</span>`;
-const say = (a, b = '', ms = 1900) => { const m = $('msg'); m.children[0].textContent = a; m.children[1].textContent = b; m.style.opacity = 1; m.classList.remove('pop'); void m.offsetWidth; m.classList.add('pop'); clearTimeout(say.t); say.t = setTimeout(() => m.style.opacity = 0, ms); };
+// Screens 10/12 (design.js#10/#12): painted on #fxstage, the always-on overlay above the live 3D
+// scene - see getFxStage()/fxShow()/closeFx() further down, next to the stage2 menu equivalents.
+function say(main, label = '', ms = 1900, opts = {}) {
+  clearTimeout(say.t);
+  const token = fxShow(fx => renderResultBand(fx, {main, label, spareHint: !!opts.spareHint, standing: opts.standing}));
+  say.t = setTimeout(() => { if (token === fxToken) closeFx(); }, ms);
+}
+function sayCelebrate(spare, ms) {
+  clearTimeout(say.t);
+  const token = fxShow(fx => renderCelebration(fx, {spare}));
+  say.t = setTimeout(() => { if (token === fxToken) closeFx(); }, ms);
+}
 const ARW = 15 * FT; // aim-spot distance (arrows): the line is only ever shown this far before the throw
 const side = v => v > 0 ? '오른쪽' : '왼쪽', pk = p => Math.sign(C(p).rot) * C(p).hand;
 const target = (p, a) => a.board - Math.tan(a.ang * Math.PI / 180) * ARW / BOARD;
@@ -132,7 +143,7 @@ function hud() {
   $('tophud').innerHTML = topHudHTML();
   $('th-menu').onclick = () => pause(); $('th-help').onclick = () => openHelp(); $('th-lane').onclick = () => { if (st.mode === 'aim' && p.human) { oilM.visible = !oilM.visible; if (oilM.visible) drawOil(); } };
 }
-function openHelp() { if (st.holding) cancelHold(); if (st.mode !== 'menu') pause(); }
+function openHelp() { showKeys(); }
 // Only repaints the existing boxes/button in place - never replaces #gauge's innerHTML, which would
 // tear off the throw button's pointerup/pointerleave listeners mid-hold.
 function drawGauge() {
@@ -271,7 +282,6 @@ function leave(stand) {
 function finish(stand) {
   const p = me(), before = st.pins.filter(Boolean).length, left = stand.filter(Boolean).length, down = before - left, N = game.N;
   wear(p.oil, st.lane.path); st.stand = stand; st.win = 0; st.rep = 0;
-  $('msg').classList.add('low'); // keep the result text clear of the standing pins through the whole clearing animation
   if (st.off2) {
     p.extra = down; const o = PL[1 - st.cur]; st.next = RACK();
     st.after = () => {
@@ -287,13 +297,12 @@ function finish(stand) {
     p.rolls.push(down);
     if (clean && p.fresh) {
       let n = 0; for (let i = p.rolls.length - 1; i >= 0 && p.rolls[i] === 10; i--) n++;
-      const nm = ['', '', '더블', '터키', '포배거', '파이브배거'][n] || (n > 5 ? `${n}번 연속` : '');
-      say('스트라이크!', nm, 2300); A.drawLED('스트라이크'); st.win = 1;
+      sayCelebrate(false, 2300); A.drawLED('스트라이크'); st.win = 1;
       st.shot.tip = st.shot.tip === '포켓 적중' ? '포켓 적중, 스트라이크' : st.shot.crossed ? '브루클린! 반대편 포켓으로 넘어가 스트라이크' : '포켓은 비껴갔지만 스트라이크';
       if (n > 1 && st.rec.length > 30) st.rep = 1.9;
       cheer(1);
-    } else if (clean) { say('스페어!', '', 2100); st.shot.tip = '스페어 처리'; A.drawLED('스페어'); st.win = .8; cheer(.6); }
-    else say(down ? `${down}핀` : st.lane.gutter ? '거터' : '0핀', p.fresh ? leave(stand) : '', 1700);
+    } else if (clean) { sayCelebrate(true, 2100); st.shot.tip = '스페어 처리'; A.drawLED('스페어'); st.win = .8; cheer(.6); }
+    else say(down ? `${down}핀` : st.lane.gutter ? '거터' : '0핀', p.fresh ? leave(stand) : '', 1700, {spareHint: p.fresh, standing: stand});
     const nr = fd || clean; st.next = nr ? RACK() : stand; p.fresh = nr;
     st.after = () => {
       const all = PL.every(q => score(q.rolls, N)[N - 1].s != null);
@@ -420,12 +429,12 @@ function tick(dt) {
         if (st.fast > 1) st.rep = .0001;
         const n = st.rec.length, i = Math.min(n - 1, (1.9 - st.rep) * 34 | 0), F = st.rec[i];
         const put = (o, f) => { o.position.set(f[0], f[1], f[2]); o.quaternion.set(f[3], f[4], f[5], f[6]); };
-        if (st.rep === 1.9) { st.keep = A.pins.map(q => [q.position.clone(), q.quaternion.clone()]); const s = pk(p); tp.set(-s * .62, .62, -(LANE - 1.05)); tl.set(s * .05, .12, -(LANE + .5)); fov = 46; cut(); $('msg').classList.add('low'); }
+        if (st.rep === 1.9) { st.keep = A.pins.map(q => [q.position.clone(), q.quaternion.clone()]); const s = pk(p); tp.set(-s * .62, .62, -(LANE - 1.05)); tl.set(s * .05, .12, -(LANE + .5)); fov = 46; cut(); }
         st.rep -= dt; st.t = .7001; put(A.ball, F[0]); A.ball.visible = true; F.slice(1).forEach((f, k) => f && put(A.pins[k], f)); tp.x += dt * .09 * pk(p);
         if (st.rep <= 0) { st.rep = 0; A.ball.visible = false; st.keep.forEach((k, j) => { A.pins[j].position.copy(k[0]); A.pins[j].quaternion.copy(k[1]); }); }
       } else {
         const T0 = (st.t - 1 - (st.win ? 1 : 0)) * st.fast * 1.25; const dz = -(LANE - .34), lift = (a, b) => clamp((T0 - a) / (b - a), 0, 1), e = u => u * u * (3 - 2 * u);
-        if (st.win && st.t > .45) { if (!st.cutw) { st.cutw = 1; st.t2 = 0; const h = c.hand; tp.set(-h * .5, 1.5, 5.1); tl.set(h * .1, 1.28, .6); fov = 30; cut(); $('msg').classList.add('low'); } else tp.z -= dt * .12; }
+        if (st.win && st.t > .45) { if (!st.cutw) { st.cutw = 1; st.t2 = 0; const h = c.hand; tp.set(-h * .5, 1.5, 5.1); tl.set(h * .1, 1.28, .6); fov = 30; cut(); } else tp.z -= dt * .12; }
         else { tp.set(0, .84, -(LANE - 3.3)); tl.set(0, .16, -(LANE + .45)); fov = 33; }
         if (T0 > 0 && !from.length) A.pins.forEach((q, i) => from[i] = q.position.clone());
         A.rake.position.y = 1.2 - 1.14 * e(lift(0, .35)) + 1.14 * e(lift(2.1, 2.5)); A.rake.position.z = dz - 1.25 * e(lift(.75, 1.45)) + 1.25 * e(lift(1.45, 1.95));
@@ -434,7 +443,7 @@ function tick(dt) {
           else if (!s && T0 < 1.7) { if (q.position.z > A.rake.position.z - .12 && T0 > .75) q.position.z = A.rake.position.z - .12; if (T0 > 1.45) q.visible = false; }
           if (T0 >= 1.7) { const n = st.next[i]; q.visible = !!n; if (n) { q.quaternion.set(0, 0, 0, 1); q.position.set(n[0], CG + 1.3 * (1 - e(lift(1.75, 2.35))), n[1]); } }
         });
-        if (T0 > 2.6) { from.length = 0; st.pins = st.next; A.rake.position.set(0, 1.2, dz); st.cutw = 0; $('msg').classList.remove('low'); st.win = 0; const f = st.after; st.after = null; f(); }
+        if (T0 > 2.6) { from.length = 0; st.pins = st.next; A.rake.position.set(0, 1.2, dz); st.cutw = 0; st.win = 0; const f = st.after; st.after = null; f(); }
       }
     }
     if (st.mode !== 'menu') person3d(dt);
@@ -463,7 +472,7 @@ function resetPins() { st.pins = RACK(); syncPinsVisual(st.pins); }
 let ui = {s: 'title', i: 0}, pick = [0, 8], bags = [], show3d = null, busy = 0;
 const MENU = [['CPU와 대결', 'cpu'], ['한 노트북에서 둘이 대결', 'two'], ['혼자 연습', 'solo'], ['온라인 1:1', 'online']];
 const need = () => (game.kind === 'solo' || game.kind === 'online') ? 1 : 2;
-function show(s, k = 0) { s2err(''); ui = {s, i: 0, k, sel: []}; st.mode = 'menu'; document.body.classList.add('menu'); $('msg').style.opacity = 0; if (s === 'char') ui.i = pick[k]; if (s === 'bag') { ui.sel = [...(bags[k] || bestBag(pick[k]))]; ui.i = ui.sel[0]; } if (s === 'setup') ui.i = rows().length; view(); }
+function show(s, k = 0) { s2err(''); ui = {s, i: 0, k, sel: []}; st.mode = 'menu'; document.body.classList.add('menu'); closeFx(); if (s === 'char') ui.i = pick[k]; if (s === 'bag') { ui.sel = [...(bags[k] || bestBag(pick[k]))]; ui.i = ui.sel[0]; } if (s === 'setup') ui.i = rows().length; view(); }
 const rows = () => [...(game.kind === 'cpu' ? [['CPU 실력', 'lv']] : []), ['프레임 수', 'N']];
 
 const QUOTES = ['거의 휘지 않고 곧게 갑니다.', '손목을 고정하고 던지는 정통파.\n휘는 양이 늘 일정합니다.', '빠르고 묵직한 왼손 공입니다.', '어떤 레인에서도 무난한 왼손잡이입니다.', '남들과 반대 방향으로 휩니다.', '가벼운 공을 팽이처럼 돌립니다.', '두 손으로 강하게 감습니다.\n회전이 가장 많습니다.', '핀 앞에서 급하게 꺾이는 왼손 투핸드입니다.', '손목을 털어 큰 각도로 꺾습니다.', '엄지를 빼고 던져 회전이 많습니다.'];
@@ -472,61 +481,83 @@ const validBag = bag => bag.filter(i => BALLS[i].hard).length === 1 && bag.lengt
 let stage2el;
 const getStage2 = () => stage2el ??= mountStage($('stage2'));
 const s2err = msg => { const e = $('s2msg'); if (e) e.textContent = msg; };
+// #fxstage: a second always-mounted stage above the live 3D scene, for the in-match overlays
+// (screens 10/12/13 - result band, strike/spare, key list) that have to sit over gameplay rather
+// than replace it, the way #stage2 does for menus. fxToken guards against a delayed say()/
+// sayCelebrate() timeout clearing an overlay that showKeys() has since replaced.
+let fxstageEl, fxToken = 0, keysOpen = false;
+const getFxStage = () => fxstageEl ??= mountStage($('fxstage'));
+function fxShow(render) {
+  const token = ++fxToken, fx = getFxStage(); fx.replaceChildren();
+  render(fx);
+  $('fxstage').style.display = 'block';
+  return token;
+}
+function closeFx() { clearTimeout(say.t); fxToken++; keysOpen = false; if (fxstageEl) { fxstageEl.replaceChildren(); $('fxstage').style.display = 'none'; } }
+function showKeys() { if (st.holding) cancelHold(); clearTimeout(say.t); keysOpen = true; fxShow(fx => renderKeyList(fx, {close: hideKeys, online: game.kind === 'online'})); }
+function hideKeys() { closeFx(); }
 function saveSetup(key, index) {
   if (key === 'lv') game.lv = index;
   else game.N = index === 0 ? 5 : 10;
   try { localStorage.bowl = JSON.stringify({N: game.N, lv: game.lv}); } catch {}
   view();
 }
-const S2_SCREENS = ['title', 'char', 'bag', 'setup']; // UI.2: new design, mouse + keyboard, no help bars
+// UI.2/UI.4: every ui.s screen (including 'pause'/'end') now paints on #stage2 - new design,
+// mouse + keyboard, no help bars, no plain-template #ui fallback.
 function view() {
   const s = ui.s;
-  if (s === 'online' || S2_SCREENS.includes(s)) {
-    $('ui').style.display = 'none';
-    const st2 = getStage2(); $('stage2').style.display = 'block';
-    // Full-art screens fill the whole window; player and ball choice show the live 3D scene.
-    $('stage2').style.background = s === 'char' || s === 'bag' ? '' : 'linear-gradient(#1537b4 50%, #0a1036 50%)';
-    if (s === 'online') {
-      const session = onl;
-      if (Object.hasOwn(roomReasons, onl.error)) {
-        showClosedRoom(st2, onl.error, newOnlineMatch, leaveOnline);
-        return;
-      }
-      renderOnline(st2, {...onl, photo: onl.status === 'created-waiting' ? 'james' : PEOPLE[pick[0]].id}, {
-        back, retry: () => enterOnline(onl.N),
-        logout: () => { if (onl === session && game.kind === 'online') leaveOnline(); }
-      });
-    } else {
-      const active = document.activeElement;
-      const label = st2.contains(active) && active.matches(':focus-visible') ? active.getAttribute('aria-label') : null;
-      st2.replaceChildren();
-      if (s === 'title') {
-        renderTitle(st2, ui.i, index => { ui.i = index; audio(); enter(); }, nextQ);
-      } else if (s === 'char') {
-        renderPlayer(st2, {current: ui.i, quote: QUOTES[ui.i], back, advance: enter,
-          select: index => { ui.i = index; audio(); view(); }});
-        want(ui.i, ui.k === 1 && pick[0] === ui.i);
-      } else if (s === 'bag') {
-        renderBag(st2, {current: ui.i, chosen: ui.sel, slots: BAG_SLOTS, valid: validBag(ui.sel),
-          back, advance: enter, select: index => { ui.i = index; audio(); toggle(); view(); }});
-      } else {
-        renderSetup(st2, {kind: game.kind, player: pick[0], opponent: pick[1], level: game.lv,
-          frames: game.N, current: ui.i, busy, back, start, change: saveSetup});
-      }
-      if (label) [...st2.querySelectorAll('button')].find(button => button.getAttribute('aria-label') === label)?.focus();
+  const st2 = getStage2(); $('stage2').style.display = 'block';
+  // Full-art screens fill the whole window; player and ball choice show the live 3D scene.
+  $('stage2').style.background = s === 'char' || s === 'bag' ? '' : 'linear-gradient(#1537b4 50%, #0a1036 50%)';
+  if (s === 'online') {
+    const session = onl;
+    if (Object.hasOwn(roomReasons, onl.error)) {
+      showClosedRoom(st2, onl.error, newOnlineMatch, leaveOnline);
+      return;
     }
+    renderOnline(st2, {...onl, photo: onl.status === 'created-waiting' ? 'james' : PEOPLE[pick[0]].id}, {
+      back, retry: () => enterOnline(onl.N),
+      logout: () => { if (onl === session && game.kind === 'online') leaveOnline(); }
+    });
     return;
   }
-  $('stage2').style.display = 'none';
-  const u = $('ui'); u.style.display = ''; u.className = 's-' + s; const K = (...a) => `<footer>${a.join('')}</footer>`;
+  // Online forfeit/rematch own their own modal over #online-layer, not this stage2 end screen - an
+  // empty but still-visible stage2 would otherwise sit on top of it and swallow its clicks.
   if (s === 'end' && game.kind === 'online' && (onl.forfeit || onl.rematchOpen)) {
-    u.replaceChildren(); u.style.display = 'none';
+    st2.replaceChildren(); $('stage2').style.display = 'none';
     updateOnlineLayer();
     return;
   }
-  if (s === 'end') { const t = PL.map(totalOf), w = PL[st.winner]; u.innerHTML = `<h1>${PL.length > 1 ? `${w.name} 승리` : `${t[0]}점`}</h1>${onl.endReason ? `<p class="d">${onl.endReason}</p>` : ''}${PL.length > 1 ? `<p class="big">${PL.map((p, i) => `${p.name} ${t[i]}`).join(' : ')}</p>` : ''}<nav>${['다시 하기', game.kind === 'online' ? '새 경기' : '캐릭터 다시 고르기', '처음 화면'].map((x, i) => `<button data-i="${i}" class="${i === ui.i ? 'on' : ''}">${x}</button>`).join('')}</nav>` + K(kb(['↑', '↓'], '고르기'), kb(['Enter'], '결정')); }
-  if (s === 'pause') u.innerHTML = `<h2>잠시 멈춤</h2><nav>${['계속하기', '처음 화면으로 나가기'].map((x, i) => `<button data-i="${i}" class="${i === ui.i ? 'on' : ''}">${x}</button>`).join('')}</nav>` + K(kb(['↑', '↓'], '고르기'), kb(['Enter'], '결정'));
-  u.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { ui.i = +b.dataset.i; audio(); b.blur(); enter(); });
+  const active = document.activeElement;
+  const label = st2.contains(active) && active.matches(':focus-visible') ? active.getAttribute('aria-label') : null;
+  st2.replaceChildren();
+  if (s === 'title') {
+    renderTitle(st2, ui.i, index => { ui.i = index; audio(); enter(); }, nextQ);
+  } else if (s === 'char') {
+    renderPlayer(st2, {current: ui.i, quote: QUOTES[ui.i], back, advance: enter,
+      select: index => { ui.i = index; audio(); view(); }});
+    want(ui.i, ui.k === 1 && pick[0] === ui.i);
+  } else if (s === 'bag') {
+    renderBag(st2, {current: ui.i, chosen: ui.sel, slots: BAG_SLOTS, valid: validBag(ui.sel),
+      back, advance: enter, select: index => { ui.i = index; audio(); toggle(); view(); }});
+  } else if (s === 'setup') {
+    renderSetup(st2, {kind: game.kind, player: pick[0], opponent: pick[1], level: game.lv,
+      frames: game.N, current: ui.i, busy, back, start, change: saveSetup});
+  } else if (s === 'pause') {
+    renderPause(st2, {graphics: ['낮음', '보통', '높음'][Q], resume, keys: showKeys,
+      cycleGraphics: () => { nextQ(); view(); },
+      quit: () => { if (game.kind === 'online') leaveOnline(); else { PL = []; resetPins(); show('title'); } }});
+  } else if (s === 'end') {
+    const rows = PL.map((p, i) => {
+      const f = score(p.rolls, game.N);
+      return {player: p.c, marks: f.map(x => x.m.join('') || ''), perFrame: f.map(x => x.s), final: totalOf(p), side: i, lead: i === st.winner};
+    });
+    const online = game.kind === 'online';
+    renderEnd(st2, {rows, reason: onl.endReason, rechooseLabel: online ? '새 경기' : '선수 고르기',
+      restart: online ? requestRematch : start, rechoose: online ? newOnlineMatch : () => show('char', 0),
+      titleScreen: online ? leaveOnline : () => show('title')});
+  }
+  if (label) [...st2.querySelectorAll('button')].find(button => button.getAttribute('aria-label') === label)?.focus();
 }
 function want(i, alt) { show3d = null; const id = i + (alt ? 'b' : ''); want.id = id; getModel(i, alt).then(m => { if (want.id === id && ui.s === 'char') show3d = m; }, () => { if (want.id === id) s2err('이 캐릭터 모형을 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 다시 골라 주세요.'); }); }
 function toggle() { const i = ui.i, h = !!BALLS[i].hard, k = ui.sel.indexOf(i); if (k < 0) { const same = ui.sel.filter(j => !!BALLS[j].hard === h); if (same.length >= (h ? 1 : 2)) ui.sel.splice(ui.sel.indexOf(same[0]), 1); ui.sel.push(i); } }
@@ -557,6 +588,8 @@ function enter() {
   }
   else if (s === 'pause') {
     if (i === 0) resume();
+    else if (i === 1) showKeys();
+    else if (i === 2) { nextQ(); view(); }
     else if (game.kind === 'online') leaveOnline();
     else { PL = []; resetPins(); show('title'); }
   }
@@ -584,6 +617,7 @@ function leaveOnline() {
 }
 function pause() { if (st.mode === 'menu' || st.mode === 'load') return; st.held = st.mode; st.heldT = st.t; show('pause'); }
 function resume() {
+  closeFx();
   document.body.classList.remove('menu'); st.mode = st.held; st.t = st.heldT;
   if (game.kind === 'online' && st.mode === 'aim' && !playQueuedThrow() && me().human) Net.send({t: 'aimReady'});
   hud();
@@ -889,6 +923,7 @@ function stage(dt) {
 }
 // -- keyboard: reads key position (event.code), not the character, so it works regardless of 한/영 state
 addEventListener('keydown', e => {
+  if (keysOpen) { if (e.code === 'Escape' && !e.repeat) hideKeys(); return; }
   if (st.mode === 'menu' && ui.s === 'online') { if (e.code === 'Escape') back(); return; }
   const c = e.code;
   if (e.target.matches?.('#online-layer button, #stage2 .menu-action') && ['Enter', 'NumpadEnter', 'Space'].includes(c)) return;
@@ -900,7 +935,7 @@ addEventListener('keydown', e => {
   if (/^(Space|Arrow|Enter|Tab)/.test(c) && c !== 'Tab') e.preventDefault(); if (st.mode === 'load') return; audio();
   if (c === 'KeyG' && !e.repeat) { nextQ(); return; }
   if (st.mode === 'menu') {
-    const s = ui.s, n = {title: MENU.length, char: 10, bag: 10, setup: rows().length + 1, end: 3, pause: 2}[s];
+    const s = ui.s, n = {title: MENU.length, char: 10, bag: 10, setup: rows().length + 1, end: 3, pause: 4}[s];
     if (c === 'Enter' || c === 'NumpadEnter' || (c === 'Space' && s !== 'bag')) { if (!e.repeat) enter(); return; }
     if (c === 'Escape') { back(); return; }
     if (s === 'bag' && c === 'Space') { toggle(); click(); view(); return; }
@@ -990,6 +1025,7 @@ loading?.complete();
 if (test) window.__g = {
   st, tick, draw, R, cam, cut, setQ, hud, A, game, get PL() { return PL; }, get ui() { return ui; }, pick, show, start, enter, launch, view, aimOf,
   opponentDraw: (player, opponent) => renderOpponentDraw(getStage2(), {player, opponent, back}),
-  total: totalOf, model, get rib() { return rib; }, Net, get onl() { return onl; }, enterOnline, hashOilOf: p => hashOil(p.oil), T
+  total: totalOf, model, get rib() { return rib; }, Net, get onl() { return onl; }, enterOnline, hashOilOf: p => hashOil(p.oil), T,
+  say, sayCelebrate, showKeys, hideKeys
 };
 else requestAnimationFrame(loop);
