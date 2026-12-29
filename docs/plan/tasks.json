@@ -881,7 +881,12 @@
    "unlock": [],
    "waitsForOwner": "Approve the local listening page before integrating the recordings",
    "status": "todo",
-   "notes": [],
+   "notes": [
+    {
+     "at": "2026-12-29 13:56Z",
+     "text": "Preparation only: verified CC0 on all 11 source pages and prepared 23 local clips (425,696 bytes). The local listening page is .harness/audio-review/index.html. Source copies are byte-identical; integration awaits the owner."
+    }
+   ],
    "evidence": null,
    "verified": null
   },
@@ -924,7 +929,12 @@
    "unlock": [],
    "waitsForOwner": "Put the five tracks into Downloads/hookline-music and approve the listening page",
    "status": "todo",
-   "notes": []
+   "notes": [
+    {
+     "at": "2026-12-29 13:56Z",
+     "text": "Prepared the five owner's supplied music tracks locally at about -18 LUFS, each below 1.2 MB. Victory Lap is 40.03 s after editing its 43.61 s source. Verified local browser decoding, loop playback and one preview at a time. Music and the listening page are git-ignored; integration awaits the owner."
+    }
+   ]
   },
   {
    "id": "S5.1",
