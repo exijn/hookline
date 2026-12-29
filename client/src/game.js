@@ -67,7 +67,7 @@ const click = () => { if (!ac) return; const t = ac.currentTime, o = ac.createOs
 
 // -- on-screen text
 const kb = (k, l) => `<span>${k.map(x => `<kbd>${x}</kbd>`).join('')}${l}</span>`;
-const say = (a, b = '', ms = 1900) => { const m = $('msg'); m.children[0].textContent = a; m.children[1].textContent = b; m.style.opacity = 1; m.classList.remove('pop', 'turn'); void m.offsetWidth; m.classList.add('pop'); clearTimeout(say.t); say.t = setTimeout(() => m.style.opacity = 0, ms); };
+const say = (a, b = '', ms = 1900) => { const m = $('msg'); m.children[0].textContent = a; m.children[1].textContent = b; m.style.opacity = 1; m.classList.remove('pop'); void m.offsetWidth; m.classList.add('pop'); clearTimeout(say.t); say.t = setTimeout(() => m.style.opacity = 0, ms); };
 const ARW = 15 * FT; // aim-spot distance (arrows): the line is only ever shown this far before the throw
 const side = v => v > 0 ? '오른쪽' : '왼쪽', pk = p => Math.sign(C(p).rot) * C(p).hand;
 const target = (p, a) => a.board - Math.tan(a.ang * Math.PI / 180) * ARW / BOARD;
@@ -89,13 +89,6 @@ const parFor = (p, a, power = st.power) => { const {pow, rev} = powerOf(power); 
 function statHTML(h) {
   return `<b>${h.tip}</b><p>속도<b>${h.v.toFixed(1)}km/h</b></p><p>회전수<b>${h.rpm}rpm</b></p>${h.gut ? '' : `<p>브레이크 포인트<b>${h.noTurn ? '꺾임 없음' : `${h.bp.toFixed(1)}쪽, ${h.bd.toFixed(0)}피트`}</b></p><p>핀에 닿은 자리<b>${h.at.toFixed(1)}쪽</b></p><p>입사각<b>${h.ea.toFixed(1)}°</b></p>`}`;
 }
-// Shown only on the very first throw of a match - everywhere else, reading the lane is the
-// player's own job (S1.6/SV.1 defect: this used to also cover throws 2-3, and a solo-only hint
-// up to throw 6, hiding the lane far longer than intended).
-function promptText(p, m) {
-  if (p.human && m === 'aim' && p.throws === 0) return '← → 서는 위치, Shift + ← → 에임 스팟\nSpace를 누르고 있다가 떼면 던집니다';
-  return '';
-}
 // -- UI.3 HUD parts: current ball, power gauge, lane map (docs/plan/UI.md#match). No board number,
 // power box or earlier aim/path is ever shown - see analyse()/finish() for the post-throw stats,
 // which are the real thrown result, not a pre-throw forecast.
@@ -106,8 +99,8 @@ function ballHudHTML(p) {
 const HOT = ['#ffd84a', '#ffc629', '#ffb020', '#ff9f1c', '#ff8a20', '#fb7428', '#f45c2c', '#ec442c', '#e8352b'];
 function gaugeHTML() {
   const filled = st.holding ? boxFromHold(st.holdT) + 1 : 0;
-  let boxes = ''; for (let i = 0; i < GAUGE_BOXES; i++) boxes += `<i style="${i < filled ? `background:${HOT[i]}` : ''}"></i>`;
-  return `<span>약하게</span><div class="bar">${boxes}</div><span>강하게</span><button id="throwBtn" class="${st.holding ? 'on' : ''}" aria-label="던지기 (Space)">던지기</button>`;
+  let boxes = ''; for (let i = 0; i < GAUGE_BOXES; i++) boxes += `<i style="${i < filled ? `background:${HOT[i]};outline-color:${HOT[i]}` : ''}"></i>`;
+  return `<div class="title"><b>${icon('speed', 18, YEL, 2.4)}속도와 회전</b></div><span>약하게</span><div class="bar">${boxes}</div><span>강하게</span><button id="throwBtn" class="${st.holding ? 'on' : ''}" aria-label="던지기 (Space)">${pinSvg(34)}던지기</button>`;
 }
 function topHudHTML() {
   return `<button id="th-menu" aria-label="메뉴 (Esc)">${icon('menu', 22, WH, 2.6)}</button><button id="th-help" aria-label="조작법 (?)">${icon('help', 22, WH, 2.6)}</button><button id="th-lane" aria-label="레인 상태 (Tab)">${icon('lane', 22, WH, 2.6)}</button>`;
@@ -123,7 +116,7 @@ function hud() {
   }
   $('sheet').innerHTML = PL.map((q, k) => {
     const f = score(q.rolls, N), fr = frameNowOf(q), over = f[N - 1].s != null;
-    return `<section class="${k ? 'r' : 'l'}${k === st.cur ? ' now' : ''}"><img src="char/${PEOPLE[q.c].id}_p.jpg" alt=""><div><p><b>${q.name}</b></p><ol>${f.map((x, i) => `<li class="${i === fr && !over ? 'on' : ''}"><small>${x.m.join('') || '&nbsp;'}</small>${x.s ?? '&nbsp;'}</li>`).join('')}</ol></div><strong>${liveOf(q)}</strong></section>`;
+    return `<div class="row${k ? ' r' : ''}${k === st.cur ? ' now' : ''}"><img src="char/${PEOPLE[q.c].id}_p.jpg" alt=""><div class="nm">${q.name}</div><ol>${f.map((x, i) => `<li class="${i === fr && !over ? 'on' : ''}"><small>${x.m.join('') || '&nbsp;'}</small><b>${x.s ?? '&nbsp;'}</b></li>`).join('')}</ol><strong>${liveOf(q)}</strong></div>`;
   }).join('');
   if (p.human && st.mode === 'aim') {
     $('aimstrip').innerHTML = aimStripHTML(p, a);
@@ -138,7 +131,6 @@ function hud() {
   $('rack').innerHTML = `<svg width="132" height="132" viewBox="-48 -8 96 96">${SPOTS.map((s, i) => `<circle cx="${s[0] * 66}" cy="${(s[1] + LANE) * 66 + 60}" r="6.5" fill="${now[i] ? '#f4f1ea' : 'none'}" stroke="#f4f1ea" stroke-opacity="${now[i] ? 1 : .3}"/>`).join('')}</svg>`;
   $('tophud').innerHTML = topHudHTML();
   $('th-menu').onclick = () => pause(); $('th-help').onclick = () => openHelp(); $('th-lane').onclick = () => { if (st.mode === 'aim' && p.human) { oilM.visible = !oilM.visible; if (oilM.visible) drawOil(); } };
-  const pr = promptText(p, m); $('prompt').textContent = pr; $('prompt').style.opacity = pr ? 1 : 0;
 }
 function openHelp() { if (st.holding) cancelHold(); if (st.mode !== 'menu') pause(); }
 // Only repaints the existing boxes/button in place - never replaces #gauge's innerHTML, which would
@@ -314,7 +306,16 @@ function finish(stand) {
   }
   st.mode = 'clear'; st.t = 0; st.fast = 1; p.u = 9; hud();
 }
-function turn(i) { st.cur = i; toAim(); const p = me(); if (PL.length > 1) { say(p.name, frameNowOf(p) + 1 + '프레임', 1100); $('msg').classList.add('turn'); } }
+// Screen 06 (design.js#06): a slanted red/navy band, not plain text - 1.2s, never delays input.
+function turnBanner(p) {
+  const el = $('turnbanner'), f = frameNowOf(p) + 1;
+  el.querySelector('.num').textContent = f;
+  el.querySelector('.info b').textContent = p.name;
+  el.querySelector('.info span').textContent = `${f}프레임, ${p.fresh ? '첫' : '두'} 번째 공`;
+  el.style.opacity = 1;
+  clearTimeout(turnBanner.t); turnBanner.t = setTimeout(() => { el.style.opacity = 0; }, 1200);
+}
+function turn(i) { st.cur = i; toAim(); const p = me(); if (PL.length > 1) turnBanner(p); }
 function end(w) { st.mode = 'menu'; st.winner = w; show('end'); }
 
 const from = [];
@@ -440,7 +441,10 @@ function tick(dt) {
   const on = (i, v) => $(i).style.opacity = v ? 1 : 0, m = st.mode, hm = m !== 'menu' && me()?.human;
   A.aim.visible = hm && m === 'aim';
   on('tophud', m !== 'menu'); on('ballhud', hm && m === 'aim'); on('lanemap', hm && m === 'aim'); on('gauge', hm && m === 'aim');
-  on('stat', m === 'clear' && st.tabHeld && !!st.shot && me()?.human && !st.cutw); on('aimstrip', hm && m === 'aim' && st.aimStripT > 0); if (m !== 'aim') on('prompt', 0);
+  // The pin rack (standing pins so far this frame) only matters once there is something to show -
+  // the second throw of a frame (docs/plan/design/design.js#11), never the first.
+  on('rack', m !== 'menu' && m !== 'clear' && !!me() && !me().fresh);
+  on('stat', m === 'clear' && st.tabHeld && !!st.shot && me()?.human && !st.cutw); on('aimstrip', hm && m === 'aim' && st.aimStripT > 0);
   if (rollG) rollG.gain.setTargetAtTime(m === 'roll' ? .16 + .02 * st.lane.speed + (st.lane.gutter ? .2 : 0) : 0, ac.currentTime, .05);
   A.front.intensity = m === 'menu' && ui.s !== 'title' || m === 'clear' && st.win ? 14 : 42;
   A.sparks(dt * (st.stop > 0 ? .1 : st.slow));

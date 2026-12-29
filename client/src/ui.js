@@ -100,12 +100,18 @@ export function artSvg(y = 470) {
   return `<svg width="1440" height="810" viewBox="0 0 1440 810" style="position:absolute;inset:0;display:block">${stripesSvg(1440, 810, .5)}${woodSvg(y)}<path d="M0 ${y}H1440" stroke="${NV}" stroke-width="14"/><path d="M0 ${y + 9}H1440" stroke="${RED}" stroke-width="5"/></svg>`;
 }
 
-export function laneMapSvg(stance, spot, w = 118, h = 236) {
+export function laneMapSvg(stance, spot, w = 158, h = 316) {
   const bx = laneMapBx;
   const sy = LANEMAP_STANCE_Y, ey = 22; // stance at the near end, spot near the pins
   const hd = (x, y) => `<g transform="translate(${x} ${y})"><path d="M-19 0L-30 -8V8ZM19 0L30 -8V8Z" fill="${YEL}"/></g>`;
-  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><path d="M30 0H88V${h}H30Z" fill="#d99a4e"/><path d="M18 0H30V${h}H18ZM88 0H100V${h}H88Z" fill="#05081f"/>` +
-    `<path d="M${bx(spot)} ${ey + 90}L${bx(stance)} ${sy - 8}" stroke="${YEL}" stroke-width="3" stroke-dasharray="6 4"/>` +
-    `<circle cx="${bx(spot)}" cy="${ey + 88}" r="8" stroke="${YEL}" stroke-width="3.5"/><circle cx="${bx(stance)}" cy="${sy}" r="8" fill="${RED}" stroke="#fff" stroke-width="2.5"/>` +
-    hd(bx(spot), ey + 88) + hd(bx(stance), sy) + `</svg>`;
+  const PINS = [[59, 29], [53, 20], [65, 20], [47, 11], [59, 11], [71, 11]]; // design.js#레인지도 pin dots
+  const ARROWS = [62, 52, 72, 42, 82, 30]; // boards the 7 lane arrows sit on, roughly
+  let b = `<path d="M30 0H88V${h}H30Z" fill="#d99a4e"/><path d="M18 0H30V${h}H18ZM88 0H100V${h}H88Z" fill="#05081f"/>`;
+  for (let board = 1; board <= 39; board++) b += `<path d="M${bx(board)} 0V${h}" stroke="#b9752c" stroke-opacity=".5" stroke-width="1"/>`;
+  b += PINS.map(([x, y]) => `<circle cx="${x}" cy="${ey + y}" r="3" fill="#fff"/>`).join('');
+  b += ARROWS.map(bd => `<path d="M${bx(bd)} ${ey + 116}L${bx(bd) - 3.4} ${ey + 108}L${bx(bd) + 3.4} ${ey + 108}Z" fill="${YEL}" fill-opacity=".8"/>`).join('');
+  b += `<path d="M${bx(spot)} ${ey + 90}L${bx(stance)} ${sy - 8}" stroke="${YEL}" stroke-width="3" stroke-dasharray="6 4"/>`;
+  b += `<circle cx="${bx(spot)}" cy="${ey + 88}" r="8" stroke="${YEL}" stroke-width="3.5"/><circle cx="${bx(stance)}" cy="${sy}" r="8" fill="${RED}" stroke="#fff" stroke-width="2.5"/>`;
+  b += hd(bx(spot), ey + 88) + hd(bx(stance), sy);
+  return `<svg width="${w}" height="${h}" viewBox="0 0 118 236">${b}</svg>`;
 }
