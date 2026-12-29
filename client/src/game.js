@@ -15,6 +15,7 @@ import {onlineAccount, renderOnline} from './login.js';
 import {mountStage, icon, ballSvg, YEL, WH, pinSvg} from './ui.js';
 import {renderTitle, renderPlayer, renderBag, renderSetup, renderOpponentDraw} from './menus.js';
 import {renderSettings} from './settings.js';
+import * as Sound from './audio.js';
 import {drawOpponent} from './cpu-draw.js';
 import {renderResultBand, renderCelebration, renderKeyList, renderPause, renderEnd, renderLaneState} from './match-screens.js';
 import {roomReasons, showClock, showConnection, showClosedRoom, showForfeit, showRematch} from './online-ui.js';
@@ -37,41 +38,9 @@ const cp = new T.Vector3(-1.2, 1.5, 4.6), cl = new T.Vector3(0, .4, -9), tp = cp
 let fov = 34;
 const cut = () => { cp.copy(tp); cl.copy(tl); cam.fov = fov; };
 
-// -- sound: synthesized, no audio files
-let ac, out, roll, rollG, noiseB;
-function audio() {
-  if (ac) return;
-  try {
-    ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createGain(); out.gain.value = .8;
-    const comp = ac.createDynamicsCompressor(); out.connect(comp).connect(ac.destination);
-    noiseB = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const d = noiseB.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    const ir = ac.createBuffer(2, ac.sampleRate * 1.3, ac.sampleRate); for (let c = 0; c < 2; c++) { const x = ir.getChannelData(c); for (let i = 0; i < x.length; i++) x[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / x.length, 3.2); }
-    const cv = ac.createConvolver(); cv.buffer = ir; const wet = ac.createGain(); wet.gain.value = .22; out.connect(cv).connect(wet).connect(comp);
-    roll = ac.createBufferSource(); roll.buffer = noiseB; roll.loop = true; const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 230; f.Q.value = 2.5; rollG = ac.createGain(); rollG.gain.value = 0; roll.connect(f).connect(rollG).connect(out); roll.start();
-  } catch (e) { ac = null; }
-}
-function hit(v, pan = 0) {
-  if (!ac) return;
-  const t = ac.currentTime, g = Math.min(1, v / 7), P = ac.createStereoPanner(); P.pan.value = Math.max(-1, Math.min(1, pan * 1.4)); P.connect(out);
-  for (const [f, q, a, d] of [[1050 + Math.random() * 350, 9, 1.7, .085], [2300 + Math.random() * 700, 7, .9, .05], [430 + Math.random() * 90, 6, .9, .12]]) {
-    const s = ac.createBufferSource(); s.buffer = noiseB; const b = ac.createBiquadFilter(); b.type = 'bandpass'; b.frequency.value = f; b.Q.value = q;
-    const e = ac.createGain(); e.gain.setValueAtTime(a * g, t); e.gain.exponentialRampToValueAtTime(.001, t + d); s.connect(b).connect(e).connect(P); s.start(t, Math.random() * 1.5, d + .02);
-  }
-}
-function thud(v) {
-  if (!ac) return;
-  const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
-  o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(38, t + .25);
-  g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + .4); o.connect(g).connect(out); o.start(t); o.stop(t + .45);
-}
-function cheer(v) {
-  if (!ac) return;
-  const t = ac.currentTime, s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain();
-  s.buffer = noiseB; s.loop = true; b.type = 'bandpass'; b.frequency.value = 1100; b.Q.value = .6;
-  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.16 * v, t + .35); g.gain.exponentialRampToValueAtTime(.0001, t + 2.4);
-  s.connect(b).connect(g).connect(out); s.start(t); s.stop(t + 2.5);
-}
-const click = () => { if (!ac) return; const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.frequency.value = 520; g.gain.setValueAtTime(.12, t); g.gain.exponentialRampToValueAtTime(.001, t + .07); o.connect(g).connect(out); o.start(t); o.stop(t + .08); };
+// -- recorded sound (all loading and mixing lives in audio.js)
+const audio = Sound.unlock;
+const click = () => {};
 
 // -- on-screen text
 // Screens 10/12 (design.js#10/#12): painted on #fxstage, the always-on overlay above the live 3D
@@ -162,7 +131,7 @@ function releaseHold() {
     onl.submitting = Net.send({t: 'throw', turn: onl.turnId, board, ang, power, ballSlot: p.b});
     return;
   }
-  st.power = power; st.mode = 'swing'; st.t = 0; throwView(p, 0); cut(); hud();
+  st.power = power; st.mode = 'swing'; st.t = 0; Sound.effect('step', .3); throwView(p, 0); cut(); hud();
 }
 
 // -- lane-state overlay (Tab): the only thing left in the 3D aim group (UI.14 replaced the aim
@@ -219,6 +188,7 @@ const aimOf = p => p.aim;
 // -- progression
 function toAim() {
   const p = me();
+  if (frameNowOf(p) >= game.N - 1) Sound.finalFrame();
   st.mode = 'aim'; st.t = 0; st.slow = 1; p.u = 0; st.shot = null; hideLaneState(); p.plan = null;
   p.aim = p.human || p.net ? {board: 20, ang: 0} : {board: lineFor(p.c, p.bag[p.b])[0], ang: lineFor(p.c, p.bag[p.b])[1]};
   st.zoomT = 0; st.aimZoomUntil = -1; st.holding = false; st.holdT = 0; stanceView(p); cut();
@@ -244,7 +214,7 @@ function launch() {
   st.lane = new LaneBall(o, ballOf(p), p.oil); p.throws++;
   st.shot0 = {v: o.v * 3.6, rpm: Math.round(o.rpm)};
   st.rec = []; st.off = A.ball.position.clone().sub(new T.Vector3(o.x, RB, 0));
-  st.mode = 'roll'; st.acc = 0; st.t = 0; thud(.35); hud();
+  st.mode = 'roll'; st.acc = 0; st.t = 0; Sound.release(); hud();
 }
 // post-throw record and a plain-language hint: teaches reading the lane, never gives the answer outright.
 function analyse(p, L) {
@@ -284,13 +254,14 @@ function finish(stand) {
     const fr = frameNowOf(p), f = score([...p.rolls, down], N), done = f[N - 1].s != null;
     const fd = fr < N - 1 ? (p.fresh ? down === 10 : true) : done;
     p.rolls.push(down);
+    if (fr >= N - 1 && !done) Sound.finalFrame();
     if (clean && p.fresh) {
       let n = 0; for (let i = p.rolls.length - 1; i >= 0 && p.rolls[i] === 10; i--) n++;
       sayCelebrate(false, 2300); A.drawLED('스트라이크'); st.win = 1;
       st.shot.tip = st.shot.tip === '포켓 적중' ? '포켓 적중, 스트라이크' : st.shot.crossed ? '브루클린! 반대편 포켓으로 넘어가 스트라이크' : '포켓은 비껴갔지만 스트라이크';
       if (n > 1 && st.rec.length > 30) st.rep = 1.9;
-      cheer(1);
-    } else if (clean) { sayCelebrate(true, 2100); st.shot.tip = '스페어 처리'; A.drawLED('스페어'); st.win = .8; cheer(.6); }
+      Sound.celebrate(true);
+    } else if (clean) { sayCelebrate(true, 2100); st.shot.tip = '스페어 처리'; A.drawLED('스페어'); st.win = .8; Sound.celebrate(false); }
     else if (!down && st.lane.gutter) say('거터', '0핀', 1700, {label2: '옆 홈으로 빠졌어요', standing: stand, color: '5b6796'});
     else say(down ? `${down}핀` : '0핀', p.fresh ? leave(stand) : '', 1700, {spareHint: p.fresh, standing: stand});
     const nr = fd || clean; st.next = nr ? RACK() : stand; p.fresh = nr;
@@ -303,7 +274,7 @@ function finish(stand) {
       else toAim();
     };
   }
-  st.mode = 'clear'; st.t = 0; st.fast = 1; p.u = 9; hud();
+  st.mode = 'clear'; st.t = 0; st.fast = 1; p.u = 9; Sound.settled(!!st.lane.gutter); hud();
 }
 // Screen 06 (design.js#06): a slanted red/navy band, not plain text - 1.2s, never delays input.
 function turnBanner(p) {
@@ -402,7 +373,7 @@ function tick(dt) {
       if (p.job) { for (let t0 = performance.now(); performance.now() - t0 < 7;) { const r = p.job.next(); if (r.done) { p.plan = r.value; p.job = null; A.ball.material = mat(p.bag[p.b]); hud(); break; } } }
       if (!p.human && p.plan) {
         const a = aimOf(p), k = 1 - Math.exp(-dt * 5); a.board += (p.plan.board - a.board) * k; a.ang += (p.plan.ang - a.ang) * k;
-        if (st.t > 1.5 && Math.abs(a.board - p.plan.board) < .03) { a.board = p.plan.board; a.ang = p.plan.ang; st.power = CPU_POWER; st.mode = 'swing'; st.t = 0; throwView(p, 0); cut(); hud(); }
+        if (st.t > 1.5 && Math.abs(a.board - p.plan.board) < .03) { a.board = p.plan.board; a.ang = p.plan.ang; st.power = CPU_POWER; st.mode = 'swing'; st.t = 0; Sound.effect('step', .3); throwView(p, 0); cut(); hud(); }
       }
       updateAimZoom(p, dt);
       if (p.human) {
@@ -427,8 +398,8 @@ function tick(dt) {
           done = st.deck.step();
           if ((st.rn = (st.rn | 0) + 1) % 4 === 0 && st.rec.length < 100) { const f = q => { const t = q.translation(), r = q.rotation(); return [t.x, t.y, t.z, r.x, r.y, r.z, r.w]; }; st.rec.push([f(st.deck.ball), ...st.deck.pins.map(q => q && f(q))]); }
           for (const [i, j, q] of st.deck.hits.splice(0)) {
-            hit(j, q.x);
-            if (st.first) { st.first = false; const f = clamp((st.lane.speed - 5) / 4, .4, 1.2); st.stop = .055; st.shake = .05 * f + .01; thud(.9); A.burst({x: (q.x + A.ball.position.x) / 2, y: .13, z: q.z + .06}, 46, 1.7); st.slow = .3; st.slowT = .62; }
+            Sound.hit(j, q.x, st.first, st.lane.speed);
+            if (st.first) { st.first = false; const f = clamp((st.lane.speed - 5) / 4, .4, 1.2); st.stop = .055; st.shake = .05 * f + .01; A.burst({x: (q.x + A.ball.position.x) / 2, y: .13, z: q.z + .06}, 46, 1.7); st.slow = .3; st.slowT = .62; }
             else if (j > 3) A.burst(q, 5, .9);
           }
           if (done) { const s = st.deck.standing(); sync(); st.deck.free(); st.deck = null; finish(s); }
@@ -459,7 +430,7 @@ function tick(dt) {
           else if (!s && T0 < 1.7) { if (q.position.z > A.rake.position.z - .12 && T0 > .75) q.position.z = A.rake.position.z - .12; if (T0 > 1.45) q.visible = false; }
           if (T0 >= 1.7) { const n = st.next[i]; q.visible = !!n; if (n) { q.quaternion.set(0, 0, 0, 1); q.position.set(n[0], CG + 1.3 * (1 - e(lift(1.75, 2.35))), n[1]); } }
         });
-        if (T0 > 2.6) { from.length = 0; st.pins = st.next; A.rake.position.set(0, 1.2, dz); st.cutw = 0; st.win = 0; const f = st.after; st.after = null; f(); }
+        if (T0 > 2.6) { from.length = 0; st.pins = st.next; A.rake.position.set(0, 1.2, dz); Sound.effect('machine', .22); st.cutw = 0; st.win = 0; const f = st.after; st.after = null; f(); }
       }
     }
     if (st.mode !== 'menu') person3d(dt);
@@ -473,7 +444,7 @@ function tick(dt) {
   on('stat', m === 'clear' && st.tabHeld && !!st.shot && me()?.human && !st.cutw);
   // UI.14 point 10: weaken the player's own lane reflection while aiming - full strength otherwise.
   A.setReflection(hm && m === 'aim' ? .35 : 1);
-  if (rollG) rollG.gain.setTargetAtTime(m === 'roll' ? .16 + .02 * st.lane.speed + (st.lane.gutter ? .2 : 0) : 0, ac.currentTime, .05);
+  if (m === 'roll') void Sound.roll(st.lane.speed, !!st.lane.gutter, st.lane.x);
   A.front.intensity = m === 'menu' && ui.s !== 'title' || m === 'clear' && st.win ? 14 : 42;
   A.sparks(dt * (st.stop > 0 ? .1 : st.slow));
   const k = 1 - Math.exp(-dt * (m === 'roll' ? 6 : 4.5)); cp.lerp(tp, k); cl.lerp(tl, k); cam.fov += (fov - cam.fov) * k; st.shake *= Math.exp(-dt * 7);
@@ -492,7 +463,7 @@ let ui = {s: 'title', i: 0}, pick = [0, 8], bags = [], show3d = null, busy = 0;
 const MENU = [['CPU와 대결', 'cpu'], ['한 노트북에서 둘이 대결', 'two'], ['혼자 연습', 'solo'], ['온라인 1:1', 'online']];
 const need = () => (game.kind === 'two') ? 2 : 1; // UI.5: the CPU opponent is drawn, never picked
 const playerCount = () => game.kind === 'solo' ? 1 : 2; // match participants, unlike need()'s pick steps
-function show(s, k = 0) { s2err(''); ui = {s, i: 0, k, sel: []}; st.mode = 'menu'; document.body.classList.add('menu'); closeFx(); if (s === 'char') ui.i = pick[k]; if (s === 'bag') { ui.sel = [...(bags[k] || bestBag(pick[k]))]; ui.i = ui.sel[0]; } if (s === 'setup') ui.i = rows().length; view(); }
+function show(s, k = 0) { Sound.screen(s); s2err(''); ui = {s, i: 0, k, sel: []}; st.mode = 'menu'; document.body.classList.add('menu'); closeFx(); if (s === 'char') ui.i = pick[k]; if (s === 'bag') { ui.sel = [...(bags[k] || bestBag(pick[k]))]; ui.i = ui.sel[0]; } if (s === 'setup') ui.i = rows().length; view(); }
 const rows = () => [...(game.kind === 'cpu' ? [['CPU 실력', 'lv']] : []), ['프레임 수', 'N']];
 
 const QUOTES = ['거의 휘지 않고 곧게 갑니다.', '손목을 고정하고 던지는 정통파.\n휘는 양이 늘 일정합니다.', '빠르고 묵직한 왼손 공입니다.', '어떤 레인에서도 무난한 왼손잡이입니다.', '남들과 반대 방향으로 휩니다.', '가벼운 공을 팽이처럼 돌립니다.', '두 손으로 강하게 감습니다.\n회전이 가장 많습니다.', '핀 앞에서 급하게 꺾이는 왼손 투핸드입니다.', '손목을 털어 큰 각도로 꺾습니다.', '엄지를 빼고 던져 회전이 많습니다.'];
@@ -644,7 +615,7 @@ function pause() { if (st.mode === 'menu' || st.mode === 'load') return; st.held
 function resume() {
   closeFx();
   document.body.classList.remove('menu'); getStage2().replaceChildren(); $('stage2').style.display = 'none';
-  st.mode = st.held; st.t = st.heldT;
+  st.mode = st.held; st.t = st.heldT; Sound.resumeMusic();
   if (game.kind === 'online' && st.mode === 'aim' && !playQueuedThrow() && me().human) Net.send({t: 'aimReady'});
   hud();
 }
@@ -690,7 +661,7 @@ async function start() {
     PL.forEach(p => p.bag.forEach(mat));
     st.cur = 0; st.off2 = false; st.win = 0; st.cutw = 0; st.after = null; st.deck?.free(); st.deck = null; st.rep = 0; resetPins(); document.body.classList.remove('menu'); $('stage2').style.display = 'none';
     game.seed = (Date.now() ^ (Math.random() * 0xffffffff)) >>> 0; game.rng = makeRng(game.seed);
-    turn(0);
+    turn(0); Sound.match();
     loading?.matchDone();
     if (game.kind === 'solo') say('연습 모드', '화살표로 조준하고 Space로 던지세요. 결과를 보고 다음 투구를 고쳐 보세요.', 3400);
   } catch (e) {

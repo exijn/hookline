@@ -1,5 +1,6 @@
 import './settings.css';
 import {designParts} from '../../docs/plan/design/parts.js';
+import {getVolumes, setVolume, unlock} from './audio.js';
 
 const qualityNames = ['낮음', '보통', '높음'];
 let serial = 0;
@@ -36,6 +37,16 @@ export function renderSettings(stage, {quality, setQuality, close, logout}) {
     choice.setAttribute('aria-pressed', value === quality);
     choices.append(choice);
   });
+  const levels = document.createElement('div'); levels.className = 'settings-levels'; panel.append(levels);
+  for (const [kind, name] of [['effects', '효과음'], ['music', '음악']]) {
+    const row = document.createElement('label'); row.className = 'settings-level';
+    const title = document.createElement('strong'); title.textContent = name;
+    const slider = document.createElement('input'); slider.type = 'range'; slider.min = '0'; slider.max = '10'; slider.step = '1';
+    slider.value = String(getVolumes()[kind]); slider.setAttribute('aria-label', `${name} 음량`);
+    const number = document.createElement('output'); number.textContent = slider.value;
+    slider.oninput = () => { unlock(); setVolume(kind, slider.value); number.textContent = slider.value; };
+    row.append(title, slider, number); levels.append(row);
+  }
   const account = document.createElement('div'); account.className = 'settings-account'; panel.append(account);
   const closeButton = button('닫기', 'settings-close', close); panel.append(closeButton);
   fetch('/api/me', {cache: 'no-store'}).then(async response => {

@@ -77,8 +77,20 @@ async function playMatch(p, {kind, c0, c1, N, lv = 1}) {
 // 1) full CPU match, 5 frames
 {
   const p = await newPage();
+  const audioResponses = [];
+  p.on('response', response => { if (response.url().includes('/audio/')) audioResponses.push(response.status()); });
+  await p.mouse.click(10, 10); // Browser gesture unlocks recorded audio.
   const ok = await playMatch(p, {kind: 'cpu', c0: 0, c1: 8, N: 5, lv: 1});
   check('full CPU match completes (5 frames)', ok);
+  check('full CPU match serves audio without asset errors', audioResponses.length > 0 && audioResponses.every(status => status === 200), audioResponses.join(','));
+  const levels = await p.evaluate(async () => {
+    const s = await import('/src/audio.js'); s.setVolume('effects', 4); s.setVolume('music', 3);
+    s.screen('title'); s.screen('end'); s.screen('title');
+    return s.getVolumes();
+  });
+  await p.reload(); await p.waitForFunction(() => window.__g);
+  const persisted = await p.evaluate(async () => (await import('/src/audio.js')).getVolumes());
+  check('independent volume settings survive reload', levels.effects === 4 && levels.music === 3 && persisted.effects === 4 && persisted.music === 3);
   await p.close();
 }
 

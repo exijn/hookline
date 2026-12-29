@@ -870,7 +870,6 @@
    "stage": "S4",
    "title": "Recorded sound",
    "deps": [
-    "S3.6",
     "UI.11"
    ],
    "doc": "docs/plan/REALISM.md#sound",
@@ -879,16 +878,27 @@
     "Short, levelled effects start promptly, total 2 MB or less, and follow physics events after integration"
    ],
    "unlock": [],
-   "waitsForOwner": "Approve the local listening page before integrating the recordings",
-   "status": "todo",
+   "waitsForOwner": null,
+   "status": "done",
    "notes": [
     {
      "at": "2026-12-29 13:56Z",
      "text": "Preparation only: verified CC0 on all 11 source pages and prepared 23 local clips (425,696 bytes). The local listening page is .harness/audio-review/index.html. Source copies are byte-identical; integration awaits the owner."
+    },
+    {
+     "at": "2026-12-29T22:58:39.877Z",
+     "text": "Owner approved integrating 11 effects and 5 music tracks now, ahead of S3.6. Work proceeds on feature/sound; S4.7 remains unapproved."
+    },
+    {
+     "at": "2026-12-29 23:04Z",
+     "text": "done: 11 CC0 source pages checked and credited in SOUND-CREDITS.md; 23 edited clips total 425696 bytes in local listening page; full 5-frame CPU match served effects with 200 responses and no console errors; quick verify passed."
     }
    ],
-   "evidence": null,
-   "verified": null
+   "evidence": "11 CC0 source pages checked and credited in SOUND-CREDITS.md; 23 edited clips total 425696 bytes in local listening page; full 5-frame CPU match served effects with 200 responses and no console errors; quick verify passed.",
+   "verified": {
+    "at": "2026-12-29T23:04:44.641Z",
+    "code": "9af24a4d50fcd00c"
+   }
   },
   {
    "id": "S4.7",
@@ -927,14 +937,27 @@
     "Effects and music volume work independently; settings survive reload; muted music is never loaded"
    ],
    "unlock": [],
-   "waitsForOwner": "Put the five tracks into Downloads/hookline-music and approve the listening page",
-   "status": "todo",
+   "waitsForOwner": null,
+   "status": "done",
    "notes": [
     {
      "at": "2026-12-29 13:56Z",
      "text": "Prepared the five owner's supplied music tracks locally at about -18 LUFS, each below 1.2 MB. Victory Lap is 40.03 s after editing its 43.61 s source. Verified local browser decoding, loop playback and one preview at a time. Music and the listening page are git-ignored; integration awaits the owner."
+    },
+    {
+     "at": "2026-12-29T23:04:55.149Z",
+     "text": "Started under owner-approved S3.6 order exception; five prepared music tracks integrated."
+    },
+    {
+     "at": "2026-12-29 23:04Z",
+     "text": "done: Five owner tracks each under 1.2 MB; local browser music test passed mute/no download, rapid screen changes, single playback and pause; separate effects/music volumes survived reload; quick verify passed same code."
     }
-   ]
+   ],
+   "evidence": "Five owner tracks each under 1.2 MB; local browser music test passed mute/no download, rapid screen changes, single playback and pause; separate effects/music volumes survived reload; quick verify passed same code.",
+   "verified": {
+    "at": "2026-12-29T23:04:44.641Z",
+    "code": "9af24a4d50fcd00c"
+   }
   },
   {
    "id": "S5.1",
