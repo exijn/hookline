@@ -12,7 +12,10 @@ export const RECONNECT_SECONDS = 60;
 export const IDLE_ROOM_MS = 10 * 60 * 1000;
 export const MAX_ROOMS_PER_IP = 20;
 export const MAX_MSG_BYTES = 4096;
-export const MAX_MSGS_PER_10S = 40;
+// Legitimate play alone can be ~5 'aim' messages/sec while a human aims (client throttles to one
+// every 200ms) plus throws/pings - that's already up to 50/10s, so the cap needs real headroom
+// above normal traffic, not just above a single throw exchange.
+export const MAX_MSGS_PER_10S = 150;
 
 const CODE_LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; // no I/O, less confusable when shared as a link
 const rooms = new Map(); // code -> Room
@@ -53,7 +56,7 @@ export class Room {
   touch() { this.lastActivity = Date.now(); }
   other(i) { return 1 - i; }
   bothConnected() { return this.players[0].connected && this.players[1].connected; }
-  bothPicked() { return this.players.every(p => p.charIdx != null && p.bag); }
+  bothPicked() { return this.players.every(p => int(p.charIdx, 0, PEOPLE.length - 1) && legalBag(p.bag)); }
   send(i, msg) {
     const p = this.players[i];
     if (p.ws && p.ws.readyState === 1) { try { p.ws.send(JSON.stringify(msg)); } catch {} }
@@ -94,12 +97,19 @@ export function sweepIdleRooms(now = Date.now()) {
 // -- validation -------------------------------------------------------------
 const num = (v, lo, hi) => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi;
 const int = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
+// A legal bag is exactly 2 non-hard (my) balls + 1 hard ball, no duplicates - same rule the client UI enforces.
+function legalBag(bag) {
+  if (!Array.isArray(bag) || bag.length !== 3) return false;
+  if (!bag.every(b => int(b, 0, BALLS.length - 1))) return false;
+  if (new Set(bag).size !== 3) return false;
+  return bag.filter(b => BALLS[b].hard).length === 1;
+}
 
 export function validateThrow(m) {
   return m && num(m.board, 2, 37) && num(m.ang, -8, 8) && int(m.speed, 0, 4) && int(m.rev, -1, 1) && int(m.ballSlot, 0, 2);
 }
 export function validatePick(m) {
-  return m && int(m.charIdx, 0, PEOPLE.length - 1) && Array.isArray(m.bag) && m.bag.length === 3 && m.bag.every(b => int(b, 0, BALLS.length - 1));
+  return m && int(m.charIdx, 0, PEOPLE.length - 1) && legalBag(m.bag);
 }
 
 // -- authoritative throw resolution -----------------------------------------

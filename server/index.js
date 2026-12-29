@@ -19,17 +19,23 @@ const HOST = process.env.HOST || '0.0.0.0'; // production systemd unit sets HOST
 const MIME = {'.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.css': 'text/css'};
 
 function serveStatic(req, res) {
-  const url = new URL(req.url, 'http://x');
-  if (url.pathname === '/healthz') { res.writeHead(200, {'content-type': 'application/json'}); res.end(JSON.stringify({ok: true, rooms: roomCount()})); return; }
-  const p = decodeURIComponent(url.pathname);
-  if (p.includes('..')) { res.writeHead(400); res.end('bad path'); return; }
-  let file = path.join(DIST, p);
-  if (p === '/' || !fs.existsSync(file) || fs.statSync(file).isDirectory()) file = path.join(DIST, 'index.html');
-  fs.readFile(file, (err, data) => {
-    if (err) { res.writeHead(404); res.end('not found'); return; }
-    res.writeHead(200, {'content-type': MIME[path.extname(file)] || 'application/octet-stream'});
-    res.end(data);
-  });
+  try {
+    const url = new URL(req.url, 'http://x');
+    if (url.pathname === '/healthz') { res.writeHead(200, {'content-type': 'application/json'}); res.end(JSON.stringify({ok: true, rooms: roomCount()})); return; }
+    let p;
+    try { p = decodeURIComponent(url.pathname); } catch { res.writeHead(400); res.end('bad url'); return; }
+    if (p.includes('..')) { res.writeHead(400); res.end('bad path'); return; }
+    let file = path.join(DIST, p);
+    if (p === '/' || !fs.existsSync(file) || fs.statSync(file).isDirectory()) file = path.join(DIST, 'index.html');
+    fs.readFile(file, (err, data) => {
+      if (err) { res.writeHead(404); res.end('not found'); return; }
+      res.writeHead(200, {'content-type': MIME[path.extname(file)] || 'application/octet-stream'});
+      res.end(data);
+    });
+  } catch (e) {
+    console.error('request error:', e);
+    try { if (!res.headersSent) res.writeHead(400); res.end('bad request'); } catch {}
+  }
 }
 
 const server = http.createServer(serveStatic);
@@ -39,11 +45,27 @@ function ip(req) { return (req.headers['x-forwarded-for']?.split(',')[0] || req.
 const num = v => typeof v === 'number' && Number.isFinite(v);
 const int4 = v => Number.isInteger(v);
 function send(ws, msg) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(msg)); }
+// One bad message, request, or timer firing must never take down the whole process (and every
+// other room with it) - every entry point that runs on untrusted or delayed input goes through this.
+function safe(label, fn) {
+  try { fn(); } catch (e) { console.error(`${label} error:`, e); }
+}
 
 function scheduleTurnTimer(room) {
   clearTimeout(room.turnTimer);
   if (room.phase !== 'playing' && room.phase !== 'off2') return;
-  room.turnTimer = setTimeout(() => autoThrow(room), TURN_SECONDS * 1000);
+  room.turnTimer = setTimeout(() => safe('auto-throw', () => autoThrow(room)), TURN_SECONDS * 1000);
+}
+// The 40s clock is meant to be "40s to aim", not "40s including the few seconds of roll/deck/clear
+// animation the client is still showing for the previous throw". The real countdown only starts once
+// the current player's own client signals it has reached its 'aim' state (the 'aimReady' message).
+// AIM_READY_GRACE_MS is the safe upper limit: if that signal never arrives (old client, lost
+// message, bug), the real countdown starts anyway so nobody can stall the match indefinitely.
+const AIM_READY_GRACE_MS = 8000;
+function armTurnTimer(room) {
+  clearTimeout(room.turnTimer);
+  if (room.phase !== 'playing' && room.phase !== 'off2') return;
+  room.turnTimer = setTimeout(() => safe('turn-timer-fallback', () => scheduleTurnTimer(room)), AIM_READY_GRACE_MS);
 }
 function defaultAim(room, idx) {
   const p = room.players[idx];
@@ -77,7 +99,7 @@ function applyThrow(room, idx, aim, auto = false) {
     oilHash: result.oilHash, rolls: room.players.map(p => p.rolls), pins: room.pins, cur: room.cur, note
   });
   if (winner != null) { endMatch(room, winner); return; }
-  scheduleTurnTimer(room);
+  armTurnTimer(room);
 }
 function endMatch(room, winner) {
   room.phase = 'over';
@@ -87,11 +109,12 @@ function endMatch(room, winner) {
   room.broadcast({t: 'end', winner, totals: totals(room)});
 }
 function startMatch(room) {
+  if (!room.bothPicked()) return; // defensive: never start without two valid, legal picks
   room.phase = 'playing'; room.off2 = false; room.cur = 0; room.pins = freshRack();
   room.players.forEach(p => { p.oil = newOil(); p.rolls = []; p.fresh = true; p.extra = null; p.throws = 0; p.lastAim = null; p.ready = false; });
   room.touch();
   room.broadcast({t: 'start', N: room.N, players: room.players.map(p => ({name: p.name, charIdx: p.charIdx, bag: p.bag})), cur: room.cur, pins: room.pins});
-  scheduleTurnTimer(room);
+  armTurnTimer(room);
 }
 
 function rateOk(meta) {
@@ -103,32 +126,33 @@ function rateOk(meta) {
 
 wss.on('connection', (ws, req) => {
   const meta = {room: null, idx: null, ip: ip(req), times: []};
-  ws.on('message', raw => {
+  ws.on('message', raw => safe('message', () => {
     if (raw.length > MAX_MSG_BYTES) { ws.close(1009, 'too large'); return; }
     if (!rateOk(meta)) { ws.close(1008, 'rate limit'); return; }
     let m; try { m = JSON.parse(raw); } catch { return; }
     if (!m || typeof m.t !== 'string') return;
     handle(ws, meta, m);
-  });
-  ws.on('close', () => {
+  }));
+  ws.on('close', () => safe('close', () => {
     if (!meta.room) return;
     const room = meta.room, idx = meta.idx, p = room.players[idx];
     p.connected = false; p.ws = null;
     if (room.phase === 'over') return;
     clearTimeout(p.disconnectTimer);
-    p.disconnectTimer = setTimeout(() => {
+    p.disconnectTimer = setTimeout(() => safe('disconnect-timeout', () => {
       if (p.connected || room.phase === 'over') return;
       clearTimeout(room.turnTimer);
       room.phase = 'over';
       releaseIpSlot(room);
       room.send(room.other(idx), {t: 'end', winner: room.other(idx), forfeit: true});
-    }, RECONNECT_SECONDS * 1000);
-  });
+    }), RECONNECT_SECONDS * 1000);
+  }));
 });
 
 function handle(ws, meta, m) {
   const {t} = m;
   if (t === 'create') {
+    if (meta.room) return send(ws, {t: 'error', code: 'already_in_room'});
     const {room, error} = createRoom(meta.ip);
     if (error) return send(ws, {t: 'error', code: error});
     const idx = 0, token = randToken();
@@ -139,6 +163,7 @@ function handle(ws, meta, m) {
     return;
   }
   if (t === 'join') {
+    if (meta.room) return send(ws, {t: 'error', code: 'already_in_room'});
     const room = getRoom(m.code);
     if (!room) return send(ws, {t: 'error', code: 'room_not_found'});
     const idx = room.players.findIndex(p => !p.token);
@@ -152,6 +177,7 @@ function handle(ws, meta, m) {
     return;
   }
   if (t === 'resume') {
+    if (meta.room) return send(ws, {t: 'error', code: 'already_in_room'});
     const room = getRoom(m.code);
     if (!room) return send(ws, {t: 'error', code: 'room_not_found'});
     const idx = room.players.findIndex(p => p.token === m.token);
@@ -193,9 +219,17 @@ function handle(ws, meta, m) {
     return;
   }
   if (t === 'rematch') {
+    if (room.phase !== 'over') return send(ws, {t: 'error', code: 'not_over'});
     room.players[idx].rematchWanted = true;
     room.send(room.other(idx), {t: 'opponentRematch'});
     if (room.players.every(p => p.rematchWanted)) startMatch(room);
+    return;
+  }
+  if (t === 'aimReady') {
+    // The current player's client has reached its own 'aim' state - start the real 40s clock now
+    // instead of the moment the result was sent (while they may still be watching the previous
+    // throw's animation). Ignored if it's not actually their turn (stale/late message).
+    if (room.cur === idx && (room.phase === 'playing' || room.phase === 'off2')) scheduleTurnTimer(room);
     return;
   }
   if (t === 'ping') { send(ws, {t: 'pong'}); return; }
