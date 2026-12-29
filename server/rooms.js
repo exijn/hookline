@@ -4,6 +4,7 @@
 import {ready, LaneBall, Deck, newOil, wear, score, LANE} from '../shared/physics.js';
 import {PEOPLE, BALLS} from '../shared/data.js';
 import {par, powerOf, frameAdvance, freshRack, total, hashOil} from '../shared/rules.js';
+import {randomBytes} from 'node:crypto';
 
 await ready;
 
@@ -27,12 +28,12 @@ function randCode(len = 4) {
   return s;
 }
 function randToken() {
-  return [...Array(24)].map(() => CODE_LETTERS[(Math.random() * CODE_LETTERS.length) | 0]).join('');
+  return randomBytes(24).toString('base64url');
 }
 
 function emptyPlayer() {
   return {
-    ws: null, token: null, ip: null, name: '', connected: false,
+    ws: null, token: null, ip: null, accountId: null, name: '', connected: false,
     charIdx: null, bag: null, oil: null, rolls: [], fresh: true, extra: null, throws: 0,
     lastAim: null, // {board, ang, power, ballSlot} - used for the 40s auto-throw
     disconnectTimer: null, rematchWanted: false

@@ -28,7 +28,7 @@ export function close(code, reason) { ws?.close(code, reason); }
 
 // room code <-> token are kept in sessionStorage so a page refresh can resume the same match.
 const KEY = 'hookline-room';
-export function saveSession(code, token) { try { sessionStorage.setItem(KEY, JSON.stringify({code, token})); } catch {} }
+export function saveSession(code, token, id) { try { sessionStorage.setItem(KEY, JSON.stringify({code, token, id})); } catch {} }
 export function loadSession() { try { return JSON.parse(sessionStorage.getItem(KEY) || 'null'); } catch { return null; } }
 export function clearSession() { try { sessionStorage.removeItem(KEY); } catch {} }
 
