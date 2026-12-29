@@ -51,7 +51,7 @@ async function load(id){return cache[id]??=(async()=>{const[b,j]=await Promise.a
   const N=H.nv,p=take(Uint16Array,N*3),u=take(Uint16Array,N*2),f=take(Uint16Array,H.nf*3),nn=take(Int8Array,N*3),jj=take(Uint8Array,N*4),ww=take(Uint8Array,N*4),ao=take(Uint8Array,N);
   const P=new Float32Array(N*3),U=new Float32Array(N*2),C=new Float32Array(N*3);for(let i=0;i<N;i++){for(let k=0;k<3;k++){P[i*3+k]=H.lo[k]+p[i*3+k]/65535*(H.hi[k]-H.lo[k]);C[i*3+k]=Math.pow(ao[i]/255,1.25)*.9+.1}U[i*2]=u[i*2]/65535*H.us;U[i*2+1]=u[i*2+1]/65535*H.us}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('normal',new T.BufferAttribute(nn,3,true));g.setAttribute('uv',new T.BufferAttribute(U,2));g.setAttribute('color',new T.BufferAttribute(C,3));g.setAttribute('skinIndex',new T.BufferAttribute(jj,4));g.setAttribute('skinWeight',new T.BufferAttribute(ww,4,true));g.setIndex(new T.BufferAttribute(f,1));H.parts.forEach((q,i)=>g.addGroup(q[2],q[3],i));
-  j.colorSpace=T.SRGBColorSpace;j.anisotropy=8;return{H,g,j}})()}
+  j.colorSpace=T.SRGBColorSpace;j.anisotropy=8;return{H,g,j}})().catch(error=>{delete cache[id];throw error})}
 export async function person(id,alt=false){
   // Draw jersey names after the local title font is ready; a missing font never blocks play.
   if(document.fonts?.load) await Promise.race([document.fonts.load('900 72px "Black Han Sans"').catch(()=>{}),new Promise(resolve=>setTimeout(resolve,1500))]);

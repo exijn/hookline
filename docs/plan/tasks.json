@@ -1507,6 +1507,50 @@
    "waitsForOwner": null,
    "status": "todo",
    "notes": []
+  },
+  {
+   "id": "UI.13",
+   "stage": "UI",
+   "title": "Loading screens 41 to 43",
+   "deps": [
+    "UI.2"
+   ],
+   "doc": "docs/plan/UI.md#loading",
+   "accept": [
+    "Screen 41 is plain HTML and inline SVG before scripts or fonts; at 1.5 Mbit/s it appears within 1 s with no match HUD",
+    "The ball moves through page, scripts, physics, scene and done milestones without going backwards; reduced motion does not glide or topple pins",
+    "Screen 42 appears only after a 0.3 s match load, tracks actual loaded bowlers, and uses the right labels for CPU, two players and practice",
+    "Screen 43 replaces failures from scripts, physics, bowler files or a 20 s stall; retry works and WebGL has its separate message",
+    "Approved picture and game capture at 1440x810, one wide-window check, and verify quick pass"
+   ],
+   "unlock": [
+    "client/src/people.js"
+   ],
+   "waitsForOwner": null,
+   "status": "done",
+   "notes": [
+    {
+     "at": "2026-12-29 14:25Z",
+     "text": "started at 1b07595"
+    },
+    {
+     "at": "2026-12-29 14:34Z",
+     "text": "First load 200 ms at 1.5 Mbit/s; match overlay appears after 300 ms. Blocked-character retry exposed a rejected model cache in client/src/people.js; unlocked only that file for cache invalidation. Next: fix cache and portrait crop, recheck screenshots."
+    },
+    {
+     "at": "2026-12-29 14:37Z",
+     "text": "Built screens 41-43. At 1.5 Mbit/s first screen appeared in 198 ms; delayed match showed 42 after 300 ms; blocked bowler showed 43 and retry recovered; 1717x873 stayed covered. Saved three 1440x810 comparison JPGs and listed differences. Next: verify quick, done, push and deploy."
+    },
+    {
+     "at": "2026-12-29 14:39Z",
+     "text": "done: Screen 41 appeared in 198 ms at 1.5 Mbit/s, showed no HUD, and reached all five nondecreasing progress milestones. Screen 42 appeared after the 300 ms delay, tracked two loaded bowlers, with CPU/two-player/practice labels and single practice plate. Blocked character file produced 43; retry loaded it and started the match. Inline error and 20 s stall routes lead to 43, WebGL wording is separate, reduced-motion CSS disables glide and pin fall. Three 1440x810 comparisons in docs/shots/ui13 and 1717x873 viewport check. Verify quick passed including all three offline scored throws and 100 golden throws."
+    }
+   ],
+   "evidence": "Screen 41 appeared in 198 ms at 1.5 Mbit/s, showed no HUD, and reached all five nondecreasing progress milestones. Screen 42 appeared after the 300 ms delay, tracked two loaded bowlers, with CPU/two-player/practice labels and single practice plate. Blocked character file produced 43; retry loaded it and started the match. Inline error and 20 s stall routes lead to 43, WebGL wording is separate, reduced-motion CSS disables glide and pin fall. Three 1440x810 comparisons in docs/shots/ui13 and 1717x873 viewport check. Verify quick passed including all three offline scored throws and 100 golden throws.",
+   "verified": {
+    "at": "2026-12-29T14:38:58.970Z",
+    "code": "3990ee8d4a3a5ab7"
+   }
   }
  ]
 }

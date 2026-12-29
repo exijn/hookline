@@ -17,6 +17,8 @@ import {renderTitle, renderPlayer, renderBag, renderSetup, renderOpponentDraw} f
 import {roomReasons, showClock, showConnection, showClosedRoom, showForfeit, showRematch} from './online-ui.js';
 
 const $ = i => document.getElementById(i), test = location.hash === '#test', reduced = matchMedia('(prefers-reduced-motion:reduce)').matches, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const loading = window.__loading;
+loading?.progress(45);
 const R = new T.WebGLRenderer({canvas: $('c'), antialias: false, powerPreference: 'high-performance'});
 R.shadowMap.enabled = true; R.shadowMap.type = T.PCFShadowMap; R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.02;
 const cam = new T.PerspectiveCamera(34, 1, .05, 60); cam.layers.enable(1);
@@ -586,11 +588,22 @@ function resume() {
   if (game.kind === 'online' && st.mode === 'aim' && !playQueuedThrow() && me().human) Net.send({t: 'aimReady'});
   hud();
 }
+let loadAttempt = 0;
 async function start() {
   if (busy) return; busy = 1; if (ui.s === 'setup') view();
+  const attempt = ++loadAttempt, n = need();
+  const players = Array.from({length: n}, (_, k) => ({id: PEOPLE[pick[k]].id, name: PEOPLE[pick[k]].n,
+    role: game.kind === 'cpu' ? 'CPU' : '상대'}));
+  loading?.matchBegin(players, () => { if (attempt === loadAttempt) { loadAttempt++; busy = 0; show('setup'); } }, () => start());
   try {
-    const n = need(), ms = []; for (let k = 0; k < n; k++) ms.push(await getModel(pick[k], k === 1 && pick[0] === pick[1]));
+    const ms = [];
+    for (let k = 0; k < n; k++) {
+      ms.push(await getModel(pick[k], k === 1 && pick[0] === pick[1]));
+      if (attempt !== loadAttempt) return;
+      loading?.matchStep(ms.length, n);
+    }
     hideAll(); await Promise.resolve();
+    if (attempt !== loadAttempt) return;
     PL = ms.map((m, k) => {
       const c = pick[k], bag = game.kind === 'cpu' && k === 1 ? bestBag(c) : [...(bags[k] || bestBag(c))], nm = PEOPLE[c].n;
       return {c, m, bag, b: 0, human: !(game.kind === 'cpu' && k === 1), name: game.kind === 'cpu' ? (k ? `CPU ${nm}` : nm) : (pick[0] === pick[1] && n > 1 ? `${nm} ${k + 1}` : nm), rolls: [], fresh: true, oil: newOil(), aim: {board: 20, ang: 0}, u: 0, extra: null, throws: 0};
@@ -599,11 +612,16 @@ async function start() {
     st.cur = 0; st.off2 = false; st.win = 0; st.cutw = 0; st.after = null; st.deck?.free(); st.deck = null; guide.k = ''; st.rep = 0; resetPins(); document.body.classList.remove('menu'); $('stage2').style.display = 'none';
     game.seed = (Date.now() ^ (Math.random() * 0xffffffff)) >>> 0; game.rng = makeRng(game.seed);
     turn(0);
+    loading?.matchDone();
     if (game.kind === 'solo') say('연습 모드', '화살표로 조준하고 Space로 던지세요. 결과를 보고 다음 투구를 고쳐 보세요.', 3400);
-  } catch (e) { console.error(e); s2err('캐릭터를 불러오지 못했습니다. 인터넷 연결을 확인하고 경기 시작을 다시 눌러 주세요.'); }
-  // Redraw only while the menu is still up (a failed start). After a good start the match is running
-  // and drawing the setup screen again would cover it.
-  busy = 0; if (st.mode === 'menu' && ui.s === 'setup') view();
+  } catch (e) {
+    if (attempt === loadAttempt) {
+      console.error(e);
+      loading?.matchFail(() => start());
+      s2err('캐릭터를 불러오지 못했습니다. 인터넷 연결을 확인하고 경기 시작을 다시 눌러 주세요.');
+    }
+  }
+  if (attempt === loadAttempt) { busy = 0; if (st.mode === 'menu' && ui.s === 'setup') view(); }
 }
 // -- online 1:1: the server owns turn order, frame, score and oil state (server/rooms.js runs the
 // exact same shared/physics.js + shared/rules.js code). This client only sends the thrower's inputs
@@ -959,15 +977,16 @@ const nextQ = () => { auto = false; setQ((Q + 1) % 3); };
 function setQ(q) { Q = q; bloom.enabled = q > 0; comp.renderTarget1.samples = comp.renderTarget2.samples = q > 0 ? 4 : 2; comp.renderTarget1.dispose(); comp.renderTarget2.dispose(); size(); hud(); }
 function draw() { A.reflect(cam); comp.render(); }
 function loop(t) { requestAnimationFrame(loop); const dt = Math.min(.05, (t - lastT) / 1000 || .016); if (auto && lastT && t - lastT < 500 && !document.hidden) { fr.push(t - lastT); if (fr.length > 90) { fr.sort((a, b) => a - b); if (fr[45] > 24 && Q > 0) setQ(Q - 1); fr = []; } } lastT = t; tick(dt); draw(); }
-await ready; A = build(R); A.ball.material = mat(7); resetPins(); guideInit();
+await ready; loading?.progress(70); A = build(R); loading?.progress(95); A.ball.material = mat(7); resetPins(); guideInit();
 { const rt = new T.WebGLRenderTarget(8, 8, {type: T.HalfFloatType, samples: 4}); comp = new EffectComposer(R, rt); comp.addPass(new RenderPass(A.S, cam)); bloom = new UnrealBloomPass(new T.Vector2(512, 256), .26, .5, 1.15); comp.addPass(bloom); comp.addPass(new OutputPass()); }
 size(); addEventListener('resize', size);
 addEventListener('resize', () => {
   if (!overlayKey.startsWith('clock:')) return;
   overlayKey = '';
   updateOnlineLayer();
-}); $('boot').remove();
+});
 if (Net.loadSession() || Net.roomCodeFromPath()) enterOnline(); else show('title');
+loading?.complete();
 if (test) window.__g = {
   st, tick, draw, R, cam, cut, setQ, hud, A, game, get PL() { return PL; }, get ui() { return ui; }, pick, show, start, enter, launch, view, aimOf,
   opponentDraw: (player, opponent) => renderOpponentDraw(getStage2(), {player, opponent, back}),
