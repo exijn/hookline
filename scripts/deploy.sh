@@ -28,6 +28,8 @@ TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 mkdir -p "$TMP/release"
 cp -r dist server shared package.json package-lock.json "$TMP/release/"
+mkdir -p "$TMP/release/scripts"
+cp scripts/account.mjs "$TMP/release/scripts/"
 tar -C "$TMP" -czf "$TMP/release.tar.gz" release
 
 echo "==> upload"

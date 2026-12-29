@@ -11,6 +11,7 @@ import {rig, pose} from './motion.js';
 import {frameNow as frameNowRaw, total as totalRaw, live as liveRaw, lineFor, par as rulesPar, bestBag, cpuThink, freshRack, hashOil, powerOf, boxFromHold, GAUGE_BOXES, GAUGE_STEP_S, CPU_POWER, PROTOCOL} from '../../shared/rules.js';
 import {makeRng} from '../../shared/rng.js';
 import * as Net from './net.js';
+import {onlineAccount, renderOnline} from './login.js';
 import {mountStage, icon, headerHTML, ballSvg, segGauge, logoSvg, btn, YEL, WH, RED, laneMapSvg, laneMapInv, LANEMAP_STANCE_Y, LANEMAP_SPOT_Y, artSvg, burstSvg, pinSvg} from './ui.js';
 
 const $ = i => document.getElementById(i), test = location.hash === '#test', reduced = matchMedia('(prefers-reduced-motion:reduce)').matches, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -558,26 +559,22 @@ function renderSetup(st2) {
 const S2_SCREENS = ['title', 'char', 'bag', 'setup']; // UI.2: new design, mouse + keyboard, no help bars
 function view() {
   const s = ui.s;
-  if (S2_SCREENS.includes(s)) {
+  if (s === 'online' || S2_SCREENS.includes(s)) {
     $('ui').style.display = 'none';
     const st2 = getStage2(); $('stage2').style.display = 'block';
-    if (s === 'title') renderTitle(st2); else if (s === 'char') renderChar(st2); else if (s === 'bag') renderBag(st2); else renderSetup(st2);
+    if (s === 'online') {
+      const session = onl;
+      renderOnline(st2, {...onl, photo: onl.status === 'created-waiting' ? 'james' : PEOPLE[pick[0]].id}, {
+        back, retry: () => enterOnline(onl.N),
+        logout: () => { if (onl === session && game.kind === 'online') leaveOnline(); }
+      });
+    } else if (s === 'title') renderTitle(st2); else if (s === 'char') renderChar(st2); else if (s === 'bag') renderBag(st2); else renderSetup(st2);
     return;
   }
   $('stage2').style.display = 'none';
   const u = $('ui'); u.style.display = ''; u.className = 's-' + s; const K = (...a) => `<footer>${a.join('')}</footer>`;
   if (s === 'end') { const t = PL.map(totalOf), w = PL[st.winner]; u.innerHTML = `<h1>${PL.length > 1 ? `${w.name} 승리` : `${t[0]}점`}</h1>${onl.endReason ? `<p class="d">${onl.endReason}</p>` : ''}${PL.length > 1 ? `<p class="big">${PL.map((p, i) => `${p.name} ${t[i]}`).join(' : ')}</p>` : ''}<nav>${['다시 하기', '캐릭터 다시 고르기', '처음 화면'].map((x, i) => `<button data-i="${i}" class="${i === ui.i ? 'on' : ''}">${x}</button>`).join('')}</nav>` + K(kb(['↑', '↓'], '고르기'), kb(['Enter'], '결정')); }
   if (s === 'pause') u.innerHTML = `<h2>잠시 멈춤</h2><nav>${['계속하기', '처음 화면으로 나가기'].map((x, i) => `<button data-i="${i}" class="${i === ui.i ? 'on' : ''}">${x}</button>`).join('')}</nav>` + K(kb(['↑', '↓'], '고르기'), kb(['Enter'], '결정'));
-  if (s === 'online') {
-    const link = onl.code ? `${location.origin}/r/${onl.code}` : '';
-    const body = onl.status === 'created-waiting'
-      ? `<h2>온라인 1:1</h2><div class="card"><p class="d">이 링크를 상대에게 보내 주세요.</p><h1>${onl.code}</h1><p class="d">${link}</p><p class="d">상대를 기다리는 중...</p></div>`
-      : onl.status === 'waiting-start' ? `<h2>온라인 1:1</h2><div class="card"><p class="d">상대가 준비되면 자동으로 시작합니다.</p></div>`
-      : onl.status === 'joining' ? `<h2>방에 참가하는 중...</h2>`
-      : onl.status === 'error' ? `<h2>연결에 문제가 있습니다</h2><div class="card"><p class="d">${onl.error || ''}</p></div>`
-      : `<h2>연결하는 중...</h2>`;
-    u.innerHTML = body + K(kb(['Esc'], '뒤로'));
-  }
   u.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { ui.i = +b.dataset.i; audio(); b.blur(); enter(); });
 }
 function want(i, alt) { show3d = null; const id = i + (alt ? 'b' : ''); want.id = id; getModel(i, alt).then(m => { if (want.id === id && ui.s === 'char') show3d = m; }, () => { if (want.id === id) s2err('이 캐릭터 모형을 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 다시 골라 주세요.'); }); }
@@ -600,11 +597,18 @@ function enter() {
 }
 function back() {
   const s = ui.s, k = ui.k;
-  if (s === 'char') k ? show('char', 0) : show('title');
+  if (s === 'char' && game.kind === 'online') leaveOnline();
+  else if (s === 'char') k ? show('char', 0) : show('title');
   else if (s === 'bag') k ? show('bag', 0) : show('char', need() - 1);
   else if (s === 'setup') show('bag', game.kind === 'two' ? 1 : 0);
   else if (s === 'pause') resume();
-  else if (s === 'online') { stopReconnect(); Net.close(); Net.clearSession(); onl = {status: 'idle', code: null, token: null, you: 0, opponentName: null, error: null, lastResult: null, endReason: null}; show('title'); }
+  else if (s === 'online') leaveOnline();
+}
+function leaveOnline() {
+  if (Net.roomCodeFromPath()) history.replaceState(history.state, '', '/' + location.search + location.hash);
+  stopReconnect(); Net.close(); Net.clearSession();
+  onl = {status: 'idle', code: null, token: null, you: 0, opponentName: null, error: null, lastResult: null, endReason: null};
+  show('title');
 }
 function pause() { if (st.mode === 'menu' || st.mode === 'load') return; st.held = st.mode; st.heldT = st.t; show('pause'); }
 function resume() { document.body.classList.remove('menu'); st.mode = st.held; st.t = st.heldT; hud(); }
@@ -659,7 +663,8 @@ function registerNetHandlers() {
   if (netHandlersRegistered) return; netHandlersRegistered = true;
   Net.on('room', m => {
     onl.code = m.code; onl.you = m.you; onl.token = m.token; onl.error = null;
-    Net.saveSession(m.code, m.token);
+    onl.opponentName = m.names[1 - m.you];
+    Net.saveSession(m.code, m.token, onl.id);
     if (onl.you === 0) { onl.status = 'created-waiting'; view(); } else { onl.status = 'ready'; show('char', 0); }
   });
   Net.on('opponentJoined', m => { onl.opponentName = m.name; if (onl.you === 0) show('char', 0); });
@@ -682,24 +687,37 @@ function registerNetHandlers() {
   });
 }
 async function enterOnline(N = 10) {
-  game.kind = 'online'; onl.status = Net.loadSession() ? 'connecting' : (Net.roomCodeFromPath() ? 'joining' : 'connecting');
+  const codeFromUrl = Net.roomCodeFromPath();
+  game.kind = 'online'; onl.N = N; onl.status = codeFromUrl ? 'joining' : 'connecting';
   show('online');
+  const screen = ui;
   try {
+    const id = await onlineAccount();
+    if (ui !== screen) return;
+    onl.id = id;
+    if (!id) { onl.status = 'login'; view(); return; }
     if (!Net.isOpen()) await Net.connect();
+    if (ui !== screen) return;
     registerNetHandlers();
-    const existing = Net.loadSession(), codeFromUrl = Net.roomCodeFromPath();
-    if (existing) Net.send({t: 'resume', code: existing.code, token: existing.token, protocol: PROTOCOL});
+    const existing = Net.loadSession();
+    const canResume = existing?.id === id && (!codeFromUrl || existing.code === codeFromUrl);
+    if (!canResume) Net.clearSession();
+    if (canResume) Net.send({t: 'resume', code: existing.code, token: existing.token, protocol: PROTOCOL});
     else if (codeFromUrl) { onl.code = codeFromUrl; onl.status = 'joining'; view(); Net.send({t: 'join', code: codeFromUrl, protocol: PROTOCOL}); }
     else Net.send({t: 'create', N, protocol: PROTOCOL});
-  } catch (e) { onl.status = 'error'; onl.error = '서버에 연결하지 못했습니다'; view(); }
+  } catch (e) {
+    if (ui !== screen) return;
+    onl.status = 'error'; onl.error = e instanceof Error ? e.message : '서버에 연결하지 못했습니다'; view();
+  }
 }
-function charName(players, i) { return players[0].charIdx === players[1].charIdx ? `${PEOPLE[players[i].charIdx].n} ${i + 1}` : PEOPLE[players[i].charIdx].n; }
 async function onNetStart(m) {
+  const session = onl;
   stopReconnect(); onl.endReason = null;
   const ms = await Promise.all(m.players.map((pl, i) => getModel(pl.charIdx, m.players[0].charIdx === m.players[1].charIdx && i === 1)));
+  if (onl !== session) return;
   hideAll(); await Promise.resolve();
   PL = m.players.map((pl, i) => ({
-    c: pl.charIdx, m: ms[i], bag: pl.bag, b: 0, human: i === onl.you, net: i !== onl.you, name: charName(m.players, i),
+    c: pl.charIdx, m: ms[i], bag: pl.bag, b: 0, human: i === onl.you, net: i !== onl.you, name: pl.name,
     rolls: [], fresh: true, oil: newOil(), aim: {board: 20, ang: 0}, u: 0, extra: null, throws: 0
   }));
   PL.forEach(p => p.bag.forEach(mat));
@@ -740,13 +758,20 @@ function onNetEnd(m) {
   st.mode = 'menu'; st.winner = m.winner; onl.forfeit = true; onl.endReason = '상대방의 연결이 끊어져 승리했습니다'; show('end');
 }
 async function onNetResync(m) {
+  const session = onl;
   stopReconnect(); onl.endReason = null;
   onl.you = m.you; onl.code = m.code; game.kind = 'online'; game.N = m.N;
-  if (m.players.some(p => p.charIdx == null)) { show('char', 0); return; } // disconnected before the match started
+  if (m.phase === 'lobby') {
+    onl.opponentName = m.players[1 - m.you].name;
+    if (onl.opponentName) show('char', 0);
+    else { onl.status = 'created-waiting'; show('online'); }
+    return;
+  }
   const ms = await Promise.all(m.players.map((pl, i) => getModel(pl.charIdx, m.players[0].charIdx === m.players[1].charIdx && i === 1)));
+  if (onl !== session) return;
   hideAll(); await Promise.resolve();
   PL = m.players.map((pl, i) => ({
-    c: pl.charIdx, m: ms[i], bag: pl.bag, b: pl.fresh ? 0 : 2, human: i === onl.you, net: i !== onl.you, name: charName(m.players, i),
+    c: pl.charIdx, m: ms[i], bag: pl.bag, b: pl.fresh ? 0 : 2, human: i === onl.you, net: i !== onl.you, name: pl.name,
     rolls: pl.rolls, fresh: pl.fresh, oil: new Float32Array(pl.oil), aim: {board: 20, ang: 0}, u: 0, extra: null, throws: pl.rolls.length
   }));
   PL.forEach(p => p.bag.forEach(mat));
@@ -775,6 +800,7 @@ function stage(dt) {
 }
 // -- keyboard: reads key position (event.code), not the character, so it works regardless of 한/영 state
 addEventListener('keydown', e => {
+  if (st.mode === 'menu' && ui.s === 'online') { if (e.code === 'Escape') back(); return; }
   const c = e.code; if (/^(Space|Arrow|Enter|Tab)/.test(c) && c !== 'Tab') e.preventDefault(); if (st.mode === 'load') return; audio();
   if (c === 'KeyG' && !e.repeat) { nextQ(); return; }
   if (st.mode === 'menu') {

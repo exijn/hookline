@@ -19,4 +19,7 @@ docs/deploy-checks/
 
 # Harness local results (scripts/harness/*.mjs). Ball design images (docs/plan/ROSTER.md#designs).
 .harness/
+accounts*.json
+accounts*.sqlite*
+accounts*.tmp
 client/public/balls/
