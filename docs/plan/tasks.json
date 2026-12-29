@@ -749,8 +749,13 @@
     "client/src/people.js"
    ],
    "waitsForOwner": null,
-   "status": "todo",
-   "notes": [],
+   "status": "doing",
+   "notes": [
+    {
+     "at": "2026-12-29 10:45Z",
+     "text": "started at 5798968"
+    }
+   ],
    "evidence": null,
    "verified": null
   },
