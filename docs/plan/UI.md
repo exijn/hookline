@@ -49,10 +49,9 @@ Accept: a match can be started with the mouse alone and with the keyboard alone;
 Today only the menus react to the mouse; aiming and throwing are keyboard only. The help text goes away, so the screen itself must be usable.
 
 - Always: menu, `?` and lane-state buttons top left; scoreboard top right with as many boxes as the match has frames (10 frames must fit too); the ball in use under it while aiming, click to change.
-- **Stance and aim spot are set by eye.** No board number anywhere while aiming, also not in the close-up strip of SV.1: keep its boards, arrows and marker, drop the numbers; it shows only the current aim. The steps stay as now (half a board, a quarter for the spot).
+- **Stance and aim spot are set by eye.** No board number anywhere while aiming - UI.14 (#aim) replaced the old close-up strip and lane map with handles drawn directly on the lane (a red dot at the foul line, a yellow ring at the aim spot), always visible while aiming. The steps stay as now (half a board, a quarter for the spot).
   - Keyboard: left/right moves the stance, Shift + left/right the spot, holding repeats, as now.
-  - Mouse: drag the two handles on the lane, or the same two points on the lane map. The dragged point snaps to the same steps.
-  - The handles hide in the turn-start view, where the lane is seen from the side, and show in the lane view. The first drag or arrow key glides there once, as now.
+  - Mouse: drag the two handles on the lane (UI.14 #aim). The dragged point snaps to the same steps.
 - **One gauge, one hold** (screens 07, 19). Hold Space or the throw button: the gauge fills one box every 0.14 s, 9 boxes. Releasing throws.
   - A box sets speed and revs together: for box i from 0 to 8, `pow = i / 8` and `rev = i / 4 - 1`. The middle box is today's default, pow 0.5 and rev 0.
   - `par()` in `shared/rules.js` must take a fractional rev: factor `1 + (1 - lo) * rev` below 0, `1 + (hi - 1) * rev` above 0. At -1, 0 and 1 this is exactly today's value, so golden and the CPU do not move. The CPU keeps using the middle box.
@@ -61,7 +60,7 @@ Today only the menus react to the mouse; aiming and throwing are keyboard only. 
   - A full gauge stays full until release. It never swings back and never fails. A short tap is box 1.
   - Cancel without throwing: Esc while holding, releasing the mouse outside the button, losing focus, or opening `?`. The aim of this turn stays, the gauge empties. Esc without a hold still pauses.
   - While holding, ignore key repeat and any change of ball or aim. Space used to skip a result must be released before it can fill the gauge.
-  - Boxes have no numbers, only 약하게 to 강하게.
+  - Boxes have no numbers, only 약 to 강 (UI.14 shortened these from 약하게/강하게).
   - Online the server runs a 20 s clock per throw, starting when the current client reports that it can aim. If it expires, cancel any gauge hold and use the current turn's last valid aim or neutral aim. Three consecutive misses by that player forfeit the match. A manual throw resets their misses.
   - A soft tick at each new box, a light pulse on the box. With reduced motion only the colour changes.
 - **No memory help. Every throw starts from the same state**, first and second ball alike: stance 20, spot 20, gauge empty.
@@ -71,9 +70,9 @@ Today only the menus react to the mouse; aiming and throwing are keyboard only. 
   - The full path after a throw stays on the lane during the result and is gone when the next aim starts. The same for the opponent's path. Tab shows speed, rpm and entry angle only during the result; while aiming it shows only the lane state.
   - The lane itself still changes with every throw and stays that way. That is the lane, not a memory.
   - Never write a board number, power box or earlier value anywhere the player can look it up during a match.
-- The lane map bottom left shows stance, aim spot and the line between them, nothing past the arrows. Never a hook, a hit point or a hint.
+- UI.14 (#aim) removed the lane map; the handles on the lane itself show stance, aim spot and the line between them, nothing past the arrows. Never a hook, a hit point or a hint.
 - Keyboard and mouse share one input path, so the same input can never give two results. After a click on the throw button, Space must not press the button a second time.
-- Second throw: rack of the pins left, bottom right.
+- Second throw: rack of the pins left, bottom left (UI.14 moved it there, where the lane map used to be).
 - Rolling: only the scoreboard and the top-left buttons.
 - 06 turn banner: 1.2 s, never over the lane sign, never delays input.
 - 10 result band, 12 strike (and a spare version in blue): never cover standing pins or the pins while they are still falling. Space or a click skips. They must not make a turn longer than today by more than 0.3 s.
@@ -118,16 +117,37 @@ Measured at 1280x720 while aiming (today's camera leaves little lane visible and
 | Lane view, (0, 1.95, 2.3), look (0, -0.25, -9), fov 34 | 0% | 174 px | 4.5 px |
 
 Build this (mirror x for left-handers; numbers are starting values, tune by looking):
-1. **Turn start**: position (x - 1.7h, 2.2, 7.9), look (x - 1.15h, 0.62, -6), fov 30, where x is the bowler position and h is the throwing hand. The camera moves sideways with stance. The bowler is in the outer third on the throwing side; the aim line may pass near him here. Aim happens in lane view.
-2. **While aiming**: the first arrow key glides once, 0.4 s, to the lane view in front of the player, and it stays there until Space. No other camera movement while aiming. C, Q and Tab do not move it.
-3. **Aim close-up**: while the stance or spot changes, a small enlarged strip near the spot shows about 9 boards with arrows and the marker, but no board numbers; gone 1.5 s after the last key. One press must move the marker by 6 px or more. It shows only the player's current aim, never a hint.
-4. **Throw**: cut to a view from behind and to the open side, about (-1.9, 1.75, 4.9), look (0.1, 0.55, -5), fov 34. The ball is visible from the top of the backswing until it rolls.
+1. **Aiming**: superseded by UI.14 (#aim) - one fixed camera spot over the throwing shoulder that never follows the bowler sideways; a stance view and a zoomed aim-spot view, not a turn-start shot and a glide-once lane view.
+2. (removed - see #aim)
+3. **Aim close-up**: removed by UI.14 (#aim); replaced by handles drawn on the lane itself (no board numbers, no hint beyond the player's own current aim).
+4. **Throw**: starts from the stance view (UI.14 #aim point 11), then cut to a view from behind and to the open side, about (-1.9, 1.75, 4.9), look (0.1, 0.55, -5), fov 34. The ball is visible from the top of the backswing until it rolls.
 5. **Rolling**: as today, smooth from the throw view, no jump.
 6. **Pins**: keep the distance (pulling back made pins small and the sign bigger). Raise the camera or tilt it down so the blue sign takes at most 15% of the picture, no cut-off 스트라이크 or 스페어 letters show at the top edge, and all ten pins plus the flying ones stay in frame.
 7. **Opponent**: not in the frame while I aim or throw. He may appear at turn change and in celebrations.
 8. With reduced motion on, cut instead of gliding.
 
 Test with a script at 1280x720, 1366x768 and 1440x900 for all ten players and stance 2, 20, 37: the aim line and the spot are unobstructed, at turn start the bowler width is 10-25% of the frame, head margin at least 3%, outer third on the throwing side, camera within 9 m of the foul line, the ball is visible at release.
+
+<a id="aim"></a>
+## Aiming layout: see the bowler and his feet (UI.14, 2026-12-30)
+Owner's play test: he could not see where the bowler stands or where he aims (the lane map was mirrored for right-handed bowlers, and the old aim camera could not see the foul line at all). Replaces the turn-start shot, the glide-once lane view and the close-up strip above, and the lane map in #match.
+
+1. **Two framings from one camera spot**, over the shoulder of the throwing arm: position `(0.75h, 3.4, 7.8)`, yaw `3.4h` degrees toward the lane, mirrored for left-handers. The camera never follows the bowler sideways - he moves inside a fixed picture; handles on the lane (point 4) show where he is.
+   - **Stance view**: fov 45, pitch 24 degrees down. The whole bowler including both feet, the foul line, the aim spot and the pins.
+   - **Aim-spot view**: fov 25, pitch 15.6 degrees down, a 0.25 s ease each way (snaps instantly with reduced motion). Active while Shift is held or the ring is dragged, and 0.6 s after; otherwise the stance view.
+   - Throw (SV.1 point 4, above): starts from the stance view, not a separate wide shot.
+2. **The bowler slides to his place.** The arrow keys move him; no steps, no walk animation (the pose phase stays at rest throughout aiming). Position eases toward the target board over about 0.15 s; holding a key glides evenly since the target itself steps every repeat tick.
+3. **Limits.** Ball at the foul line (stance): boards 3 to 37. Aim spot: boards 3 to 37. At most 20 boards apart. At a limit the movement simply stops - it never pushes the other value along or changes the angle; the limit side's arrow greys out.
+4. **Handles on the lane**, projected to screen space every frame (never 3D meshes, so they're never affected by camera distance): a red dot at the foul line (where the ball leaves, draggable - the stance handle), a yellow ring at the aim spot (draggable - the spot handle), a yellow line with a dark outline between them, and outward arrows that grey out at a limit. Drag hit area 44px. Name tags (공 놓는 곳 / 에임 스팟 / 서는 위치) show until each handle has been moved once this session.
+   **Foot guide**, stance view only (fades out as the aim-spot zoom takes over): nine small dots on the floor behind the heels (every 5 boards) and a yellow triangle under the middle of the feet that moves with the bowler.
+5. **Lane map removed** from the match screens (`#lanemap` and its drag code).
+6. **Power bar** 660x76 bottom centre, words 약 and 강 only (already in #match).
+7. **Remaining pins** moved to where the lane map used to be, bottom left, 210x226, always shown with the number.
+8. Scoreboard and ball plate keep UI.3's layout (top right, 10 frames fit) - not rebuilt to the smaller 346x98/324x108 reference in `docs/plan/design/aim.js`; revisit if the owner asks for the exact match.
+9. Ceiling reflections on the player's own lane are weakened (not removed) while aiming (`client/src/scene.js#setReflection`), so they read less like a second aim line next to the yellow one.
+10. The throw's camera clearance rule (SV.1, >=0.8m from every bone) is unaffected - re-measured after this change, closest approach rose to ~4.3m since the swing now starts from the stance view instead of the old closer turn-start shot.
+
+Accept: captures at 1440x810 and one wide window beside `docs/plan/design/screens-aim.jpg`, one right-handed and one left-handed bowler, each also at both limits: both feet, dots and triangle visible every time (`tests/camera-aim.mjs`). Right arrow moves the bowler and the dot right on screen for both hands. The ball crosses the foul line at the dot and rolls over the ring (straight aim, within a few cm). `verify quick`. Old camera tests rewritten: `tests/camera-aim.mjs` (new stance/zoom views), `tests/ui3.mjs`/`tests/ui3-match.mjs` (mouse drags the on-lane dot instead of the lane map).
 
 <a id="own-lanes"></a>
 ## Players stand on their own lanes (S3.7)

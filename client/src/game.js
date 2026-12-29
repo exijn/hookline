@@ -12,7 +12,7 @@ import {frameNow as frameNowRaw, total as totalRaw, live as liveRaw, lineFor, pa
 import {makeRng} from '../../shared/rng.js';
 import * as Net from './net.js';
 import {onlineAccount, renderOnline} from './login.js';
-import {mountStage, icon, ballSvg, YEL, WH, laneMapSvg, laneMapInv, LANEMAP_STANCE_Y, LANEMAP_SPOT_Y, pinSvg} from './ui.js';
+import {mountStage, icon, ballSvg, YEL, WH, pinSvg} from './ui.js';
 import {renderTitle, renderPlayer, renderBag, renderSetup, renderOpponentDraw} from './menus.js';
 import {renderSettings} from './settings.js';
 import {drawOpponent} from './cpu-draw.js';
@@ -89,15 +89,6 @@ function sayCelebrate(spare, ms) {
 const ARW = 15 * FT; // aim-spot distance (arrows): the line is only ever shown this far before the throw
 const side = v => v > 0 ? '오른쪽' : '왼쪽', pk = p => Math.sign(C(p).rot) * C(p).hand;
 const target = (p, a) => a.board - Math.tan(a.ang * Math.PI / 180) * ARW / BOARD;
-// Small close-up strip (SV.1): ~9 boards around the aim spot, with the player's own marker only -
-// never a hint of where to actually aim. Fades 1.5s after the last stance/spot key (st.aimStripT).
-// SV.1's close-up strip keeps its board ticks, arrows and marker but never prints a board number
-// (UI.md#match) - a bowler reads this by eye, the same way they read the real lane.
-function aimStripHTML(p, a) {
-  const t = target(p, a), lo = clamp(Math.round(a.board) - 4, 1, 31), hi = lo + 8, pct = v => clamp((v - lo) / (hi - lo) * 100, 0, 100);
-  let ticks = ''; for (let b = lo; b <= hi; b++) ticks += `<i style="left:${pct(b)}%"></i>`;
-  return `<b class="stance" style="left:${pct(a.board)}%"></b><b class="spot" style="left:${pct(t)}%"></b><div class="track">${ticks}</div>`;
-}
 const me = () => PL[st.cur], C = p => PEOPLE[p.c], ballOf = p => BALLS[p.bag[p.b]];
 const frameNowOf = p => frameNowRaw(p.rolls, game.N);
 const totalOf = p => totalRaw(p.rolls, game.N);
@@ -118,7 +109,7 @@ const HOT = ['#ffd84a', '#ffc629', '#ffb020', '#ff9f1c', '#ff8a20', '#fb7428', '
 function gaugeHTML() {
   const filled = st.holding ? boxFromHold(st.holdT) + 1 : 0;
   let boxes = ''; for (let i = 0; i < GAUGE_BOXES; i++) boxes += `<i style="${i < filled ? `background:${HOT[i]};outline-color:${HOT[i]}` : ''}"></i>`;
-  return `<div class="title"><b>${icon('speed', 18, YEL, 2.4)}속도와 회전</b></div><span>약하게</span><div class="bar">${boxes}</div><span>강하게</span><button id="throwBtn" class="${st.holding ? 'on' : ''}" aria-label="던지기 (Space)">${pinSvg(34)}던지기</button>`;
+  return `<div class="title"><b>${icon('speed', 18, YEL, 2.4)}속도와 회전</b></div><span>약</span><div class="bar">${boxes}</div><span>강</span><button id="throwBtn" class="${st.holding ? 'on' : ''}" aria-label="던지기 (Space)">${pinSvg(34)}던지기</button>`;
 }
 function topHudHTML() {
   return `<button id="th-menu" aria-label="메뉴 (Esc)">${icon('menu', 22, WH, 2.6)}</button><button id="th-help" aria-label="조작법 (?)">${icon('help', 22, WH, 2.6)}</button><button id="th-lane" aria-label="레인 상태 (Tab)">${icon('lane', 22, WH, 2.6)}</button>`;
@@ -132,11 +123,9 @@ function hud() {
     return `<div class="row${k ? ' r' : ''}${k === st.cur ? ' now' : ''}"><img src="char/${PEOPLE[q.c].id}_p.jpg" alt=""><div class="nm">${q.name}</div><ol>${f.map((x, i) => `<li class="${i === fr && !over ? 'on' : ''}"><small>${x.m.join('') || '&nbsp;'}</small><b>${x.s ?? '&nbsp;'}</b></li>`).join('')}</ol><strong>${liveOf(q)}</strong></div>`;
   }).join('');
   if (p.human && st.mode === 'aim') {
-    $('aimstrip').innerHTML = aimStripHTML(p, a);
     $('ballhud').innerHTML = ballHudHTML(p); $('ballhud-btn').onclick = () => { if (!st.holding && !networkBlocksAim()) { p.b = (p.b + 1) % 3; A.ball.material = mat(p.bag[p.b]); hud(); } };
     $('gauge').innerHTML = gaugeHTML();
     const tb = $('throwBtn'); tb.onpointerdown = e => { e.preventDefault(); startHold(); }; tb.onpointerup = releaseHold; tb.onpointerleave = () => { if (st.holding) cancelHold(); };
-    drawLaneMap(p, a);
   }
   const h = st.shot, m = st.mode;
   $('stat').innerHTML = h && m === 'clear' && st.tabHeld ? statHTML(h) : '';
@@ -176,37 +165,13 @@ function releaseHold() {
   st.power = power; st.mode = 'swing'; st.t = 0; throwView(p, 0); cut(); hud();
 }
 
-// -- aim line: only as far as the aim spot (15ft), board numbers the player can read. After the throw, the full path.
-let rib, mark, oilM, oilC;
+// -- lane-state overlay (Tab): the only thing left in the 3D aim group (UI.14 replaced the aim
+// ribbon/marker with the on-screen handles - see drawHandles()).
+let oilM, oilC;
 function guideInit() {
   A.aim.clear(); A.aim.position.set(0, 0, 0);
-  const mk = (col, op) => {
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(400 * 3), 3)); g.setAttribute('a', new T.BufferAttribute(new Float32Array(400), 1));
-    const ix = []; for (let i = 0; i < 199; i++) { const a = i * 2; ix.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } g.setIndex(ix);
-    const m = new T.Mesh(g, new T.ShaderMaterial({transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: {c: {value: new T.Color(col)}, t: {value: 0}, o: {value: op}}, vertexShader: 'attribute float a;varying float v;void main(){v=a;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform vec3 c;uniform float t,o;varying float v;void main(){float k=.55+.45*smoothstep(.35,.65,abs(fract(v*.9-t*1.6)-.5)*2.);gl_FragColor=vec4(c*(.8+k*.7),o*k*smoothstep(0.,.6,v));}'}));
-    m.frustumCulled = false; m.renderOrder = 2; A.aim.add(m); return m;
-  };
-  rib = mk('#ffb52e', .95);
-  mark = new T.Mesh(new T.RingGeometry(.075, .105, 40).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({color: new T.Color(2.2, .35, .12), transparent: true, depthWrite: false})); mark.renderOrder = 3; A.aim.add(mark);
   oilC = document.createElement('canvas'); oilC.width = 39; oilC.height = 60; const tx = new T.CanvasTexture(oilC);
   oilM = new T.Mesh(new T.PlaneGeometry(2 * HALF, LANE).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({map: tx, transparent: true, depthWrite: false})); oilM.position.set(0, .003, -LANE / 2); oilM.visible = false; oilM.renderOrder = 1; A.aim.add(oilM);
-}
-function strip(m, path, w, max = 99) {
-  const P = m.geometry.attributes.position, L = m.geometry.attributes.a, q = path.filter(p => p[1] <= max);
-  let n = 0; const st_ = Math.max(1, Math.ceil(q.length / 199));
-  for (let i = 0; i < q.length && n < 199; i += st_, n++) { const [x, d] = q[i], k = w * (1 + d * .09); P.setXYZ(n * 2, x - k, .005, -d); P.setXYZ(n * 2 + 1, x + k, .005, -d); L.setX(n * 2, d); L.setX(n * 2 + 1, d); }
-  m.geometry.setDrawRange(0, Math.max(0, (n - 1) * 6)); P.needsUpdate = L.needsUpdate = true;
-}
-function guide() {
-  const p = me(); if (!p || !rib) return;
-  const a = aimOf(p), key = [st.cur, a.board, a.ang, p.bag[p.b], p.throws].join();
-  if (guide.k === key) return; guide.k = key;
-  // The 15ft preview always uses the middle power, regardless of a live gauge hold - showing more
-  // than the aim spot, or letting the hold itself leak curvature information, is never allowed here.
-  const L = new LaneBall(parFor(p, a, CPU_POWER), ballOf(p), p.oil);
-  while (L.d < LANE - .2 && !L.gutter) L.step();
-  strip(rib, L.path, .014, ARW);
-  const h = C(p).hand; mark.position.set(h * (20 - target(p, a)) * BOARD, .006, -ARW); mark.scale.setScalar(.42);
 }
 function drawOil() {
   const p = me(), c = oilC.getContext('2d'), im = c.createImageData(39, 60);
@@ -234,7 +199,7 @@ function toAim() {
   const p = me();
   st.mode = 'aim'; st.t = 0; st.slow = 1; p.u = 0; st.shot = null; oilM.visible = false; p.plan = null;
   p.aim = p.human || p.net ? {board: 20, ang: 0} : {board: lineFor(p.c, p.bag[p.b])[0], ang: lineFor(p.c, p.bag[p.b])[1]};
-  st.aimGlided = false; st.aimStripT = 0; st.holding = false; st.holdT = 0; turnStartView(p); cut(); // wide turn-start shot; the first arrow key glides to cutAim()
+  st.zoomT = 0; st.aimZoomUntil = -1; st.holding = false; st.holdT = 0; stanceView(p); cut();
   A.drawLED(); A.ball.visible = A.blob.visible = true; A.ball.material = mat(p.bag[p.b]); A.ball.quaternion.set(0, 0, 0, 1);
   if (!p.human && !p.net) p.job = think(p);
   else if (p.human && p.fresh && p.b === 2) p.b = 0;
@@ -342,7 +307,13 @@ function person3d(dt) {
     // the roll removes the geometry the camera could ever clip, rather than trying to route around
     // it. He reappears once the result is actually shown, or in celebrations (UI.md#cameras).
     G.visible = (active && st.mode !== 'roll' && st.mode !== 'deck') || (Q > 0 && st.mode === 'clear');
-    if (active && st.mode !== 'clear') { const a = aimOf(p), x0 = c.hand * (20 - a.board) * BOARD; G.rotation.y = Math.PI; G.position.set(x0 + m.R.rel.x, 0, m.R.rel.z + .06); pose(m.R, Math.min(p.u, 1.7), {t: st.clock}); }
+    if (active && st.mode !== 'clear') {
+      // UI.14 point 2: arrow keys move him, easing over ~0.15s - no steps, no walk animation (pose
+      // phase stays 0 throughout 'aim'); the camera itself never tracks him (UI.md#aim point 1).
+      const a = aimOf(p), x0 = c.hand * (20 - a.board) * BOARD;
+      p.standX = p.standX == null ? x0 : p.standX + (x0 - p.standX) * Math.min(1, dt * 20);
+      G.rotation.y = Math.PI; G.position.set(p.standX + m.R.rel.x, 0, m.R.rel.z + .06); pose(m.R, Math.min(p.u, 1.7), {t: st.clock});
+    }
     else if (active && st.win) { G.rotation.y += (-.25 * c.hand - G.rotation.y) * Math.min(1, dt * 7); G.position.set(.15 * c.hand, 0, .9); pose(m.R, 0, {idle: 1, win: st.win * clamp((st.t - .15) * 5, 0, 1), t: st.clock}); }
     else if (active) pose(m.R, 1.7, {t: st.clock});
     else { const h = C(cur).hand; G.position.set(-2.25 * h, 0, .9); G.rotation.y = Math.PI + .4 * h; pose(m.R, 0, {idle: 1, t: st.clock + 3, yaw: .1}); }
@@ -359,22 +330,43 @@ function gripBall(m, c) {
   const to = frame(at('f3'), at('thumb')), from = frame(HOLE_F, HOLE_T);
   A.ball.quaternion.setFromRotationMatrix(to.multiply(from.transpose()));
 }
-// The farther, offset shot shown at turn start: the whole player, never over his own aim line.
-function turnStartView(p) { const h = C(p).hand, x = p.m.G.position.x; tp.set(x - 1.7 * h, 2.2, 7.9); tl.set(x - 1.15 * h, .62, -6); fov = 30; }
-// The lane view the first arrow key glides to and holds until Space: centred on the lane itself
-// (not the player's stance), so the aim line and spot stay clear. docs/plan/UI.md#cameras.
-function cutAim() { tp.set(0, 1.95, 2.3); tl.set(0, -.25, -9); fov = 34; }
+// UI.14 (docs/plan/UI.md#aim): one fixed camera spot over the throwing shoulder - it never follows
+// the bowler sideways, he moves inside a fixed picture (handles on the lane show where he is).
+// pitchDeg/fov interpolate between the stance view (24deg, fov 45) and the aim-spot zoom (15.6deg,
+// fov 25); mirrored for left-handers via the hand sign on both the x offset and the yaw.
+function aimCamera(p, pitchDeg, fovDeg) {
+  const h = C(p).hand, px = .75 * h, py = 3.4, pz = 7.8;
+  const yaw = -h * 3.4 * Math.PI / 180, pitch = -pitchDeg * Math.PI / 180, dist = 10;
+  return {
+    px, py, pz, fov: fovDeg,
+    lx: px + Math.sin(yaw) * Math.cos(pitch) * dist,
+    ly: py + Math.sin(pitch) * dist,
+    lz: pz - Math.cos(yaw) * Math.cos(pitch) * dist
+  };
+}
+function setAimCamera(v) { tp.set(v.px, v.py, v.pz); tl.set(v.lx, v.ly, v.lz); fov = v.fov; }
+// Stance view alone (also the throw's own starting frame, u=0 in throwView - UI.md#aim point 11).
+function stanceView(p) { setAimCamera(aimCamera(p, 24, 45)); }
+// Zoomed while Shift is held or the aim-spot ring is dragged, and 0.6s after (st.aimZoomUntil);
+// eases over exactly 0.25s each way, snapping instantly with reduced motion.
+function updateAimZoom(p, dt) {
+  if (st.shiftHeld || st.ringDragging) st.aimZoomUntil = st.clock + .6;
+  const target = st.clock < (st.aimZoomUntil ?? -1) ? 1 : 0;
+  st.zoomT = reduced ? target : clamp((st.zoomT ?? 0) + Math.sign(target - (st.zoomT ?? 0)) * dt / .25, 0, 1);
+  const t = st.zoomT;
+  setAimCamera(aimCamera(p, 24 + (15.6 - 24) * t, 45 + (25 - 45) * t));
+}
 // Cut to this for the throw itself: behind and to the open side, ball visible through release.
 // Blends from a wider first-step framing (u=0, the hard cut at release-hold/CPU-plan/net-throw) to
 // the tuned close release shot (u=1, SV.1) as the approach plays out, so the bowler - and the ball -
 // never walk out of frame partway through, without the camera dipping into the lane itself.
 function throwView(p, u = 1) {
-  const h = C(p).hand, x = p.m.G.position.x, k = clamp(u, 0, 1);
-  const sx0 = x - 1.55 * h, sy0 = 2.05, sz0 = 6.7, lx0 = x - 1.05 * h, ly0 = .75, lz0 = -3.6, fov0 = 32;
+  const h = C(p).hand, k = clamp(u, 0, 1);
+  const v0 = aimCamera(p, 24, 45); // u=0: the stance view itself (UI.md#aim point 11)
   const sx1 = -1.9 * h, sy1 = 1.75, sz1 = 4.9, lx1 = .1 * h, ly1 = .55, lz1 = -5, fov1 = 34;
-  tp.set(sx0 + (sx1 - sx0) * k, sy0 + (sy1 - sy0) * k, sz0 + (sz1 - sz0) * k);
-  tl.set(lx0 + (lx1 - lx0) * k, ly0 + (ly1 - ly0) * k, lz0 + (lz1 - lz0) * k);
-  fov = fov0 + (fov1 - fov0) * k;
+  tp.set(v0.px + (sx1 - v0.px) * k, v0.py + (sy1 - v0.py) * k, v0.pz + (sz1 - v0.pz) * k);
+  tl.set(v0.lx + (lx1 - v0.lx) * k, v0.ly + (ly1 - v0.ly) * k, v0.lz + (lz1 - v0.lz) * k);
+  fov = v0.fov + (fov1 - v0.fov) * k;
 }
 
 function tick(dt) {
@@ -389,12 +381,11 @@ function tick(dt) {
         const a = aimOf(p), k = 1 - Math.exp(-dt * 5); a.board += (p.plan.board - a.board) * k; a.ang += (p.plan.ang - a.ang) * k;
         if (st.t > 1.5 && Math.abs(a.board - p.plan.board) < .03) { a.board = p.plan.board; a.ang = p.plan.ang; st.power = CPU_POWER; st.mode = 'swing'; st.t = 0; throwView(p, 0); cut(); hud(); }
       }
-      if (st.aimGlided) cutAim(); else turnStartView(p);
+      updateAimZoom(p, dt);
       if (p.human) {
-        nudge(dt); guide();
+        nudge(dt);
         if (st.holding) { const before = boxFromHold(st.holdT); st.holdT += dt; if (boxFromHold(st.holdT) !== before) drawGauge(); }
       }
-      rib.material.uniforms.t.value = st.clock;
     } else if (st.mode === 'swing') {
       p.u = st.t / c.T;
       throwView(p, p.u); // tracks the bowler from the first step through release (docs/plan/UI.md#cameras)
@@ -452,16 +443,19 @@ function tick(dt) {
   }
   const on = (i, v) => $(i).style.opacity = v ? 1 : 0, m = st.mode, hm = m !== 'menu' && me()?.human;
   A.aim.visible = hm && m === 'aim';
-  on('tophud', m !== 'menu'); on('ballhud', hm && m === 'aim'); on('lanemap', hm && m === 'aim'); on('gauge', hm && m === 'aim');
+  on('tophud', m !== 'menu'); on('ballhud', hm && m === 'aim'); on('gauge', hm && m === 'aim');
   // The pin rack (standing pins so far this frame) only matters once there is something to show -
   // the second throw of a frame (docs/plan/design/design.js#11), never the first.
   on('rack', m !== 'menu' && m !== 'clear' && !!me() && !me().fresh);
-  on('stat', m === 'clear' && st.tabHeld && !!st.shot && me()?.human && !st.cutw); on('aimstrip', hm && m === 'aim' && st.aimStripT > 0);
+  on('stat', m === 'clear' && st.tabHeld && !!st.shot && me()?.human && !st.cutw);
+  // UI.14 point 10: weaken the player's own lane reflection while aiming - full strength otherwise.
+  A.setReflection(hm && m === 'aim' ? .35 : 1);
   if (rollG) rollG.gain.setTargetAtTime(m === 'roll' ? .16 + .02 * st.lane.speed + (st.lane.gutter ? .2 : 0) : 0, ac.currentTime, .05);
   A.front.intensity = m === 'menu' && ui.s !== 'title' || m === 'clear' && st.win ? 14 : 42;
   A.sparks(dt * (st.stop > 0 ? .1 : st.slow));
   const k = 1 - Math.exp(-dt * (m === 'roll' ? 6 : 4.5)); cp.lerp(tp, k); cl.lerp(tl, k); cam.fov += (fov - cam.fov) * k; st.shake *= Math.exp(-dt * 7);
   const q = reduced ? 0 : st.shake; cam.position.set(cp.x + (Math.random() - .5) * q, cp.y + (Math.random() - .5) * q, cp.z); cam.lookAt(cl); cam.updateProjectionMatrix();
+  if (hm && m === 'aim') drawHandles(me()); else hideHandles();
   if (m === 'roll' || m === 'deck') { A.follow.position.set(A.ball.position.x + .5, 2.2, A.ball.position.z + .9); A.follow.target.position.copy(A.ball.position); }
   else if (m !== 'menu') { const g = me().m; A.follow.position.set(g.G.position.x + 1.4, 3.1, st.win ? 3.4 : 5.2); A.follow.target.position.set(g.G.position.x, 1.1, st.win ? .9 : Math.max(.6, g.G.position.z - (m === 'swing' ? 2 : 0))); }
   A.follow.intensity = m === 'roll' || m === 'deck' ? 7 : m === 'menu' ? (ui.s === 'bag' ? 14 : 11) : st.win ? 12 : 20; A.follow.distance = m === 'roll' || m === 'deck' ? 6 : 9;
@@ -671,7 +665,7 @@ async function start() {
       return {c, m, bag, b: 0, human: !(game.kind === 'cpu' && k === 1), name: game.kind === 'cpu' ? (k ? `CPU ${nm}` : nm) : (pick[0] === pick[1] && n > 1 ? `${nm} ${k + 1}` : nm), rolls: [], fresh: true, oil: newOil(), aim: {board: 20, ang: 0}, u: 0, extra: null, throws: 0};
     });
     PL.forEach(p => p.bag.forEach(mat));
-    st.cur = 0; st.off2 = false; st.win = 0; st.cutw = 0; st.after = null; st.deck?.free(); st.deck = null; guide.k = ''; st.rep = 0; resetPins(); document.body.classList.remove('menu'); $('stage2').style.display = 'none';
+    st.cur = 0; st.off2 = false; st.win = 0; st.cutw = 0; st.after = null; st.deck?.free(); st.deck = null; st.rep = 0; resetPins(); document.body.classList.remove('menu'); $('stage2').style.display = 'none';
     game.seed = (Date.now() ^ (Math.random() * 0xffffffff)) >>> 0; game.rng = makeRng(game.seed);
     turn(0);
     loading?.matchDone();
@@ -872,7 +866,7 @@ async function onNetStart(m) {
     rolls: [], fresh: true, oil: newOil(), aim: {board: 20, ang: 0}, u: 0, extra: null, throws: 0
   }));
   PL.forEach(p => p.bag.forEach(mat));
-  game.N = m.N; st.off2 = false; st.win = 0; st.cutw = 0; st.after = null; st.deck?.free(); st.deck = null; guide.k = ''; st.rep = 0; pendingThrows = [];
+  game.N = m.N; st.off2 = false; st.win = 0; st.cutw = 0; st.after = null; st.deck?.free(); st.deck = null; st.rep = 0; pendingThrows = [];
   resetPins(); document.body.classList.remove('menu'); $('stage2').style.display = 'none';
   turn(m.cur);
 }
@@ -927,7 +921,7 @@ async function onNetResync(m) {
     rolls: pl.rolls, fresh: pl.fresh, oil: new Float32Array(pl.oil), aim: {board: 20, ang: 0}, u: 0, extra: null, throws: pl.rolls.length
   }));
   PL.forEach(p => p.bag.forEach(mat));
-  st.off2 = m.phase === 'off2'; st.win = 0; st.cutw = 0; st.after = null; st.deck?.free(); st.deck = null; guide.k = ''; st.rep = 0; pendingThrows = [];
+  st.off2 = m.phase === 'off2'; st.win = 0; st.cutw = 0; st.after = null; st.deck?.free(); st.deck = null; st.rep = 0; pendingThrows = [];
   st.pins = m.pins; syncPinsVisual(st.pins); document.body.classList.remove('menu'); $('stage2').style.display = 'none';
   if (m.end) onNetEnd(m.end, true);
   else turn(m.cur);
@@ -977,12 +971,10 @@ addEventListener('keydown', e => {
   }
   if (c === 'Escape') { if (st.holding) cancelHold(); else pause(); return; }
   if (c === 'Slash' && !e.repeat) { openHelp(); return; }
+  if (c === 'ShiftLeft' || c === 'ShiftRight') st.shiftHeld = true; // UI.14: zooms to the aim spot
   const p = me(); if (c === 'Tab') { e.preventDefault(); if (!e.repeat) { st.tabHeld = true; if (st.mode === 'aim' && p.human) { oilM.visible = !oilM.visible; if (oilM.visible) drawOil(); } if (st.mode === 'clear') hud(); } return; }
   if (st.mode === 'clear') { if (c === 'Space' && !e.repeat) st.fast = 2.6; return; }
   if (!p.human || st.mode !== 'aim' || networkBlocksAim()) return;
-  // The first arrow key (stance or spot) glides the camera once to the lane view and holds it
-  // there until release; Q/Tab never move it. docs/plan/UI.md#cameras.
-  if (!st.aimGlided && c.startsWith('Arrow')) { st.aimGlided = true; if (reduced) cut(); }
   if (st.holding) return; // ignore any aim/ball change and key repeat while the gauge is filling
   if (c === 'ArrowLeft' || c === 'ArrowRight') { if (!e.repeat) { st.held_ = c; st.shift = e.shiftKey; st.ht = 0; move(c === 'ArrowRight' ? 1 : -1, e.shiftKey); } return; }
   if (e.repeat) return;
@@ -991,44 +983,121 @@ addEventListener('keydown', e => {
   else return;
   hud();
 });
-// Absolute setters (used by both keyboard deltas and mouse drag on the lane map) - moving the
+// Absolute setters (used by both keyboard deltas and dragging the on-lane handles) - moving the
 // stance keeps aiming at the same spot (recomputes the throwing angle), same as it always has.
+// UI.14 point 3: boards 3-37 for both, at most 20 boards apart; at a limit the move simply stops -
+// it must never push the other value along or change the angle, so the far side is held fixed and
+// only the moving side gets re-clamped against it.
+const STANCE_MIN = 3, STANCE_MAX = 37, SPOT_MIN = 3, SPOT_MAX = 37, SPAN_MAX = 20;
 function setStance(v) {
   const p = me(), a = aimOf(p), t = target(p, a);
-  a.board = clamp(Math.round(v * 2) / 2, 2, 37);
-  a.ang = clamp(Math.atan((a.board - t) * BOARD / ARW) * 180 / Math.PI, -8, 8); st.aimStripT = 1.5; hud();
+  const board = clamp(Math.round(v * 2) / 2, STANCE_MIN, STANCE_MAX);
+  a.board = clamp(board, t - SPAN_MAX, t + SPAN_MAX);
+  a.ang = clamp(Math.atan((a.board - t) * BOARD / ARW) * 180 / Math.PI, -8, 8); hud();
 }
 function setSpot(v) {
-  const p = me(), a = aimOf(p), t = clamp(Math.round(v * 4) / 4, 1, 39);
-  a.ang = clamp(Math.atan((a.board - t) * BOARD / ARW) * 180 / Math.PI, -8, 8); st.aimStripT = 1.5; hud();
+  const p = me(), a = aimOf(p);
+  const spot = clamp(Math.round(v * 4) / 4, SPOT_MIN, SPOT_MAX);
+  const t = clamp(spot, a.board - SPAN_MAX, a.board + SPAN_MAX);
+  a.ang = clamp(Math.atan((a.board - t) * BOARD / ARW) * 180 / Math.PI, -8, 8); hud();
+}
+// At their own limit, or at the 20-board span from the other handle - greys that handle's arrow.
+function limitState(p) {
+  const a = aimOf(p), t = target(p, a), e = .01;
+  return {
+    stanceLo: a.board <= Math.max(STANCE_MIN, t - SPAN_MAX) + e, stanceHi: a.board >= Math.min(STANCE_MAX, t + SPAN_MAX) - e,
+    spotLo: t <= Math.max(SPOT_MIN, a.board - SPAN_MAX) + e, spotHi: t >= Math.min(SPOT_MAX, a.board + SPAN_MAX) - e
+  };
 }
 function move(d, shift) {
   const p = me(), a = aimOf(p), h = C(p).hand, s = d * h;
   if (shift) setSpot(target(p, a) - s * .25); else setStance(a.board - s * .5);
 }
 function nudge(dt) { if (!st.held_ || st.mode !== 'aim' || st.holding) return; st.ht += dt; while (st.ht > .26) { st.ht -= .035; move(st.held_ === 'ArrowRight' ? 1 : -1, st.shift); } }
-// -- lane map drag (mouse): the aim spot and stance handles, as an alternative to the keyboard.
-let lmDrag = null;
-function drawLaneMap(p, a) {
-  const el = $('lanemap'); if (!el) return; el.innerHTML = laneMapSvg(a.board, target(p, a));
-  const svg = el.querySelector('svg');
-  const xOf = e => { const r = svg.getBoundingClientRect(); return (e.clientX - r.left) / r.width * 118; };
-  svg.onpointerdown = e => {
-    if (st.holding) return;
-    const r = svg.getBoundingClientRect(), y = (e.clientY - r.top) / r.height * 236;
-    if (!st.aimGlided) { st.aimGlided = true; if (reduced) cut(); }
-    lmDrag = Math.abs(y - LANEMAP_SPOT_Y) < Math.abs(y - LANEMAP_STANCE_Y) ? 'spot' : 'stance';
-    svg.setPointerCapture(e.pointerId); laneMapDragTo(xOf(e));
+
+// -- UI.14 handles on the lane (docs/plan/UI.md#aim point 4): a red dot at the foul line (where the
+// ball leaves), a yellow ring at the aim spot, the line between them, outward limit arrows, and a
+// foot guide on the floor (stance view only). Built once (persistent DOM, so drag listeners are
+// never torn off); drawHandles() only ever repositions/restyles the same elements every frame.
+const HAND_NAMES = {dot: '공 놓는 곳', ring: '에임 스팟', feet: '서는 위치'};
+let handlesBuilt = false, handlesMoved = {dot: false, ring: false};
+function project(x, y, z) {
+  // cam.matrixWorldInverse is otherwise only refreshed by the renderer's own render() call, one
+  // frame stale here (harmless for the actual draw, but wrong for drawHandles()'s own frame).
+  cam.updateMatrixWorld();
+  const v = new T.Vector3(x, y, z).project(cam);
+  return {x: (v.x * .5 + .5) * innerWidth, y: (1 - (v.y * .5 + .5)) * innerHeight, behind: v.z > 1};
+}
+// Inverse of project(), at a known world z (the foul line or the aim-spot distance) - casts a ray
+// from the mouse through the current camera and reads off where it crosses that depth.
+function unprojectBoardAt(ex, ey, z, hand) {
+  cam.updateMatrixWorld();
+  const ndc = new T.Vector2((ex / innerWidth) * 2 - 1, -(ey / innerHeight) * 2 + 1);
+  const origin = cam.position.clone(), dir = new T.Vector3(ndc.x, ndc.y, .5).unproject(cam).sub(origin).normalize();
+  const t = (z - origin.z) / dir.z, x = origin.x + dir.x * t;
+  return 20 - hand * x / BOARD;
+}
+function initHandles() {
+  if (handlesBuilt) return; handlesBuilt = true;
+  const root = $('aimhandles');
+  const el = (tag, cls) => { const e = document.createElement(tag); if (cls) e.className = cls; root.appendChild(e); return e; };
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('class', 'ah-line'); svg.innerHTML = '<path id="ah-line-dark" stroke-width="6"/><path id="ah-line-gold" stroke-width="2.5"/>';
+  root.appendChild(svg);
+  const handle = (id, name, cls) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'ah-handle ' + cls; b.id = id; b.setAttribute('aria-label', name);
+    b.innerHTML = `<i class="ah-l"></i><i class="ah-r"></i>`;
+    root.appendChild(b); return b;
   };
-  svg.onpointermove = e => { if (lmDrag) laneMapDragTo(xOf(e)); };
-  svg.onpointerup = svg.onpointercancel = () => { lmDrag = null; };
+  const dot = handle('ah-dot', HAND_NAMES.dot, 'ah-dot'), ring = handle('ah-ring', HAND_NAMES.ring, 'ah-ring');
+  const feet = el('div', 'ah-feet'); feet.id = 'ah-feet';
+  for (let i = 0; i < 9; i++) feet.appendChild(Object.assign(document.createElement('i'), {className: 'ah-foot'}));
+  feet.appendChild(Object.assign(document.createElement('i'), {className: 'ah-foot-tri'}));
+  const lab = (id, name) => { const d = el('div', 'ah-label'); d.id = id; d.textContent = name; return d; };
+  lab('ah-lab-dot', HAND_NAMES.dot); lab('ah-lab-ring', HAND_NAMES.ring); lab('ah-lab-feet', HAND_NAMES.feet);
+  const dragOf = handleId => e => {
+    if (st.holding || networkBlocksAim()) return;
+    const p = me(); if (!p?.human || st.mode !== 'aim') return;
+    if (handleId === 'ring') st.ringDragging = true;
+    e.target.setPointerCapture(e.pointerId);
+    const move = ev => {
+      const h = C(p).hand;
+      if (handleId === 'dot') setStance(unprojectBoardAt(ev.clientX, ev.clientY, 0, h));
+      else setSpot(unprojectBoardAt(ev.clientX, ev.clientY, -ARW, h));
+      handlesMoved[handleId] = true;
+    };
+    move(e);
+    const up = () => { st.ringDragging = false; root.removeEventListener('pointermove', move); root.removeEventListener('pointerup', up); root.removeEventListener('pointercancel', up); };
+    root.addEventListener('pointermove', move); root.addEventListener('pointerup', up); root.addEventListener('pointercancel', up);
+  };
+  dot.onpointerdown = dragOf('dot'); ring.onpointerdown = dragOf('ring');
 }
-function laneMapDragTo(x) {
-  const p = me(); if (!p || !p.human || st.mode !== 'aim' || st.holding || networkBlocksAim()) return;
-  const v = laneMapInv(x);
-  if (lmDrag === 'spot') setSpot(v); else setStance(v);
+function hideHandles() { if (handlesBuilt) $('aimhandles').style.opacity = 0; }
+function drawHandles(p) {
+  initHandles();
+  const root = $('aimhandles'); root.style.opacity = 1;
+  const a = aimOf(p), h = C(p).hand, t = target(p, a);
+  const dotW = project(h * (20 - a.board) * BOARD, .05, 0), ringW = project(h * (20 - t) * BOARD, .05, -ARW);
+  const place = (el, pt) => { el.style.left = pt.x + 'px'; el.style.top = pt.y + 'px'; };
+  place($('ah-dot'), dotW); place($('ah-ring'), ringW);
+  const lim = limitState(p);
+  const arrow = (btn, lo, hi) => { const [l, r] = btn.children; l.classList.toggle('ah-off', h > 0 ? hi : lo); r.classList.toggle('ah-off', h > 0 ? lo : hi); };
+  arrow($('ah-dot'), lim.stanceLo, lim.stanceHi); arrow($('ah-ring'), lim.spotLo, lim.spotHi);
+  const dark = $('ah-line-dark'), gold = $('ah-line-gold'), d = `M${dotW.x} ${dotW.y}L${ringW.x} ${ringW.y}`;
+  dark.setAttribute('d', d); gold.setAttribute('d', d);
+  place($('ah-lab-dot'), {x: dotW.x, y: dotW.y - 34}); place($('ah-lab-ring'), {x: ringW.x, y: ringW.y - 34});
+  $('ah-lab-dot').style.display = handlesMoved.dot ? 'none' : '';
+  $('ah-lab-ring').style.display = handlesMoved.ring ? 'none' : '';
+  // Foot guide: only in the stance view (fades out as the aim-spot zoom takes over).
+  const feetOpacity = clamp(1 - (st.zoomT ?? 0) * 2, 0, 1);
+  const feet = $('ah-feet');
+  feet.style.opacity = feetOpacity; $('ah-lab-feet').style.opacity = feetOpacity;
+  const standZ = (p.m.R.rel.z + .06), dots = feet.querySelectorAll('.ah-foot'), tri = feet.querySelector('.ah-foot-tri');
+  for (let n = 0, b = 0; b <= 40; b += 5, n++) { const pt = project(h * (20 - b) * BOARD, .01, standZ); place(dots[n], pt); }
+  const triPt = project(p.standX ?? h * (20 - a.board) * BOARD, .01, standZ); place(tri, triPt);
+  place($('ah-lab-feet'), {x: triPt.x, y: triPt.y + 30});
 }
-addEventListener('keyup', e => { if (e.code === st.held_) st.held_ = 0; if (e.code === 'Space') releaseHold(); if (e.code === 'Tab') { st.tabHeld = false; if (st.mode === 'clear') hud(); } });
+addEventListener('keyup', e => { if (e.code === st.held_) st.held_ = 0; if (e.code === 'Space') releaseHold(); if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') st.shiftHeld = false; if (e.code === 'Tab') { st.tabHeld = false; if (st.mode === 'clear') hud(); } });
 addEventListener('blur', () => { st.held_ = 0; if (st.holding) cancelHold(); });
 // Safety net: any mouse-up that isn't on the throw button itself cancels a hold (releasing outside
 // the button must never throw - UI.md#match).
@@ -1055,7 +1124,8 @@ loading?.complete();
 if (test) window.__g = {
   st, tick, draw, R, cam, cut, setQ, hud, A, game, get PL() { return PL; }, get ui() { return ui; }, pick, show, start, enter, launch, view, aimOf,
   opponentDraw: (player, opponent) => renderOpponentDraw(getStage2(), {player, opponent, back}),
-  total: totalOf, model, get rib() { return rib; }, Net, get onl() { return onl; }, enterOnline, hashOilOf: p => hashOil(p.oil), T,
-  say, sayCelebrate, showKeys, hideKeys
+  total: totalOf, model, Net, get onl() { return onl; }, enterOnline, hashOilOf: p => hashOil(p.oil), T,
+  say, sayCelebrate, showKeys, hideKeys,
+  project, hand: p => C(p).hand // UI.14: lets tests find the on-screen handle position for a board
 };
 else requestAnimationFrame(loop);

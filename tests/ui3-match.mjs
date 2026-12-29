@@ -34,17 +34,19 @@ check('06/07: scoreboard is top-right, not overlapping the top-left buttons', aw
   const sheet = document.getElementById('sheet').getBoundingClientRect(), tophud = document.getElementById('tophud').getBoundingClientRect();
   return sheet.left > tophud.right;
 }));
-check('07: ball in use sits under the scoreboard, not under the lane map', await p.evaluate(() => {
-  const ball = document.getElementById('ballhud').getBoundingClientRect(), sheet = document.getElementById('sheet').getBoundingClientRect(), lane = document.getElementById('lanemap').getBoundingClientRect();
-  return Math.abs(ball.right - sheet.right) < 40 && ball.top > sheet.bottom - 5 && ball.left > lane.right;
+check('07: ball in use sits under the scoreboard', await p.evaluate(() => {
+  const ball = document.getElementById('ballhud').getBoundingClientRect(), sheet = document.getElementById('sheet').getBoundingClientRect();
+  return Math.abs(ball.right - sheet.right) < 40 && ball.top > sheet.bottom - 5;
 }));
 check('07: power bar has the title 속도와 회전', await p.evaluate(() => document.querySelector('#gauge .title b')?.textContent.includes('속도와 회전')));
 check('07: power bar has 9 slanted boxes', await p.evaluate(() => document.querySelectorAll('#gauge .bar i').length === 9));
 check('07: throw button has a pin icon', await p.evaluate(() => !!document.querySelector('#throwBtn svg')));
-check('07: lane map is bigger than the old close-up strip and has pins', await p.evaluate(() => {
-  const svg = document.querySelector('#lanemap svg');
-  return svg.getAttribute('width') > 140 && svg.querySelectorAll('circle[r="3"]').length >= 6;
+// UI.14: the lane map is gone; the remaining-pins rack sits where it used to be (bottom left).
+check('07: remaining pins moved to the bottom left (lane map removed)', await p.evaluate(() => {
+  const rack = document.getElementById('rack').getBoundingClientRect();
+  return rack.left < innerWidth / 2 && !document.getElementById('lanemap');
 }));
+check('07: on-lane handles exist (foul-line dot and aim-spot ring)', await p.evaluate(() => !!document.getElementById('ah-dot') && !!document.getElementById('ah-ring')));
 check('the two help lines over the lane are gone', await p.evaluate(() => !document.getElementById('prompt')));
 
 check('no pin rack on the first throw', await p.evaluate(() => document.getElementById('rack').style.opacity === '0'));

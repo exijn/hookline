@@ -152,3 +152,15 @@ Format: what was decided, why, how to change it later.
 - 무엇: `hookline-fix-7.zip`의 `fix-7.patch`를 626e793에 적용. resume()이 `#stage2`를 비우고 숨기지 않아 일시정지 뒤 버튼/Esc/Enter 어느 것으로도 못 돌아오던 버그 수정, pause/end 화면의 전체 화면 배경을 title/setup/online에만 적용, 결과 띠의 긴 핀 목록 글자 축소, 스페어 전용 화면(스크린 20, UI.9 일부) 추가.
 - 이유: 소유자가 "지금 당장" 급한 버그로 지정.
 - 바꾸는 방법: `client/src/game.js`의 `resume()`, `view()`의 배경 조건문, `client/src/match-screens.js`의 `renderCelebration`을 보면 됩니다.
+
+## 2026-12-30 UI.14 조준 화면 — 범위 축소 결정
+
+- 무엇: aim-6 패키지 Part A(스크린 44~46) 중 카메라·핸들·발 안내선·레인 지도 제거·반사 약화(1~5, 10번)는 그대로 구현. 점수판/공 정보판을 346x98/324x108 정확한 치수로 다시 만드는 8번 항목은 생략하고 기존 UI.3 배치(오른쪽 위, 10프레임 다 들어감)를 유지.
+- 이유: 소유자가 직접 겪은 불편("선수가 어디 서 있는지, 어디 겨누는지 안 보임")은 카메라·핸들 쪽이라 거기에 시간을 썼습니다. 점수판을 새로 만들면 기존에 이미 검증된 10프레임 배치가 깨질 위험이 있어, 이번엔 손대지 않는 쪽이 더 안전하다고 판단했습니다.
+- 바꾸는 방법: `docs/plan/design/aim.js`의 `score2`/`ball2` 함수가 정확한 설계입니다. 나중에 맞추려면 `client/src/game.js`의 `gaugeHTML`/`hud()` 주변과 `client/index.html`의 `#sheet`/`#ballhud` CSS를 그 치수로 바꾸면 됩니다.
+
+## 2026-12-30 project()/unprojectBoardAt() 버그 수정
+
+- 무엇: `cam.matrixWorldInverse`는 실제 렌더(`draw()`) 때만 갱신됩니다. `tick()`만 반복 호출하고 `draw()`는 안 부르면(테스트 스크립트가 그랬습니다) 핸들 위치가 한 프레임 묵은 카메라로 계산되어 완전히 엉뚱한 자리에 그려졌습니다. `project()`/`unprojectBoardAt()` 안에서 `cam.updateMatrixWorld()`를 직접 호출하도록 고쳤습니다.
+- 이유: 실제 게임은 `tick()` 다음에 항상 `draw()`를 부르니 체감되는 버그는 아니었지만, 핸들을 정확히 "이번 프레임" 카메라로 그리는 게 맞고, 테스트도 신뢰할 수 있게 됩니다.
+- 바꾸는 방법: `client/src/game.js`의 `project()`/`unprojectBoardAt()`.

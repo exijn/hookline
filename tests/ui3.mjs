@@ -6,6 +6,7 @@
 import {chromium} from 'playwright-core';
 import fs from 'fs';
 import {boxFromHold} from '../shared/rules.js';
+import {BOARD} from '../shared/physics.js';
 
 const base = process.env.URL || 'http://localhost:5173';
 const chrome = process.env.CHROME || ['/usr/bin/google-chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', 'C:/Program Files/Google/Chrome/Application/chrome.exe'].find(p => fs.existsSync(p));
@@ -48,14 +49,24 @@ async function playKeyboard(p, plan) {
   }
   return p.evaluate(() => __g.total(__g.PL[0]));
 }
-const laneMapBx = v => 18 + (v / 39) * 100; // mirrors client/src/ui.js#laneMapBx
-// Same plan, but stance by a single absolute click on the lane map's stance handle and power by
-// holding the throw button with the mouse.
+// UI.14: stance by dragging the on-lane foul-line dot (#ah-dot) to the board's projected screen
+// position (window.__g.project(), exposed for exactly this), power by holding the throw button.
+async function dragStanceTo(p, board) {
+  await T(p, 1); // drawHandles() only runs inside tick() - test mode never auto-ticks
+  const start = await p.locator('#ah-dot').boundingBox();
+  await p.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
+  await p.mouse.down();
+  const pt = await p.evaluate(({board, BOARD}) => {
+    const g = __g, pl = g.PL[g.st.cur], h = g.hand(pl);
+    return g.project(h * (20 - board) * BOARD, .05, 0);
+  }, {board, BOARD});
+  await p.mouse.move(pt.x, pt.y, {steps: 8});
+  await p.mouse.up();
+}
 async function playMouse(p, plan) {
   for (const [board, ticks] of plan) {
     if (await mode(p) !== 'aim') break;
-    const bb = await p.locator('#lanemap svg').boundingBox();
-    await p.mouse.click(bb.x + laneMapBx(board) / 118 * bb.width, bb.y + 216 / 236 * bb.height);
+    await dragStanceTo(p, board);
     const tb = await p.locator('#throwBtn').boundingBox();
     await p.mouse.move(tb.x + tb.width / 2, tb.y + tb.height / 2);
     await p.mouse.down(); await T(p, ticks); await p.mouse.up();
@@ -141,7 +152,7 @@ async function playMouse(p, plan) {
 {
   const p = await newPage(); await startSolo(p);
   await p.keyboard.press('ArrowRight'); await p.keyboard.down('Shift'); await p.keyboard.press('ArrowLeft'); await p.keyboard.up('Shift');
-  const texts = await p.evaluate(() => ['ballhud', 'lanemap', 'gauge', 'aimstrip'].map(id => document.getElementById(id)?.innerText || ''));
+  const texts = await p.evaluate(() => ['ballhud', 'aimhandles', 'gauge'].map(id => document.getElementById(id)?.innerText || ''));
   const hasDigits = texts.some(t => /\d/.test(t));
   check('no board/spot/power number is printed anywhere while aiming', !hasDigits, JSON.stringify(texts));
   await p.close();

@@ -1682,8 +1682,26 @@
     "client/src/scene.js"
    ],
    "waitsForOwner": null,
-   "status": "todo",
-   "notes": []
+   "status": "done",
+   "notes": [
+    {
+     "at": "2026-12-29 16:47Z",
+     "text": "started at 8883ca9"
+    },
+    {
+     "at": "2026-12-29 17:49Z",
+     "text": "New fixed stance/aim-spot camera system (aimCamera/stanceView/updateAimZoom), replacing turnStartView/cutAim/the aim ribbon-and-marker. On-lane handles (drawHandles/initHandles) projected to screen space each frame: dot (stance, draggable), ring (spot, draggable), line, limit arrows, foot guide. Limits: boards 3-37, 20 apart, stop not push. Lane map removed; rack moved to bottom-left; gauge resized 660x76, '약'/'강'. Ceiling reflection weakened while aiming (scene.js#setReflection). Found+fixed a real bug along the way: project()/unprojectBoardAt() used a one-frame-stale cam.matrixWorldInverse when called outside the normal tick->draw pairing (harmless in real play, broke precise handle placement) - now call cam.updateMatrixWorld() explicitly. Rewrote tests/camera-aim.mjs for the new views; fixed tests/ui3.mjs + ui3-match.mjs to drag the on-lane handle instead of the old lane map. Verified: camera-aim (43/43), camera-clearance (11/11, closest approach now ~4.3m, safer than before), camera-margins (31/31), ui2/ui3/ui3-match/ui4/browser all green. Simplified scope: did NOT rebuild the scoreboard/ball-plate to aim.js's exact 346x98/324x108 reference (kept UI.3's proven 10-frame layout) - noted in DECISIONS.md. verify full passed (652s)."
+    },
+    {
+     "at": "2026-12-29 17:49Z",
+     "text": "done: verify full passed (652s). Camera/handle system matches UI.md#aim: stance view shows both feet+foul line+pins, aim-spot zoom works, limits stop correctly (3-37, 20 apart), right arrow moves dot right for both hands, ball crosses foul line at the dot and rolls over the ring (within 2cm, straight aim) - all confirmed by tests/camera-aim.mjs (43/43). camera-clearance 11/11 (closest ~4.3m). Screenshots at 1440x810 and 1920x1080 match docs/plan/design/screens-aim.jpg's intent (bowler+feet visible, handles+labels+foot-guide all rendering correctly, mirrored correctly for left-handers)."
+    }
+   ],
+   "evidence": "verify full passed (652s). Camera/handle system matches UI.md#aim: stance view shows both feet+foul line+pins, aim-spot zoom works, limits stop correctly (3-37, 20 apart), right arrow moves dot right for both hands, ball crosses foul line at the dot and rolls over the ring (within 2cm, straight aim) - all confirmed by tests/camera-aim.mjs (43/43). camera-clearance 11/11 (closest ~4.3m). Screenshots at 1440x810 and 1920x1080 match docs/plan/design/screens-aim.jpg's intent (bowler+feet visible, handles+labels+foot-guide all rendering correctly, mirrored correctly for left-handers).",
+   "verified": {
+    "at": "2026-12-29T17:48:34.802Z",
+    "code": "f0c9d8b6811fac49"
+   }
   }
  ]
 }
