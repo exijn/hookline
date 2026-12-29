@@ -181,10 +181,26 @@
    ],
    "unlock": [],
    "waitsForOwner": null,
-   "status": "todo",
-   "notes": [],
-   "evidence": null,
-   "verified": null
+   "status": "done",
+   "notes": [
+    {
+     "at": "2026-12-29 05:03Z",
+     "text": "started at f6c834d"
+    },
+    {
+     "at": "2026-12-29 05:03Z",
+     "text": "Owner explicitly approved: run scripts/deploy.sh to the inryeok-old hookline service only (no nginx/firewall changes, no other services), check other sites before/after, rollback with scripts/rollback.sh if anything breaks. Deploying commit f6c834d (S1.1,S1.2,S1.3,S1.5,S1.6 all done; verify full already passed locally multiple times on this code)."
+    },
+    {
+     "at": "2026-12-29 05:06Z",
+     "text": "done: Checked: (1) verify full passed on commit f6c834d before deploy (build, unit, golden, bad-input, browser, online all PASS, 325s run logged earlier same session). (2) scripts/deploy.sh ran clean: build, npm test, test:golden all passed again on the server-bound build, release 20261229140345 uploaded, symlink switched, hookline service restarted, healthz returned {\"ok\":true}. (3) https://hookline.exijn.com/healthz returns ok from outside. (4) damapan.exijn.com and shuttle.exijn.com checked before (301,301) and after (301,301) deploy - unaffected. No other service touched."
+    }
+   ],
+   "evidence": "Checked: (1) verify full passed on commit f6c834d before deploy (build, unit, golden, bad-input, browser, online all PASS, 325s run logged earlier same session). (2) scripts/deploy.sh ran clean: build, npm test, test:golden all passed again on the server-bound build, release 20261229140345 uploaded, symlink switched, hookline service restarted, healthz returned {\"ok\":true}. (3) https://hookline.exijn.com/healthz returns ok from outside. (4) damapan.exijn.com and shuttle.exijn.com checked before (301,301) and after (301,301) deploy - unaffected. No other service touched.",
+   "verified": {
+    "at": "2026-12-29T05:00:28.282Z",
+    "code": "4c9826f8d901215b"
+   }
   },
   {
    "id": "S1.5",
