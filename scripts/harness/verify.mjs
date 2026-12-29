@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
+import os from 'node:os';
 import {spawn, spawnSync} from 'node:child_process';
 import {ROOT, LOCAL, VERIFY, LOCKS, load, readJSON, files, codeHash, lockState, active, matches, git} from './lib.mjs';
 
@@ -35,11 +36,13 @@ run('golden throws', ['npm', 'run', 'test:golden']);
 
 if (level === 'full') {
   const port = await new Promise(r => { const s = net.createServer().listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => r(p)); }); });
-  const srv = spawn(process.execPath, ['server/index.js'], {cwd: ROOT, env: {...process.env, PORT: String(port), HOST: '127.0.0.1'}, stdio: 'ignore'});
+  const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hookline-verify-'));
+  const srv = spawn(process.execPath, ['server/index.js'], {cwd: ROOT, env: {...process.env, PORT: String(port), HOST: '127.0.0.1', NODE_ENV: 'test', HOOKLINE_DATA_DIR: stateDir, HOOKLINE_STORE: 'auto'}, stdio: 'ignore'});
   const URL = `http://127.0.0.1:${port}`; let up = false;
   for (let i = 0; i < 60 && !up; i++) { await new Promise(r => setTimeout(r, 250)); up = await fetch(URL + '/healthz').then(r => r.ok, () => false); }
   add('server starts', up);
   if (up) {
+    run('accounts: HTTP, WebSocket, storage and restart', ['tests/accounts.mjs']);
     run('bad input never kills the server', ['tests/malformed.mjs'], {URL});
     run('browser: CPU, two players, pause, restart', ['tests/browser.mjs'], {URL});
     run('online: both sides agree, reconnect works', ['tests/online.mjs'], {URL, MATCHES: process.env.MATCHES || '3'});
@@ -47,7 +50,12 @@ if (level === 'full') {
     run('aim cameras: unobstructed, coverage, ball visible', ['tests/camera-aim.mjs'], {URL});
     add('server still alive', srv.exitCode === null);
   }
-  srv.kill();
+  if (srv.exitCode === null && srv.signalCode === null) {
+    const stopped = new Promise(resolve => srv.once('close', resolve));
+    srv.kill();
+    await stopped;
+  }
+  fs.rmSync(stateDir, {recursive: true, force: true});
 }
 const ok = res.every(r => r.ok) && before === codeHash();
 if (before !== codeHash()) console.log('FAIL  code changed while verifying');

@@ -4,21 +4,28 @@
 // reconnect during the local player's own turn and during the opponent's turn.
 import {chromium} from 'playwright-core';
 import fs from 'fs';
+import {fixture, signup} from './account-fixture.mjs';
 
-const base = process.env.URL || 'http://localhost:8787';
+const server = await fixture();
 const chrome = process.env.CHROME || ['/usr/bin/google-chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', 'C:/Program Files/Google/Chrome/Application/chrome.exe'].find(p => fs.existsSync(p));
 const MATCHES = +(process.env.MATCHES || 10);
 
 const results = [];
 function check(name, cond, detail = '') { results.push({name, pass: !!cond, detail}); console.log((cond ? 'PASS' : 'FAIL') + ' - ' + name + (detail ? ` (${detail})` : '')); }
 
-const b = await chromium.launch({executablePath: chrome, args: process.platform === 'linux' ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox'] : ['--ignore-gpu-blocklist']});
+let b;
+try {
+const base = await server.start();
+const players = [await signup(base), await signup(base)];
+b = await chromium.launch({executablePath: chrome, args: process.platform === 'linux' ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox'] : ['--ignore-gpu-blocklist']});
 const errors = [];
 
-async function newPage(path = '/') {
+async function newPage(path = '/', player = 0) {
   const p = await b.newPage({viewport: {width: 1000, height: 700}});
   p.on('pageerror', e => errors.push('pageerror: ' + e.message));
   p.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
+  const value = players[player].cookie.slice('hookline_session='.length);
+  await p.context().addCookies([{name: 'hookline_session', value, url: base, httpOnly: true, sameSite: 'Lax'}]);
   await p.goto(base + path + '#test');
   await p.waitForFunction(() => window.__g, null, {timeout: 60000});
   return p;
@@ -31,7 +38,7 @@ async function createMatch(N, charA, charB) {
   await pA.evaluate(N => __g.enterOnline(N), N);
   await pA.waitForFunction(() => __g.onl.status === 'created-waiting' && __g.onl.code, null, {timeout: 15000});
   const code = await pA.evaluate(() => __g.onl.code);
-  const pB = await newPage('/r/' + code);
+  const pB = await newPage('/r/' + code, 1);
   await pB.waitForFunction(() => __g.ui.s === 'char', null, {timeout: 15000});
   await pA.waitForFunction(() => __g.ui.s === 'char', null, {timeout: 15000});
   await pA.evaluate(c => { __g.ui.i = c; __g.enter(); }, charA);
@@ -156,7 +163,11 @@ check('zero score/oil mismatches across all matches', mismatches === 0, `${misma
 }
 
 check('no console/page errors across all online scenarios', errors.length === 0, errors.slice(0, 5).join(' | '));
-await b.close();
+
 const fail = results.filter(r => !r.pass);
 console.log(`\n${results.length - fail.length}/${results.length} passed`);
-process.exit(fail.length ? 1 : 0);
+process.exitCode = fail.length ? 1 : 0;
+} finally {
+  await b?.close();
+  await server.close();
+}

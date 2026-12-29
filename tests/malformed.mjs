@@ -4,9 +4,13 @@
 // Start the server first: npm run server (or PORT=... node server/index.js).
 import WebSocket from 'ws';
 import http from 'node:http';
+import {fixture, signup} from './account-fixture.mjs';
 import {PEOPLE, BALLS} from '../shared/data.js';
 
-const BASE = process.env.URL || 'http://localhost:8787';
+const own = await fixture();
+try {
+const BASE = await own.start();
+const players = [await signup(BASE), await signup(BASE)];
 const WS_URL = BASE.replace(/^http/, 'ws') + '/ws';
 
 const results = [];
@@ -22,9 +26,9 @@ function httpGet(p) {
 async function health() {
   try { const r = await fetch(BASE + '/healthz'); return r.ok ? await r.json() : null; } catch { return null; }
 }
-function connect() {
+function connect(player) {
   return new Promise((resolve, reject) => {
-    const ws = new WebSocket(WS_URL);
+    const ws = new WebSocket(WS_URL, {origin: BASE, headers: {cookie: players[player].cookie}});
     ws.on('open', () => resolve(ws));
     ws.on('error', reject);
   });
@@ -51,7 +55,7 @@ const HARD = BALLS.findIndex(b => b.hard), MY = BALLS.map((b, i) => i).filter(i 
 const BAG = legalBag(HARD, MY[0], MY[1]);
 
 async function freshPair() {
-  const a = await connect(), b = await connect();
+  const a = await connect(0), b = await connect(1);
   a.send(JSON.stringify({t: 'create', name: 'A', N: 5}));
   const roomMsg = await waitFor(a, m => m.t === 'room');
   const code = roomMsg.code;
@@ -208,6 +212,7 @@ async function main() {
   check('no process crash across the entire malformed-input run', !!(await health())?.ok);
   const fail = results.filter(r => !r.pass);
   console.log(`\n${results.length - fail.length}/${results.length} passed`);
-  process.exit(fail.length ? 1 : 0);
+  process.exitCode = fail.length ? 1 : 0;
 }
-main();
+await main();
+} finally { await own.close(); }
