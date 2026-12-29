@@ -59,6 +59,32 @@ The surface stays as shipped. No polishing or sanding, no visible oil ring on th
 <a id="designs"></a>
 ## Ball designs
 On 2026-12-29 the owner said that he met the contacts of all three makers in person and that they allow the names and designs in this hobby project.
-- Use the image files the owner puts into `Downloads/hookline-balls`. Do not draw or generate copies of logos or patterns.
-- Keep them in a git-ignored folder (`client/public/balls/`) and send them only with the deploy. This repository is public.
-- A ball without a file gets a plain colour of our own. The build and all tests pass without any file.
+The makers permit these ball designs. Use the maker's own page first. Open the page, take the front picture in the largest size offered (Storm pages list it as "Ball Image" under Downloads), and check that name, colour and cover fit the table. Do not guess file addresses and do not take a look-alike.
+
+| Ball | Colour to use | Page |
+| --- | --- | --- |
+| Brunswick T Zone | Indigo Swirl | https://brunswickbowling.com/products/balls/current/tzone-indigo-swirl |
+| Storm Ice | Ice Storm Black/White/Gold | https://www.stormbowling.com/products/equipment/bowling-balls/bbpvwg-ice-storm-black-white-gold |
+| Hammer Black Pearl Urethane | only one | https://hammerbowling.com/products/black-pearl-urethane |
+| Hammer Purple Pearl Urethane | the original, not the 78D | https://hammerbowling.com/products/purple-pearl-urethane |
+| Storm Tropical Surge | Black/Blue/Pink pearl | https://www.stormbowling.com/storm-tropical-surge-bowling-ball-black-blue-pink |
+| Brunswick Rhino | Red/Black/Gold Pearl | https://brunswickbowling.com/products/balls/current/rhino-red-black-gold-pearl |
+| Hammer Arctic Vibe | only one | https://hammerbowling.com/products/arctic-vibe |
+| Hammer Hammerhead | the solid, not Hammerhead Pearl | not confirmed: look on hammerbowling.com, then https://www.bowwwl.com/bowling-ball-database/hammer |
+| Storm Bionic | only one | https://www.stormbowling.com/storm-bionic-bowling-ball |
+| Storm Phaze II | the solid, not the Pearl | https://www.stormbowling.com/storm-phaze-ii-bowling-ball |
+| Storm Ion Max Pearl | only one | https://www.stormbowling.com/storm-ion-max-pearl-bowling-ball |
+| Hammer Black Widow Toxin | the solid | no page on the maker's current ball list; https://www.bowwwl.com/bowling-ball-database/hammer/black-widow-toxin |
+
+If a site refuses the download, do not work around it. Say which ball is missing and give the owner the page, so he can save the picture into `Downloads/hookline-balls`.
+
+## Use
+- Files stay in the git-ignored `client/public/balls/` and reach the server only with the deploy. Check with `git check-ignore` and `git status` before each commit. Never commit a picture, also not inside a test capture: a capture for the repository uses the plain-colour balls.
+- One front picture covers half a ball. Cut it to the circle, even out the studio highlight and the shading, and project it flat onto the front half and once more onto the back half, with a soft seam of about 10 degrees. Do not draw or generate logos or patterns.
+- Turn the ball so the logo is not hidden by the finger holes. The holes in the game stay where they are.
+- 1024 px at most, WebP, 1.5 MB for all twelve together. A missing picture falls back to plain colours without an error.
+- List the source page of every picture in `docs/plan/BALL-CREDITS.md`.
+
+Accept: the twelve balls side by side next to the makers' pictures, at rest and in four rolling positions, sent to the owner and not committed.
+
+The twelve balls and their physics come with S2.4. Collecting and preparing the pictures can be done before that.

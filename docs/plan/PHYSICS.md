@@ -41,7 +41,7 @@ Measured by the planning session with the branch model (side = 1/ratio; 제임�
 
 <a id="shared-lane"></a>
 ## Each player's own lane (plan change 1 - replaces the old shared-lane plan everywhere)
-Both players draw the same pattern at match start, but from then on each has his own oil grid, moved only by his own throws (practice throws included). True for CPU, two-player and online matches, including extra frames and reconnect. Server and the owning client agree on that player's own oil hash after every one of his own throws. Pattern name and length are shown before the match; nothing hints where to throw.
+Both players draw the same pattern at match start, but from then on each has his own oil grid, moved only by his own throws. True for CPU, two-player and online matches, including extra frames and reconnect. Server and the owning client agree on that player's own oil hash after every one of his own throws. The match intro shows only the pattern name and its length class; nothing hints where to throw.
 
 (The older "share one grid between both players" idea measured 1.8 boards of drift from 6 of my own throws vs only 0.3 from 6 of the opponent's - the owner decided a shared lane was not worth the server/client complexity when each player's own worn line is already the real skill test; own lanes also let two-player and online show two lanes side by side, UI.md#own-lanes.)
 

@@ -32,7 +32,7 @@ Judge by pictures from the real game cameras as well as from the side. S4.4 may 
 
 <a id="sound"></a>
 ## Sound
-Real recordings instead of generated ones. The feel to aim for is Nintendo Switch Sports; its files must not be used. The owner picks and downloads. Candidates on Freesound, seen as CC0 on 2026-12-29; check each licence again at download:
+Use recordings for effects. There is no recorded room ambience. The feel to aim for is Nintendo Switch Sports; its files must not be used. The owner picks and downloads. Candidates on Freesound, seen as CC0 on 2026-12-29; check each licence again at download:
 
 | Use | Id |
 | --- | --- |
@@ -47,9 +47,21 @@ Real recordings instead of generated ones. The feel to aim for is Nintendo Switc
 | Applause | 462362 |
 | Cheer | 264377 |
 | Pin machine | 675332 |
-| Room | 870829, licence not confirmed |
 
 - First hit: recording and level by ball speed and where it hits. Later pin contacts: single pin sound by force, limited in number.
 - Rolling follows speed, distance and left/right position, and gets dull in the gutter.
 - Feet and slide play when the foot touches the floor.
 - Compress to 2 MB in total. Load after the first screen. The game stays silent, not broken, if a file is missing.
+
+### Preparation (S4.6)
+
+Use the 11 supplied files in `Downloads/hookline-sounds`. Recheck every licence and document the source, author and licence in SOUND-CREDITS.md. Cut the pin machine (675332), separate hits (870831), individual footsteps (635058) and cheer (264377) into short clips. Balance levels, remove leading silence and compress the effects to 2 MB total. Provide a local listening page. Keep the originals out of Git and wait for the owner’s approval before integration.
+
+<a id="music"></a>
+## Music (S4.8)
+
+Five owner-made instrumental tracks (WAV or MP3): 01-title across title and menus, 02-match-a or 03-match-b during a match with the other track on rematch, 04-final from the last frame while the outcome is open, and 05-result once before a quiet return to 01-title.
+
+- Cross-fade for 0.8 s between throws. From release until the pins settle, lower music to about 35 percent, including strike and spare cuts.
+- Start only after the first input and pause while the tab is hidden. At music volume zero, load and play nothing. Settings has separate effects and music levels, each with ten steps saved in the browser. Hide either setting until its audio exists.
+- Cut loops on bar lines with no gap or click. Match levels. Target 60–120 s and at most 1.2 MB per track. Load after the first screen, one required track at a time. Keep music files git-ignored and send them only with deploy. The game works silently if a file is missing.

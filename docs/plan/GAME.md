@@ -22,7 +22,9 @@ CPU match (easy, normal, hard), two players on one laptop, practice, online 1:1 
 Exactly 2 different balls, any tiers. A plastic ball is not required: two hook balls make spares harder, and that is a choice. The first ball is preselected on a fresh rack, the second on the second throw. The CPU also carries 2 and prefers the straighter one for spares.
 
 ## Practice
-Two unscored throws per player before each scored match, on the lane that will be used, so they also change the oil. Skippable. Online, both players take them in turn.
+A match starts with the first scored throw. The 혼자 연습 menu entry stays.
+
+At match start, show the actual oil pattern name and length class once for about 2 s. Space or a click skips it. Up to 37 ft is 짧음, 38 to 42 ft is 보통, and 43 ft or longer is 긺. Show no volume, ratio, or advice. This notice begins after the ten patterns in S2.1 are available.
 
 ## Feedback
 - After a throw: pins and one short line of fact, such as 포켓 적중, 얇게 맞음, 두껍게 맞음, 브루클린, 거터.
@@ -30,4 +32,6 @@ Two unscored throws per player before each scored match, on the lane that will b
 - The opponent's full path stays visible for a moment. On a shared lane it is information.
 
 ## Coach
-The key list opens with the ? button in a match and from the pause menu; nowhere else, never by itself.
+The key list opens with the ? button in a match or from the pause menu.
+
+On the first match in this browser, show a separate three-step coach for stance, aim spot and the Space hold (screen 35). Each step closes after completion. The player can close it at any time.

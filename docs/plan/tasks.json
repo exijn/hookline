@@ -555,7 +555,9 @@
     "Shown after every throw: 1.0 s at frame end, 0.6 s mid-frame, Space skips",
     "Late strike and spare totals fill in order; numbers match shared scoring in a test",
     "Time from pins stopping to next aim is not longer than before by more than 0.3 s",
-    "Scoreboard cut uses the approved style"
+    "Scoreboard cut uses the approved style",
+    "Use screen 34; an unresolved strike or spare shows marks without a total",
+    "Approved image and game capture side by side at 1440x810; check 1280x720 and 1366x768 and list all remaining differences"
    ],
    "unlock": [],
    "waitsForOwner": null,
@@ -567,14 +569,14 @@
   {
    "id": "S3.4",
    "stage": "S3",
-   "title": "Practice throws and first-match coach",
+   "title": "First-match coach",
    "deps": [
     "S2.8"
    ],
-   "doc": "docs/plan/GAME.md#practice",
+   "doc": "docs/plan/UI.md#more-screens",
    "accept": [
-    "2 unscored throws each before every scored match, skippable",
-    "Coach teaches stance, spot and the Space hold"
+    "Screen 35 guides stance, aim spot and Space hold in the first match only; each step closes on completion and the player can dismiss the coach at any time",
+    "Approved image and game capture side by side at 1440x810; check 1280x720 and 1366x768 and list all remaining differences"
    ],
    "unlock": [],
    "waitsForOwner": null,
@@ -850,13 +852,14 @@
    ],
    "doc": "docs/plan/ROSTER.md#designs",
    "accept": [
-    "Images load from a git-ignored folder; the game still builds and runs without them, with plain colours",
-    "No design file and no maker logo is in the repository"
+    "Twelve maker-authorized ball designs are compared at rest and four rolling positions and shared privately",
+    "WebP files stay git-ignored, at most 1024 px and 1.5 MB total; missing files fall back to plain colours",
+    "BALL-CREDITS.md lists the sources; no maker images or logos are committed"
    ],
    "unlock": [
     "client/src/scene.js"
    ],
-   "waitsForOwner": "Put the image files the makers allowed into Downloads/hookline-balls",
+   "waitsForOwner": null,
    "status": "todo",
    "notes": [],
    "evidence": null,
@@ -867,15 +870,16 @@
    "stage": "S4",
    "title": "Recorded sound",
    "deps": [
-    "S3.6"
+    "S3.6",
+    "UI.11"
    ],
    "doc": "docs/plan/REALISM.md#sound",
    "accept": [
-    "Sounds follow physics events; total 2 MB or less; effects and background have separate volume",
-    "docs/plan/SOUND-CREDITS.md lists source, author and licence of every file"
+    "Check the licences of the 11 files, publish source and licence in SOUND-CREDITS.md, and prepare a local listening page for owner approval",
+    "Short, levelled effects start promptly, total 2 MB or less, and follow physics events after integration"
    ],
    "unlock": [],
-   "waitsForOwner": "Choose and download the sounds into Downloads/hookline-sounds",
+   "waitsForOwner": "Approve the local listening page before integrating the recordings",
    "status": "todo",
    "notes": [],
    "evidence": null,
@@ -904,6 +908,25 @@
    "verified": null
   },
   {
+   "id": "S4.8",
+   "stage": "S4",
+   "title": "Music",
+   "deps": [
+    "S4.6",
+    "UI.11"
+   ],
+   "doc": "docs/plan/REALISM.md#music",
+   "accept": [
+    "All five tracks loop ten times without a click and fit the size limit",
+    "Quick screen changes do not leave overlapping tracks; the 0.8 s transition and throw ducking follow the rules",
+    "Effects and music volume work independently; settings survive reload; muted music is never loaded"
+   ],
+   "unlock": [],
+   "waitsForOwner": "Put the five tracks into Downloads/hookline-music and approve the listening page",
+   "status": "todo",
+   "notes": []
+  },
+  {
    "id": "S5.1",
    "stage": "S5",
    "title": "Deciding moments",
@@ -912,7 +935,9 @@
    ],
    "doc": "docs/plan/MODES.md#moments",
    "accept": [
-    "In the last two frames one line says what is needed, computed from real scoring and covered by unit tests"
+    "In the last two frames one line says what is needed, computed from real scoring and covered by unit tests",
+    "Use approved screen 36",
+    "Approved image and game capture side by side at 1440x810; check 1280x720 and 1366x768 and list all remaining differences"
    ],
    "unlock": [
     "client/src/scene.js"
@@ -933,7 +958,9 @@
    "doc": "docs/plan/MODES.md#moments",
    "accept": [
     "Neon fills with a streak and goes out when it ends",
-    "A converted split gets a strike-level celebration"
+    "A converted split gets a strike-level celebration",
+    "Use approved screen 37",
+    "Approved image and game capture side by side at 1440x810; check 1280x720 and 1366x768 and list all remaining differences"
    ],
    "unlock": [
     "client/src/scene.js"
@@ -954,7 +981,9 @@
    "doc": "docs/plan/MODES.md#challenge",
    "accept": [
     "Ten opponents, each with a different ball and pattern, progress kept in the browser",
-    "No stat rewards"
+    "No stat rewards",
+    "Use approved screen 38",
+    "Approved image and game capture side by side at 1440x810; check 1280x720 and 1366x768 and list all remaining differences"
    ],
    "unlock": [],
    "waitsForOwner": null,
@@ -972,7 +1001,9 @@
    ],
    "doc": "docs/plan/MODES.md#spares",
    "accept": [
-    "Stages from single pins to splits; every stage proven solvable by script"
+    "Stages from single pins to splits; every stage proven solvable by script",
+    "Use approved screen 39",
+    "Approved image and game capture side by side at 1440x810; check 1280x720 and 1366x768 and list all remaining differences"
    ],
    "unlock": [],
    "waitsForOwner": null,
@@ -992,7 +1023,9 @@
    "accept": [
     "Strike, spare and pocket rates match a hand-checked game",
     "Works when browser storage is blocked",
-    "Online account ID is the name; offline records stay in the browser without an account"
+    "Online account ID is the name; offline records stay in the browser without an account",
+    "Use approved screen 40",
+    "Approved image and game capture side by side at 1440x810; check 1280x720 and 1366x768 and list all remaining differences"
    ],
    "unlock": [],
    "waitsForOwner": null,
@@ -1368,6 +1401,80 @@
    "notes": [],
    "evidence": null,
    "verified": null
+  },
+  {
+   "id": "UI.9",
+   "stage": "UI",
+   "title": "Match cuts and lane state",
+   "deps": [
+    "UI.4",
+    "UI.5"
+   ],
+   "doc": "docs/plan/UI.md#more-screens",
+   "accept": [
+    "Capture a spare, a gutter ball and a ten-frame match with a three-mark last frame",
+    "Lane state changes after a throw and matches the real grid; no aiming advice",
+    "Approved image and game capture side by side at 1440x810; check 1280x720 and 1366x768 and list all remaining differences"
+   ],
+   "unlock": [],
+   "waitsForOwner": null,
+   "status": "todo",
+   "notes": []
+  },
+  {
+   "id": "UI.10",
+   "stage": "UI",
+   "title": "Online clock, forfeits and connection screens",
+   "deps": [
+    "UI.7"
+   ],
+   "doc": "docs/plan/UI.md#online-clock",
+   "accept": [
+    "Two clients verify a 20 s auto-throw, an interrupted hold, three consecutive misses and a manual-throw reset",
+    "Two clients verify a 60 s loss, a return within 60 s, all wording for screens 31 and 32, and an accepted and refused rematch",
+    "Use short clocks through a test option; bump the protocol when messages change",
+    "Approved image and game capture side by side at 1440x810; check 1280x720 and 1366x768 and list all remaining differences"
+   ],
+   "unlock": [],
+   "waitsForOwner": null,
+   "status": "todo",
+   "notes": []
+  },
+  {
+   "id": "UI.11",
+   "stage": "UI",
+   "title": "Settings, leaving and online record",
+   "deps": [
+    "UI.10"
+   ],
+   "doc": "docs/plan/ACCOUNTS.md#online-record",
+   "accept": [
+    "Migration preserves every existing account; a match saves exactly once even after reconnect; the client cannot submit results",
+    "Account deletion requires our Origin and a valid session and removes live data; records are readable only by their owner",
+    "Approved image and game capture side by side at 1440x810; check 1280x720 and 1366x768 and list all remaining differences"
+   ],
+   "unlock": [],
+   "waitsForOwner": null,
+   "status": "todo",
+   "notes": []
+  },
+  {
+   "id": "UI.12",
+   "stage": "UI",
+   "title": "Oil notice",
+   "deps": [
+    "UI.1",
+    "S2.1"
+   ],
+   "doc": "docs/plan/UI.md#more-screens",
+   "accept": [
+    "Screen 24 shows the actual pattern name and length class at match start for about 2 s; Space or click skips",
+    "Approved image and game capture side by side at 1440x810; check 1280x720 and 1366x768 and list all remaining differences"
+   ],
+   "unlock": [],
+   "waitsForOwner": null,
+   "status": "todo",
+   "notes": []
   }
  ]
 }

@@ -27,7 +27,7 @@ It plays while the pins are being cleared, so it costs almost no time.
 4. Frames that this throw completes fill in from left to right, then the total counts up.
 5. One line with the difference, then the next turn.
 
-Frame end: 1.0 s, all five steps. Mid-frame: 0.6 s, steps 2 and 3 only. Every throw, Space skips. Online both screens show it, and it must not delay `aimReady` past the server's 8 s allowance. A strike replay, if any, plays before it.
+Screen 34. An open strike or spare shows the marks while its total is unresolved. Frame end: 1.0 s, all five steps. Mid-frame: 0.6 s, steps 2 and 3 only. Every throw, Space skips. Online both screens show it, and it must not delay `aimReady` past the server's 8 s allowance. A strike replay, if any, plays before it.
 
 <a id="menu"></a>
 ## Menus (UI.2)
@@ -62,7 +62,7 @@ Today only the menus react to the mouse; aiming and throwing are keyboard only. 
   - Cancel without throwing: Esc while holding, releasing the mouse outside the button, losing focus, or opening `?`. The aim of this turn stays, the gauge empties. Esc without a hold still pauses.
   - While holding, ignore key repeat and any change of ball or aim. Space used to skip a result must be released before it can fill the gauge.
   - Boxes have no numbers, only 약하게 to 강하게.
-  - Online the 40 s turn clock runs on. If it ends during a hold, cancel the hold; the server's own throw applies.
+  - Online the server runs a 20 s clock per throw, starting when the current client reports that it can aim. If it expires, cancel any gauge hold and use the current turn's last valid aim or neutral aim. Three consecutive misses by that player forfeit the match. A manual throw resets their misses.
   - A soft tick at each new box, a light pulse on the box. With reduced motion only the colour changes.
 - **No memory help. Every throw starts from the same state**, first and second ball alike: stance 20, spot 20, gauge empty.
   - Remove the per-ball stored aim (`p.aim`), `aimSnapshot` and the C key, `p.last` with the blue trace of the last path, and any mark of an earlier stance, spot or power.
@@ -84,7 +84,7 @@ Today only the menus react to the mouse; aiming and throwing are keyboard only. 
 Accept: a whole 5-frame match played by a script with the mouse only and again with the keyboard only gives the same score for the same aim and boxes; holds at the edges of every box give the right box; every cancel case above throws nothing; every throw of the match starts at 20, 20 and empty, also after a ball change on the last throw, a resume and a reconnect to a new turn; no trace of an earlier throw on any aiming screen; the golden throws are identical; no number for stance or spot on any aiming screen; the lane from foul line to pins is not covered while aiming; captures of 06 to 15 and 19 at the four sizes.
 <a id="flow"></a>
 ## Whole flow (UI.8)
-- All 19 screens captured on the real build at 1440 x 810 beside the approved picture, in `docs/shots/ui`.
+- Screens 01–19 captured on the real build at 1440 x 810 beside the approved picture, in `docs/shots/ui`.
 - Four sizes, no overlap, no cut text. Longest cases: 그레이스, 랜덤 상대, a 12-character ID, 300 points, 10 frames.
 - Frame time while aiming and rolling is not worse than before by more than 5%.
 - Online: two browsers, two accounts, invite link while logged out, a full match, a dropped connection.
@@ -132,3 +132,35 @@ Test with a script at 1280x720, 1366x768 and 1440x900 for all ten players and st
 <a id="own-lanes"></a>
 ## Players stand on their own lanes (S3.7)
 Once S2 replaces the shared lane with one oil grid per player (PHYSICS.md), the scene should show it: in two-player and online matches, two separate lanes are visible side by side, each carrying its own player's wear. CPU and solo/practice keep a single lane, since there is only one player's own line to read. Camera composition (SV.1) must stay readable with two lanes present.
+
+<a id="more-screens"></a>
+## Screens 20 to 40
+
+Text, position, size and colour come from `design2.js`. In its pictures the lane, the bowlers and the numbers are samples; in the game they are the live scene and the real values.
+
+| Screen | Behaviour |
+| --- | --- |
+| 20 spare | Same timing and rules as the strike cut (12). Reduced motion: opacity only |
+| 21 gutter | The result strip in grey. The rack picture shows the pins still standing, which is not always ten |
+| 22 settings | Opened from the title button and from the pause menu. 그래픽 three steps, 효과음 and 음악 ten steps each. Applied at once, kept in the browser in try/catch. The account part appears only when logged in. Until sound exists (S4.6), and until music exists (S4.8), hide the row that has nothing to control |
+| 23 leave | 취소 has the focus when it opens |
+| 24 oil notice | Needs the ten patterns (S2.1). Do not show it before that, and never show an invented name |
+| 25 lane state | While Tab is held, or toggled by the lane button top left. Drawn from the player's own real oil grid, not from the sample picture. No line, no spot, no advice |
+| 26 ten frames | Same scoreboard with ten cells, 560 px wide. The tenth frame can hold three marks |
+| 27, 28 clock | Only online. Mine and the opponent's turn both show it. The last 5 s use the big form; the words 곧 자동으로 던집니다 only on my own turn |
+| 29 opponent lost | Counts down the real 60 s from the server |
+| 30 I am lost | No countdown while the server cannot be reached. Returns to the match by itself |
+| 31 closed room | Wording by cause: 이미 끝난 방입니다, 방이 가득 찼습니다, 없는 방입니다 |
+| 32 opponent left | Wording by cause: 상대가 경기를 나갔습니다, 상대가 돌아오지 않았습니다, 상대가 3번 연속 던지지 못했습니다. The player who forfeited sees 기권패 with his own cause |
+| 33 rematch | Both must agree. If the other leaves, say so and leave 새 경기 and 처음 화면 |
+| 34 scoreboard cut | After every throw, short (S3.2). A frame with an open strike or spare shows its marks and no total yet |
+| 35 first match | Three steps: stance, aim spot, hold Space. Only in the first match on this browser, closes by itself when the step is done, can be closed at any time |
+| 36, 37 | S5.1, S5.2. 스트라이크면 역전! only when the real score makes it true |
+| 38, 39, 40 | S5.3, S5.4, S5.5 |
+
+<a id="online-clock"></a>
+## Online clock and connection (UI.10)
+
+The server pauses the turn clock during a disconnect. A player has 60 s to return before the other wins. Both players must agree to a rematch. If the other player leaves, show that they left and offer 새 경기 and 처음 화면.
+
+For each new screen task, save a side-by-side capture at 1440×810, check 1280×720 and 1366×768, and list remaining differences. Use the coordinates, colours and wording in `design/design2.js` and the approved `design/screens-more.jpg`. The game uses the live scene and actual values.

@@ -24,5 +24,5 @@ export function designParts(K) {
   const segs=(p,x,y,v,c=YEL)=>{for(let i=0;i<10;i++)para(p,x+i*22,y,24,14,6,i<v?c:WH,i<v?1:.16,0,0,1,'눈금')};
   const wood=(y)=>`<path d="M0 ${y}H1440V810H0Z" fill="#0a1036"/><path d="M560 ${y}H880L1230 810H210Z" fill="#d99a4e"/><path d="M640 ${y}H672L466 810H338ZM768 ${y}H800L1102 810H974Z" fill="#c9873b"/><path d="M544 ${y}H560L210 810H150ZM880 ${y}H896L1290 810H1230Z" fill="#05081f"/>`;
   const art=(F,y=470)=>K.svg(F,S(1440,810,stripes(1440,810,.5)+wood(y)+`<path d="M0 ${y}H1440" stroke="#${NV}" stroke-width="14"/><path d="M0 ${y+9}H1440" stroke="#${RED}" stroke-width="5"/>`),0,0,'배경 그림');
-  return {NV, BLU, RED, YEL, WH, GR, S, at, sk, para, cut, pin, burst, stripes, LOGO, ic, BL, GC, ball, PP, photo, btn, head, segs, wood, art};
+  return {NV, BLU, RED, YEL, WH, GR, S, IC, at, sk, para, cut, pin, burst, stripes, LOGO, ic, BL, GC, ball, PP, photo, btn, head, segs, wood, art};
 }

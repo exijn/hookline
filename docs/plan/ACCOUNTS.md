@@ -27,4 +27,10 @@ CPU, two players and practice never ask for an account.
 - Errors appear under the field and keep what was typed. Real `<form>`, labels, `autocomplete="username"`, `current-password`, `new-password`, Enter submits.
 - 05 shows both IDs and a small 로그아웃. 복사 copies the link and says so.
 
-Accept, in a new `tests/accounts.mjs` added to `verify full`: sign-up, login, logout, taken ID, bad ID, short password, wrong password, limits, foreign Origin, too large body, expired and forged session, same account twice in a room, data still there after a restart, no password or token in any log or answer. `tests/online.mjs` signs up two test accounts in a temporary folder. Never create test accounts on the live site beyond two, and delete them afterwards.
+Accept, in a new `tests/accounts.mjs` added to `verify full`: sign-up, login, logout, taken ID, bad ID, short password, wrong password, limits, foreign Origin, too large body, expired and forged session, same account twice in a room, data still there after a restart, no password or token in any log or answer. `tests/online.mjs` signs up two test accounts in a temporary folder. Never create test accounts on the live site.
+
+<a id="online-record"></a>
+## Online record and account deletion (UI.11)
+
+- Each account holder can read their own wins, losses and best score. The server records a finished match once, including after a reconnect. A forfeit or lost connection records a win and a loss and does not update best score. If both leave, save nothing. No ranking or list of other players.
+- 회원 탈퇴 in settings asks once for confirmation (screen 23), with 취소 focused. Require a valid session and our own Origin. If a match for that account is running, display the reason and refuse deletion. Otherwise remove the account, sessions and record from live storage. Copies expire as the seven daily backups rotate.
