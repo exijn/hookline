@@ -1548,6 +1548,10 @@
     {
      "at": "2026-12-29 16:21Z",
      "text": "First merged full verify exposed a UI.13 loading-overlay race in UI.2/UI.3 browser tests at 1280x720; #boot was still visible over controls. Tests now wait for #boot to hide before interacting. Targeted production-server reruns: UI.2 all five sizes plus keyboard passed; UI.3 18/18 passed (mouse and keyboard both scored 95). Re-running full verify."
+    },
+    {
+     "at": "2026-12-29 16:34Z",
+     "text": "Deployed main@f1140d3 once as release 20261230013148 after full verify (567s) and rooms:0. Saved a pre-deploy SQLite copy under /var/lib/hookline. Live page and healthz 200, anonymous /api/me 401, invalid login 401; account count 0 before/after (no existing account available for a valid live login, and no live test account created). Damapan 200 and Shuttle 000 unchanged. Pruned only the oldest Hookline release, leaving 5."
     }
    ],
    "evidence": "Migration: 2 legacy accounts in JSON and SQLite survived; record saved once after duplicate call and reconnect; forfeit 1W/1L and best unchanged. Delete: active match 409, missing session 401, foreign Origin 403, owner record 200, other user's record unavailable; data and sessions removed, other account survives restart. Screens 22/23 captured at 1440x810, 1280x720, 1366x768 with zero page errors and cancel focused. Differences from approved art: sound/music rows hidden per request, their area is empty; panel/buttons are rectangular rather than fully cut corners, and account record text is added. Quick verify passed in 54s.",
