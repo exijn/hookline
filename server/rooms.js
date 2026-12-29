@@ -8,7 +8,7 @@ import {randomBytes} from 'node:crypto';
 
 await ready;
 
-export const TURN_SECONDS = 40;
+export const TURN_SECONDS = 20;
 export const RECONNECT_SECONDS = 60;
 export const IDLE_ROOM_MS = 10 * 60 * 1000;
 export const MAX_ROOMS_PER_IP = 20;
@@ -35,8 +35,8 @@ function emptyPlayer() {
   return {
     ws: null, token: null, ip: null, accountId: null, name: '', connected: false,
     charIdx: null, bag: null, oil: null, rolls: [], fresh: true, extra: null, throws: 0,
-    lastAim: null, // {board, ang, power, ballSlot} - used for the 40s auto-throw
-    disconnectTimer: null, rematchWanted: false
+    lastAim: null, // {board, ang, power, ballSlot} - used for the current turn?s auto-throw
+    disconnectTimer: null, disconnectedUntil: null, misses: 0, rematchWanted: false, left: false
   };
 }
 
@@ -51,6 +51,9 @@ export class Room {
     this.phase = 'lobby'; // lobby -> playing -> (off2 ->) over
     this.off2 = false;
     this.turnTimer = null;
+    this.clock = null;
+    this.turnId = 0;
+    this.end = null;
     this.createdAt = Date.now();
     this.lastActivity = Date.now();
   }
@@ -87,6 +90,7 @@ export function sweepIdleRooms(now = Date.now()) {
     if (now - room.lastActivity > IDLE_ROOM_MS) {
       for (const p of room.players) p.ws?.close(1000, 'idle');
       clearTimeout(room.turnTimer);
+      room.players.forEach(p => clearTimeout(p.disconnectTimer));
       rooms.delete(code);
       roomsByIp.get(room.ip)?.delete(code);
       removed.push(code);

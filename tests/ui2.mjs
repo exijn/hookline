@@ -78,6 +78,7 @@ try {
     if (save) await capture(page, '04');
     await page.locator('#s2start').click();
     await page.waitForFunction(() => window.__g.st.mode === 'aim', null, {timeout: 30000});
+    assert.equal(await stage.isVisible(), false, 'setup menu closes after match starts');
     await page.evaluate(() => {
       window.__g.show('title');
       window.__g.opponentDraw(1, 8);
@@ -98,6 +99,7 @@ try {
   await page.keyboard.press('Enter');
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => window.__g.st.mode === 'aim', null, {timeout: 30000});
+  assert.equal(await page.locator('#stage2').isVisible(), false, 'keyboard start closes setup menu');
   console.log('PASS keyboard starts match');
   assert.deepEqual(errors, []);
 } finally {

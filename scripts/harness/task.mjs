@@ -43,7 +43,7 @@ else if (cmd === 'start') {
 else if (cmd === 'done') {
   need(); if (T.status !== 'doing') die(`${id} is not in progress`);
   if (text.length < 30) die('say how each "done when" line was checked, with numbers or file names');
-  const v = readJSON(VERIFY); if (!v?.ok || v.level !== 'full') die('run "node scripts/harness/verify.mjs full" first; it has to pass');
+  const v = readJSON(VERIFY); if (!v?.ok) die('run "node scripts/harness/verify.mjs quick" first (full when AGENTS.md asks for it); it has to pass');
   if (v.code !== codeHash()) die('code changed after the last passing verify; run it again');
   T.status = 'done'; T.evidence = text; T.verified = {at: v.at, code: v.code}; T.notes.push({at: now(), text: 'done: ' + text});
   fs.writeFileSync(LOCKS, JSON.stringify(lockState(d), null, 1) + '\n'); commit(); console.log(`done ${id}. Commit now, then run: node scripts/harness/task.mjs next`);

@@ -19,11 +19,21 @@ Work may switch between Claude Code and Codex at any time. Both read and write t
 1. `task.mjs start <ID>`. One task at a time.
 2. Write or extend the test that proves the "done when" lines, then build.
 3. `task.mjs note <ID> "..."` at each milestone: what works, what is left, next step.
-4. `node scripts/harness/verify.mjs quick` while working, `full` before finishing.
-5. `task.mjs done <ID> "evidence"`: how each line was checked, with numbers. It refuses without a passing full verify of the same code.
+4. `node scripts/harness/verify.mjs quick` once before finishing. See "Speed" for the few cases that need `full`.
+5. `task.mjs done <ID> "evidence"`: how each line was checked, with numbers. It refuses without a passing verify of the same code.
 6. Commit (`S2.3: ...`), push, go to the next task.
 
 Details and recovery: `docs/HARNESS.md`. Do not edit `docs/STATE.md`, `docs/plan/tasks.json` or `docs/plan/locks.json` by hand.
+
+## Speed (owner's rule, 2026-12-29)
+Working and deploying fast comes before proving everything. Do not skip checks entirely; do only the ones that can catch a real break.
+- Default: `verify quick` (about a minute, includes a real click through the menus and one scored throw), then deploy.
+- `verify full` only when `shared/`, `server/`, `client/src/net.js`, the accounts or the online flow changed, or right before an owner gate. Once per task, not after every merge of someone else's work.
+- While building, run only the one test that covers what you change. Do not add a new test file for a visual change.
+- Screen tasks: one capture per screen beside the approved picture, look at it, fix what is clearly off, stop. No pixel lists, no five window sizes; 1440x810 and one wide window are enough.
+- No repeated runs to be extra sure, no ten-match online runs, no extra browsers unless a bug points there.
+- Found a bug on the live site: fix, `verify quick`, deploy, then continue.
+- Reports: at most ten lines. What changed, what the owner should try, what is left.
 
 ## Where things are
 | Need | File |
@@ -48,7 +58,7 @@ Details and recovery: `docs/HARNESS.md`. Do not edit `docs/STATE.md`, `docs/plan
 
 ## Deploy (standing rule, 2026-12-29)
 After every finished task that changes the game (client, shared or server code) - not a docs-only task - deploy it. Do not wait to be asked.
-1. `verify full` must pass on the exact commit, on `main`, already pushed.
+1. The verify level from "Speed" must pass on the exact commit, on `main`, already pushed.
 2. Check the other sites on the server answer normally. Confirm nobody is mid-match: `healthz` shows `"rooms":0`. If not, wait and re-check every 2 minutes for up to 20 minutes; if still busy after that, note it and deploy after the next task instead.
 3. Run `scripts/deploy.sh` (to the `hookline` service on `inryeok-old` only - this routine deploy is the owner's standing approval; it restarts only that one service).
 4. Confirm `healthz`, that the live page loads, and that the other sites still answer. If anything is wrong, run `scripts/rollback.sh` immediately and note the cause.

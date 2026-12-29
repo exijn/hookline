@@ -33,6 +33,7 @@ run('plan is consistent', ['scripts/harness/task.mjs', 'check']);
 run('build', ['npm', 'run', 'build']);
 run('unit tests', ['npm', 'test']);
 run('golden throws', ['npm', 'run', 'test:golden']);
+run('smoke: menus, start and one throw in all three offline modes', ['tests/smoke.mjs']);
 
 if (level === 'full') {
   const port = await new Promise(r => { const s = net.createServer().listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => r(p)); }); });
@@ -45,6 +46,8 @@ if (level === 'full') {
     run('accounts: HTTP, WebSocket, storage and restart', ['tests/accounts.mjs']);
     run('bad input never kills the server', ['tests/malformed.mjs'], {URL});
     run('browser: CPU, two players, pause, restart', ['tests/browser.mjs'], {URL});
+    run('UI.10: clock, missed turns, disconnect and rematch', ['tests/online-clock.mjs']);
+    run('UI.10: online overlay layout and clock interrupts a hold', ['tests/ui10-browser.mjs']);
     run('online: account screens, matching score and oil, reconnect', ['tests/online.mjs'], {URL, MATCHES: process.env.MATCHES || '3'});
     run('character screen: head/feet margins at 3 sizes', ['tests/camera-margins.mjs'], {URL});
     run('aim cameras: unobstructed, coverage, ball visible', ['tests/camera-aim.mjs'], {URL});

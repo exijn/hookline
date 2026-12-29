@@ -15,6 +15,7 @@ import {onlineAccount, renderOnline} from './login.js';
 import {mountStage, icon, ballSvg, YEL, WH, laneMapSvg, laneMapInv, LANEMAP_STANCE_Y, LANEMAP_SPOT_Y, pinSvg} from './ui.js';
 import {renderTitle, renderPlayer, renderBag, renderSetup, renderOpponentDraw} from './menus.js';
 import {renderResultBand, renderCelebration, renderKeyList, renderPause, renderEnd} from './match-screens.js';
+import {roomReasons, showClock, showConnection, showClosedRoom, showForfeit, showRematch} from './online-ui.js';
 
 const $ = i => document.getElementById(i), test = location.hash === '#test', reduced = matchMedia('(prefers-reduced-motion:reduce)').matches, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const R = new T.WebGLRenderer({canvas: $('c'), antialias: false, powerPreference: 'high-performance'});
@@ -121,19 +122,14 @@ function topHudHTML() {
 function hud() {
   if (!PL.length || st.mode === 'menu') return;
   const p = me(), a = aimOf(p), N = game.N;
-  if (game.kind === 'online' && p.human && st.mode === 'aim') {
-    const now = performance.now();
-    // power is only ever decided at release; a fixed middle value here is just the auto-throw
-    // fallback's input if the 40s clock runs out before any throw (see server/index.js#defaultAim).
-    if (!hud.lastAimSend || now - hud.lastAimSend > 200) { hud.lastAimSend = now; Net.send({t: 'aim', board: a.board, ang: a.ang, power: CPU_POWER, ballSlot: p.b}); }
-  }
+  if (game.kind === 'online' && p.human && st.mode === 'aim') queueOnlineAim();
   $('sheet').innerHTML = PL.map((q, k) => {
     const f = score(q.rolls, N), fr = frameNowOf(q), over = f[N - 1].s != null;
     return `<div class="row${k ? ' r' : ''}${k === st.cur ? ' now' : ''}"><img src="char/${PEOPLE[q.c].id}_p.jpg" alt=""><div class="nm">${q.name}</div><ol>${f.map((x, i) => `<li class="${i === fr && !over ? 'on' : ''}"><small>${x.m.join('') || '&nbsp;'}</small><b>${x.s ?? '&nbsp;'}</b></li>`).join('')}</ol><strong>${liveOf(q)}</strong></div>`;
   }).join('');
   if (p.human && st.mode === 'aim') {
     $('aimstrip').innerHTML = aimStripHTML(p, a);
-    $('ballhud').innerHTML = ballHudHTML(p); $('ballhud-btn').onclick = () => { if (!st.holding) { p.b = (p.b + 1) % 3; A.ball.material = mat(p.bag[p.b]); hud(); } };
+    $('ballhud').innerHTML = ballHudHTML(p); $('ballhud-btn').onclick = () => { if (!st.holding && !networkBlocksAim()) { p.b = (p.b + 1) % 3; A.ball.material = mat(p.bag[p.b]); hud(); } };
     $('gauge').innerHTML = gaugeHTML();
     const tb = $('throwBtn'); tb.onpointerdown = e => { e.preventDefault(); startHold(); }; tb.onpointerup = releaseHold; tb.onpointerleave = () => { if (st.holding) cancelHold(); };
     drawLaneMap(p, a);
@@ -159,14 +155,21 @@ function drawGauge() {
 // stance/spot/ball and Space-to-skip are all ignored; Esc, losing focus, opening the key list, or
 // (online) the ball change button all cancel without throwing.
 function startHold() {
-  const p = me(); if (!p || !p.human || st.mode !== 'aim' || st.holding) return;
+  const p = me(); if (!p || !p.human || st.mode !== 'aim' || st.holding || networkBlocksAim()) return;
   st.holding = true; st.holdT = 0; click(); drawGauge();
 }
 function cancelHold() { if (!st.holding) return; st.holding = false; st.holdT = 0; drawGauge(); }
 function releaseHold() {
   if (!st.holding) return;
-  const p = me(); st.power = boxFromHold(st.holdT); st.holding = false; st.held_ = 0; oilM.visible = false;
-  st.mode = 'swing'; st.t = 0; throwView(p, 0); cut(); hud();
+  const p = me(), power = boxFromHold(st.holdT);
+  cancelHold(); st.held_ = 0; oilM.visible = false;
+  if (game.kind === 'online' && p.human) {
+    if (networkBlocksAim()) return;
+    const {board, ang} = aimOf(p);
+    onl.submitting = Net.send({t: 'throw', turn: onl.turnId, board, ang, power, ballSlot: p.b});
+    return;
+  }
+  st.power = power; st.mode = 'swing'; st.t = 0; throwView(p, 0); cut(); hud();
 }
 
 // -- aim line: only as far as the aim spot (15ft), board numbers the player can read. After the throw, the full path.
@@ -229,17 +232,11 @@ function toAim() {
   p.aim = p.human || p.net ? {board: 20, ang: 0} : {board: lineFor(p.c, p.bag[p.b])[0], ang: lineFor(p.c, p.bag[p.b])[1]};
   st.aimGlided = false; st.aimStripT = 0; st.holding = false; st.holdT = 0; turnStartView(p); cut(); // wide turn-start shot; the first arrow key glides to cutAim()
   A.drawLED(); A.ball.visible = A.blob.visible = true; A.ball.material = mat(p.bag[p.b]); A.ball.quaternion.set(0, 0, 0, 1);
-  if (p.net) {
-    // Online opponent: a throwInput for this turn may have already arrived (and queued) while we
-    // were still animating the previous throw, under real network latency - apply it right away.
-    const qi = pendingThrows.findIndex(m => m.by === st.cur);
-    if (qi >= 0) applyNetThrow(p, pendingThrows.splice(qi, 1)[0]);
+  if (!p.human && !p.net) p.job = think(p);
+  else if (p.human && p.fresh && p.b === 2) p.b = 0;
+  if (game.kind === 'online') {
+    if (!playQueuedThrow() && p.human) Net.send({t: 'aimReady'});
   }
-  else if (!p.human) p.job = think(p);
-  else if (p.fresh && p.b === 2) p.b = 0;
-  // Online: tell the server we can actually aim now, so its 40s clock starts here - not the moment
-  // it sent the result, while we might still be watching the previous throw's animation.
-  if (p.human && game.kind === 'online') Net.send({t: 'aimReady'});
   A.ball.material = mat(p.bag[p.b]); hud();
 }
 // CPU: same physics as a player, searched ahead against the true lane state, then thrown with a per-level aim error
@@ -253,7 +250,6 @@ function* think(p) {
 }
 function launch() {
   const p = me(), a = aimOf(p), o = parFor(p, a, st.power);
-  if (game.kind === 'online' && p.human) Net.send({t: 'throw', board: a.board, ang: a.ang, power: st.power, ballSlot: p.b});
   st.lane = new LaneBall(o, ballOf(p), p.oil); p.throws++;
   st.shot0 = {v: o.v * 3.6, rpm: Math.round(o.rpm)};
   st.rec = []; st.off = A.ball.position.clone().sub(new T.Vector3(o.x, RB, 0));
@@ -378,6 +374,7 @@ function throwView(p, u = 1) {
 }
 
 function tick(dt) {
+  if (game.kind === 'online') updateOnlineLayer();
   st.clock += dt; st.t += dt; if (st.aimStripT > 0) st.aimStripT -= dt; if (st.mode === 'load') return;
   if (st.mode === 'menu') { stage(dt); }
   else {
@@ -508,12 +505,24 @@ function saveSetup(key, index) {
 function view() {
   const s = ui.s;
   const st2 = getStage2(); $('stage2').style.display = 'block';
+  // Full-art screens fill the whole window; player and ball choice show the live 3D scene.
+  $('stage2').style.background = s === 'char' || s === 'bag' ? '' : 'linear-gradient(#1537b4 50%, #0a1036 50%)';
   if (s === 'online') {
     const session = onl;
+    if (Object.hasOwn(roomReasons, onl.error)) {
+      showClosedRoom(st2, onl.error, newOnlineMatch, leaveOnline);
+      return;
+    }
     renderOnline(st2, {...onl, photo: onl.status === 'created-waiting' ? 'james' : PEOPLE[pick[0]].id}, {
       back, retry: () => enterOnline(onl.N),
       logout: () => { if (onl === session && game.kind === 'online') leaveOnline(); }
     });
+    return;
+  }
+  // Online forfeit/rematch own their own modal over #online-layer, not this stage2 end screen.
+  if (s === 'end' && game.kind === 'online' && (onl.forfeit || onl.rematchOpen)) {
+    st2.replaceChildren();
+    updateOnlineLayer();
     return;
   }
   const active = document.activeElement;
@@ -533,13 +542,17 @@ function view() {
       frames: game.N, current: ui.i, busy, back, start, change: saveSetup});
   } else if (s === 'pause') {
     renderPause(st2, {graphics: ['낮음', '보통', '높음'][Q], resume, keys: showKeys,
-      cycleGraphics: () => { nextQ(); view(); }, quit: () => { PL = []; resetPins(); show('title'); }});
+      cycleGraphics: () => { nextQ(); view(); },
+      quit: () => { if (game.kind === 'online') leaveOnline(); else { PL = []; resetPins(); show('title'); } }});
   } else if (s === 'end') {
     const rows = PL.map((p, i) => {
       const f = score(p.rolls, game.N);
       return {player: p.c, marks: f.map(x => x.m.join('') || ''), perFrame: f.map(x => x.s), final: totalOf(p), side: i, lead: i === st.winner};
     });
-    renderEnd(st2, {rows, reason: onl.endReason, restart: start, rechoose: () => show('char', 0), titleScreen: () => show('title')});
+    const online = game.kind === 'online';
+    renderEnd(st2, {rows, reason: onl.endReason, rechooseLabel: online ? '새 경기' : '선수 고르기',
+      restart: online ? requestRematch : start, rechoose: online ? newOnlineMatch : () => show('char', 0),
+      titleScreen: online ? leaveOnline : () => show('title')});
   }
   if (label) [...st2.querySelectorAll('button')].find(button => button.getAttribute('aria-label') === label)?.focus();
 }
@@ -561,8 +574,22 @@ function enter() {
     else show('setup');
   }
   else if (s === 'setup') { if (i < rows().length) change(1); else start(); }
-  else if (s === 'end') { if (i === 0) start(); else if (i === 1) show('char', 0); else show('title'); }
-  else if (s === 'pause') { if (i === 0) resume(); else if (i === 1) showKeys(); else if (i === 2) { nextQ(); view(); } else { PL = []; resetPins(); show('title'); } }
+  else if (s === 'end') {
+    if (game.kind === 'online') {
+      if (i === 0) requestRematch();
+      else if (i === 1) newOnlineMatch();
+      else leaveOnline();
+    } else if (i === 0) start();
+    else if (i === 1) show('char', 0);
+    else show('title');
+  }
+  else if (s === 'pause') {
+    if (i === 0) resume();
+    else if (i === 1) showKeys();
+    else if (i === 2) { nextQ(); view(); }
+    else if (game.kind === 'online') leaveOnline();
+    else { PL = []; resetPins(); show('title'); }
+  }
 }
 function back() {
   const s = ui.s, k = ui.k;
@@ -573,14 +600,25 @@ function back() {
   else if (s === 'pause') resume();
   else if (s === 'online') leaveOnline();
 }
+function newOnlineMatch() {
+  const frames = onl.N;
+  leaveOnline();
+  enterOnline(frames);
+}
 function leaveOnline() {
   if (Net.roomCodeFromPath()) history.replaceState(history.state, '', '/' + location.search + location.hash);
-  stopReconnect(); Net.close(); Net.clearSession();
+  stopReconnect(); Net.send({t: 'leave'}); Net.close(1000); Net.clearSession();
   onl = {status: 'idle', code: null, token: null, you: 0, opponentName: null, error: null, lastResult: null, endReason: null};
-  show('title');
+  PL = []; resetPins();
+  show('title'); updateOnlineLayer();
 }
 function pause() { if (st.mode === 'menu' || st.mode === 'load') return; st.held = st.mode; st.heldT = st.t; show('pause'); }
-function resume() { closeFx(); document.body.classList.remove('menu'); st.mode = st.held; st.t = st.heldT; hud(); }
+function resume() {
+  closeFx();
+  document.body.classList.remove('menu'); st.mode = st.held; st.t = st.heldT;
+  if (game.kind === 'online' && st.mode === 'aim' && !playQueuedThrow() && me().human) Net.send({t: 'aimReady'});
+  hud();
+}
 async function start() {
   if (busy) return; busy = 1; if (ui.s === 'setup') view();
   try {
@@ -596,36 +634,114 @@ async function start() {
     turn(0);
     if (game.kind === 'solo') say('연습 모드', '화살표로 조준하고 Space로 던지세요. 결과를 보고 다음 투구를 고쳐 보세요.', 3400);
   } catch (e) { console.error(e); s2err('캐릭터를 불러오지 못했습니다. 인터넷 연결을 확인하고 경기 시작을 다시 눌러 주세요.'); }
-  busy = 0; if (ui.s === 'setup') view();
+  // Redraw only while the menu is still up (a failed start). After a good start the match is running
+  // and drawing the setup screen again would cover it.
+  busy = 0; if (st.mode === 'menu' && ui.s === 'setup') view();
 }
 // -- online 1:1: the server owns turn order, frame, score and oil state (server/rooms.js runs the
 // exact same shared/physics.js + shared/rules.js code). This client only sends the thrower's inputs
 // and replays whatever the network tells it; see client/src/net.js for the transport.
-// A dropped socket during a match retries with backoff until the server's own reconnect window
-// closes the room; the server side of 'resume'/'resync' already works, this only has to keep
-// calling it. RECONNECT_WINDOW_MS must match RECONNECT_SECONDS in server/rooms.js.
-const RECONNECT_WINDOW_MS = 60000, RECONNECT_DELAYS = [500, 1000, 2000, 4000];
-let reconnecting = false, reconnectDeadline = 0, reconnectN = 0, reconnectTimer = null;
-function stopReconnect() { reconnecting = false; clearTimeout(reconnectTimer); reconnectTimer = null; }
-function giveUpReconnect(reason) {
-  stopReconnect(); Net.clearSession();
-  onl.endReason = reason; st.winner = 1 - onl.you; st.mode = 'menu'; show('end');
+const RECONNECT_DELAYS = [500, 1000, 2000, 4000];
+let reconnecting = false, reconnectN = 0, reconnectTimer = null;
+let onlineLayer, overlayKey = '';
+function networkBlocksAim() {
+  return game.kind === 'online' && (reconnecting || onl.waiting?.length || onl.submitting);
 }
-function nextDelay() { const d = RECONNECT_DELAYS[reconnectN] ?? 5000; if (reconnectN < RECONNECT_DELAYS.length) reconnectN++; return d; }
+let lastAimSentAt = -Infinity, aimTimer;
+function queueOnlineAim() {
+  if (aimTimer || networkBlocksAim()) return;
+  const send = () => {
+    aimTimer = null;
+    const p = me();
+    if (game.kind !== 'online' || st.mode !== 'aim' || !p?.human || networkBlocksAim()) return;
+    const {board, ang} = aimOf(p);
+    Net.send({t: 'aim', turn: onl.turnId, board, ang, power: CPU_POWER, ballSlot: p.b});
+    lastAimSentAt = performance.now();
+  };
+  const delay = lastAimSentAt + 200 - performance.now();
+  if (delay > 0) aimTimer = setTimeout(send, delay);
+  else send();
+}
+function requestRematch() {
+  onl.rematchOpen = true;
+  if (!Net.send({t: 'rematch'})) onl.rematchRefused = true;
+  view();
+}
+function updateOnlineLayer() {
+  const root = $('online-layer');
+  const seconds = deadline => Math.max(0, Math.ceil((deadline - performance.now()) / 1000));
+  const clock = game.kind === 'online' && onl.clock;
+  const waiting = game.kind === 'online' && onl.waiting?.find(p => p.by !== onl.you);
+  const result = game.kind === 'online' && st.mode === 'menu' && ui.s === 'end';
+  let key = '', shade = 0, modal = false, paint;
+  if (result && onl.rematchOpen && PL.length === 2) {
+    key = 'rematch:' + JSON.stringify([onl.rematchWanted, onl.rematchRefused]);
+    shade = .35; modal = true;
+    paint = stage => showRematch(stage, {players: PL, me: onl.you, wanted: onl.rematchWanted || [false, false],
+      refused: onl.rematchRefused, fresh: newOnlineMatch, exit: leaveOnline});
+  } else if (result && onl.forfeit) {
+    key = 'forfeit:' + onl.forfeit + ':' + st.winner; modal = true;
+    paint = stage => showForfeit(stage, {opponent: PL[1 - onl.you], won: st.winner === onl.you, reason: onl.forfeit,
+      fresh: newOnlineMatch, exit: leaveOnline});
+  } else if (game.kind === 'online' && (reconnecting || waiting)) {
+    const left = reconnecting ? null : seconds(waiting.deadline);
+    key = 'connection:' + left; shade = .60; modal = true;
+    paint = stage => showConnection(stage, left);
+  } else if (clock && !result) {
+    const left = seconds(clock.deadline);
+    key = 'clock:' + clock.by + ':' + left;
+    const scale = Math.min(innerWidth / 1440, innerHeight / 810);
+    const stageLeft = (innerWidth - 1440 * scale) / 2;
+    const scoreboardLeft = ($('sheet').getBoundingClientRect().left - stageLeft) / scale;
+    paint = stage => showClock(stage, {seconds: left, mine: clock.by === onl.you, scoreboardLeft});
+  }
+  if (overlayKey === key) return;
+  overlayKey = key;
+  root.style.display = key ? 'block' : 'none';
+  root.toggleAttribute('data-modal', modal);
+  if (!paint) return;
+  onlineLayer ??= mountStage(root);
+  root.style.display = 'block';
+  root.firstElementChild.style.background = 'rgba(5,7,12,' + shade + ')';
+  onlineLayer.replaceChildren();
+  paint(onlineLayer);
+  if (result) onlineLayer.querySelector('button')?.focus();
+}
+function setClock(clock) {
+  onl.clock = clock && {...clock, deadline: performance.now() + clock.remainingMs};
+  updateOnlineLayer();
+}
+function setWaiting(waiting) {
+  onl.waiting = waiting.map(player => ({...player, deadline: performance.now() + player.remainingMs}));
+  if (onl.waiting.length) {
+    onl.submitting = false;
+    cancelHold();
+    st.held_ = 0;
+  } else if (st.mode === 'aim' && me()?.human) Net.send({t: 'aimReady'});
+  updateOnlineLayer();
+}
+function stopReconnect() { reconnecting = false; clearTimeout(reconnectTimer); reconnectTimer = null; }
+function giveUpReconnect(code) {
+  stopReconnect(); Net.clearSession();
+  onl.clock = null; onl.waiting = []; onl.status = 'error'; onl.error = code;
+  show('online'); updateOnlineLayer();
+}
 async function tryResume() {
   if (!reconnecting) return;
   const session = Net.loadSession();
-  if (!session) { giveUpReconnect('세션 정보를 찾을 수 없어 경기가 종료되었습니다'); return; }
-  try { if (!Net.isOpen()) await Net.connect(); Net.send({t: 'resume', code: session.code, token: session.token, protocol: PROTOCOL}); } catch {}
-  if (!reconnecting) return; // resumed, or gave up, while connecting
-  if (Date.now() >= reconnectDeadline) { giveUpReconnect('연결이 끊겨 경기가 종료되었습니다'); return; }
-  reconnectTimer = setTimeout(tryResume, nextDelay());
+  if (!session) { giveUpReconnect('room_not_found'); return; }
+  try {
+    if (!Net.isOpen()) await Net.connect();
+    if (reconnecting) Net.send({t: 'resume', code: session.code, token: session.token, protocol: PROTOCOL});
+  } catch {}
+  if (!reconnecting) return;
+  reconnectTimer = setTimeout(tryResume, RECONNECT_DELAYS[reconnectN++] ?? 5000);
 }
 function startReconnect() {
   if (reconnecting) return;
-  reconnecting = true; reconnectN = 0; reconnectDeadline = Date.now() + RECONNECT_WINDOW_MS;
-  say('연결이 끊겼습니다', '다시 연결을 시도합니다', 2000);
-  reconnectTimer = setTimeout(tryResume, nextDelay());
+  reconnecting = true; reconnectN = 0; onl.submitting = false;
+  cancelHold(); st.held_ = 0; updateOnlineLayer();
+  reconnectTimer = setTimeout(tryResume, RECONNECT_DELAYS[0]);
 }
 let netHandlersRegistered = false;
 function registerNetHandlers() {
@@ -639,7 +755,11 @@ function registerNetHandlers() {
   Net.on('opponentJoined', m => { onl.opponentName = m.name; if (onl.you === 0) show('char', 0); });
   Net.on('error', m => {
     onl.status = 'error'; onl.error = m.code === 'stale_client' ? '새 버전이 올라왔습니다. 새로고침 해주세요.' : m.code;
-    if (reconnecting && (m.code === 'bad_token' || m.code === 'room_not_found')) { giveUpReconnect('경기를 더 이상 이어갈 수 없어 종료되었습니다'); return; }
+    onl.submitting = false;
+    if (reconnecting && (m.code === 'bad_token' || Object.hasOwn(roomReasons, m.code))) {
+      giveUpReconnect(m.code === 'bad_token' ? 'room_closed' : m.code);
+      return;
+    }
     if (ui.s === 'online') view();
   });
   Net.on('start', onNetStart);
@@ -648,9 +768,22 @@ function registerNetHandlers() {
   Net.on('end', onNetEnd);
   Net.on('resync', onNetResync);
   Net.on('message', m => say(m.text, '', 2600));
-  Net.on('opponentReconnected', () => say('상대가 다시 연결했습니다', '', 1500));
+  Net.on('clock', message => { onl.turnId = message.turn; setClock(message.clock); });
+  Net.on('connection', message => setWaiting(message.waiting));
+  Net.on('rematchState', message => { onl.rematchWanted = message.wanted; updateOnlineLayer(); });
+  Net.on('rematchRefused', () => {
+    onl.rematchRefused = true;
+    if (onl.forfeit) return;
+    onl.rematchOpen = true;
+    if (ui.s === 'end') view();
+  });
   Net.on('_close', ev => {
-    if (game.kind !== 'online' || st.mode === 'menu') return;
+    if (game.kind !== 'online' || !PL.length) return;
+    if (st.mode === 'menu' && ui.s === 'end') {
+      if (onl.forfeit) return;
+      onl.rematchOpen = true; onl.rematchRefused = true; view();
+      return;
+    }
     if (ev && [1000, 1008, 1009].includes(ev.code)) return; // closed on purpose (idle, rate limit, oversized) - never retry
     startReconnect();
   });
@@ -681,7 +814,9 @@ async function enterOnline(N = 10) {
 }
 async function onNetStart(m) {
   const session = onl;
-  stopReconnect(); onl.endReason = null;
+  stopReconnect(); onl.endReason = null; onl.forfeit = null; onl.waiting = []; onl.clock = null;
+  onl.submitting = false; onl.rematchOpen = false; onl.rematchRefused = false; onl.rematchWanted = [false, false];
+  updateOnlineLayer();
   const ms = await Promise.all(m.players.map((pl, i) => getModel(pl.charIdx, m.players[0].charIdx === m.players[1].charIdx && i === 1)));
   if (onl !== session) return;
   hideAll(); await Promise.resolve();
@@ -698,38 +833,39 @@ async function onNetStart(m) {
 // can land a 'throwInput' while this client is still mid-animation on the previous throw).
 let pendingThrows = [];
 function applyNetThrow(p, m) {
+  cancelHold(); st.held_ = 0; onl.submitting = false;
   p.b = m.ballSlot; st.power = m.power;
   Object.assign(aimOf(p), {board: m.board, ang: m.ang});
-  st.mode = 'swing'; st.t = 0; throwView(p, 0); cut();
+  st.mode = 'swing'; st.t = 0; throwView(p, 0); cut(); hud();
+}
+function playQueuedThrow() {
+  if (pendingThrows[0]?.by !== st.cur) return false;
+  applyNetThrow(me(), pendingThrows.shift());
+  return true;
 }
 function onNetThrowInput(m) {
-  if (!PL.length) return;
-  const p = PL[m.by]; if (!p) return;
-  if (m.by === onl.you) {
-    // The server's echo of our own manual throw - we already started animating it locally the
-    // instant we sent 'throw', so st.mode is already past 'aim' and this is a no-op. If instead the
-    // 40s clock ran out without us throwing (m.auto), we are still in 'aim' (maybe mid gauge-hold)
-    // and must cancel the hold and play the server's forced throw ourselves.
-    if (st.mode === 'aim' && st.cur === m.by) { if (st.holding) cancelHold(); applyNetThrow(p, m); }
-    return;
-  }
-  if (!p.net) return;
-  if (st.mode === 'aim' && st.cur === m.by) applyNetThrow(p, m);
+  if (!PL.length) { pendingThrows.push(m); return; }
+  if (st.mode === 'aim' && st.cur === m.by && !pendingThrows.length) applyNetThrow(PL[m.by], m);
   else pendingThrows.push(m);
 }
-function onNetEnd(m) {
-  // A normal match end is already reached locally once this client's own deterministic finish()
-  // computes the same final scores (mirrors the server exactly) - forcing it here too could cut off
-  // this client's own in-flight animation for the deciding throw before it records the last roll.
-  // Only a forfeit (no corresponding local throw to trigger it) needs to be driven from the network.
-  if (!m.forfeit) return;
-  stopReconnect();
-  st.mode = 'menu'; st.winner = m.winner; onl.forfeit = true; onl.endReason = '상대방의 연결이 끊어져 승리했습니다'; show('end');
+function onNetEnd(m, resync = false) {
+  setClock(null); onl.waiting = []; onl.submitting = false;
+  if (!m.forfeit && !resync) return; // let the deciding throw finish locally
+  cancelHold(); stopReconnect();
+  if (m.winner == null) { giveUpReconnect('room_closed'); return; }
+  onl.forfeit = m.forfeit ? m.reason : null;
+  if (onl.forfeit) onl.rematchOpen = false;
+  st.winner = m.winner; show('end'); updateOnlineLayer();
 }
 async function onNetResync(m) {
   const session = onl;
   stopReconnect(); onl.endReason = null;
   onl.you = m.you; onl.code = m.code; game.kind = 'online'; game.N = m.N;
+  onl.turnId = m.turn;
+  onl.rematchWanted = m.rematch; onl.rematchRefused = m.rematchRefused;
+  onl.submitting = false;
+  setClock(m.clock);
+  setWaiting(m.waiting);
   if (m.phase === 'lobby') {
     onl.opponentName = m.players[1 - m.you].name;
     if (onl.opponentName) show('char', 0);
@@ -746,7 +882,8 @@ async function onNetResync(m) {
   PL.forEach(p => p.bag.forEach(mat));
   st.off2 = m.phase === 'off2'; st.win = 0; st.cutw = 0; st.after = null; st.deck?.free(); st.deck = null; guide.k = ''; st.rep = 0; pendingThrows = [];
   st.pins = m.pins; syncPinsVisual(st.pins); document.body.classList.remove('menu'); $('stage2').style.display = 'none';
-  turn(m.cur);
+  if (m.end) onNetEnd(m.end, true);
+  else turn(m.cur);
 }
 
 // -- background 3D behind the menu
@@ -770,7 +907,12 @@ addEventListener('keydown', e => {
   if (keysOpen) { if (e.code === 'Escape' && !e.repeat) hideKeys(); return; }
   if (st.mode === 'menu' && ui.s === 'online') { if (e.code === 'Escape') back(); return; }
   const c = e.code;
-  if (st.mode === 'menu' && e.target.matches?.('#stage2 .menu-action') && ['Enter', 'NumpadEnter', 'Space'].includes(c)) return;
+  if (e.target.matches?.('#online-layer button, #stage2 .menu-action') && ['Enter', 'NumpadEnter', 'Space'].includes(c)) return;
+  if (game.kind === 'online' && (reconnecting || onl.waiting?.length)) return;
+  if (st.mode === 'menu' && ui.s === 'end' && game.kind === 'online' && (onl.forfeit || onl.rematchOpen)) {
+    if (c === 'Escape') leaveOnline();
+    return;
+  }
   if (/^(Space|Arrow|Enter|Tab)/.test(c) && c !== 'Tab') e.preventDefault(); if (st.mode === 'load') return; audio();
   if (c === 'KeyG' && !e.repeat) { nextQ(); return; }
   if (st.mode === 'menu') {
@@ -789,7 +931,7 @@ addEventListener('keydown', e => {
   if (c === 'Slash' && !e.repeat) { openHelp(); return; }
   const p = me(); if (c === 'Tab') { e.preventDefault(); if (!e.repeat) { st.tabHeld = true; if (st.mode === 'aim' && p.human) { oilM.visible = !oilM.visible; if (oilM.visible) drawOil(); } if (st.mode === 'clear') hud(); } return; }
   if (st.mode === 'clear') { if (c === 'Space' && !e.repeat) st.fast = 2.6; return; }
-  if (!p.human || st.mode !== 'aim') return;
+  if (!p.human || st.mode !== 'aim' || networkBlocksAim()) return;
   // The first arrow key (stance or spot) glides the camera once to the lane view and holds it
   // there until release; Q/Tab never move it. docs/plan/UI.md#cameras.
   if (!st.aimGlided && c.startsWith('Arrow')) { st.aimGlided = true; if (reduced) cut(); }
@@ -834,7 +976,7 @@ function drawLaneMap(p, a) {
   svg.onpointerup = svg.onpointercancel = () => { lmDrag = null; };
 }
 function laneMapDragTo(x) {
-  const p = me(); if (!p || !p.human || st.mode !== 'aim' || st.holding) return;
+  const p = me(); if (!p || !p.human || st.mode !== 'aim' || st.holding || networkBlocksAim()) return;
   const v = laneMapInv(x);
   if (lmDrag === 'spot') setSpot(v); else setStance(v);
 }
@@ -853,7 +995,12 @@ function draw() { A.reflect(cam); comp.render(); }
 function loop(t) { requestAnimationFrame(loop); const dt = Math.min(.05, (t - lastT) / 1000 || .016); if (auto && lastT && t - lastT < 500 && !document.hidden) { fr.push(t - lastT); if (fr.length > 90) { fr.sort((a, b) => a - b); if (fr[45] > 24 && Q > 0) setQ(Q - 1); fr = []; } } lastT = t; tick(dt); draw(); }
 await ready; A = build(R); A.ball.material = mat(7); resetPins(); guideInit();
 { const rt = new T.WebGLRenderTarget(8, 8, {type: T.HalfFloatType, samples: 4}); comp = new EffectComposer(R, rt); comp.addPass(new RenderPass(A.S, cam)); bloom = new UnrealBloomPass(new T.Vector2(512, 256), .26, .5, 1.15); comp.addPass(bloom); comp.addPass(new OutputPass()); }
-size(); addEventListener('resize', size); $('boot').remove();
+size(); addEventListener('resize', size);
+addEventListener('resize', () => {
+  if (!overlayKey.startsWith('clock:')) return;
+  overlayKey = '';
+  updateOnlineLayer();
+}); $('boot').remove();
 if (Net.loadSession() || Net.roomCodeFromPath()) enterOnline(); else show('title');
 if (test) window.__g = {
   st, tick, draw, R, cam, cut, setQ, hud, A, game, get PL() { return PL; }, get ui() { return ui; }, pick, show, start, enter, launch, view, aimOf,

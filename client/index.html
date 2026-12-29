@@ -55,10 +55,14 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #boot.fail{inset:0;display:grid;place-items:center;text-align:center;padding:0 24px;max-width:none}
 @media(max-width:900px){#sheet img{width:40px}#sheet strong{width:52px;font-size:25px}#sheet li{font-size:11px}}
 @media(max-width:700px){#rack{bottom:110px}#sheet img{display:none}#gauge{width:92vw}}
-#stage2{display:none}
+#stage2,#online-layer{display:none}
+#online-layer{pointer-events:none}
+#online-layer[data-modal]{pointer-events:auto}
+body:has(#online-layer[data-modal]) :is(#gauge,#lanemap,#ballhud,#turnbanner,#aimstrip){visibility:hidden}
+.online-shade{position:fixed;inset:0}
 /* #fxstage (UI.4): a second always-mounted stage, above the live 3D scene (later in the DOM than
-   #stage2, so it also sits over an open pause panel), for the result band, strike/spare celebration
-   and key list (screens 10/12/13) - see client/src/game.js#getFxStage. */
+   #stage2 and #online-layer, so it also sits over an open pause panel or online modal), for the
+   result band, strike/spare celebration and key list (screens 10/12/13) - see game.js#getFxStage. */
 #fxstage{display:none;pointer-events:none}
 #s2msg{position:absolute;left:48px;bottom:188px;max-width:500px;color:#ffb0a8;font-size:15px;z-index:2;margin:0;pointer-events:none}
 .menu-action{background:none;padding:0;pointer-events:auto}
@@ -78,7 +82,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 <div class="hud panel" id="stat"></div>
 <div class="hud panel" id="aimstrip"></div>
 <div class="hud" id="turnbanner"><div class="num"></div><div class="info"><b></b><span></span></div></div>
-<div id="stage2"><p id="s2msg"></p></div><div id="fxstage"></div><div id="boot">볼링장을 준비하는 중</div>
+<div id="online-layer"><div class="online-shade"></div></div><div id="stage2"><p id="s2msg"></p></div><div id="fxstage"></div><div id="boot">볼링장을 준비하는 중</div>
 <script>addEventListener('error',e=>fail(),true);addEventListener('unhandledrejection',()=>fail());function fail(){document.querySelectorAll('.hud').forEach(e=>e.style.display='none');const g=document.getElementById('boot');if(g){g.className='fail';g.textContent='이 브라우저에서 3D를 불러오지 못했습니다. 크롬이나 엣지 최신 버전으로 열어 주세요.'}}</script>
 <script type="module" src="/src/game.js"></script>
 </body></html>

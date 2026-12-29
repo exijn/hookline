@@ -148,7 +148,7 @@ export function renderPause(stage, {graphics, resume, keys, cycleGraphics, quit}
 // -- 15: end (design.js#15) - burst + big win text, a frame-by-frame table, 3 buttons. design.js's
 // demo is fixed at 5 frames (step 72, box 78); 10-frame games shrink both by the same factor so the
 // scoring strip still ends exactly where the total column starts, as it does in the approved demo.
-export function renderEnd(stage, {rows, reason, restart, rechoose, titleScreen}) {
+export function renderEnd(stage, {rows, reason, restart, rechoose, rechooseLabel = '선수 고르기', titleScreen}) {
   K.svg(stage, S(700, 400, burst(330, 170, 330, 190, 20, .76, NV) + burst(330, 164, 304, 170, 20, .76, YEL)), 20, 16, '폭죽');
   K.t(stage, '승리!', 354, 186, 128, 3, NV, 1, 1);
   K.t(stage, '승리!', 350, 176, 128, 3, RED, 1, 1);
@@ -170,6 +170,6 @@ export function renderEnd(stage, {rows, reason, restart, rechoose, titleScreen})
     para(row, 538, 0, 116, 84, 16, side ? BLU : RED, 1, lead ? YEL : 0, 4);
     K.t(row, String(final), 596, 44, 46, 3, WH, 1);
   });
-  [['다시 하기', restart, RED, 48, 250, 28], ['선수 고르기', rechoose, BLU, 300, 220, 22], ['처음 화면', titleScreen, BLU, 522, 216, 22]]
+  [['다시 하기', restart, RED, 48, 250, 28], [rechooseLabel, rechoose, BLU, 300, 220, 22], ['처음 화면', titleScreen, BLU, 522, 216, 22]]
     .forEach(([label, invoke, color, x, w, fs2]) => action(btn(stage, x, 600, w, 72, label, color, fs2), label, invoke));
 }

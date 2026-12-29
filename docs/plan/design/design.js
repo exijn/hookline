@@ -1,5 +1,7 @@
 import {designParts} from './parts.js';
-const {NV, BLU, RED, YEL, WH, GR, S, at, sk, para, cut, pin, burst, stripes, LOGO, ic, BL, GC, ball, PP, photo, btn, head, segs, wood, art} = designParts(K);
+
+export function renderDesign(K) {
+const {NV, BLU, RED, YEL, WH, GR, S, IC, at, sk, para, cut, pin, burst, stripes, LOGO, ic, BL, GC, ball, PP, photo, btn, head, segs, wood, art} = designParts(K);
 // 공용 부품
 K.comp('점수판',372,102,g=>{[[1,RED],[8,BLU]].forEach(([w,c],k)=>{const r=K.g(g,k?'상대':'나',0,k*52,372,50);para(r,0,0,372,50,14,NV,k?.8:.95);photo(r,w,0,0,62,50,14);para(r,300,0,72,50,14,c,k?.85:1);K.t(r,PP[w][1],72,25,15,1,WH,0,k?.75:1,'이름');for(let i=0;i<5;i++){para(r,130+i*33,8,36,34,9,WH,!k&&!i?.95:.13);K.t(r,i||k?String(i+1):' ',148+i*33,25,11,1,WH,1,.35,(k?'상대':'나')+' 칸 '+(i+1))}if(!k)K.t(r,'1',148,25,14,2,NV,1,1,'나 1프레임');K.t(r,'0',336,26,28,3,WH,1,1,k?'상대 총점':'나 총점')});K.svg(g,S(12,20,`<path d="M0 0L12 10L0 20Z" fill="#${YEL}"/>`),-16,15,'차례 표시')});
 K.comp('쓰는 공',260,56,g=>{para(g,0,0,260,56,14,NV,.9);para(g,0,0,18,56,14,GC.입문);ball(g,4,24,5,46,1);K.t(g,'캔디팝',80,20,18,3,WH,0,1,'공 이름');K.t(g,'입문 마이볼',80,41,12,1,GR);ball(g,0,206,11,34);K.t(g,'교체',188,28,12,1,GR,2)});
@@ -43,3 +45,6 @@ F=K.screen('16','로그인','14');card(F,0);
 F=K.screen('17','회원가입','14');card(F,1);
 F=K.screen('18','상대 뽑기','04');art(F,480);head(F,'상대 뽑기',2);vs(F,1);{const g=K.g(F,'상대 후보',180,500,1080,250);K.svg(g,S(1080,226,`<path d="M30 0H1080L1050 226H0Z" fill="#${NV}" fill-opacity=".96"/><path d="M30 2H1080" stroke="#${RED}" stroke-width="5"/>`),0,0,'판');K.t(g,'오늘의 상대는 맥스!',540,44,30,3,YEL,1);PP.forEach((q,i)=>{if(i===1)return;const n=i>1?i-1:i,on=i===8,x=92+n*98;photo(g,i,x,on?80:94,on?118:104,on?122:104,18,on?1:.45);if(on)K.svg(g,S(122,126,`<path d="M20 3H119L102 123H3Z" stroke="#${YEL}" stroke-width="6" stroke-linejoin="round"/>`),x-2,78,'고른 표시')})}
 F=K.screen('19','게이지 채우기','06');hud(F,{aim:A,g:'채우는 중'});
+
+return {NV, BLU, RED, YEL, WH, GR, S, IC, para, cut, pin, burst, stripes, ic, ball, PP, photo, btn, head, segs, art, hud, rack, seg, hands, A, Z, O, HOT};
+}
