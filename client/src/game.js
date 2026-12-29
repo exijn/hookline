@@ -8,7 +8,7 @@ import {build} from './scene.js';
 import {PEOPLE, BALLS, LEVEL} from '../../shared/data.js';
 import {person} from './people.js';
 import {rig, pose} from './motion.js';
-import {frameNow as frameNowRaw, total as totalRaw, live as liveRaw, lineFor, par as rulesPar, keyPin, spareAim as rulesSpareAim, bestBag, cpuThink, freshRack, hashOil} from '../../shared/rules.js';
+import {frameNow as frameNowRaw, total as totalRaw, live as liveRaw, lineFor, par as rulesPar, bestBag, cpuThink, freshRack, hashOil} from '../../shared/rules.js';
 import {makeRng} from '../../shared/rng.js';
 import * as Net from './net.js';
 
@@ -86,7 +86,7 @@ function keysHTML(p, m) {
   if (m === 'clear') return kb(['Space'], '넘기기');
   if (!p.human) return `<span>${p.name} 차례</span>`;
   if (m === 'swing') return '<span>던지는 중</span>';
-  if (m === 'aim') return kb(['←', '→'], '서는 위치') + kb(['Shift', '←', '→'], '에임 스팟') + kb(['↑', '↓'], '속도') + kb(['Shift', '↑', '↓'], '회전') + kb(['Space'], '던지기') + kb(['Q'], '공 바꾸기') + kb(['C'], '기본 조준') + kb(['Tab'], '레인 상태');
+  if (m === 'aim') return kb(['←', '→'], '서는 위치') + kb(['Shift', '←', '→'], '에임 스팟') + kb(['↑', '↓'], '속도') + kb(['Shift', '↑', '↓'], '회전') + kb(['Space'], '던지기') + kb(['Q'], '공 바꾸기') + kb(['C'], '이전 조준') + kb(['Tab'], '레인 상태');
   return '';
 }
 function promptText(p, m) {
@@ -165,7 +165,14 @@ function drawOil() {
 const model = {};
 async function getModel(c, alt) { const k = c + (alt ? 'b' : ''); return model[k] ??= person(PEOPLE[c].id, alt).then(P => { const G = new T.Group(); G.add(P.root); G.visible = false; A.S.add(G); return {G, P, R: rig(P, PEOPLE[c])}; }).catch(e => { delete model[k]; throw e; }); }
 const hideAll = () => Object.values(model).forEach(p => p.then(m => m.G.visible = false, () => {}));
-const aimOf = p => { const k = p.bag[p.b] + (p.fresh ? '' : 's'); return p.aim[k] ??= (p.aim[p.bag[p.b]] ? {...p.aim[p.bag[p.b]]} : {board: lineFor(p.c, p.bag[p.b])[0], ang: lineFor(p.c, p.bag[p.b])[1]}); };
+// Humans (local or online) always start a ball at a neutral aim (board 20, aim spot board 20 = ang 0)
+// and never see LINES or a solver result - the aim has to be their own work. CPU keeps using the
+// precomputed line as its starting point (shared/rules.js#cpuThink then refines it per level).
+const NEUTRAL_AIM = () => ({board: 20, ang: 0});
+const aimOf = p => {
+  const k = p.bag[p.b] + (p.fresh ? '' : 's');
+  return p.aim[k] ??= (p.aim[p.bag[p.b]] ? {...p.aim[p.bag[p.b]]} : (p.human || p.net ? NEUTRAL_AIM() : {board: lineFor(p.c, p.bag[p.b])[0], ang: lineFor(p.c, p.bag[p.b])[1]}));
+};
 
 // -- progression
 function toAim() {
@@ -181,6 +188,10 @@ function toAim() {
   else if (!p.human) { p.rev = 0; p.speed = SPEED_DEFAULT; p.job = think(p); }
   else if (p.fresh && p.b === 2) p.b = 0;
   else if (!p.fresh) delete p.aim[p.bag[p.b] + 's'];
+  if (p.human) { const a = aimOf(p); p.aimSnapshot = {board: a.board, ang: a.ang}; } // KeyC restores this
+  // Online: tell the server we can actually aim now, so its 40s clock starts here - not the moment
+  // it sent the result, while we might still be watching the previous throw's animation.
+  if (p.human && game.kind === 'online') Net.send({t: 'aimReady'});
   if (p.human && p.fresh && p.rolls.length > 2) { const o = parFor(p, aimOf(p)); st.dry = Math.abs(entry(o, ballOf(p), p.oil) - entry(o, ballOf(p), null)) > .045; } else st.dry = false;
   A.ball.material = mat(p.bag[p.b]); hud();
 }
@@ -549,7 +560,7 @@ addEventListener('keydown', e => {
   if (c === 'ArrowUp') { if (e.shiftKey) p.rev = Math.min(1, p.rev + 1); else p.speed = Math.min(SPEED_STEPS.length - 1, p.speed + 1); }
   else if (c === 'ArrowDown') { if (e.shiftKey) p.rev = Math.max(-1, p.rev - 1); else p.speed = Math.max(0, p.speed - 1); }
   else if (c === 'KeyQ') { p.b = (p.b + 1) % 3; A.ball.material = mat(p.bag[p.b]); }
-  else if (c === 'KeyC') { const b = p.bag[p.b]; if (p.fresh) [a.board, a.ang] = lineFor(p.c, b); else { Object.assign(a, rulesSpareAim(C(p), BALLS[b], keyPin(st.pins)[0], null)); a.ang = Math.round(a.ang * 10) / 10; } }
+  else if (c === 'KeyC') { if (p.aimSnapshot) Object.assign(a, p.aimSnapshot); }
   else if (c === 'Space') { st.held_ = 0; oilM.visible = false; st.mode = 'swing'; st.t = 0; }
   else return;
   hud();
