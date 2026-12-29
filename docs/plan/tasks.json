@@ -1166,6 +1166,10 @@
     {
      "at": "2026-12-29 13:15Z",
      "text": "Rebuilt screens 01–04 and prepared screen 18 using the approved SVG and text layout with live previews. Compared five 1440x810 pairs in docs/shots/menus; five viewport sizes passed hit-target checks, and a mouse and a keyboard each started a match. UI.5 owns the draw integration."
+    },
+    {
+     "at": "2026-12-29 13:27Z",
+     "text": "Deployed caf4a93 as release 20261229222553 after full verification (612 s, 10 online matches, 100 unchanged golden throws). Health rooms 0, Hookline and Damapan 200, Shuttle unchanged, anonymous account endpoint 401."
     }
    ],
    "evidence": "verify full passed (465s, 14 checks incl. new UI.2 mouse/keyboard-start check). Screenshots docs/shots/ui2/01-title.jpg..04-setup.jpg compared against docs/plan/design/screens.jpg - layout, colours, text match closely. No screen mixes old and new parts (old .roster/.s-bag/.card/.bar CSS removed).",
