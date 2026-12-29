@@ -519,9 +519,10 @@ function view() {
     });
     return;
   }
-  // Online forfeit/rematch own their own modal over #online-layer, not this stage2 end screen.
+  // Online forfeit/rematch own their own modal over #online-layer, not this stage2 end screen - an
+  // empty but still-visible stage2 would otherwise sit on top of it and swallow its clicks.
   if (s === 'end' && game.kind === 'online' && (onl.forfeit || onl.rematchOpen)) {
-    st2.replaceChildren();
+    st2.replaceChildren(); $('stage2').style.display = 'none';
     updateOnlineLayer();
     return;
   }
