@@ -72,6 +72,13 @@ const say = (a, b = '', ms = 1900) => { const m = $('msg'); m.children[0].textCo
 const ARW = 15 * FT; // aim-spot distance (arrows): the line is only ever shown this far before the throw
 const side = v => v > 0 ? '오른쪽' : '왼쪽', pk = p => Math.sign(C(p).rot) * C(p).hand;
 const target = (p, a) => a.board - Math.tan(a.ang * Math.PI / 180) * ARW / BOARD;
+// Small close-up strip (SV.1): ~9 boards around the aim spot, with the player's own marker only -
+// never a hint of where to actually aim. Fades 1.5s after the last stance/spot key (st.aimStripT).
+function aimStripHTML(p, a) {
+  const t = target(p, a), lo = clamp(Math.round(a.board) - 4, 1, 31), hi = lo + 8, pct = v => clamp((v - lo) / (hi - lo) * 100, 0, 100);
+  let nums = ''; for (let b = lo; b <= hi; b++) nums += `<i style="left:${pct(b)}%">${b}</i>`;
+  return `<b class="stance" style="left:${pct(a.board)}%"></b><b class="spot" style="left:${pct(t)}%"></b><div class="track">${nums}</div>`;
+}
 const me = () => PL[st.cur], C = p => PEOPLE[p.c], ballOf = p => BALLS[p.bag[p.b]];
 const frameNowOf = p => frameNowRaw(p.rolls, game.N);
 const totalOf = p => totalRaw(p.rolls, game.N);
@@ -109,6 +116,7 @@ function hud() {
   }).join('');
   $('info').innerHTML = `<ul>${p.bag.map((b, i) => `<li class="${i === p.b ? 'on' : ''}">${BALLS[b].n}<i>${BALLS[b].hard ? '스페어용' : BALLS[b].g.replace(' 마이볼', '')}</i></li>`).join('')}</ul>` +
     `<p>서는 쪽수<b>${a.board.toFixed(1)}</b></p><p>에임 스팟<b>${target(p, a).toFixed(1)}</b></p><p>속도<b>${speedKmh(p).toFixed(1)}km/h</b></p><p>회전<b>${['약하게', '기본', '강하게'][p.rev + 1]}</b></p>`;
+  if (p.human && st.mode === 'aim') $('aimstrip').innerHTML = aimStripHTML(p, a);
   const h = st.shot, m = st.mode;
   $('stat').innerHTML = h && m === 'clear' && st.tabHeld ? statHTML(h) : '';
   const now = m === 'clear' ? st.stand : st.pins;
@@ -176,7 +184,7 @@ const aimOf = p => {
 function toAim() {
   const p = me();
   st.mode = 'aim'; st.t = 0; st.slow = 1; p.u = 0; st.shot = null; oilM.visible = false; p.plan = null;
-  st.aimGlided = false; turnStartView(p); cut(); // wide turn-start shot; the first arrow key glides to cutAim()
+  st.aimGlided = false; st.aimStripT = 0; turnStartView(p); cut(); // wide turn-start shot; the first arrow key glides to cutAim()
   A.drawLED(); A.ball.visible = A.blob.visible = true; A.ball.material = mat(p.bag[p.b]); A.ball.quaternion.set(0, 0, 0, 1);
   if (p.net) {
     // Online opponent: a throwInput for this turn may have already arrived (and queued) while we
@@ -290,7 +298,7 @@ function person3d(dt) {
   if (cur && (st.mode === 'aim' || st.mode === 'swing')) { const g = cur.m.G; A.ball.position.copy(cur.m.R.ball).applyAxisAngle(new T.Vector3(0, 1, 0), Math.PI).add(g.position); A.blob.position.set(A.ball.position.x, .0025, A.ball.position.z); A.blob.scale.setScalar(1.5); }
 }
 // The farther, offset shot shown at turn start: the whole player, never over his own aim line.
-function turnStartView(p) { const h = C(p).hand; tp.set(-1.45 * h, 2.15, 7.3); tl.set(-.05 * h, .5, -10); fov = 27; }
+function turnStartView(p) { const h = C(p).hand; tp.set(-3.3 * h, 3.1, 18); tl.set(-.1 * h, .6, -10); fov = 32; }
 // The lane view the first arrow key glides to and holds until Space: centred on the lane itself
 // (not the player's stance), so the aim line and spot stay clear. docs/plan/UI.md#cameras.
 function cutAim() { tp.set(0, 1.95, 2.3); tl.set(0, -.25, -9); fov = 34; }
@@ -298,7 +306,7 @@ function cutAim() { tp.set(0, 1.95, 2.3); tl.set(0, -.25, -9); fov = 34; }
 function throwView(p) { const h = C(p).hand; tp.set(-1.9 * h, 1.75, 4.9); tl.set(.1 * h, .55, -5); fov = 34; }
 
 function tick(dt) {
-  st.clock += dt; st.t += dt; if (st.mode === 'load') return;
+  st.clock += dt; st.t += dt; if (st.aimStripT > 0) st.aimStripT -= dt; if (st.mode === 'load') return;
   if (st.mode === 'menu') { stage(dt); }
   else {
     const p = me(), c = C(p);
@@ -367,7 +375,7 @@ function tick(dt) {
     if (st.mode !== 'menu') person3d(dt);
   }
   const on = (i, v) => $(i).style.opacity = v ? 1 : 0, m = st.mode, hm = m !== 'menu' && me()?.human;
-  A.aim.visible = hm && m === 'aim'; on('info', m === 'aim'); on('stat', m === 'clear' && st.tabHeld && !!st.shot && me()?.human && !st.cutw); if (m !== 'aim') on('prompt', 0);
+  A.aim.visible = hm && m === 'aim'; on('info', m === 'aim'); on('stat', m === 'clear' && st.tabHeld && !!st.shot && me()?.human && !st.cutw); on('aimstrip', hm && m === 'aim' && st.aimStripT > 0); if (m !== 'aim') on('prompt', 0);
   if (rollG) rollG.gain.setTargetAtTime(m === 'roll' ? .16 + .02 * st.lane.speed + (st.lane.gutter ? .2 : 0) : 0, ac.currentTime, .05);
   A.front.intensity = m === 'menu' && ui.s !== 'title' || m === 'clear' && st.win ? 14 : 42;
   A.sparks(dt * (st.stop > 0 ? .1 : st.slow));
@@ -621,7 +629,7 @@ addEventListener('keydown', e => {
 function move(d, shift) {
   const p = me(), a = aimOf(p), h = C(p).hand, s = d * h;
   let t = target(p, a); if (shift) t = clamp(t - s * .25, 1, 39); else a.board = clamp(Math.round((a.board - s * .5) * 2) / 2, 2, 37);
-  a.ang = clamp(Math.atan((a.board - t) * BOARD / ARW) * 180 / Math.PI, -8, 8); hud();
+  a.ang = clamp(Math.atan((a.board - t) * BOARD / ARW) * 180 / Math.PI, -8, 8); st.aimStripT = 1.5; hud();
 }
 function nudge(dt) { if (!st.held_ || st.mode !== 'aim') return; st.ht += dt; while (st.ht > .26) { st.ht -= .035; move(st.held_ === 'ArrowRight' ? 1 : -1, st.shift); } }
 addEventListener('keyup', e => { if (e.code === st.held_) st.held_ = 0; if (e.code === 'Tab') { st.tabHeld = false; if (st.mode === 'clear') hud(); } });
