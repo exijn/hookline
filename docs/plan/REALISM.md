@@ -16,19 +16,19 @@ Judge by pictures from the real game cameras as well as from the side. S4.4 may 
 
 <a id="grip"></a>
 ## Grip and release
-- Middle and ring finger and thumb sit in their own holes. Gap from fingertip to its hole 0.5 cm or less. No thumb for 타일러, 라이언, 클로이.
+- While the ball is held, the last finger joint is within 1 cm of the point between the two finger holes, and the thumb hole points to the thumb. No thumb rule for Tyler, Ryan or Chloe. The four fingers share one bone chain, so individual 0.5 cm hole targets are impossible with this skeleton.
 - The thumb leaves first, the fingers later. The ball leaves the hand and reaches the lane without a jump: 1 cm or less between two frames beyond its own speed.
-- Holes turn with the spin the physics gives.
+- The ball turns with the hand without jumps. After release, physics spin continues from the last held orientation.
 
 <a id="steps"></a>
 ## Steps and arm
-- A planted foot moves 1 cm or less. Four steps; two-handers five.
-- The slide foot is opposite the throwing hand and stops before the foul line.
-- Wrist, follow-through and body differ by style: straight, wrist support, power stroke, tweener, back-up, spinner, two-hand, cranker, thumbless.
-- The ball and the arm never pass through the legs or body.
-- 빅터, 에마 and 클로이 are left-handed and meet the same numbers.
-
-Compare strips of 8 frames per player, before and after, in the stage report.
+- Split the approach into contact phases per foot: planted, swinging, sliding. Four steps; Ryan and Chloe take five.
+- A planted foot keeps its world position from touchdown until lift-off, within 1 cm. Lower the hips before letting an unreachable foot move. Report slide movement separately.
+- Only the foot opposite the throwing hand slides, in the last step, in one direction, stopping before the foul line.
+- Swinging feet follow smooth arcs between planted points. Knee angle changes by less than 12 degrees per 1/120 s. The ball and arm do not enter the thigh or body in any sampled frame.
+- The free arm helps support the ball first, then swings out for balance. Wrist, follow-through and body differ by style: straight, wrist support, power stroke, tweener, back-up, spinner, two-hand, cranker, thumbless.
+- Victor, Emma and Chloe are left-handed and meet the same numbers. Release position, timing T and golden throws stay identical.
+- Compare strips of 8 frames per player, before and after, in the stage report.
 
 <a id="sound"></a>
 ## Sound

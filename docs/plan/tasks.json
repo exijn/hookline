@@ -20,6 +20,13 @@
    "approved": null
   },
   {
+   "id": "UI",
+   "title": "Approved design and accounts",
+   "goal": "Build the 19 approved screens, one power gauge, random CPU opponent and accounts for online play.",
+   "ownerGate": null,
+   "approved": null
+  },
+  {
    "id": "SV",
    "title": "Look and motion",
    "goal": "Visible defects fixed, cameras and aim help rebuilt, throwing motion and characters corrected, before any physics change.",
@@ -451,7 +458,8 @@
    "doc": "docs/plan/GAME.md#bag",
    "accept": [
     "Every mode: exactly 2 different balls, any tiers",
-    "Server validates it; CPU picks and uses 2 balls; the second ball is preselected on the second throw"
+    "Server validates it; CPU picks and uses 2 balls; the second ball is preselected on the second throw",
+    "Bag panel drops from 3 slots to 2; approved screen 03 already shows 2"
    ],
    "unlock": [
     "shared/data.js",
@@ -477,7 +485,8 @@
    "accept": [
     "scripts/balance.mjs prints, per pattern: first non-strike when repeating one good aim (target throw 3-6, averaged over players), same first-ball-aim 10-frame average per player (target 130-200, averaged over the ten patterns, highest minus lowest 50 or less), whether a strike line survives re-aiming for 12 throws with 3+ balls",
     "Tom no longer strikes forever from one aim on any pattern",
-    "Misses targeted are explained in the report with the actual numbers; no randomness is added to fix a miss"
+    "Misses targeted are explained in the report with the actual numbers; no randomness is added to fix a miss",
+    "Every ball and pattern has at least 3 of 9 power boxes with a strike line"
    ],
    "unlock": [
     "shared/data.js",
@@ -501,7 +510,8 @@
    "doc": "docs/plan/PHYSICS.md#baseline",
    "accept": [
     "CPU averages: easy 110-130, normal 150-170, hard 190-215 over 30+ games each, holding across all ten patterns (the CPU reads its own worn lane)",
-    "The final tests/golden.json is written once more and frozen; the report lists what changed against the prototype"
+    "The final tests/golden.json is written once more and frozen; the report lists what changed against the prototype",
+    "At each level, all ten CPU bowlers average within 10 pins of that level target"
    ],
    "unlock": [
     "shared/data.js",
@@ -534,57 +544,18 @@
    "verified": null
   },
   {
-   "id": "S3.1",
-   "stage": "S3",
-   "title": "Clear the screen",
-   "deps": [
-    "S2.8"
-   ],
-   "doc": "docs/plan/UI.md#hud",
-   "accept": [
-    "Bottom key bar, left stat panel, right rack panel and always-on numbers are gone",
-    "Top right always shows my total, frame, ball picture and ball name",
-    "A changed value shows next to the aim spot and leaves after 1.5 s"
-   ],
-   "unlock": [],
-   "waitsForOwner": null,
-   "status": "todo",
-   "notes": [],
-   "evidence": null,
-   "verified": null
-  },
-  {
    "id": "S3.2",
    "stage": "S3",
    "title": "Scoreboard cut",
    "deps": [
-    "S3.1"
+    "S2.8"
    ],
    "doc": "docs/plan/UI.md#cut",
    "accept": [
     "Shown after every throw: 1.0 s at frame end, 0.6 s mid-frame, Space skips",
     "Late strike and spare totals fill in order; numbers match shared scoring in a test",
-    "Time from pins stopping to next aim is not longer than before by more than 0.3 s"
-   ],
-   "unlock": [],
-   "waitsForOwner": null,
-   "status": "todo",
-   "notes": [],
-   "evidence": null,
-   "verified": null
-  },
-  {
-   "id": "S3.3",
-   "stage": "S3",
-   "title": "Three menu screens",
-   "deps": [
-    "S3.1"
-   ],
-   "doc": "docs/plan/UI.md#menu",
-   "accept": [
-    "Title, player, balls; CPU level, frames and pattern live on the player screen",
-    "Only name, style, hand, speed, RPM are shown for a player; only name and tier for a ball",
-    "Everything works by keyboard alone"
+    "Time from pins stopping to next aim is not longer than before by more than 0.3 s",
+    "Scoreboard cut uses the approved style"
    ],
    "unlock": [],
    "waitsForOwner": null,
@@ -598,12 +569,12 @@
    "stage": "S3",
    "title": "Practice throws and first-match coach",
    "deps": [
-    "S3.3"
+    "S2.8"
    ],
    "doc": "docs/plan/GAME.md#practice",
    "accept": [
     "2 unscored throws each before every scored match, skippable",
-    "The coach teaches one key at a time, once ever per browser"
+    "Coach teaches stance, spot and the Space hold"
    ],
    "unlock": [],
    "waitsForOwner": null,
@@ -617,7 +588,7 @@
    "stage": "S3",
    "title": "Result words and opponent path",
    "deps": [
-    "S3.1"
+    "S2.8"
    ],
    "doc": "docs/plan/GAME.md#feedback",
    "accept": [
@@ -659,7 +630,6 @@
    "title": "Deploy S3 and ask the owner",
    "deps": [
     "S3.2",
-    "S3.3",
     "S3.4",
     "S3.5",
     "S3.7"
@@ -719,12 +689,13 @@
    ],
    "doc": "docs/plan/REALISM.md#grip",
    "accept": [
-    "Targets in REALISM.md met for all 10, including 3 left-handers",
+    "Grip and release targets in REALISM.md met for all 10 including 3 left-handers",
     "The path of the ball after release is unchanged (golden)"
    ],
    "unlock": [
     "client/src/motion.js",
-    "client/src/people.js"
+    "client/src/people.js",
+    "client/src/game.js"
    ],
    "waitsForOwner": null,
    "status": "doing",
@@ -754,8 +725,9 @@
    ],
    "doc": "docs/plan/REALISM.md#steps",
    "accept": [
-    "Planted foot moves 1 cm or less; two-handers take 5 steps; slide foot is opposite the throwing hand",
-    "Each style is recognisable from motion alone in captured strips"
+    "Per-phase planted foot movement 1 cm or less; two-handers take 5 steps; slide foot opposite throwing hand and before foul line",
+    "Each style is recognisable from motion alone in captured strips",
+    "Knee change under 12 degrees per 1/120 s; ball and arm do not enter body"
    ],
    "unlock": [
     "client/src/motion.js",
@@ -777,7 +749,8 @@
    "doc": "docs/plan/ROSTER.md#players",
    "accept": [
     "Outfits and looks follow the table; job text is gone everywhere",
-    "Portraits re-rendered; load size grows by no more than 10 percent"
+    "Portraits re-rendered; load size grows by no more than 10 percent",
+    "Ten captures at player, turn start and throw; no pattern flicker; portraits match models"
    ],
    "unlock": [
     "client/src/people.js",
@@ -798,12 +771,13 @@
     "SV.1",
     "S4.2",
     "S4.3",
-    "S4.4"
+    "S4.4",
+    "UI.8"
    ],
    "doc": "docs/plan/STAGES.md#sv",
    "accept": [
     "Deployed",
-    "Korean report with before and after pictures from the same moments"
+    "Korean report with before/after motion pictures and the new screens"
    ],
    "unlock": [],
    "waitsForOwner": null,
@@ -963,7 +937,7 @@
    "accept": [
     "Strike, spare and pocket rates match a hand-checked game",
     "Works when browser storage is blocked",
-    "Nickname is length-limited and escaped"
+    "Online account ID is the name; offline records stay in the browser without an account"
    ],
    "unlock": [],
    "waitsForOwner": null,
@@ -1046,6 +1020,167 @@
    ],
    "unlock": [],
    "waitsForOwner": "Play with a friend and decide",
+   "status": "todo",
+   "notes": [],
+   "evidence": null,
+   "verified": null
+  },
+  {
+   "id": "UI.1",
+   "stage": "UI",
+   "title": "Shared parts and fonts",
+   "deps": [
+    "SV.1"
+   ],
+   "doc": "docs/plan/UI.md#hud",
+   "accept": [
+    "Shared parts render on a dev-only page and match the approved picture",
+    "Only same-host requests; four target sizes have no overlap"
+   ],
+   "unlock": [],
+   "waitsForOwner": null,
+   "status": "todo",
+   "notes": [],
+   "evidence": null,
+   "verified": null
+  },
+  {
+   "id": "UI.2",
+   "stage": "UI",
+   "title": "Menus: title, player, ball, setup",
+   "deps": [
+    "UI.1"
+   ],
+   "doc": "docs/plan/UI.md#menu",
+   "accept": [
+    "Mouse-only and keyboard-only match startup",
+    "Screens 01-04 captured beside approved picture"
+   ],
+   "unlock": [],
+   "waitsForOwner": null,
+   "status": "todo",
+   "notes": [],
+   "evidence": null,
+   "verified": null
+  },
+  {
+   "id": "UI.3",
+   "stage": "UI",
+   "title": "Match screen, aiming by eye, throw gauge",
+   "deps": [
+    "UI.1"
+   ],
+   "doc": "docs/plan/UI.md#match",
+   "accept": [
+    "Mouse and keyboard produce same score for same 5-frame match",
+    "Gauge edge and cancel cases pass; every throw begins neutral; golden identical",
+    "No earlier trace or numeric aim; lane unobstructed at four sizes"
+   ],
+   "unlock": [
+    "shared/rules.js"
+   ],
+   "waitsForOwner": null,
+   "status": "todo",
+   "notes": [],
+   "evidence": null,
+   "verified": null
+  },
+  {
+   "id": "UI.4",
+   "stage": "UI",
+   "title": "Result, strike, key list, pause, end",
+   "deps": [
+    "UI.3"
+   ],
+   "doc": "docs/plan/UI.md#match",
+   "accept": [
+    "Result and strike never cover standing pins",
+    "Captures 06-15 and 19 at four sizes; match timing within 0.3 s"
+   ],
+   "unlock": [],
+   "waitsForOwner": null,
+   "status": "todo",
+   "notes": [],
+   "evidence": null,
+   "verified": null
+  },
+  {
+   "id": "UI.5",
+   "stage": "UI",
+   "title": "Random CPU opponent",
+   "deps": [
+    "UI.2"
+   ],
+   "doc": "docs/plan/MODES.md#cpu",
+   "accept": [
+    "900 draws each non-player bowler 70-130 times",
+    "100 rematches never repeat previous opponent"
+   ],
+   "unlock": [],
+   "waitsForOwner": null,
+   "status": "todo",
+   "notes": [],
+   "evidence": null,
+   "verified": null
+  },
+  {
+   "id": "UI.6",
+   "stage": "UI",
+   "title": "Accounts on the server",
+   "deps": [
+    "SV.1"
+   ],
+   "doc": "docs/plan/ACCOUNTS.md",
+   "accept": [
+    "tests/accounts.mjs covers signup, login, logout, validation, limits, sessions, origin, restart and account binding",
+    "Offline modes work when storage is unavailable"
+   ],
+   "unlock": [],
+   "waitsForOwner": null,
+   "status": "todo",
+   "notes": [],
+   "evidence": null,
+   "verified": null
+  },
+  {
+   "id": "UI.7",
+   "stage": "UI",
+   "title": "Login, sign-up and online screens",
+   "deps": [
+    "UI.2",
+    "UI.6"
+   ],
+   "doc": "docs/plan/ACCOUNTS.md",
+   "accept": [
+    "Online needs login; offline does not",
+    "Invite link survives authentication; forms and error states work"
+   ],
+   "unlock": [],
+   "waitsForOwner": null,
+   "status": "todo",
+   "notes": [],
+   "evidence": null,
+   "verified": null
+  },
+  {
+   "id": "UI.8",
+   "stage": "UI",
+   "title": "Whole-flow check of the new screens",
+   "deps": [
+    "UI.2",
+    "UI.3",
+    "UI.4",
+    "UI.5",
+    "UI.6",
+    "UI.7"
+   ],
+   "doc": "docs/plan/UI.md#flow",
+   "accept": [
+    "All 19 screens captured at 1440x810 and checked at four sizes",
+    "Full online match and reconnect; aim and roll frame time within 5%"
+   ],
+   "unlock": [],
+   "waitsForOwner": null,
    "status": "todo",
    "notes": [],
    "evidence": null,

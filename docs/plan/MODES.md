@@ -18,8 +18,18 @@ Single pins (10, 7), then pairs, then washouts and splits. Three tries each. Fre
 ## Result page and records
 - Strike rate, spare rate, pocket rate. Best score, average, record against each nickname, challenge stamps.
 - Stored in the browser. Everything works without storage.
-- Nickname: 1 to 10 characters, no account, optional.
+- Online, the account ID is the name. Offline records stay in the browser and need no account.
 
 <a id="later"></a>
 ## Later
 Best shot of the match, results per ball, four short reactions that can be sent only during the opponent's turn. Nice to have; drop them if time is short.
+
+<a id="cpu"></a>
+## Random CPU opponent (UI.5)
+- The player never picks the CPU bowler. When the match starts, draw uniformly from the nine players he did not pick. `pick[1] = 8` as a fixed opponent goes away.
+- 다시 하기 draws again and never repeats the last opponent. Pause and resume keep him.
+- Screen 18: the row of nine runs for about 1.2 s, stops on the drawn player, his portrait replaces the "?". Space or a click skips. Load his model behind it; if it is late, stay on this screen, never show an empty lane. With reduced motion, show the result at once.
+- `Math.random` is fine here: it is not physics. Keep it out of `shared/`, and let tests set the draw.
+- The level (쉬움, 보통, 어려움) decides the strength, not the bowler. Now: run the simulation for all ten CPU bowlers on every level and put the averages in the report. Do not tune now. S2.7 accept: on each level every one of the ten averages within 10 pins of that level's target.
+
+Accept: 900 draws give each of the nine between 70 and 130 and never the player himself; 100 rematches have no repeat.

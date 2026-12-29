@@ -19,7 +19,7 @@ Shown on screen: name, style, hand, speed (km/h), RPM. Not shown: axis rotation,
 | 맥스 | 털어치기 크랭커 | 15 lb | veteran tour pro | black jersey with flames, arm tattoos |
 | 타일러 | 덤리스 | 15 lb | league winner | orange and grey zip jersey, short hair, no beanie |
 
-All wear bowling shoes. Outfits carry no real team or maker marks. Weight is applied automatically and never shown. Otto moves from 11 to 12 lb because some balls start at 12. The character pipeline is in `handoff/character-pipeline`.
+All wear bowling shoes. Outfits carry no real team or maker marks. Weight is applied automatically and never shown. Otto moves from 11 to 12 lb because some balls start at 12. The character pipeline is in `tools/characters/`; use the supplied ready models and portraits for S4.4.
 
 <a id="balls"></a>
 ## Balls

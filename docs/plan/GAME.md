@@ -3,17 +3,17 @@
 These decisions are the owner's. Do not change them without his word.
 
 ## Core
-1. The skill is working out the ball's path. No timing input of any kind: no bar, no hold-to-fill, no gauge.
-2. Before the throw the line is shown only to the aim spot (the arrows, 15 ft). Never the hook, the hit point, or a hint of the result. After the throw, the full path.
+1. The skill is working out the ball's path and repeating it from memory. Power, which is speed and revs together, is set by holding Space until the gauge reaches the wanted box. No moving target, no penalty zone, no random part. Same box + same aim + same lane = same result.
+2. Before the throw the line is shown only to the aim spot (the arrows, 15 ft). Never the hook, the hit point, or a hint of the result. After the throw, the full path. The path is gone when the next aim starts.
 3. Nothing in physics is random. Same lane + same input = same result.
 4. The lane changes with every throw. Reading that change is the game.
-5. Easy to operate for a beginner, believable to a real bowler. Keyboard only, laptops first.
-6. A person is never handed a computed strike line. Every ball starts at the neutral aim (board 20, spot 20) and then remembers the player's own last aim. Solvers and line tables are for the CPU and tests.
+5. Easy to operate for a beginner, believable to a real bowler. Keyboard or mouse, laptops first.
+6. A person is never handed a computed strike line. Every single throw starts from the same state: board 20, spot 20, empty gauge. The game never remembers or shows an earlier aim, power or path; the player does. Solvers and line tables are for the CPU and tests.
 7. The level and mood of the graphics stay as in the prototype.
-8. No accounts, ranking, shop, stat growth, free chat, strangers matching, more than 2 players, or phone controls.
+8. No ranking, shop, stat growth, free chat, strangers matching, more than 2 players, or phone controls. Accounts exist only for online play: an ID and a password, nothing else.
 
 ## Controls
-Left/right: stance. Shift + left/right: aim spot. Up/down: speed, 5 steps. Shift + up/down: revs, 3 steps. Q: other ball. C: back to my previous aim. Tab (hold): lane state and details of my last throw. Space: throw or skip. Esc: menu.
+Left/right: stance. Shift + left/right: aim spot. Hold Space and release: fill the power gauge and throw. Q: other ball. Tab (hold): lane state while aiming and throw details during the result. Esc: menu.
 
 ## Modes
 CPU match (easy, normal, hard), two players on one laptop, practice, online 1:1 by link. 5 or 10 frames; online is 10.
@@ -30,4 +30,4 @@ Two unscored throws per player before each scored match, on the lane that will b
 - The opponent's full path stays visible for a moment. On a shared lane it is information.
 
 ## Coach
-Only in the first match on a browser: one key at a time, gone as soon as it is used. No help screen; the key list is in the Esc menu.
+The key list opens with the ? button in a match and from the pause menu; nowhere else, never by itself.

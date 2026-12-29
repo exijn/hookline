@@ -3,20 +3,20 @@
 While aiming, look at the lane. While it rolls, look at the ball. Afterwards, look at the score. Effects never change physics or score.
 
 <a id="hud"></a>
-## HUD
-| Moment | Shown | Gone compared to today |
-| --- | --- | --- |
-| Always | Top right, small: my total, frame, picture and name of the ball in use | |
-| Aiming | Under it: opponent's total, my second ball | Bottom key bar, left number panel, right rack panel |
-| While a value changes | Only that value, beside the aim spot, for 1.5 s | Always-on board, speed, revs |
-| Second throw | Small picture of the pins left | |
-| Rolling | My block, dimmed | Everything else |
-| Result | Pins and one line of fact | Five-line stat panel |
+## Approved design and shared parts (UI.1)
+`docs/plan/design/screens.jpg` shows the 19 approved screens on the real game. `design.js` is the exact source at 1440 x 810: every coordinate, colour, text and SVG path. `dom.js` is only the small drawing helper behind it. Reuse the paths and numbers; do not paste the file into the game, build real HTML and CSS with real buttons and inputs. Match the picture closely; small changes for real states are fine. Do not redesign.
+Figma, for people: https://www.figma.com/design/LZkzzPmohd1jJNUl7lUnKs page "확정 디자인 (수정안 2)".
 
-- My block shows my score and my ball during the opponent's turn too. With two players on one laptop it belongs to whoever is throwing.
-- Changing the ball rolls the picture over in place.
-- Speed, RPM, breakpoint and entry angle show only while Tab is held.
-- Graphics quality and the key list live in the Esc menu.
+- Colours: navy `#0b1440`, blue `#1d46d8`, red `#e8352b`, yellow `#ffc629`, white, soft text `#aeb9e6`. Red is the one action to press next, yellow is what is selected.
+- Shapes: slanted plates, cut corners, diagonal stripes taken from the lane sign, burst behind big words.
+- Fonts: Black Han Sans for titles, names, big numbers; Gothic A1 for the rest. Both are OFL. Serve them from our own build (woff2, only the glyph ranges needed), no font CDN, `font-display: swap`. Credit them.
+- Portraits: `client/public/char/*_p.jpg`, the new ones from part 2, in a slanted frame. Ball icons: the drawing in `design.js`.
+- Shared parts once in code: plate, button, header with the 3 steps, burst, pin, portrait frame, ball icon, segmented gauge, scoreboard, throw bar in its 2 states, lane map, pin rack.
+- Scale the whole interface from 1440 x 810. It must fit without overlap at 1280 x 720, 1366 x 768, 1440 x 900 and 1920 x 1080. No text under 12 px at 1280 x 720.
+- All bottom help bars go away on every screen.
+- Every control: mouse, keyboard, visible focus. Motion 0.2 to 0.4 s, none with reduced motion.
+
+Accept: the parts render on a dev-only page and match the picture; no request leaves our own host; the sizes above have no overlap (script).
 
 <a id="cut"></a>
 ## Scoreboard cut
@@ -30,11 +30,63 @@ It plays while the pins are being cleared, so it costs almost no time.
 Frame end: 1.0 s, all five steps. Mid-frame: 0.6 s, steps 2 and 3 only. Every throw, Space skips. Online both screens show it, and it must not delay `aimReady` past the server's 8 s allowance. A strike replay, if any, plays before it.
 
 <a id="menu"></a>
-## Menus
-Title, player, balls. Today there are four.
-- Player: the character large on the stage, a row of ten. CPU level, frames and pattern on one line below.
-- Balls: one ball large and turning; left and right to browse, Enter to pack; 2 slots. Name and tier only.
-- Result: winner and score first, details further down.
+## Menus (UI.2)
+| Screen | Notes |
+| --- | --- |
+| 01 title | Logo is an SVG. Four cards: CPU와 대결, 둘이서 대결, 혼자 연습, 온라인 대결. The button top right opens graphics and sound settings |
+| 02 player | One row of ten at the bottom, information on the left, the 3D player in the middle must stay clear |
+| 03 ball | Two gauges from the ball data: (muO - 0.02) / 0.032 and muD * lat / 0.31, clamped to 1..10 parts. Colour bar = tier. The bag shows as many slots as the current rules need: 3 now, 2 after S2.5 |
+| 04 setup | CPU match: opponent is "?" and 랜덤 상대. Two players: the second player's portrait. Practice: no opponent plate |
+
+One or two lines per player (screen 02). No jobs, no difficulty, no axis numbers:
+톰 "거의 휘지 않고 곧게 갑니다." / 제임스 "손목을 고정하고 던지는 정통파. 휘는 양이 늘 일정합니다." / 빅터 "빠르고 묵직한 왼손 공입니다." / 에마 "어떤 레인에서도 무난한 왼손잡이입니다." / 그레이스 "남들과 반대 방향으로 휩니다." / 오토 "가벼운 공을 팽이처럼 돌립니다." / 라이언 "두 손으로 강하게 감습니다. 회전이 가장 많습니다." / 클로이 "핀 앞에서 급하게 꺾이는 왼손 투핸드입니다." / 맥스 "손목을 털어 큰 각도로 꺾습니다." / 타일러 "엄지를 빼고 던져 회전이 많습니다."
+
+Accept: a match can be started with the mouse alone and with the keyboard alone; captures of 01 to 04 beside the approved picture.
+<a id="match"></a>
+## Match screens (UI.3, UI.4)
+Today only the menus react to the mouse; aiming and throwing are keyboard only. The help text goes away, so the screen itself must be usable.
+
+- Always: menu, `?` and lane-state buttons top left; scoreboard top right with as many boxes as the match has frames (10 frames must fit too); the ball in use under it while aiming, click to change.
+- **Stance and aim spot are set by eye.** No board number anywhere while aiming, also not in the close-up strip of SV.1: keep its boards, arrows and marker, drop the numbers; it shows only the current aim. The steps stay as now (half a board, a quarter for the spot).
+  - Keyboard: left/right moves the stance, Shift + left/right the spot, holding repeats, as now.
+  - Mouse: drag the two handles on the lane, or the same two points on the lane map. The dragged point snaps to the same steps.
+  - The handles hide in the turn-start view, where the lane is seen from the side, and show in the lane view. The first drag or arrow key glides there once, as now.
+- **One gauge, one hold** (screens 07, 19). Hold Space or the throw button: the gauge fills one box every 0.14 s, 9 boxes. Releasing throws.
+  - A box sets speed and revs together: for box i from 0 to 8, `pow = i / 8` and `rev = i / 4 - 1`. The middle box is today's default, pow 0.5 and rev 0.
+  - `par()` in `shared/rules.js` must take a fractional rev: factor `1 + (1 - lo) * rev` below 0, `1 + (hi - 1) * rev` above 0. At -1, 0 and 1 this is exactly today's value, so golden and the CPU do not move. The CPU keeps using the middle box.
+  - The box is computed in one pure function from the hold time, tested at 30, 60 and 144 frames per second.
+  - The network and the server carry one integer `power` 0 to 8 instead of `speed` and `rev`, validated on the server. Bump the protocol version so an old open tab gets a reload message instead of a broken match.
+  - A full gauge stays full until release. It never swings back and never fails. A short tap is box 1.
+  - Cancel without throwing: Esc while holding, releasing the mouse outside the button, losing focus, or opening `?`. The aim of this turn stays, the gauge empties. Esc without a hold still pauses.
+  - While holding, ignore key repeat and any change of ball or aim. Space used to skip a result must be released before it can fill the gauge.
+  - Boxes have no numbers, only 약하게 to 강하게.
+  - Online the 40 s turn clock runs on. If it ends during a hold, cancel the hold; the server's own throw applies.
+  - A soft tick at each new box, a light pulse on the box. With reduced motion only the colour changes.
+- **No memory help. Every throw starts from the same state**, first and second ball alike: stance 20, spot 20, gauge empty.
+  - Remove the per-ball stored aim (`p.aim`), `aimSnapshot` and the C key, `p.last` with the blue trace of the last path, and any mark of an earlier stance, spot or power.
+  - On the server `lastAim` is only the live aim of the current turn, for the automatic throw. Clear it at every throw, turn change and rematch.
+  - Changing the ball in the same turn keeps the current aim.
+  - The full path after a throw stays on the lane during the result and is gone when the next aim starts. The same for the opponent's path. Tab shows speed, rpm and entry angle only during the result; while aiming it shows only the lane state.
+  - The lane itself still changes with every throw and stays that way. That is the lane, not a memory.
+  - Never write a board number, power box or earlier value anywhere the player can look it up during a match.
+- The lane map bottom left shows stance, aim spot and the line between them, nothing past the arrows. Never a hook, a hit point or a hint.
+- Keyboard and mouse share one input path, so the same input can never give two results. After a click on the throw button, Space must not press the button a second time.
+- Second throw: rack of the pins left, bottom right.
+- Rolling: only the scoreboard and the top-left buttons.
+- 06 turn banner: 1.2 s, never over the lane sign, never delays input.
+- 10 result band, 12 strike (and a spare version in blue): never cover standing pins or the pins while they are still falling. Space or a click skips. They must not make a turn longer than today by more than 0.3 s.
+- 13 key list: only from `?` or the pause menu. The match clock online keeps running; say so on the panel in online matches.
+- 14 pause, 15 end with a frame-by-frame table from the shared scoring code.
+- Tab, Q, G, Esc keep working.
+
+Accept: a whole 5-frame match played by a script with the mouse only and again with the keyboard only gives the same score for the same aim and boxes; holds at the edges of every box give the right box; every cancel case above throws nothing; every throw of the match starts at 20, 20 and empty, also after a ball change on the last throw, a resume and a reconnect to a new turn; no trace of an earlier throw on any aiming screen; the golden throws are identical; no number for stance or spot on any aiming screen; the lane from foul line to pins is not covered while aiming; captures of 06 to 15 and 19 at the four sizes.
+<a id="flow"></a>
+## Whole flow (UI.8)
+- All 19 screens captured on the real build at 1440 x 810 beside the approved picture, in `docs/shots/ui`.
+- Four sizes, no overlap, no cut text. Longest cases: 그레이스, 랜덤 상대, a 12-character ID, 300 points, 10 frames.
+- Frame time while aiming and rolling is not worse than before by more than 5%.
+- Online: two browsers, two accounts, invite link while logged out, a full match, a dropped connection.
+- Deploy, health check, other sites checked before and after, then a Korean report.
 
 ## Motion of the interface
 Only when a number or a state changes, 0.2 to 0.4 s. Nothing moves while aiming. With reduced motion on, use opacity only. No sound longer than the cut.
@@ -60,20 +112,20 @@ Measured at 1280x720 while aiming (today's camera leaves little lane visible and
 | View | Player covers | Lane width at the arrows | One board |
 | --- | --- | --- | --- |
 | Today, position (-0.98, 1.98, 6.0), fov 26 | 16% | 152 px | 3.9 px |
-| Turn start, (-1.45, 2.15, 7.3), look (-0.05, 0.5, -10), fov 27 | 9% | 130 px | 3.3 px |
+| Turn start, (x - 1.7h, 2.2, 7.9), look (x - 1.15h, 0.62, -6), fov 30 | 10-25% width | turn-start view | not used for aiming |
 | Lane view, (0, 1.95, 2.3), look (0, -0.25, -9), fov 34 | 0% | 174 px | 4.5 px |
 
 Build this (mirror x for left-handers; numbers are starting values, tune by looking):
-1. **Turn start**: the farther, offset view. Player whole or nearly whole, never over his own lane's aim line for stance boards 2 to 37.
+1. **Turn start**: position (x - 1.7h, 2.2, 7.9), look (x - 1.15h, 0.62, -6), fov 30, where x is the bowler position and h is the throwing hand. The camera moves sideways with stance. The bowler is in the outer third on the throwing side; the aim line may pass near him here. Aim happens in lane view.
 2. **While aiming**: the first arrow key glides once, 0.4 s, to the lane view in front of the player, and it stays there until Space. No other camera movement while aiming. C, Q and Tab do not move it.
-3. **Aim close-up**: while the stance or spot changes, a small enlarged strip near the spot shows about 9 boards with board numbers, arrows and the marker; gone 1.5 s after the last key. One press must move the marker by 6 px or more. It shows only the player's own aim, never a hint.
+3. **Aim close-up**: while the stance or spot changes, a small enlarged strip near the spot shows about 9 boards with arrows and the marker, but no board numbers; gone 1.5 s after the last key. One press must move the marker by 6 px or more. It shows only the player's current aim, never a hint.
 4. **Throw**: cut to a view from behind and to the open side, about (-1.9, 1.75, 4.9), look (0.1, 0.55, -5), fov 34. The ball is visible from the top of the backswing until it rolls.
 5. **Rolling**: as today, smooth from the throw view, no jump.
 6. **Pins**: keep the distance (pulling back made pins small and the sign bigger). Raise the camera or tilt it down so the blue sign takes at most 15% of the picture, no cut-off 스트라이크 or 스페어 letters show at the top edge, and all ten pins plus the flying ones stay in frame.
 7. **Opponent**: not in the frame while I aim or throw. He may appear at turn change and in celebrations.
 8. With reduced motion on, cut instead of gliding.
 
-Test with a script at 1280x720, 1366x768 and 1440x900 for all ten players and stance 2, 20, 37: the aim line and the spot are unobstructed, the player covers 10% or less at turn start, the ball is visible at release.
+Test with a script at 1280x720, 1366x768 and 1440x900 for all ten players and stance 2, 20, 37: the aim line and the spot are unobstructed, at turn start the bowler width is 10-25% of the frame, head margin at least 3%, outer third on the throwing side, camera within 9 m of the foul line, the ball is visible at release.
 
 <a id="own-lanes"></a>
 ## Players stand on their own lanes (S3.7)
