@@ -46,7 +46,11 @@ export function pose(R,u,o){const B=R.P.bones,c=R.c,h=c.hand,A=h>0?'R':'L',O=h>0
     const ln=al*key([[0,.72],[.18,.8],[.42,.965],[.8,.965],[.9,two?.86:c.back>88?.90:.955],[1,.965],[1.2,.93],[1.35,.72],[1.7,.66]],u);const inn=key([[0,.02],[.5,.03],[.72,-.02],[1,.045],[1.3,-.10],[1.7,-.16]],u);
     const sw=V(sh.x+lat(inn),sh.y-Math.cos(th)*ln,sh.z+Math.sin(th)*ln);const m=1-ease(u/.16);const tg=sw.lerp(V(lat(.10),hold.y-.05,hold.z-.03),m);
     const tw=(A==='R'?-1:1)*key([[0,1.5],[.2,1.5],[.5,1.35],[.86,c.back>88?1.9:1.45],[1,1.25],[1.15,.55],[1.6,.4]],u);
-    main=arm(A,tg,V(lat(.35+.3*m),-.15,-1+(u>1?clamp((u-1)*4)*.55:0)).add(V(0,u>1?-clamp((u-1)*4)*.8:0,0)),tw,u<1.02?.36:.5);
+    // The thumb leaves the ball before the fingers do (REALISM.md#grip): it starts opening at
+    // u=.85, well before the fingers' own curl change at u=1.02. No thumb at all for two-handers
+    // and the thumbless (타일러): it stays open the whole approach, not just on release.
+    const thumbCurl=(c.two||c.id==='tyler')?.05:(u<.85?.3:u<.98?.3-(u-.85)/.13*.25:.05);
+    main=arm(A,tg,V(lat(.35+.3*m),-.15,-1+(u>1?clamp((u-1)*4)*.55:0)).add(V(0,u>1?-clamp((u-1)*4)*.8:0,0)),tw,u<1.02?.36:.5,thumbCurl);
     const bc=center(main,RBm);
     const rel=ease((u-(two?.93:.13))/(two?.10:.22));const bal=V(so.x+lat(-key([[0,.2],[.4,.45],[.7,.58],[1,.56],[1.5,.5]],u)*k),so.y-key([[0,.4],[.45,.16],[.8,.05],[1,.02],[1.5,.18]],u)*k,so.z-key([[0,-.2],[.5,.05],[1,.2],[1.5,.1]],u)*k);
     const sup=u<.13&&!two?V(lat(-.10),hold.y,hold.z):bc.clone().add(V(lat(-.105),.05,.02));const cur=V(lat(-.10),hold.y,hold.z).lerp(sup,two?ease(u/.2):0).lerp(bal,rel);

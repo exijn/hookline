@@ -727,8 +727,17 @@
     "client/src/people.js"
    ],
    "waitsForOwner": null,
-   "status": "todo",
-   "notes": [],
+   "status": "doing",
+   "notes": [
+    {
+     "at": "2026-12-29 07:48Z",
+     "text": "started at 308d2b0"
+    },
+    {
+     "at": "2026-12-29 07:54Z",
+     "text": "Fixed: the thumb previously never opened at all during the throw (arm() was always called with its thumb parameter defaulting to a constant .3, the curl/fingers parameter was the only one varying with u). Now the thumb opens starting at u=.85, well before the fingers' own curl change at u=1.02, matching 'the thumb leaves first, the fingers later'. Two-handers (c.two) and the thumbless 타일러 (checked by c.id==='tyler', since shared/data.js is not in this task's unlock list so no new field was added) keep the thumb open the whole approach instead of curling it at all. Golden throws confirmed unchanged (pure hand-pose cosmetic, does not touch shared/physics.js). NOT done: the harder half of REALISM.md#grip - getting each finger within 0.5cm of its ball hole (the ball's 3 holes are painted into its texture in scene.js, which is outside this task's unlock list and in any case the ball's held rotation during the backswing is currently just a flat decorative spin (A.ball.rotation.x -= dt*1.5 in game.js), completely disconnected from the hand's actual orientation - syncing them so the holes visually track the fingers, and then spin correctly once released, is a real per-character IK/alignment problem that needs more session time than is left today. Leaving this task in progress rather than marking done, since REALISM.md's finger-hole-gap target is not met."
+    }
+   ],
    "evidence": null,
    "verified": null
   },
