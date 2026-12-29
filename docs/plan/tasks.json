@@ -1196,6 +1196,10 @@
     {
      "at": "2026-12-29 11:02Z",
      "text": "done: verify full passed (309s, 15 checks incl. new gauge/UI.3 checks). tests/ui3.mjs: 18/18, incl. keyboard==mouse same score (95==95), gauge box edges, every cancel case, every throw starts neutral, ball-change keeps aim, no number while aiming. Screenshots docs/shots/ui3/swing-early.jpg (wide, bowler in frame at the first step) through just-released.jpg (tight SV.1 release framing, opponent not visible) confirm the two live-tested camera fixes."
+    },
+    {
+     "at": "2026-12-29 11:14Z",
+     "text": "Deployed: commit 96ac448 (merged with Codex's S4.3), release 20261229201214. healthz OK. Pruned oldest release."
     }
    ],
    "evidence": "verify full passed (309s, 15 checks incl. new gauge/UI.3 checks). tests/ui3.mjs: 18/18, incl. keyboard==mouse same score (95==95), gauge box edges, every cancel case, every throw starts neutral, ball-change keeps aim, no number while aiming. Screenshots docs/shots/ui3/swing-early.jpg (wide, bowler in frame at the first step) through just-released.jpg (tight SV.1 release framing, opponent not visible) confirm the two live-tested camera fixes.",
