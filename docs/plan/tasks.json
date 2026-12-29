@@ -1066,8 +1066,17 @@
    ],
    "unlock": [],
    "waitsForOwner": null,
-   "status": "todo",
-   "notes": [],
+   "status": "doing",
+   "notes": [
+    {
+     "at": "2026-12-29 08:39Z",
+     "text": "started at 564287f"
+    },
+    {
+     "at": "2026-12-29 08:42Z",
+     "text": "Prepared local WOFF2 subsets for Black Han Sans and Gothic A1 (Regular/Medium/Bold), with both OFL license texts and font-display: swap declarations in an unimported CSS file. Build and verify quick pass; glyph coverage checked for current Korean game/design text. No screen changed. Left: implement shared UI parts on dev-only page, import fonts.css, compare with approved picture and run four-size overlap/same-host checks. Next: build the shared parts. not deployed yet"
+    }
+   ],
    "evidence": null,
    "verified": null
   },

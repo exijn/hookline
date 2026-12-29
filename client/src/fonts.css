@@ -1,0 +1,32 @@
+/* Local OFL fonts for the approved UI. Import when UI.1 builds the shared parts. */
+@font-face {
+  font-family: "Black Han Sans";
+  src: url("/fonts/BlackHanSans-Regular.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Gothic A1";
+  src: url("/fonts/GothicA1-Regular.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Gothic A1";
+  src: url("/fonts/GothicA1-Medium.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Gothic A1";
+  src: url("/fonts/GothicA1-Bold.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
