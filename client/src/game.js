@@ -176,6 +176,7 @@ const aimOf = p => {
 function toAim() {
   const p = me();
   st.mode = 'aim'; st.t = 0; st.slow = 1; p.u = 0; st.shot = null; oilM.visible = false; p.plan = null;
+  st.aimGlided = false; turnStartView(p); cut(); // wide turn-start shot; the first arrow key glides to cutAim()
   A.drawLED(); A.ball.visible = A.blob.visible = true; A.ball.material = mat(p.bag[p.b]); A.ball.quaternion.set(0, 0, 0, 1);
   if (p.net) {
     // Online opponent: a throwInput for this turn may have already arrived (and queued) while we
@@ -270,14 +271,17 @@ function finish(stand) {
   }
   st.mode = 'clear'; st.t = 0; st.fast = 1; p.u = 9; hud();
 }
-function turn(i) { st.cur = i; toAim(); const p = me(); if (PL.length > 1) { say(p.name, frameNowOf(p) + 1 + '프레임', 1100); $('msg').classList.add('turn'); cutAim(); cut(); } }
+function turn(i) { st.cur = i; toAim(); const p = me(); if (PL.length > 1) { say(p.name, frameNowOf(p) + 1 + '프레임', 1100); $('msg').classList.add('turn'); } }
 function end(w) { st.mode = 'menu'; st.winner = w; show('end'); }
 
 const from = [];
 function person3d(dt) {
   const cur = me();
   PL.forEach((p, i) => {
-    const m = p.m, G = m.G, c = C(p); if (!m) return; const active = i === st.cur; G.visible = active || Q > 0;
+    const m = p.m, G = m.G, c = C(p); if (!m) return; const active = i === st.cur;
+    // Opponent stays out of frame while the current player aims or throws (UI.md#cameras); he may
+    // still appear at turn change, during the roll/result, or in celebrations.
+    G.visible = active || (Q > 0 && st.mode !== 'aim' && st.mode !== 'swing');
     if (active && st.mode !== 'clear') { const a = aimOf(p), x0 = c.hand * (20 - a.board) * BOARD; G.rotation.y = Math.PI; G.position.set(x0 + m.R.rel.x, 0, m.R.rel.z + .06); pose(m.R, Math.min(p.u, 1.7), {t: st.clock}); }
     else if (active && st.win) { G.rotation.y += (-.25 * c.hand - G.rotation.y) * Math.min(1, dt * 7); G.position.set(.15 * c.hand, 0, .9); pose(m.R, 0, {idle: 1, win: st.win * clamp((st.t - .15) * 5, 0, 1), t: st.clock}); }
     else if (active) pose(m.R, 1.7, {t: st.clock});
@@ -285,7 +289,13 @@ function person3d(dt) {
   });
   if (cur && (st.mode === 'aim' || st.mode === 'swing')) { const g = cur.m.G; A.ball.position.copy(cur.m.R.ball).applyAxisAngle(new T.Vector3(0, 1, 0), Math.PI).add(g.position); A.blob.position.set(A.ball.position.x, .0025, A.ball.position.z); A.blob.scale.setScalar(1.5); }
 }
-function cutAim() { const p = me(), c = C(p), a = aimOf(p), x = c.hand * (20 - a.board) * BOARD; tp.set(x * .8 - c.hand * .98, 1.98, 6.0); tl.set(c.hand * .10, .30, -10); fov = 26; }
+// The farther, offset shot shown at turn start: the whole player, never over his own aim line.
+function turnStartView(p) { const h = C(p).hand; tp.set(-1.45 * h, 2.15, 7.3); tl.set(-.05 * h, .5, -10); fov = 27; }
+// The lane view the first arrow key glides to and holds until Space: centred on the lane itself
+// (not the player's stance), so the aim line and spot stay clear. docs/plan/UI.md#cameras.
+function cutAim() { tp.set(0, 1.95, 2.3); tl.set(0, -.25, -9); fov = 34; }
+// Cut to this for the throw itself: behind and to the open side, ball visible through release.
+function throwView(p) { const h = C(p).hand; tp.set(-1.9 * h, 1.75, 4.9); tl.set(.1 * h, .55, -5); fov = 34; }
 
 function tick(dt) {
   st.clock += dt; st.t += dt; if (st.mode === 'load') return;
@@ -296,13 +306,13 @@ function tick(dt) {
       if (p.job) { for (let t0 = performance.now(); performance.now() - t0 < 7;) { const r = p.job.next(); if (r.done) { p.plan = r.value; p.job = null; A.ball.material = mat(p.bag[p.b]); hud(); break; } } }
       if (!p.human && p.plan) {
         const a = aimOf(p), k = 1 - Math.exp(-dt * 5); a.board += (p.plan.board - a.board) * k; a.ang += (p.plan.ang - a.ang) * k;
-        if (st.t > 1.5 && Math.abs(a.board - p.plan.board) < .03) { a.board = p.plan.board; a.ang = p.plan.ang; st.mode = 'swing'; st.t = 0; hud(); }
+        if (st.t > 1.5 && Math.abs(a.board - p.plan.board) < .03) { a.board = p.plan.board; a.ang = p.plan.ang; st.mode = 'swing'; st.t = 0; throwView(p); cut(); hud(); }
       }
-      cutAim();
+      if (st.aimGlided) cutAim(); else turnStartView(p);
       if (p.human) { nudge(dt); guide(); }
       rib.material.uniforms.t.value = trace.material.uniforms.t.value = st.clock;
     } else if (st.mode === 'swing') {
-      p.u = st.t / c.T; const x = tp.x; cutAim(); tp.x = x; tp.z = 6.0 - 1.7 * Math.min(1, p.u); tp.y = 1.98 - .35 * Math.min(1, p.u);
+      p.u = st.t / c.T;
       A.ball.rotation.x -= dt * 1.5;
       if (st.t >= c.T) { person3d(0); launch(); }
     } else if (st.mode === 'roll' || st.mode === 'deck') {
@@ -351,7 +361,7 @@ function tick(dt) {
           else if (!s && T0 < 1.7) { if (q.position.z > A.rake.position.z - .12 && T0 > .75) q.position.z = A.rake.position.z - .12; if (T0 > 1.45) q.visible = false; }
           if (T0 >= 1.7) { const n = st.next[i]; q.visible = !!n; if (n) { q.quaternion.set(0, 0, 0, 1); q.position.set(n[0], CG + 1.3 * (1 - e(lift(1.75, 2.35))), n[1]); } }
         });
-        if (T0 > 2.6) { from.length = 0; st.pins = st.next; A.rake.position.set(0, 1.2, dz); const w = st.cutw; st.cutw = 0; $('msg').classList.remove('low'); st.win = 0; const f = st.after; st.after = null; f(); if (w && st.mode === 'aim') { cutAim(); cut(); } }
+        if (T0 > 2.6) { from.length = 0; st.pins = st.next; A.rake.position.set(0, 1.2, dz); st.cutw = 0; $('msg').classList.remove('low'); st.win = 0; const f = st.after; st.after = null; f(); }
       }
     }
     if (st.mode !== 'menu') person3d(dt);
@@ -440,7 +450,7 @@ async function start() {
     PL.forEach(p => p.bag.forEach(mat));
     st.cur = 0; st.off2 = false; st.win = 0; st.cutw = 0; st.after = null; st.deck?.free(); st.deck = null; guide.k = ''; st.rep = 0; resetPins(); document.body.classList.remove('menu');
     game.seed = (Date.now() ^ (Math.random() * 0xffffffff)) >>> 0; game.rng = makeRng(game.seed);
-    turn(0); cutAim(); cut();
+    turn(0);
     if (game.kind === 'solo') say('연습 모드', '화살표로 조준하고 Space로 던지세요. 결과를 보고 다음 투구를 고쳐 보세요.', 3400);
   } catch (e) { console.error(e); $('ui').querySelector('footer').textContent = '캐릭터를 불러오지 못했습니다. 인터넷 연결을 확인하고 Enter를 다시 눌러 주세요.'; }
   busy = 0;
@@ -525,7 +535,7 @@ async function onNetStart(m) {
   PL.forEach(p => p.bag.forEach(mat));
   game.N = m.N; st.off2 = false; st.win = 0; st.cutw = 0; st.after = null; st.deck?.free(); st.deck = null; guide.k = ''; st.rep = 0; pendingThrows = [];
   resetPins(); document.body.classList.remove('menu');
-  turn(m.cur); cutAim(); cut();
+  turn(m.cur);
 }
 // Queue of opponent throws received before we were ready to animate them (real network latency
 // can land a 'throwInput' while this client is still mid-animation on the previous throw).
@@ -533,7 +543,7 @@ let pendingThrows = [];
 function applyNetThrow(p, m) {
   p.rev = m.rev; p.speed = m.speed; p.b = m.ballSlot;
   Object.assign(aimOf(p), {board: m.board, ang: m.ang});
-  st.mode = 'swing'; st.t = 0;
+  st.mode = 'swing'; st.t = 0; throwView(p); cut();
 }
 function onNetThrowInput(m) {
   if (!PL.length || m.by === onl.you) return;
@@ -563,7 +573,7 @@ async function onNetResync(m) {
   PL.forEach(p => p.bag.forEach(mat));
   st.off2 = m.phase === 'off2'; st.win = 0; st.cutw = 0; st.after = null; st.deck?.free(); st.deck = null; guide.k = ''; st.rep = 0; pendingThrows = [];
   st.pins = m.pins; syncPinsVisual(st.pins); document.body.classList.remove('menu');
-  turn(m.cur); cutAim(); cut();
+  turn(m.cur);
 }
 
 // -- background 3D behind the menu
@@ -595,13 +605,16 @@ addEventListener('keydown', e => {
   if (st.mode === 'clear') { if (c === 'Space' && !e.repeat) st.fast = 2.6; return; }
   if (!p.human || st.mode !== 'aim') return;
   const a = aimOf(p);
+  // The first arrow key (stance, spot, speed or revs) glides the camera once to the lane view and
+  // holds it there until Space; C/Q/Tab never move it. docs/plan/UI.md#cameras.
+  if (!st.aimGlided && c.startsWith('Arrow')) { st.aimGlided = true; if (reduced) cut(); }
   if (c === 'ArrowLeft' || c === 'ArrowRight') { if (!e.repeat) { st.held_ = c; st.shift = e.shiftKey; st.ht = 0; move(c === 'ArrowRight' ? 1 : -1, e.shiftKey); } return; }
   if (e.repeat) return;
   if (c === 'ArrowUp') { if (e.shiftKey) p.rev = Math.min(1, p.rev + 1); else p.speed = Math.min(SPEED_STEPS.length - 1, p.speed + 1); }
   else if (c === 'ArrowDown') { if (e.shiftKey) p.rev = Math.max(-1, p.rev - 1); else p.speed = Math.max(0, p.speed - 1); }
   else if (c === 'KeyQ') { p.b = (p.b + 1) % 3; A.ball.material = mat(p.bag[p.b]); }
   else if (c === 'KeyC') { if (p.aimSnapshot) Object.assign(a, p.aimSnapshot); }
-  else if (c === 'Space') { st.held_ = 0; oilM.visible = false; st.mode = 'swing'; st.t = 0; }
+  else if (c === 'Space') { st.held_ = 0; oilM.visible = false; st.mode = 'swing'; st.t = 0; throwView(p); cut(); }
   else return;
   hud();
 });
