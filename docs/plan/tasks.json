@@ -1306,6 +1306,10 @@
     {
      "at": "2026-12-29 14:57Z",
      "text": "done: verify full passed (613s) on commit 845f940, pushed to origin/feature/ui4. Screens 10/12/13/14/15 rebuilt via parts.js/match-screens.js on #fxstage + stage2; pixel-matched against a direct render of design.js (one real bug found+fixed: pause header stripe overflow). tests/ui4.mjs (new) + tests/browser.mjs (pause/keylist) + tests/ui10-browser.mjs (online forfeit/rematch, after fixing a stage2-visibility regression found while merging origin/main) all pass."
+    },
+    {
+     "at": "2026-12-29 15:19Z",
+     "text": "Deployed: main@c502629, release 20261230001548. healthz ok, page loads, rooms:0 both before and after."
     }
    ],
    "evidence": "verify full passed (613s) on commit 845f940, pushed to origin/feature/ui4. Screens 10/12/13/14/15 rebuilt via parts.js/match-screens.js on #fxstage + stage2; pixel-matched against a direct render of design.js (one real bug found+fixed: pause header stripe overflow). tests/ui4.mjs (new) + tests/browser.mjs (pause/keylist) + tests/ui10-browser.mjs (online forfeit/rematch, after fixing a stage2-visibility regression found while merging origin/main) all pass.",
