@@ -762,6 +762,10 @@
     {
      "at": "2026-12-29 10:53Z",
      "text": "done: Feature branch motion evidence at 120 Hz for all 10 bowlers: planted drift 0.00 cm, Ryan and Chloe 5 steps, other bowlers 4; one opposite-foot slide 34.24–46.65 cm with toe clearance 26.23–29.66 cm and no backtracking. Reviewed motion evidence in the 40 side/throw strips covering 10 bowlers and their individual styles. Knee change at most 7.50 degrees per frame; zero sampled body/thigh overlaps for arm and ball. Release coordinates and T identical for all 10. Integration full verification passed, including all 100 golden throws, 10 online matches and reconnect."
+    },
+    {
+     "at": "2026-12-29 11:02Z",
+     "text": "Deployed verified main commit 691a5d9 as release 20261229200113. No active deploy and healthz had 0 rooms before restart. Hookline page 200 and healthz OK afterward. Damapan 200 before and after; Shuttle public endpoint unavailable before and after, matching the prior baseline. Pruned release 20261229162352. Standalone motion rerun via a temporary Vite server was rejected by local execution policy; measured evidence comes from the branch captures."
     }
    ],
    "evidence": "Feature branch motion evidence at 120 Hz for all 10 bowlers: planted drift 0.00 cm, Ryan and Chloe 5 steps, other bowlers 4; one opposite-foot slide 34.24–46.65 cm with toe clearance 26.23–29.66 cm and no backtracking. Reviewed motion evidence in the 40 side/throw strips covering 10 bowlers and their individual styles. Knee change at most 7.50 degrees per frame; zero sampled body/thigh overlaps for arm and ball. Release coordinates and T identical for all 10. Integration full verification passed, including all 100 golden throws, 10 online matches and reconnect.",
