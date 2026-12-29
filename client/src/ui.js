@@ -85,9 +85,12 @@ export function pinRackSvg(standing, size = 120) {
   let b = ''; pos.forEach(([a, c], i) => { const up = standing[i]; b += up ? `<circle cx="${a}" cy="${c}" r="9.5" fill="#fff"/><circle cx="${a}" cy="${c}" r="4" fill="${RED}"/>` : `<circle cx="${a}" cy="${c}" r="9.5" stroke="#ffffff59" stroke-width="2"/>`; });
   return `<svg width="${size}" height="${size * .8}" viewBox="0 0 120 96">${b}</svg>`;
 }
+export const laneMapBx = v => 18 + (v / 39) * 100; // board (1-39) -> x within the 118-wide lane-map viewBox
+export const laneMapInv = x => (x - 18) / 100 * 39; // inverse, for pointer-drag input
+export const LANEMAP_STANCE_Y = 216, LANEMAP_SPOT_Y = 110; // marker y positions within the 236-tall viewBox
 export function laneMapSvg(stance, spot, w = 118, h = 236) {
-  const bx = v => 18 + (v / 39) * 100; // rough board->x mapping within the lane strip
-  const sy = 216, ey = 22; // stance at the near end, spot near the pins
+  const bx = laneMapBx;
+  const sy = LANEMAP_STANCE_Y, ey = 22; // stance at the near end, spot near the pins
   const hd = (x, y) => `<g transform="translate(${x} ${y})"><path d="M-19 0L-30 -8V8ZM19 0L30 -8V8Z" fill="${YEL}"/></g>`;
   return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><path d="M30 0H88V${h}H30Z" fill="#d99a4e"/><path d="M18 0H30V${h}H18ZM88 0H100V${h}H88Z" fill="#05081f"/>` +
     `<path d="M${bx(spot)} ${ey + 90}L${bx(stance)} ${sy - 8}" stroke="${YEL}" stroke-width="3" stroke-dasharray="6 4"/>` +

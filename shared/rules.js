@@ -68,18 +68,28 @@ export function frameAdvance(rolls, down, left, fresh, N = 10) {
   return {rolls: nextRolls, fd, nr, clean, done};
 }
 
-// Build LaneBall constructor params from a character row, an {board,ang} aim, speed fraction (0..1) and discrete revs (-1|0|1).
+// Build LaneBall constructor params from a character row, an {board,ang} aim, speed fraction (0..1)
+// and a fractional revs factor (-1..1, continuous - UI.md#match's one power gauge replaces the old
+// 3-step discrete revs). At exactly -1, 0 and 1 this is identical to the old [lo,1,hi] lookup, so
+// golden and the CPU (which always throws at rev 0) do not move.
 export function par(c, aim, pow = .5, rev = 0) {
   const h = c.hand;
   return {
     x: h * (20 - aim.board) * BOARD,
     v: c.v / 3.6 * (.88 + .24 * pow),
-    rpm: c.rpm * [c.lo, 1, c.hi][rev + 1],
+    rpm: c.rpm * (rev < 0 ? 1 + (1 - c.lo) * rev : 1 + (c.hi - 1) * rev),
     rot: c.rot * h,
     tilt: c.tilt * h,
     ang: h * aim.ang
   };
 }
+
+// One power gauge, 9 boxes (UI.md#match): box i (0..8) sets speed and revs together. The middle box
+// (4) is today's old default (pow .5, rev 0) - the CPU always throws at this box.
+export const GAUGE_BOXES = 9, GAUGE_STEP_S = .14, CPU_POWER = 4, PROTOCOL = 2;
+export function powerOf(i) { return {pow: i / 8, rev: i / 4 - 1}; }
+// Pure function of elapsed hold time alone (not frame count), so it is identical at any frame rate.
+export function boxFromHold(t) { return Math.min(GAUGE_BOXES - 1, Math.max(0, Math.floor(t / GAUGE_STEP_S))); }
 
 // Furthest-back standing pin (classic spare-targeting heuristic).
 export function keyPin(pins) {

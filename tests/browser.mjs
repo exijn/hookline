@@ -3,6 +3,7 @@
 // Covers: full CPU match, full 2-player match, pause/resume, restart, ball change, left-hander, no console errors.
 import {chromium} from 'playwright-core';
 import fs from 'fs';
+import {lineFor} from '../shared/rules.js';
 
 const base = process.env.URL || 'http://localhost:5173';
 const chrome = process.env.CHROME || ['/usr/bin/google-chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', 'C:/Program Files/Google/Chrome/Application/chrome.exe'].find(p => fs.existsSync(p));
@@ -31,12 +32,20 @@ const ballSlot = p => p.evaluate(() => __g.PL[__g.st.cur]?.b);
 
 // Two-phase wait: first until the ball actually launches (mode leaves aim/swing), then until the
 // next stable state (back to aim for the next throw, or menu when the match ends).
-async function throwOne(p) {
+async function throwOne(p, n = 0) {
   if (await mode(p) === 'aim' && await curHuman(p)) {
-    await p.keyboard.press('ArrowRight');
-    await p.keyboard.press('ArrowUp');
-    await p.keyboard.down('Shift'); await p.keyboard.press('ArrowLeft'); await p.keyboard.up('Shift');
-    await p.keyboard.press('Space');
+    // A blind fixed stance/spot shift from neutral is a real pocket shot for some characters and a
+    // sure gutter for others, depending on hook (a 5-degree-hook 톰 and a 45-degree 제임스 need very
+    // different boards to hit the same spot) - this isn't what the test is checking, so set the aim
+    // straight to that character's own solved line (same table the CPU's own aim is built from) and
+    // exercise the real part: the hold-and-release power gauge, launch, physics and scoring.
+    const {charIdx, ballIdx} = await p.evaluate(() => { const pl = __g.PL[__g.st.cur]; return {charIdx: pl.c, ballIdx: pl.bag[pl.b]}; });
+    const [board, ang] = lineFor(charIdx, ballIdx);
+    await p.evaluate(({board, ang}) => Object.assign(__g.aimOf(__g.PL[__g.st.cur]), {board, ang}), {board, ang});
+    // The hold length varies turn to turn so two players with identical physics never lock into a
+    // perfectly symmetric tie-break loop (board, spot and power all reset to the same neutral state
+    // every throw - UI.md#match).
+    await p.keyboard.down('Space'); await T(p, 14 + (n % 5) * 6); await p.keyboard.up('Space');
   }
   for (let i = 0; i < 400; i++) {
     const m = await mode(p);
@@ -59,7 +68,7 @@ async function playMatch(p, {kind, c0, c1, N, lv = 1}) {
   await p.waitForFunction(() => __g.st.mode === 'aim', null, {timeout: 30000});
   let guard = 0;
   while (guard++ < 400) {
-    const m = await throwOne(p);
+    const m = await throwOne(p, guard);
     if (m === 'menu') return true;
   }
   return false;

@@ -6,6 +6,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import WebSocket from 'ws';
 import {credentials, fixture, withTimeout} from './account-fixture.mjs';
+import {PROTOCOL, CPU_POWER} from '../shared/rules.js';
 import {openStore} from '../server/account-store.js';
 import {hashPassword} from '../server/accounts.js';
 
@@ -110,11 +111,12 @@ for (const mode of ['json', 'sqlite']) {
     assert.ok(await connect(base, cookie, 'https://example.invalid') === 403, 'foreign origin rejected');
     const other = session(await api('signup', b));
     const wa = await connect(base, cookie), wb = await connect(base, other);
-    const room = await request(wa, {t: 'create', name: 'ignored'}, 'room');
+    assert.equal((await request(wa, {t: 'create'}, 'error')).code, 'stale_client');
+    const room = await request(wa, {t: 'create', protocol: PROTOCOL, name: 'ignored'}, 'room');
     const same = await connect(base, cookie);
-    assert.equal((await request(same, {t: 'join', code: room.code}, 'error')).code, 'same_account');
-    assert.deepEqual((await request(wb, {t: 'join', code: room.code}, 'room')).names, [a.id, b.id]);
-    assert.equal((await request(same, {t: 'resume', code: room.code}, 'error')).code, 'bad_token');
+    assert.equal((await request(same, {t: 'join', protocol: PROTOCOL, code: room.code}, 'error')).code, 'same_account');
+    assert.deepEqual((await request(wb, {t: 'join', protocol: PROTOCOL, code: room.code}, 'room')).names, [a.id, b.id]);
+    assert.equal((await request(same, {t: 'resume', protocol: PROTOCOL, code: room.code}, 'error')).code, 'bad_token');
     const started = waitFor(wa, 'start');
     for (const [idx, ws] of [[0, wa], [1, wb]]) {
       send(ws, {t: 'pick', charIdx: idx, bag: [2, 3, 0]});
@@ -123,7 +125,7 @@ for (const mode of ['json', 'sqlite']) {
     assert.deepEqual((await started).players.map(p => p.name), [a.id, b.id]);
     const unknown = credentials();
     const flood = Promise.all(Array.from({length: 18}, () => api('login', unknown, {'x-real-ip': '192.0.2.1'})));
-    const result = await request(wa, {t: 'throw', board: 20, ang: 0, speed: 2, rev: 0, power: 4, ballSlot: 0}, 'result');
+    const result = await request(wa, {t: 'throw', board: 20, ang: 0, power: CPU_POWER, ballSlot: 0}, 'result');
     assert.equal(typeof result.down, 'number');
     const statuses = (await flood).map(r => r.status);
     assert.equal(statuses.filter(s => s === 401).length, 10);
@@ -164,7 +166,7 @@ for (const mode of ['json', 'sqlite']) {
     base = await f.start();
     status(await api('me', undefined, {cookie}), 200);
     const after = await connect(base, cookie);
-    assert.equal((await request(after, {t: 'resume', code: room.code, token: room.token}, 'error')).code, 'room_not_found');
+    assert.equal((await request(after, {t: 'resume', protocol: PROTOCOL, code: room.code, token: room.token}, 'error')).code, 'room_not_found');
     await f.stop();
 
     const tokenHash = createHash('sha256').update(cookie.split('=')[1]).digest('hex');

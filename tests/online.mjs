@@ -6,6 +6,7 @@ import {chromium} from 'playwright-core';
 import fs from 'fs';
 import {openAccountMatch} from './login-browser.mjs';
 import {fixture, signup} from './account-fixture.mjs';
+import {lineFor} from '../shared/rules.js';
 
 const server = await fixture();
 const chrome = process.env.CHROME || ['/usr/bin/google-chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', 'C:/Program Files/Google/Chrome/Application/chrome.exe'].find(p => fs.existsSync(p));
@@ -55,12 +56,19 @@ async function whichActs(pA, pB) {
   const humanA = await pA.evaluate(cur => __g.PL[cur].human, cur);
   return humanA ? pA : pB;
 }
+let throwN = 0;
 async function throwTurn(pA, pB) {
   const actor = await whichActs(pA, pB);
-  await actor.keyboard.press('ArrowRight');
-  await actor.keyboard.down('Shift'); await actor.keyboard.press('ArrowLeft'); await actor.keyboard.up('Shift');
-  await actor.keyboard.press('ArrowUp');
-  await actor.keyboard.press('Space');
+  // Aim at this character's own solved line (same table the CPU's aim comes from), not a blind
+  // fixed stance/spot shift - a fixed shift is a real pocket shot for some characters and a sure
+  // gutter for others depending on hook, which has nothing to do with what this test checks (that
+  // both ends of an online match agree after every throw).
+  const {charIdx, ballIdx} = await actor.evaluate(() => { const pl = __g.PL[__g.st.cur]; return {charIdx: pl.c, ballIdx: pl.bag[pl.b]}; });
+  const [board, ang] = lineFor(charIdx, ballIdx);
+  await actor.evaluate(({board, ang}) => Object.assign(__g.aimOf(__g.PL[__g.st.cur]), {board, ang}), {board, ang});
+  // One power gauge: hold Space, let the simulated clock fill a few boxes, release to throw. The
+  // hold length varies turn to turn so two matched characters never lock into a symmetric tie loop.
+  await actor.keyboard.down('Space'); await T(actor, 14 + (throwN++ % 5) * 6); await actor.keyboard.up('Space');
   for (let i = 0; i < 500; i++) {
     const mA = await mode(pA), mB = await mode(pB);
     if (mA !== 'aim' && mA !== 'swing' && mB !== 'aim' && mB !== 'swing') break;

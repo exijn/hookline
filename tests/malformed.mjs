@@ -6,6 +6,7 @@ import WebSocket from 'ws';
 import http from 'node:http';
 import {fixture, signup} from './account-fixture.mjs';
 import {PEOPLE, BALLS} from '../shared/data.js';
+import {PROTOCOL, CPU_POWER} from '../shared/rules.js';
 
 const own = await fixture();
 try {
@@ -56,10 +57,10 @@ const BAG = legalBag(HARD, MY[0], MY[1]);
 
 async function freshPair() {
   const a = await connect(0), b = await connect(1);
-  a.send(JSON.stringify({t: 'create', name: 'A', N: 5}));
+  a.send(JSON.stringify({t: 'create', name: 'A', N: 5, protocol: PROTOCOL}));
   const roomMsg = await waitFor(a, m => m.t === 'room');
   const code = roomMsg.code;
-  b.send(JSON.stringify({t: 'join', code, name: 'B'}));
+  b.send(JSON.stringify({t: 'join', code, name: 'B', protocol: PROTOCOL}));
   await waitFor(b, m => m.t === 'room');
   return {a, b, code};
 }
@@ -74,7 +75,7 @@ async function playToEnd(a, b, cap = 300) {
   let cur = 0;
   for (let i = 0; i < cap && !ender.msg; i++) {
     const thrower = cur === 0 ? a : b;
-    thrower.send(JSON.stringify({t: 'throw', board: 20, ang: 0, speed: 2, rev: 0, ballSlot: 0}));
+    thrower.send(JSON.stringify({t: 'throw', board: 20, ang: 0, power: CPU_POWER, ballSlot: 0}));
     const res = await waitFor(a, m => m.t === 'result');
     await new Promise(r => setTimeout(r, 30)); // let an 'end' sent right after 'result' land
     if (ender.msg) break;
@@ -145,7 +146,7 @@ async function main() {
     a.send(JSON.stringify({t: 'rematch'}));
     b.send(JSON.stringify({t: 'rematch'}));
     await new Promise(r => setTimeout(r, 100));
-    a.send(JSON.stringify({t: 'throw', board: 20, ang: 0, speed: 2, rev: 0, ballSlot: 0}));
+    a.send(JSON.stringify({t: 'throw', board: 20, ang: 0, power: CPU_POWER, ballSlot: 0}));
     await new Promise(r => setTimeout(r, 200));
     check('server alive after rematch-before-pick repro', !!(await health())?.ok);
     a.close(); b.close();
@@ -159,11 +160,11 @@ async function main() {
     await fuzzSend(a, GENERIC_FUZZ, 'playing/a');
     await fuzzSend(b, GENERIC_FUZZ, 'playing/b');
     // the other player throws out of turn (a is cur, idx 0)
-    b.send(JSON.stringify({t: 'throw', board: 20, ang: 0, speed: 2, rev: 0, ballSlot: 0}));
+    b.send(JSON.stringify({t: 'throw', board: 20, ang: 0, power: CPU_POWER, ballSlot: 0}));
     await new Promise(r => setTimeout(r, 150));
     check('server alive after playing-phase fuzz', !!(await health())?.ok);
     // functional continuity: a legitimate throw should still work after all that
-    a.send(JSON.stringify({t: 'throw', board: 20, ang: 0, speed: 2, rev: 0, ballSlot: 0}));
+    a.send(JSON.stringify({t: 'throw', board: 20, ang: 0, power: CPU_POWER, ballSlot: 0}));
     const res = await waitFor(a, m => m.t === 'result');
     check('room still functions after fuzzing (legit throw resolved)', !!res && typeof res.down === 'number');
     a.close(); b.close();
