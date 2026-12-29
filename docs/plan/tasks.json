@@ -1074,7 +1074,7 @@
    ],
    "unlock": [],
    "waitsForOwner": null,
-   "status": "doing",
+   "status": "done",
    "notes": [
     {
      "at": "2026-12-29 08:39Z",
@@ -1087,10 +1087,21 @@
     {
      "at": "2026-12-29 08:57Z",
      "text": "Partial font assets are present in deployed commit e40d7ff, release 20261229175417; font URL HTTP 200. fonts.css is not imported yet, so screens are unchanged. Works: local WOFF2 and OFL texts. Left: shared parts, font import, dev page and four-size checks. Next: implement UI.1 shared parts."
+    },
+    {
+     "at": "2026-12-29 09:22Z",
+     "text": "Built client/src/ui.js + ui.css shared part kit (plate/cut shapes, buttons, header+3-step indicator, segmented gauge, portrait frame, ball icon, pin rack, lane map, icons, logo, burst) reusing design.js paths/colours/numbers with real DOM. fonts.css + ui.css now linked from client/index.html. New dev-only page client/dev-ui.html + client/src/dev-ui.js (vite multi-entry, ships to dist/dev-ui.html, no in-game link). tests/ui-sizes.mjs checks all 4 sizes (1280x720/1366x768/1440x900/1920x1080): parts render, no overlap, same-host only; wired into verify full. Screenshot docs/shots/ui1/dev-parts.jpg compared against docs/plan/design/screens.jpg: colours (navy/blue/red/yellow), parallelogram plate shapes, header cut-corner shape, logo, pin and ball icon shapes all match closely."
+    },
+    {
+     "at": "2026-12-29 09:28Z",
+     "text": "done: verify full passed (322s, all 13 checks incl. new UI.1 shared-parts check). Shared parts render on client/dev-ui.html (dist/dev-ui.html), screenshot docs/shots/ui1/dev-parts.jpg compared against docs/plan/design/screens.jpg - colours/shapes/fonts match. tests/ui-sizes.mjs confirms no overlap and same-host-only requests at all 4 sizes (1280x720, 1366x768, 1440x900, 1920x1080)."
     }
    ],
-   "evidence": null,
-   "verified": null
+   "evidence": "verify full passed (322s, all 13 checks incl. new UI.1 shared-parts check). Shared parts render on client/dev-ui.html (dist/dev-ui.html), screenshot docs/shots/ui1/dev-parts.jpg compared against docs/plan/design/screens.jpg - colours/shapes/fonts match. tests/ui-sizes.mjs confirms no overlap and same-host-only requests at all 4 sizes (1280x720, 1366x768, 1440x900, 1920x1080).",
+   "verified": {
+    "at": "2026-12-29T09:28:15.461Z",
+    "code": "6a2d12ef06fd1e7f"
+   }
   },
   {
    "id": "UI.2",

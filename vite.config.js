@@ -1,4 +1,8 @@
 import {defineConfig} from 'vite';
+import {resolve, dirname} from 'node:path';
+import {fileURLToPath} from 'node:url';
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig({
   root: 'client',
@@ -6,7 +10,13 @@ export default defineConfig({
   build: {
     outDir: '../dist',
     emptyOutDir: true,
-    target: 'esnext'
+    target: 'esnext',
+    rollupOptions: {
+      // dev-ui.html is a dev-only page (docs/plan/UI.md#hud) that renders the shared parts on
+      // their own, for comparison against docs/plan/design/screens.jpg; it ships in dist so
+      // scripts/tests can reach it through the real server, but no in-game link points to it.
+      input: {main: resolve(__dirname, 'client/index.html'), devUi: resolve(__dirname, 'client/dev-ui.html')}
+    }
   },
   esbuild: {
     target: 'esnext'
