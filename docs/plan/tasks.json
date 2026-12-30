@@ -409,7 +409,7 @@
     "tests/golden.json"
    ],
    "waitsForOwner": null,
-   "status": "doing",
+   "status": "done",
    "notes": [
     {
      "at": "2026-12-30 01:28Z",
@@ -418,10 +418,17 @@
     {
      "at": "2026-12-30 01:36Z",
      "text": "Two independent oil arrays already existed locally and on server; fixed gutter wear divergence and restored pattern/seed on reconnect. Existing notice band shows name/length before first throw. One 5-frame online match passed with 20 server/client hash checks and one reload; unit test covers extra frame. Next run verify quick, mark done, merge main."
+    },
+    {
+     "at": "2026-12-30 01:37Z",
+     "text": "done: CPU, two-player, practice and online use separate Float32Array oil grids; server unit checks thrower-only wear and extra frame; gutter test checks post-entry no wear; existing notice band shows the selected name and length before the first throw; online test played one 5-frame match with 20 matching server/client hashes, opponent hash unchanged after each throw, one reload restoring pattern/seed/both grids; 7 physics tests and verify quick passed (56 s)."
     }
    ],
-   "evidence": null,
-   "verified": null
+   "evidence": "CPU, two-player, practice and online use separate Float32Array oil grids; server unit checks thrower-only wear and extra frame; gutter test checks post-entry no wear; existing notice band shows the selected name and length before the first throw; online test played one 5-frame match with 20 matching server/client hashes, opponent hash unchanged after each throw, one reload restoring pattern/seed/both grids; 7 physics tests and verify quick passed (56 s).",
+   "verified": {
+    "at": "2026-12-30T01:37:38.258Z",
+    "code": "23ba4f9dc8dc9cf0"
+   }
   },
   {
    "id": "S2.3",
