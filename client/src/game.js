@@ -5,7 +5,7 @@ import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {ready, LaneBall, Deck, score, HZ, LANE, BOARD, RB, CG, END, SPOTS, HALF, FT} from '../../shared/physics.js';
 import {newOil, wear, drawPattern, practicePattern, PATTERNS} from '../../shared/oil.js';
-import {build} from './scene.js';
+import {build, PITCH} from './scene.js';
 import {PEOPLE, BALLS} from '../../shared/data.js';
 import {person, NAME} from './people.js';
 import {rig, pose} from './motion.js';
@@ -166,13 +166,33 @@ function guideInit() {
 }
 // S2.1 (in progress): the grid is now oil AMOUNT directly (1 = oiled, 0 = dry), 39x61 over the
 // full lane - no more fixed 40ft cutoff, every pattern's own real length shows through here.
-function drawOil() {
-  const p = me(), c = oilC.getContext('2d'), im = c.createImageData(39, 60);
+function paintWear(ctx, mesh, oil) {
+  const im = ctx.createImageData(39, 60);
   for (let r = 0; r < 60; r++) for (let b = 0; b < 39; b++) {
-    const d = 59 - r, k = clamp(p.oil[d * 39 + b], 0, 1), i = (r * 39 + (38 - b)) * 4;
+    const d = 59 - r, k = clamp(oil[d * 39 + b], 0, 1), i = (r * 39 + (38 - b)) * 4;
     im.data[i] = k > 0 ? 40 + 200 * (1 - k) : 120; im.data[i + 1] = 120 + 30 * k; im.data[i + 2] = 60 + 195 * k; im.data[i + 3] = 170;
   }
-  c.putImageData(im, 0, 0); oilM.material.map.needsUpdate = true;
+  ctx.putImageData(im, 0, 0); mesh.material.map.needsUpdate = true;
+}
+function drawOil() { paintWear(oilC.getContext('2d'), oilM, me().oil); }
+// S3.7 (UI.md#own-lanes): two players (two-player or online, never CPU) each keep their own lane's
+// wear visible at all times, not just on Tab - a second plane on the neighbouring lane (x=-PITCH),
+// entirely separate from the Tab info panel above so none of its input-lock/visibility wiring
+// changes for cpu/solo.
+let ownA, ownB;
+function ownLaneInit() {
+  const mk = x => {
+    const c = document.createElement('canvas'); c.width = 39; c.height = 60;
+    const m = new T.Mesh(new T.PlaneGeometry(2 * HALF, LANE).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({map: new T.CanvasTexture(c), transparent: true, depthWrite: false}));
+    m.position.set(x, .003, -LANE / 2); m.visible = false; m.renderOrder = 1; A.S.add(m);
+    return {c, m};
+  };
+  ownA = mk(0); ownB = mk(-PITCH);
+}
+function updateOwnLanes() {
+  const twoUp = PL.length > 1 && game.kind !== 'cpu';
+  ownA.m.visible = ownB.m.visible = twoUp;
+  if (twoUp) { paintWear(ownA.c.getContext('2d'), ownA.m, me().oil); paintWear(ownB.c.getContext('2d'), ownB.m, PL[1 - st.cur].oil); }
 }
 // UI.18 (screens-10 job 2): words "projected" onto the lane floor - 06 (turn start), 10 (result)
 // and 21 (gutter) - not HTML over the picture. A flat plane 1.5cm above the floor, Black Han Sans,
@@ -361,7 +381,7 @@ function finish(stand) {
     stand = result.standing;
   }
   const before = st.pins.filter(Boolean).length, left = stand.filter(Boolean).length, down = before - left, N = game.N;
-  wear(p.oil, st.lane.path); st.stand = stand; st.win = 0; st.sad = 0; st.rep = 0;
+  wear(p.oil, st.lane.path); st.stand = stand; st.win = 0; st.sad = 0; st.rep = 0; updateOwnLanes();
   if (st.off2) {
     p.extra = down; const o = PL[1 - st.cur]; st.next = RACK();
     st.after = () => {
@@ -426,7 +446,7 @@ function turnBanner(p) {
   else floorText(p.name === C(p).name ? NAME[C(p).id] : p.name, {x: -h * 1.95, z: 1.3, height: .95, stretch: 1.9, aria: `${p.name}, ${f}프레임, ${p.fresh ? '첫' : '두'} 번째 공`});
   clearTimeout(turnBanner.t); turnBanner.t = setTimeout(() => { hideFloorText(); }, 1200);
 }
-function turn(i) { st.cur = i; toAim(); const p = me(); if (PL.length > 1) turnBanner(p); }
+function turn(i) { st.cur = i; toAim(); const p = me(); if (PL.length > 1) turnBanner(p); updateOwnLanes(); }
 // UI.12 (screen 24): the real drawn pattern's name and length class, ~2s, Space or a click skips.
 function announcePattern(key) {
   const p = PATTERNS.find(item => item.key === key); if (!p) return;
@@ -632,7 +652,7 @@ function tick(dt) {
 }
 function sync() { st.deck.pins.forEach((p, i) => { if (!p) return; const t = p.translation(), r = p.rotation(); A.pins[i].position.set(t.x, t.y, t.z); A.pins[i].quaternion.set(r.x, r.y, r.z, r.w); }); const t = st.deck.ball.translation(), r = st.deck.ball.rotation(); A.ball.position.set(t.x, t.y, t.z); A.ball.quaternion.set(r.x, r.y, r.z, r.w); }
 function syncPinsVisual(standing) { from.length = 0; A.pins.forEach((p, i) => { const s = standing[i]; p.visible = !!s; p.quaternion.set(0, 0, 0, 1); if (s) p.position.set(s[0], CG, s[1]); }); A.rake.position.set(0, 1.2, -(LANE - .34)); }
-function resetPins() { st.pins = RACK(); syncPinsVisual(st.pins); A.setStreak(0); }
+function resetPins() { st.pins = RACK(); syncPinsVisual(st.pins); A.setStreak(0); updateOwnLanes(); }
 
 // -- menus
 let ui = {s: 'title', i: 0}, pick = [0, 8], bags = [], show3d = null, busy = 0;
@@ -1354,7 +1374,7 @@ const nextQ = () => { auto = false; setQ((Q + 1) % 3); };
 function setQ(q) { Q = q; bloom.enabled = q > 0; comp.renderTarget1.samples = comp.renderTarget2.samples = q > 0 ? 4 : 2; comp.renderTarget1.dispose(); comp.renderTarget2.dispose(); size(); hud(); }
 function draw() { A.reflect(cam); comp.render(); }
 function loop(t) { requestAnimationFrame(loop); const dt = Math.min(.05, (t - lastT) / 1000 || .016); if (auto && lastT && t - lastT < 500 && !document.hidden) { fr.push(t - lastT); if (fr.length > 90) { fr.sort((a, b) => a - b); if (fr[45] > 24 && Q > 0) setQ(Q - 1); fr = []; } } lastT = t; tick(dt); draw(); }
-await ready; loading?.progress(70); A = build(R); loading?.progress(95); A.ball.material = mat(7); resetPins(); guideInit();
+await ready; loading?.progress(70); A = build(R); loading?.progress(95); A.ball.material = mat(7); guideInit(); ownLaneInit(); resetPins();
 { const rt = new T.WebGLRenderTarget(8, 8, {type: T.HalfFloatType, samples: 4}); comp = new EffectComposer(R, rt); comp.addPass(new RenderPass(A.S, cam)); bloom = new UnrealBloomPass(new T.Vector2(512, 256), .26, .5, 1.15); comp.addPass(bloom); comp.addPass(new OutputPass()); }
 size(); addEventListener('resize', size);
 try { const saved = localStorage.getItem('hookline-quality'), savedQ = Number(saved); if (saved !== null && Number.isInteger(savedQ) && savedQ >= 0 && savedQ <= 2) { auto = false; setQ(savedQ); } } catch {}

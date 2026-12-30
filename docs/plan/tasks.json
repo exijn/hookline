@@ -764,10 +764,22 @@
     "client/src/scene.js"
    ],
    "waitsForOwner": null,
-   "status": "todo",
-   "notes": [],
-   "evidence": null,
-   "verified": null
+   "status": "done",
+   "notes": [
+    {
+     "at": "2026-12-30 11:38Z",
+     "text": "started at ae816b6"
+    },
+    {
+     "at": "2026-12-30 11:50Z",
+     "text": "done: Two new independent planes (ownA at x=0 = active player, ownB at x=-PITCH = the other) paint each player's real oil grid onto their own lane at all times in 'two'/'online' mode (updateOwnLanes called from turn(), from finish() right after wear(), and from resetPins()); both stay hidden for 'cpu'/'solo' (game.kind check), leaving a single lane exactly as before. Kept entirely separate from the existing Tab-only lane-state panel (oilM/drawOil/showLaneState, screen 25) since oilM.visible is reused elsewhere as the input-lock/handle-hide signal - touching it would have risked cpu/solo too. Verified live: a two-player match played 6 throws, docs/shots/s3.7/two-lanes-worn.jpg shows James's lane (centre) with a visible worn track distinct from the opponent's lane (left) which still shows a lighter, differently-shaped wash - confirms both update independently; docs/shots/s3.7/cpu-single-lane.jpg confirms CPU mode shows no second-lane overlay at all. verify quick passed (67s): build, unit, golden (100 throws unchanged, no physics touched), smoke all PASS."
+    }
+   ],
+   "evidence": "Two new independent planes (ownA at x=0 = active player, ownB at x=-PITCH = the other) paint each player's real oil grid onto their own lane at all times in 'two'/'online' mode (updateOwnLanes called from turn(), from finish() right after wear(), and from resetPins()); both stay hidden for 'cpu'/'solo' (game.kind check), leaving a single lane exactly as before. Kept entirely separate from the existing Tab-only lane-state panel (oilM/drawOil/showLaneState, screen 25) since oilM.visible is reused elsewhere as the input-lock/handle-hide signal - touching it would have risked cpu/solo too. Verified live: a two-player match played 6 throws, docs/shots/s3.7/two-lanes-worn.jpg shows James's lane (centre) with a visible worn track distinct from the opponent's lane (left) which still shows a lighter, differently-shaped wash - confirms both update independently; docs/shots/s3.7/cpu-single-lane.jpg confirms CPU mode shows no second-lane overlay at all. verify quick passed (67s): build, unit, golden (100 throws unchanged, no physics touched), smoke all PASS.",
+   "verified": {
+    "at": "2026-12-30T11:49:48.688Z",
+    "code": "66e86979b3362cc0"
+   }
   },
   {
    "id": "S3.6",

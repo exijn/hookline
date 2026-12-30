@@ -231,3 +231,9 @@ Format: what was decided, why, how to change it later.
 - 무엇: 경기 시작 시 실제로 뽑힌 오일 패턴 이름과 길이 구간(37ft 이하 짧음, 38-42 보통, 43 이상 긺)을 약 2초간 보여주고 Space나 클릭으로 건너뜁니다. 왼쪽 그림은 design2.js의 장식용 오일 그림 대신 화면 25(레인 상태)와 같은 실제 오일 그리드 렌더러를 재사용했습니다(이제 막 뽑힌 새 패턴이라 양 선수가 같음). 배경 어둡기는 `calm()`(일시정지 등에서 쓰는 줄무늬+완전 차단) 대신 `cover()`(옅은 단색, screen 21/25에 이미 쓰임)로 바꿨습니다 - design2.js의 `K.shade(F,'all',.35)`가 승인된 그림에서 레인이 옅게 비치는 모습과 더 가깝습니다. 패턴 이름 길이가 12자(PBA Shark 48)부터 37자(USBC Women's Open Championships 2026)까지 크게 달라 글자 크기를 폭에 맞춰 줄였습니다(900/글자수, 22~48px).
 - 이유: UI.12 완료 조건과 UI.md#more-screens의 "24 oil notice ... never show an invented name"을 그대로 따랐습니다. calm()을 쓰지 않은 것과 글자 크기 조정은 실제로 화면을 찍어보고 레인이 안 보이고 긴 이름이 카드 밖으로 넘치는 걸 발견해 고쳤습니다.
 - 바꾸는 방법: `client/src/match-screens.js`의 `renderOilNotice`, 연결은 `client/src/game.js`의 `announcePattern`/`patternNoticeOpen`/`skipPatternNotice`를 보면 됩니다. 테스트에서 Space로 건너뛰는 법은 각 테스트 파일의 `dismissMatchNotice`를 참고하세요.
+
+## 2026-12-30 S3.7 — each player's own lane wear, always visible
+
+- 무엇: 둘이서·온라인 모드에서 두 번째 레인(현재 치는 사람 옆, x=-PITCH)에 상대의 실제 오일 그리드를 항상 보여주는 평면을 하나 더 추가했습니다. 기존 Tab 전용 레인 상태 패널(`oilM`/`drawOil`/`showLaneState` 등, 화면 25)은 손대지 않고 완전히 분리된 새 평면 두 개(`ownA`=현재 치는 사람, `ownB`=상대, `ownLaneInit`/`updateOwnLanes`)를 썼습니다 - `oilM.visible`이 입력 잠금·손 모양 숨김 등 여러 곳에서 "Tab 패널이 열려 있나"의 신호로 쓰이고 있어, 거기에 손대면 CPU/연습 모드까지 건드릴 위험이 컸습니다. CPU·연습 모드는 두 평면 모두 숨김 그대로입니다(레인 한 개만 보임, 기존과 동일). 실제로 여러 프레임을 돌려 두 레인의 무늬가 서로 다르게 닳는 것을 캡처로 확인했습니다(`docs/shots/s3.7`).
+- 이유: UI.md#own-lanes가 "둘이서/온라인은 두 레인이 각자의 기름 자국을 보여주고, CPU/연습은 레인 하나 그대로"를 요구했습니다. 카메라는 바꾸지 않았습니다 - SV.1의 기존 와이드 샷이 이미 5개 레인 전부(배경 장식 포함)를 보여주고 있어, 추가 레인의 기름 자국도 그 안에서 그대로 읽힙니다.
+- 바꾸는 방법: `client/src/game.js`의 `ownLaneInit`/`paintWear`/`updateOwnLanes`와 그 호출 지점(`resetPins`, `turn`, `finish`의 `wear()` 직후)을 보면 됩니다.
