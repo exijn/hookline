@@ -9,7 +9,7 @@ import {build, PITCH} from './scene.js';
 import {PEOPLE, BALLS} from '../../shared/data.js';
 import {person, NAME} from './people.js';
 import {rig, pose} from './motion.js';
-import {frameNow as frameNowRaw, total as totalRaw, live as liveRaw, lineFor, par as rulesPar, bestBag, cpuThink, freshRack, hashOil, powerOf, boxFromHold, GAUGE_BOXES, GAUGE_STEP_S, CPU_POWER, PROTOCOL} from '../../shared/rules.js';
+import {frameNow as frameNowRaw, total as totalRaw, live as liveRaw, clutchLine, lineFor, par as rulesPar, bestBag, cpuThink, freshRack, hashOil, powerOf, boxFromHold, GAUGE_BOXES, GAUGE_STEP_S, CPU_POWER, PROTOCOL} from '../../shared/rules.js';
 import {makeRng} from '../../shared/rng.js';
 import * as Net from './net.js';
 import {onlineAccount, renderOnline} from './login.js';
@@ -21,7 +21,7 @@ import * as Nav from './history.js';
 import {drawOpponent} from './cpu-draw.js';
 import {renderPracticeBand, renderResultBand, renderCelebration, renderKeyList, renderPause, renderEnd, renderLaneState, renderScoreCut, renderOilNotice} from './match-screens.js';
 import {roomReasons, showClock, showConnection, showClosedRoom, showForfeit, showRematch} from './online-ui.js';
-import {scoreboard2, ballPlate2, pinsPanel2, gauge2, renderFirstMove} from './aim-hud.js';
+import {scoreboard2, ballPlate2, pinsPanel2, gauge2, renderFirstMove, renderClutchBand} from './aim-hud.js';
 
 const $ = i => document.getElementById(i), test = location.hash === '#test', reduced = matchMedia('(prefers-reduced-motion:reduce)').matches, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const loading = window.__loading;
@@ -109,6 +109,7 @@ function hud() {
   const filled = st.holding ? boxFromHold(st.holdT) + 1 : 0;
   gaugeRef = gauge2(stage, filled, st.holding, e => { e.preventDefault(); if (!strayPress()) startHold(); }, releaseHold, () => { if (st.holding) cancelHold(); });
   if (m === 'aim' && p.human && !movedOnce()) renderFirstMove(stage);
+  if (m === 'aim' && PL.length > 1) { const line = decidingLine(p); if (line) renderClutchBand(stage, line); }
   const h = st.shot;
   $('stat').innerHTML = h && m === 'clear' && st.tabHeld ? statHTML(h) : '';
   $('tophud').innerHTML = topHudHTML();
@@ -437,13 +438,15 @@ function finish(stand) {
 }
 // Screen 06 (screens-10 job 2): a red light wash plus the player's name on the floor to the left of
 // his approach - 1.2s, never delays input.
+// S5.1 (screen 36): only in the last two frames - shared/rules.js#clutchLine does the actual work.
+function decidingLine(p) {
+  if (PL.length < 2 || frameNowOf(p) < game.N - 2) return null;
+  const opp = PL[PL.indexOf(p) === 0 ? 1 : 0];
+  return clutchLine(p.rolls, opp.rolls, p.fresh, st.pins.filter(Boolean).length, game.N);
+}
 function turnBanner(p) {
   const f = frameNowOf(p) + 1, h = C(p).hand;
-  // Screen 36 (screens-10 job 4): the deciding moment replaces the name with CLUTCH - last frame,
-  // and the live point gap is still within a single throw's realistic swing either way.
-  const clutch = PL.length > 1 && f === game.N && Math.abs(liveOf(PL[0]) - liveOf(PL[1])) <= 15;
-  if (clutch) floorText('CLUTCH', {x: -h * 1.95, z: 1.3, height: .95, stretch: 1.9, color: '#ffc629', aria: `승부처, ${p.name}, ${f}프레임, ${p.fresh ? '첫' : '두'} 번째 공`});
-  else floorText(p.name === C(p).name ? NAME[C(p).id] : p.name, {x: -h * 1.95, z: 1.3, height: .95, stretch: 1.9, aria: `${p.name}, ${f}프레임, ${p.fresh ? '첫' : '두'} 번째 공`});
+  floorText(p.name === C(p).name ? NAME[C(p).id] : p.name, {x: -h * 1.95, z: 1.3, height: .95, stretch: 1.9, aria: `${p.name}, ${f}프레임, ${p.fresh ? '첫' : '두'} 번째 공`});
   clearTimeout(turnBanner.t); turnBanner.t = setTimeout(() => { hideFloorText(); }, 1200);
 }
 function turn(i) { st.cur = i; toAim(); const p = me(); if (PL.length > 1) turnBanner(p); updateOwnLanes(); }

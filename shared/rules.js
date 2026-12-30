@@ -34,6 +34,21 @@ export function live(rolls, N = 10) {
   return score([...rolls, ...Array(24).fill(0)], N)[N - 1].s ?? 0;
 }
 
+// S5.1 (MODES.md#moments, screen 36): one line before a throw in the last two frames, only when
+// it is actually true - tries every result with the real scoring code above, never a score-gap
+// guess. The caller is responsible for only calling this in the last two frames.
+export function clutchLine(myRolls, oppRolls, fresh, standing, N = 10) {
+  const myLive = live(myRolls, N), oppLive = live(oppRolls, N);
+  if (fresh) {
+    // 10 always scores at least as much as 8 in any bonus chain, so whenever the 8-pin tie is
+    // reachable a strike would also reverse it - checked first since it is the tighter, more
+    // specific target (exactly enough, not "at least enough").
+    if (myLive !== oppLive && live([...myRolls, 8], N) === oppLive) return '8핀이면 동점!';
+    if (myLive < oppLive && live([...myRolls, 10], N) > oppLive) return '스트라이크면 역전!';
+  } else if (live([...myRolls, standing], N) > oppLive) return '스페어면 승리!';
+  return null;
+}
+
 export function lineFor(charIdx, ballIdx) {
   return LINES[charIdx]?.[ballIdx] || [20, 0, 0, 0];
 }

@@ -1170,10 +1170,22 @@
     "client/src/scene.js"
    ],
    "waitsForOwner": null,
-   "status": "todo",
-   "notes": [],
-   "evidence": null,
-   "verified": null
+   "status": "done",
+   "notes": [
+    {
+     "at": "2026-12-30 11:55Z",
+     "text": "started at 47fcbc8"
+    },
+    {
+     "at": "2026-12-30 12:10Z",
+     "text": "done: Added shared/rules.js#clutchLine(myRolls, oppRolls, fresh, standing, N): tries strike(10)/spare(standing count)/exact-8 against the real score() via live(), covered by 5 new unit tests in tests/clutch.test.mjs (reversal true/false, 8-pin tie that also coexists with a would-be reversal and is shown first by design since 10 pins always scores >= 8, spare-win true/false) - node --test tests/clutch.test.mjs: 5/5 pass. game.js#decidingLine gates it to the last two frames (frameNowOf(p) >= N-2) and calls clutchLine with the real PL/st state; replaced the old score-gap-<=15 CLUTCH floor-text approximation entirely. New renderClutchBand (aim-hud.js) ports design2.js#36's band literally (승부처 label + the exact computed phrase), shown via hud() during 'aim' whenever decidingLine returns non-null - no background dim, so it never covers the lane/bowler. Captured docs/shots/s5.1 at 1440x810 and a 1920x810 wide window with an engineered behind-by-5 scenario showing '스트라이크면 역전!' exactly matching screens-more.jpg#36's layout/colours, no edge bleed at the wide size. verify quick passed (69s): build, unit (new clutch tests included), golden (100 throws unchanged, no physics touched), smoke all PASS."
+    }
+   ],
+   "evidence": "Added shared/rules.js#clutchLine(myRolls, oppRolls, fresh, standing, N): tries strike(10)/spare(standing count)/exact-8 against the real score() via live(), covered by 5 new unit tests in tests/clutch.test.mjs (reversal true/false, 8-pin tie that also coexists with a would-be reversal and is shown first by design since 10 pins always scores >= 8, spare-win true/false) - node --test tests/clutch.test.mjs: 5/5 pass. game.js#decidingLine gates it to the last two frames (frameNowOf(p) >= N-2) and calls clutchLine with the real PL/st state; replaced the old score-gap-<=15 CLUTCH floor-text approximation entirely. New renderClutchBand (aim-hud.js) ports design2.js#36's band literally (승부처 label + the exact computed phrase), shown via hud() during 'aim' whenever decidingLine returns non-null - no background dim, so it never covers the lane/bowler. Captured docs/shots/s5.1 at 1440x810 and a 1920x810 wide window with an engineered behind-by-5 scenario showing '스트라이크면 역전!' exactly matching screens-more.jpg#36's layout/colours, no edge bleed at the wide size. verify quick passed (69s): build, unit (new clutch tests included), golden (100 throws unchanged, no physics touched), smoke all PASS.",
+   "verified": {
+    "at": "2026-12-30T12:10:08.334Z",
+    "code": "1d2d76142357d240"
+   }
   },
   {
    "id": "S5.2",
