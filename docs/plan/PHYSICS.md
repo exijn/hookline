@@ -106,12 +106,33 @@ Average 205. Tom's ball hardly hooks, so the lane never punishes him. Average wi
 | First non-strike when repeating one good aim, averaged over the players | throw 3 to 6, on every pattern |
 | Same first-ball aim for 10 frames, averaged over the ten patterns, per player | 130 to 200 |
 | Highest minus lowest player (same measure) | 50 or less |
-| Re-aiming to the current lane each throw | a strike line exists for 12 throws, for every player and pattern with 3+ balls |
+| Re-aiming to the current lane each throw | a strike line exists for 12 throws, for every player and pattern with the 2-ball bag |
 | Average entry angle for James by tier | rises from entry to high performance |
 
 These are starting targets from the planning session, not measured results. If one cannot be met without breaking another, record both numbers, choose, and tell the owner in the report.
 
 For Tom, change what a nearly straight ball does at the pins (low entry angle leaves corner pins on small misses), not a hidden rule for one player. Never add randomness to fix a miss.
+
+### S2.6 measured balance (2026-12-30)
+
+`node scripts/balance.mjs core <pattern>` searched a fresh strike aim for each bowler's two-ball bag, then repeated that aim through a scored ten-frame game with a solved spare. It also re-aimed on the worn lane for 12 strikes. `coverage` checked James with every ball on every pattern. The same deterministic physics applies to every bowler.
+
+| Pattern | First non-strike, mean throw | Fixed-aim score range | Re-aim | Ball coverage |
+| --- | ---: | ---: | ---: | ---: |
+| Main Street | 7.3 | 185-299 | 10/10 reached 12 | 12/12 |
+| Seniors | 5.6 | 192-300 | 10/10 reached 12 | 12/12 |
+| Women's | 4.1 | 152-280 | 10/10 reached 12 | 12/12 |
+| Route 66 | 5.6 | 168-300 | 10/10 reached 12 | 12/12 |
+| Scorpion | 6.9 | 188-300 | 10/10 reached 12 | 12/12 |
+| Viper | 5.2 | 109-300 | 10/10 reached 12 | 12/12 |
+| Shark | 5.4 | 156-279 | 10/10 reached 12 | 12/12 |
+| Chameleon | 5.8 | 140-300 | 10/10 reached 12 | 12/12 |
+| Bear | 4.5 | 157-279 | 10/10 reached 12 | 12/12 |
+| Cheetah | 3.7 | 124-269 | 10/10 reached 12 | 12/12 |
+
+Ten-pattern fixed-aim means: Tom 222.6, James 266.8, Victor 246.9, Emma 259.0, Grace 198.9, Otto 227.3, Ryan 237.8, Chloe 186.2, Max 220.0, Tyler 262.3. Highest minus lowest is 80.6, above the 50-pin target. Main Street and Scorpion exceed the first-miss target by 1.3 and 0.9 throws. Shark needed Chloe's second bag ball to find a first strike line; every other selected first ball found one.
+
+The fixed-aim target was not met. Pin chains react sharply to entry impact: with all else fixed, steep-entry slope .285 gave Chloe 93.3% pocket strikes, while .29 gave 40.0%. Further attenuation risks breaking strike-line availability and the coming CPU target, so .29 was kept and the score miss is reported. Pickup is .005; the same entry-angle collision rule applies to everyone. The box-4 pocket sweep on Main Street moved from Tom 33.3% / Chloe 90.0% to 25.0% / 40.0%; the gap fell from 56.7 to 15.0 percentage points. Low-rev CPU bowlers choose a smooth urethane first ball, preserving their straight style and ending Tom's repeated strike runs on all ten patterns (first miss throws 2-7). No new randomness was added.
 
 <a id="straight"></a>
 ## A straight ball strikes less (UI.15, 2026-12-30)

@@ -13,7 +13,7 @@ export const ballSpec=(ball,lb=15)=>{const [rg,diff]=ball.w?.[lb]??[ball.rg,ball
 // S2.10: side spin a ball still carries into the pins, as a share of its rolling spin. The lane model lets
 // almost every ball settle into a pure roll, so without this the way it was turned could not matter there.
 // More revs and a more sideways axis keep more; a spinner (high tilt) or a straight ball keeps next to none.
-export const SIDE_MAX=.35,SIDE_GAIN=.4;
+export const SIDE_MAX=.25,SIDE_GAIN=.3;
 export function sideShare(o){const q=Math.PI/180,s=SIDE_GAIN*o.rpm/550*Math.sin(o.rot*q)*Math.cos(o.tilt*q);return Math.max(-SIDE_MAX,Math.min(SIDE_MAX,s))}
 export class LaneBall{
   constructor(o,ball,oil){this.oil=oil;const a=o.ang*Math.PI/180,w=omega(o.rpm,o.rot,o.tilt),spec=ballSpec(ball,o.lb);Object.assign(this,{x:o.x,d:0,y:RB,vx:o.v*Math.sin(a),vz:-o.v*Math.cos(a),w,b:ball,spec,I:(spec.rg*IN/RB)**2,gutter:0,t:0,path:[],oilAt:0,axisSign:Math.sign(w.z),side:sideShare(o),core:spec.diff*3+spec.mb*4})}
@@ -42,8 +42,8 @@ export function gaugeImpact(i){
 }
 export class Deck{
   // Drive: a ball that comes in straight is deflected by the pins, one that hooks in drives through.
-  // Below DRIVE_DEG of entry angle the ball pushes with less weight. Same rule for every bowler and ball.
-  constructor(pins,b,m=6.8,i=4){const impact=gaugeImpact(i);m*=DRIVE_MIN+(1-DRIVE_MIN)*Math.min(1,Math.abs(Math.atan2(b.vx,-b.vz))*180/Math.PI/DRIVE_DEG);m*=impact.mass;const W=this.W=new R.World({x:0,y:-G,z:0});W.timestep=1/HZ;W.integrationParameters.numSolverIterations=8;this.t=0;this.calm=0;this.hits=[];
+  // Drive peaks near four degrees: a straighter or overly steep entry transfers less weight.
+  constructor(pins,b,m=6.8,i=4){const impact=gaugeImpact(i),angle=Math.abs(Math.atan2(b.vx,-b.vz))*180/Math.PI;m*=DRIVE_MIN+(1-DRIVE_MIN)*Math.min(1,angle/DRIVE_DEG);m*=Math.max(.45,1-.29*Math.max(0,angle-DRIVE_DEG));m*=impact.mass;const W=this.W=new R.World({x:0,y:-G,z:0});W.timestep=1/HZ;W.integrationParameters.numSolverIterations=8;this.t=0;this.calm=0;this.hits=[];
     const fix=(hx,hy,hz,x,y,z,f=.35,e=0)=>{const q=R.ColliderDesc.cuboid(hx,hy,hz).setTranslation(x,y,z).setFriction(f).setRestitution(e);if(!e)q.setRestitutionCombineRule(R.CoefficientCombineRule.Min);W.createCollider(q)};
     fix(HALF,.1,1.5,0,-.1,-(END-1.5));const gw=9.3*IN,kx=HALF-2.75*IN+12.0625*IN;
     for(const s of[-1,1]){fix(gw/2,.05,1.5,s*(HALF+gw/2),-.14,-(END-1.5));fix(.05,.6,1.6,s*(kx+.05),.4,-(END-.6),.3,.5)}
