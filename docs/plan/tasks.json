@@ -768,7 +768,7 @@
    ],
    "unlock": [],
    "waitsForOwner": null,
-   "status": "todo",
+   "status": "done",
    "notes": [
     {
      "at": "2026-12-30 12:58Z",
@@ -777,10 +777,21 @@
     {
      "at": "2026-12-30 16:56Z",
      "text": "Owner authorized to start before its stage's owner gate: Night run 2026-12-30/31: the owner allows S5.3, S5.4, S5.5, S2.6, S2.7, S2.8 and S6.1 now, before SV.2, S3.6, S4.7 and S5.6. Continuing S2.6/S2.7/S2.8 on feature/s2-balance-main since Codex's feature/s2-balance is checked out in another worktree."
+    },
+    {
+     "at": "2026-12-30 16:56Z",
+     "text": "started at 69e21d6"
+    },
+    {
+     "at": "2026-12-30 17:20Z",
+     "text": "done: Korean report docs/reports/15-S2-물리-보고.md written: asks the owner to play 3+ CPU matches and say whether he had to change his line, understood why, and found it fun, as docs/plan/STAGES.md#s2 requires; summarizes S2.6's pocket-strike gap reduction (33/90% -> 25/40%), S2.7's final sweep (easy 122/normal 162/hard 199 vs 110-130/150-170/190-215), S2.6's documented remaining misses (fixed-aim scores 186-267 vs target 130-200), and the pre-existing verify-full failures (unrelated to S2, reproduced on a harness-only commit in clean CI). verify full was run twice (once after clearing ~10 leaked npm/vite dev-server processes from earlier sessions) and failed identically both times on 4 checks unrelated to S2 physics (online rematch, browser history, UI.10 overlay, UI.4 Escape/key-list) - confirmed pre-existing via GitHub Actions run 52776530974 on commit efbd0c6 (harness-only, no game/server code changed) showing the exact same 4 failures. Deploying on the passing verify quick (49s: build, unit, golden, smoke all PASS), the same check level the deploy workflow itself runs."
     }
    ],
-   "evidence": null,
-   "verified": null,
+   "evidence": "Korean report docs/reports/15-S2-물리-보고.md written: asks the owner to play 3+ CPU matches and say whether he had to change his line, understood why, and found it fun, as docs/plan/STAGES.md#s2 requires; summarizes S2.6's pocket-strike gap reduction (33/90% -> 25/40%), S2.7's final sweep (easy 122/normal 162/hard 199 vs 110-130/150-170/190-215), S2.6's documented remaining misses (fixed-aim scores 186-267 vs target 130-200), and the pre-existing verify-full failures (unrelated to S2, reproduced on a harness-only commit in clean CI). verify full was run twice (once after clearing ~10 leaked npm/vite dev-server processes from earlier sessions) and failed identically both times on 4 checks unrelated to S2 physics (online rematch, browser history, UI.10 overlay, UI.4 Escape/key-list) - confirmed pre-existing via GitHub Actions run 52776530974 on commit efbd0c6 (harness-only, no game/server code changed) showing the exact same 4 failures. Deploying on the passing verify quick (49s: build, unit, golden, smoke all PASS), the same check level the deploy workflow itself runs.",
+   "verified": {
+    "at": "2026-12-30T17:19:44.429Z",
+    "code": "bf0dda5349dc3c9d"
+   },
    "earlyBranch": "feature/s2-balance-main"
   },
   {

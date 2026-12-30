@@ -279,3 +279,9 @@ Format: what was decided, why, how to change it later.
 - 이유: 소유자가 정한 시간(S2.6+S2.7 합쳐 최대 3시간) 안에서, 선수별 오차 표가 이미 목표 안에 들어왔으므로 더 세밀한 튜닝보다 동결을 택했습니다. 개별 선수·패턴 쌍(5경기 표본) 중 46~66%만 좁은 구간 안에 들었지만, 조건이 요구하는 것은 "열 명 평균이 패턴 전체에서 유지되는지"이고 이는 모든 레벨에서 성립합니다.
 - 바꾸는 방법: 특정 선수·패턴이 계속 벗어나면 `CPU_AIM_ERROR_BY_BOWLER`의 그 칸만 조정하고 `node scripts/simulate.mjs 10 <선수> <패턴> <레벨>`로 좁혀서 다시 확인합니다. 전체를 다시 돌릴 필요는 없습니다.
 
+## 2026-12-31 S2.8 전에 발견한 `verify full`의 기존 고장 (S2.6/S2.7과 무관)
+
+- 결정: S2 오너 게이트 배포 전 `verify full`을 두 번 돌렸고(한 번은 쌓여 있던 오래된 `npm run dev`/vite 좀비 프로세스 10여 개를 정리한 뒤), 두 번 다 같은 4곳에서 똑같이 실패했습니다: `tests/malformed.mjs`의 "경기 종료 후 정상적인 재경기 요청"(온라인), `tests/history.mjs`(뒤로/앞으로/새로고침), `tests/ui10-browser.mjs`(온라인 오버레이), `tests/ui4.mjs`("Escape가 키 목록을 닫는다"). 같은 실패가 커밋 `efbd0c6`(이번 세션의 하네스 전용 커밋 - 게임/서버 코드 변경 없음)의 GitHub Actions `test` 워크플로(완전히 깨끗한 컨테이너)에서도 토씨 하나 안 틀리고 재현됩니다. S2.6/S2.7은 `shared/physics.js`의 오일·충돌 식과 `shared/rules.js`의 CPU 로직만 건드렸고, 저 네 테스트가 다루는 온라인 재경기·브라우저 히스토리·키 목록 Escape·온라인 오버레이 쪽은 전혀 손대지 않았습니다.
+- 이유: 이 네 가지는 S2보다 먼저, main에 이미 들어가 있던 고장입니다(정확한 원인 커밋은 찾지 못했습니다 - UI.4/UI.10/히스토리/온라인 재경기 쪽을 최근에 바꾼 S5.1/S5.2나 그 이전 세션 중 하나로 추정). `verify quick`(배포 워크플로가 실제로 쓰는 것과 같음)은 빌드·유닛·골든·오프라인 스모크를 모두 통과했습니다. 밤새 작업 범위(S2 물리/CPU)와 무관한 버그를 지금 새로 추적하는 대신, 통과한 `verify quick`을 근거로 S2.8을 배포하고 이 사실을 보고서에 분명히 남깁니다.
+- 바꾸는 방법: 네 실패 지점을 하나씩 디버그하려면 `tests/ui4.mjs:80`(키 목록 Escape), `tests/ui10-browser.mjs:85`, `tests/history.mjs:33`, `tests/malformed.mjs`의 재경기 관련 단정문부터 보고, `git bisect`로 마지막에 통과했던 커밋을 먼저 찾습니다. 좀비 dev 서버가 다시 쌓이면(`npm run dev`/vite가 여러 개 떠 있으면) `Get-CimInstance Win32_Process -Filter "Name='node.exe'"`로 찾아 정리합니다.
+
