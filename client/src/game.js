@@ -498,9 +498,9 @@ const navScreen = () => st.mode !== 'menu' ? 'match' : ['pause', 'end'].includes
 const matchContext = () => st.mode !== 'menu' && st.mode !== 'load' || ['pause', 'end'].includes(ui.s) || ui.s === 'settings' && ui.k === 1 || keysOpen;
 function matchBack() {
   if (keysOpen || $('fxstage').style.display === 'block') { closeFx(); return; }
-  if (ui.s === 'settings' && ui.k === 1) { show('pause'); return; }
-  if (ui.s === 'pause') { resume(); return; }
-  if (ui.s === 'end') { if (onl.rematchOpen || onl.forfeit) { onl.rematchOpen = false; onl.forfeit = null; view(); updateOnlineLayer(); } return; }
+  if (st.mode === 'menu' && ui.s === 'settings' && ui.k === 1) { show('pause'); return; }
+  if (st.mode === 'menu' && ui.s === 'pause') { resume(); return; }
+  if (st.mode === 'menu' && ui.s === 'end') { if (onl.rematchOpen || onl.forfeit) { onl.rematchOpen = false; onl.forfeit = null; view(); updateOnlineLayer(); } return; }
   pause();
 }
 function restoreNav(entry) {
