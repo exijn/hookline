@@ -543,7 +543,6 @@ const playerCount = () => game.kind === 'solo' ? 1 : 2; // match participants, u
 function show(s, k = 0) { Nav.save(); Sound.screen(s); s2err(''); ui = {s, i: 0, k, sel: []}; st.mode = 'menu'; document.body.classList.add('menu'); closeFx(); if (s === 'char') ui.i = pick[k]; if (s === 'bag') { ui.sel = [...(bags[k] || bestBag(pick[k]))]; ui.i = ui.sel[0]; } if (s === 'setup') ui.i = rows().length; view(); Nav.record(s); }
 const rows = () => [...(game.kind === 'cpu' ? [['CPU 실력', 'lv']] : []), ['프레임 수', 'N']];
 
-const QUOTES = ['거의 휘지 않고 곧게 갑니다.', '손목을 고정하고 던지는 정통파.\n휘는 양이 늘 일정합니다.', '빠르고 묵직한 왼손 공입니다.', '어떤 레인에서도 무난한 왼손잡이입니다.', '남들과 반대 방향으로 휩니다.', '가벼운 공을 팽이처럼 돌립니다.', '두 손으로 강하게 감습니다.\n회전이 가장 많습니다.', '핀 앞에서 급하게 꺾이는 왼손 투핸드입니다.', '손목을 털어 큰 각도로 꺾습니다.', '엄지를 빼고 던져 회전이 많습니다.'];
 const BAG_SLOTS = 3; // 3 now, 2 after S2.5 (docs/plan/UI.md#menu)
 const validBag = bag => bag.filter(i => BALLS[i].hard).length === 1 && bag.length === BAG_SLOTS;
 const navSnapshot = () => ({kind: game.kind, N: game.N, lv: game.lv, pick: [...pick], bags: bags.map(b => b ? [...b] : null), k: ui.k, i: ui.i, sel: [...(ui.sel || [])]});
@@ -632,7 +631,7 @@ function view() {
   if (s === 'title') {
     renderTitle(st2, ui.i, index => { ui.i = index; audio(); enter(); }, () => show('settings'));
   } else if (s === 'char') {
-    renderPlayer(st2, {current: ui.i, quote: QUOTES[ui.i], back, advance: enter,
+    renderPlayer(st2, {current: ui.i, back, advance: enter,
       select: index => { ui.i = index; audio(); view(); }});
     want(ui.i, ui.k === 1 && pick[0] === ui.i);
   } else if (s === 'bag') {
