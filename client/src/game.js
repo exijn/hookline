@@ -18,9 +18,9 @@ import {renderSettings} from './settings.js';
 import * as Sound from './audio.js';
 import * as Nav from './history.js';
 import {drawOpponent} from './cpu-draw.js';
-import {renderPracticeBand, renderResultBand, renderCelebration, renderKeyList, renderPause, renderEnd, renderLaneState} from './match-screens.js';
+import {renderPracticeBand, renderResultBand, renderCelebration, renderKeyList, renderPause, renderEnd, renderLaneState, renderScoreCut} from './match-screens.js';
 import {roomReasons, showClock, showConnection, showClosedRoom, showForfeit, showRematch} from './online-ui.js';
-import {scoreboard2, ballPlate2, pinsPanel2, gauge2} from './aim-hud.js';
+import {scoreboard2, ballPlate2, pinsPanel2, gauge2, renderFirstMove} from './aim-hud.js';
 
 const $ = i => document.getElementById(i), test = location.hash === '#test', reduced = matchMedia('(prefers-reduced-motion:reduce)').matches, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const loading = window.__loading;
@@ -57,6 +57,14 @@ function sayCelebrate(spare, ms) {
   const token = fxShow(fx => renderCelebration(fx, {spare, ballIndex: me() ? me().bag[me().b] : 4}));
   say.t = setTimeout(() => { if (token === fxToken) closeFx(); }, ms);
 }
+// Screen 34 (screens-10 job 4, S3.2): only on a lead change, before the last frame; 1.6s, any key
+// skips it (see the keydown handler's scoreCutOpen check).
+function showScoreCut(rows, fromTotal) {
+  clearTimeout(say.t);
+  const token = fxShow(fx => renderScoreCut(fx, {rows, fromTotal}));
+  scoreCutOpen = true;
+  say.t = setTimeout(() => { if (token === fxToken) { scoreCutOpen = false; closeFx(); } }, 1600);
+}
 const ARW = 15 * FT; // aim-spot distance (arrows): the line is only ever shown this far before the throw
 const side = v => v > 0 ? '오른쪽' : '왼쪽', pk = p => Math.sign(C(p).rot) * C(p).hand;
 const target = (p, a) => a.board - Math.tan(a.ang * Math.PI / 180) * ARW / BOARD;
@@ -74,6 +82,10 @@ function statHTML(h) {
 // one 1440x810 stage (client/src/ui.js#mountStage), not hand-tuned per-breakpoint CSS. No board
 // number, power box or earlier aim/path is ever shown - see analyse()/finish() for the post-throw
 // stats, which are the real thrown result, not a pre-throw forecast.
+// Screen 35 (screens-10 job 4): two arrow keys shown on the floor until the player moves the
+// standing position once, then never again on this browser.
+const movedOnce = () => { try { return localStorage.getItem('hookline-moved-once') === '1'; } catch { return true; } };
+const markMovedOnce = () => { try { localStorage.setItem('hookline-moved-once', '1'); } catch {} };
 let matchhudStage, gaugeRef;
 const getMatchHud = () => matchhudStage ??= mountStage($('matchhud'));
 function topHudHTML() {
@@ -95,6 +107,7 @@ function hud() {
   pinsPanel2(stage, now.map((v, i) => v ? null : i + 1).filter(Boolean));
   const filled = st.holding ? boxFromHold(st.holdT) + 1 : 0;
   gaugeRef = gauge2(stage, filled, st.holding, e => { e.preventDefault(); if (!strayPress()) startHold(); }, releaseHold, () => { if (st.holding) cancelHold(); });
+  if (m === 'aim' && p.human && !movedOnce()) renderFirstMove(stage);
   const h = st.shot;
   $('stat').innerHTML = h && m === 'clear' && st.tabHeld ? statHTML(h) : '';
   $('tophud').innerHTML = topHudHTML();
@@ -308,13 +321,18 @@ function analyse(p, L) {
   else if (u > -.03) r.tip = `두껍게 맞음. 다음엔 조금 ${side(s)}으로`;
   else { r.crossed = true; r.tip = `${side(-s)}으로 ${u < -.12 ? '크게 ' : ''}벗어남`; }
 }
+// UI.25 (screens-10 job 4, screen 37): the raw split check, also used by leave()'s own wording.
+function isSplit(stand) {
+  const u = stand.map((q, i) => q ? i : -1).filter(i => i >= 0);
+  if (!u.length || u.includes(0) || u.length < 2) return false;
+  const seen = new Set([u[0]]), go = [u[0]];
+  while (go.length) { const a = go.pop(); for (const b of u) if (!seen.has(b) && Math.hypot(SPOTS[a][0] - SPOTS[b][0], SPOTS[a][1] - SPOTS[b][1]) < .32) { seen.add(b); go.push(b); } }
+  return seen.size < u.length;
+}
 function leave(stand) {
   const u = stand.map((q, i) => q ? i : -1).filter(i => i >= 0); if (!u.length) return '';
   const label = u.length <= 4 ? `${u.map(i => i + 1).join('-')}번 핀` : `${u.length}개 핀`;
-  if (u.includes(0) || u.length < 2) return `${label} 남음`;
-  const seen = new Set([u[0]]), go = [u[0]];
-  while (go.length) { const a = go.pop(); for (const b of u) if (!seen.has(b) && Math.hypot(SPOTS[a][0] - SPOTS[b][0], SPOTS[a][1] - SPOTS[b][1]) < .32) { seen.add(b); go.push(b); } }
-  return seen.size < u.length ? `${label} 스플릿` : `${label} 남음`;
+  return `${label} ${isSplit(stand) ? '스플릿' : '남음'}`;
 }
 function finish(stand) {
   const p = me(), before = st.pins.filter(Boolean).length, left = stand.filter(Boolean).length, down = before - left, N = game.N;
@@ -331,6 +349,8 @@ function finish(stand) {
     const clean = left === 0;
     const fr = frameNowOf(p), f = score([...p.rolls, down], N), done = f[N - 1].s != null;
     const fd = fr < N - 1 ? (p.fresh ? down === 10 : true) : done;
+    // UI.25 (screens-10 job 4, screen 34): who's ahead right now, before this roll counts.
+    const prevLive = PL.length > 1 ? PL.map(liveOf) : null, prevLead = prevLive && prevLive[0] !== prevLive[1] ? (prevLive[0] > prevLive[1] ? 0 : 1) : -1;
     p.rolls.push(down);
     if (fr >= N - 1 && !done) Sound.finalFrame();
     if (clean && p.fresh) {
@@ -340,8 +360,17 @@ function finish(stand) {
       if (n > 1 && st.rec.length > 30) st.rep = 1.9;
       Sound.celebrate(true);
     } else if (clean) { sayCelebrate(true, 2100); st.shot.tip = '스페어 처리'; A.drawLED('스페어'); st.win = .8; Sound.celebrate(false); }
-    else if (!down && st.lane.gutter) { floorText('거터', {z: -(LANE - .95), height: .42, color: '#ff5a3c', aria: '거터, 옆 홈으로 빠졌어요'}); hideFloorText(1700); }
-    else { floorText(down ? String(down) : '0', {z: -(LANE - .95), height: .5, aria: `${down}핀${p.fresh ? ', ' + leave(stand) : ''}`}); hideFloorText(1700); }
+    else {
+      if (!down && st.lane.gutter) { floorText('거터', {z: -(LANE - .95), height: .42, color: '#ff5a3c', aria: '거터, 옆 홈으로 빠졌어요'}); hideFloorText(1700); }
+      // Screen 37: the split word stands in for the pin count on the first ball of a frame that
+      // leaves one (behaviour/aria unchanged - leave() already said so, just not on the floor).
+      else if (p.fresh && isSplit(stand)) { floorText('스플릿', {z: -(LANE - .95), height: .5, aria: `${down}핀, ${leave(stand)}`}); hideFloorText(1700); }
+      else { floorText(down ? String(down) : '0', {z: -(LANE - .95), height: .5, aria: `${down}핀${p.fresh ? ', ' + leave(stand) : ''}`}); hideFloorText(1700); }
+      if (PL.length > 1 && fr < N - 1) {
+        const live = PL.map(liveOf), lead = live[0] !== live[1] ? (live[0] > live[1] ? 0 : 1) : -1;
+        if (lead >= 0 && lead !== prevLead) showScoreCut(PL.map((q, k) => ({player: q.c, marks: score(q.rolls, N).map(x => x.m.join('') || ''), perFrame: score(q.rolls, N).map(x => x.s), final: live[k], side: k, lead: k === lead})), prevLive[lead]);
+      }
+    }
     const nr = fd || clean; st.next = nr ? RACK() : stand; p.fresh = nr;
     st.after = () => {
       const all = PL.every(q => score(q.rolls, N)[N - 1].s != null);
@@ -358,7 +387,11 @@ function finish(stand) {
 // his approach - 1.2s, never delays input.
 function turnBanner(p) {
   const f = frameNowOf(p) + 1, h = C(p).hand;
-  floorText(p.name, {x: -h * 1.95, z: 1.3, height: .95, stretch: 1.9, aria: `${p.name}, ${f}프레임, ${p.fresh ? '첫' : '두'} 번째 공`});
+  // Screen 36 (screens-10 job 4): the deciding moment replaces the name with 승부처 - last frame,
+  // and the live point gap is still within a single throw's realistic swing either way.
+  const clutch = PL.length > 1 && f === game.N && Math.abs(liveOf(PL[0]) - liveOf(PL[1])) <= 15;
+  if (clutch) floorText('승부처', {x: -h * 1.95, z: 1.3, height: .95, stretch: 1.9, color: '#ffc629', aria: `승부처, ${p.name}, ${f}프레임, ${p.fresh ? '첫' : '두'} 번째 공`});
+  else floorText(p.name, {x: -h * 1.95, z: 1.3, height: .95, stretch: 1.9, aria: `${p.name}, ${f}프레임, ${p.fresh ? '첫' : '두'} 번째 공`});
   clearTimeout(turnBanner.t); turnBanner.t = setTimeout(() => { hideFloorText(); }, 1200);
 }
 function turn(i) { st.cur = i; toAim(); const p = me(); if (PL.length > 1) turnBanner(p); }
@@ -600,7 +633,7 @@ const s2err = msg => { const e = $('s2msg'); if (e) e.textContent = msg; };
 // (screens 10/12/13 - result band, strike/spare, key list) that have to sit over gameplay rather
 // than replace it, the way #stage2 does for menus. fxToken guards against a delayed say()/
 // sayCelebrate() timeout clearing an overlay that showKeys() has since replaced.
-let fxstageEl, fxToken = 0, keysOpen = false;
+let fxstageEl, fxToken = 0, keysOpen = false, scoreCutOpen = false;
 const getFxStage = () => fxstageEl ??= mountStage($('fxstage'));
 function fxShow(render) {
   oilM.visible = false;
@@ -609,7 +642,7 @@ function fxShow(render) {
   $('fxstage').style.display = 'block';
   return token;
 }
-function closeFx() { clearTimeout(say.t); fxToken++; keysOpen = false; oilM.visible = false; if (fxstageEl) { fxstageEl.replaceChildren(); $('fxstage').style.display = 'none'; } }
+function closeFx() { clearTimeout(say.t); fxToken++; keysOpen = false; scoreCutOpen = false; oilM.visible = false; if (fxstageEl) { fxstageEl.replaceChildren(); $('fxstage').style.display = 'none'; } }
 function showKeys() { cancelHold(); st.held_ = 0; clearTimeout(say.t); keysOpen = true; fxShow(fx => renderKeyList(fx, {close: hideKeys, online: game.kind === 'online'})); hideHandles(); }
 function hideKeys() { closeFx(); }
 function saveSetup(key, index) {
@@ -1070,6 +1103,7 @@ function stage(dt) {
 }
 // -- keyboard: reads key position (event.code), not the character, so it works regardless of 한/영 state
 addEventListener('keydown', e => {
+  if (scoreCutOpen) { if (!e.repeat) closeFx(); return; }
   if (keysOpen) { if (e.code === 'Escape' && !e.repeat) back(); return; }
   if (st.mode === 'menu' && ui.s === 'online') { if (e.code === 'Escape') back(); return; }
   if (st.mode === 'menu' && ui.s === 'settings') { if (e.code === 'Escape') back(); return; }
@@ -1102,7 +1136,7 @@ addEventListener('keydown', e => {
   if (c === 'Space' && !e.repeat && strayPress()) return;
   if (!p.human || st.mode !== 'aim' || inputLocked()) return;
   if (st.holding) return; // ignore any aim/ball change and key repeat while the gauge is filling
-  if (c === 'ArrowLeft' || c === 'ArrowRight') { if (!e.repeat) { st.held_ = c; st.shift = e.shiftKey; st.ht = 0; move(c === 'ArrowRight' ? 1 : -1, e.shiftKey); } return; }
+  if (c === 'ArrowLeft' || c === 'ArrowRight') { if (!e.repeat) { st.held_ = c; st.shift = e.shiftKey; st.ht = 0; move(c === 'ArrowRight' ? 1 : -1, e.shiftKey); if (!movedOnce()) { markMovedOnce(); hud(); } } return; }
   if (e.repeat) return;
   if (c === 'KeyQ') { p.b = (p.b + 1) % 3; A.ball.material = mat(p.bag[p.b]); }
   else if (c === 'Space') { startHold(); return; }

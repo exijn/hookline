@@ -3,6 +3,7 @@
 // docs/plan/design/parts.js's exact coordinates/colours, never hand-rolled CSS shapes.
 import {designParts} from '../../docs/plan/design/parts.js';
 import {calm, shadeLeft} from './menus.js';
+import * as Sound from './audio.js';
 
 function place(parent, tag, x, y, width, height) {
   const item = document.createElement(tag);
@@ -204,7 +205,9 @@ export function renderPause(stage, {resume, keys, settings, quit}) {
 // the rows carry their own colour wash so nothing else darkens the live hall.
 // design4.js's row() is fixed at 5 frames (step 128); 10-frame games shrink the step by the same
 // factor so the scoring strip still ends exactly where the total column starts.
-function scoreRow(stage, who, color, y, h, marks, perFrame, total, lead) {
+// fromTotal (job 2/3's screen 34, the scoreboard cut): when given and lower than total, the total
+// counts up from there with a soft click every few steps instead of just appearing, then a hit.
+function scoreRow(stage, who, color, y, h, marks, perFrame, total, lead, fromTotal) {
   const n = marks.length, scale = n > 5 ? 5 / n : 1, q = h * .24, o = v => 1440 + v;
   const row = K.g(stage, PP[who][1] + ' 줄', -1440, y, 4320, h);
   rect(row, 0, 0, 4320, h, NV, lead ? .94 : .86);
@@ -220,6 +223,31 @@ function scoreRow(stage, who, color, y, h, marks, perFrame, total, lead) {
     K.t(row, String(perFrame[i] ?? ''), cx, h * .63, (lead ? h * .24 : 40) * scale, 3, WH, 1, lead ? 1 : .8);
   });
   K.t(row, String(total), o(1384), h / 2 + 4, lead ? h * .68 : 92, 3, WH, 2, lead ? 1 : .85);
+  if (fromTotal != null && fromTotal < total) {
+    const totalEl = row.lastElementChild;
+    totalEl.textContent = fromTotal;
+    let n2 = fromTotal;
+    setTimeout(function step() {
+      n2++; totalEl.textContent = n2;
+      if (n2 % 3 === 0) Sound.uiClick();
+      if (n2 < total) setTimeout(step, 26); else Sound.uiHit();
+    }, 420);
+  }
+  return row;
+}
+// -- 34: scoreboard cut (hookline-screens-10 job 4, S3.2) - only on a lead change, before the last
+// frame, 1.6s, any key skips it (game.js wires the skip and the auto-close timer). Rows slide in
+// (340ms, staggered) over the live scene, the new leader's total counts up (scoreRow's fromTotal).
+const motionOk = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+export function renderScoreCut(stage, {rows, fromTotal}) {
+  rect(stage, -1440, -810, 4320, 2430, '05070c', .55);
+  const ordered = [...rows].sort((a, b) => (b.lead ? 1 : 0) - (a.lead ? 1 : 0));
+  const slots = [[178, 248], [432, 150]];
+  ordered.forEach(({player, marks, perFrame, final, side, lead}, k) => {
+    const row = scoreRow(stage, player, side ? BLU : RED, slots[k][0], slots[k][1], marks, perFrame, final, lead, lead ? fromTotal : null);
+    if (motionOk) row.animate([{transform: `translateX(${k ? 1440 : -1440}px)`}, {transform: 'none'}],
+      {duration: 340, delay: k * 70, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards'});
+  });
 }
 function textLink(stage, label, x, y, run) {
   const g = K.g(stage, label, x, y - 24, 260, 48);
