@@ -2067,6 +2067,38 @@
     "at": "2026-12-30T02:00:29.526Z",
     "code": "c3b4979929d23893"
    }
+  },
+  {
+   "id": "UI.20",
+   "stage": "UI",
+   "title": "Quick 12: input lock, Space-skip fix, lane panel, practice band, loading bar, edge-fill",
+   "deps": [],
+   "doc": "docs/plan/UI.md#aim",
+   "accept": [
+    "Open panels (lane state, keys, pause) block aiming, ball change and throwing while open",
+    "Space no longer skips the replay or the strike/spare machine animation, and taps there never queue the next throw",
+    "Lane panel shows green/yellow/orange with direction arrows",
+    "A small practice band shows at the top; the loading bar and ball move together",
+    "Screens 02, 03, 04 and 18 fill the window edges on wider/taller windows"
+   ],
+   "unlock": [],
+   "waitsForOwner": null,
+   "status": "done",
+   "notes": [
+    {
+     "at": "2026-12-30 02:19Z",
+     "text": "started at d3c45a0"
+    },
+    {
+     "at": "2026-12-30 02:19Z",
+     "text": "done: Applied hookline-quick-12's quick.patch (made on main d3c45a0, already build/tested/captured by the sender): panel-open input lock, Space no longer skips replay/machine or queues a throw, three-colour lane panel with arrows, top practice band, loading bar+ball movement, screens 02/03/04/18 edge-fill. verify quick passed (61s)."
+    }
+   ],
+   "evidence": "Applied hookline-quick-12's quick.patch (made on main d3c45a0, already build/tested/captured by the sender): panel-open input lock, Space no longer skips replay/machine or queues a throw, three-colour lane panel with arrows, top practice band, loading bar+ball movement, screens 02/03/04/18 edge-fill. verify quick passed (61s).",
+   "verified": {
+    "at": "2026-12-30T02:19:11.508Z",
+    "code": "83d7c43cd3d942c1"
+   }
   }
  ]
 }

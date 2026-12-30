@@ -67,6 +67,15 @@ function action(group, label, invoke, {id, index, pressed, disabled} = {}) {
 // approved mockup of its own - those just omit the rack and spare hint design.js never drew for them.
 // 21 gutter (design2.js#21): same band, grey (color='5b6796') and a second explanatory line
 // (label2) instead of the spare hint - an all-hangul main word also needs a smaller font to fit.
+// 47: practice start - a low, wide band in the top row, clear of the lane and the throw bar.
+export function renderPracticeBand(stage) {
+  const g = K.g(stage, '연습 모드 띠', 400, 24, 470, 46);
+  g.style.pointerEvents = 'none';
+  K.svg(g, S(470, 46, `<path d="M12 0H470L458 46H0Z" fill="#${NV}" fill-opacity=".92"/><path d="M12 0H132L120 46H0Z" fill="#${RED}"/><path d="M132 0H138L126 46H120Z" fill="#${YEL}"/>`), 0, 0, '바탕');
+  K.t(g, '연습 모드', 66, 23, 20, 3, WH, 1);
+  K.t(g, '화살표로 조준하고 Space로 던지세요', 295, 23, 15, 1, WH, 1);
+}
+
 export function renderResultBand(stage, {main, label = '', label2, spareHint, standing, color = RED}) {
   const group = K.g(stage, '결과 띠', 400, 604, 640, 132);
   group.style.pointerEvents = 'none';
@@ -150,7 +159,8 @@ export function renderKeyList(stage, {close, online}) {
 }
 
 // -- 25: lane state (design2.js#25) - the player's own real oil grid, no line, spot or advice.
-export function renderLaneState(stage, {oilUrl}) {
+export function renderLaneState(stage, {oilUrl, left = false}) {
+  cover(stage, .45);
   const g = K.g(stage, '레인 상태', 500, 74, 440, 610);
   cut(g, 0, 0, 440, 610, NV, .97, 30);
   K.svg(g, S(230, 58, `<path d="M0 0H230L200 58H0Z" fill="#${RED}"/>`), 0, 0, '제목 띠');
@@ -159,15 +169,17 @@ export function renderLaneState(stage, {oilUrl}) {
   K.svg(lane, S(190, 470, `<path d="M0 0H14V470H0ZM176 0H190V470H176Z" fill="#05081f"/>`), 0, 0, '테두리');
   const img = document.createElement('img');
   img.setAttribute('aria-hidden', 'true');
-  Object.assign(img.style, {position: 'absolute', left: '14px', top: '0', width: '162px', height: '470px', imageRendering: 'pixelated', pointerEvents: 'none'});
+  Object.assign(img.style, {position: 'absolute', left: '14px', top: '0', width: '162px', height: '470px', pointerEvents: 'none'});
   img.src = oilUrl;
   lane.appendChild(img);
-  K.svg(lane, S(162, 470, `<g fill="#ffffff">${[[81, 50], [69, 36], [93, 36], [57, 22], [81, 22], [105, 22], [45, 8], [69, 8], [93, 8], [117, 8]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4.5"/>`).join('')}</g><g fill="#7a3d14"><path d="M81 330L87 350H75ZM60 344L66 364H54ZM102 344L108 364H96ZM39 358L45 378H33ZM123 358L129 378H117Z"/></g>`), 14, 0, '핀과 발자국');
-  [['1d46d8', '기름 많음', '공이 미끄러져요'], ['8a78a0', '기름 적음', '공이 휘기 시작해요'], ['d99a4e', '마른 바닥', '공이 크게 휘어요']].forEach(([c, a, b], i) => {
-    const y = 150 + i * 104;
-    rect(g, 258, y, 34, 34, c, 1, 6);
-    K.t(g, a, 304, y + 8, 18, 3, WH);
-    K.t(g, b, 304, y + 34, 13, 1, GR);
+  K.svg(lane, S(162, 470, `<g fill="#ffffff">${[[81, 60], [68, 44], [94, 44], [55, 28], [81, 28], [107, 28], [42, 12], [68, 12], [94, 12], [120, 12]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="6" stroke="#${NV}" stroke-width="1.5"/>`).join('')}</g><g fill="#${NV}"><path d="M81 330L87 350H75ZM60 344L66 364H54ZM102 344L108 364H96ZM39 358L45 378H33ZM123 358L129 378H117Z"/></g>`), 14, 0, '핀과 발자국');
+  // Top to bottom like the lane itself; the arrow shows what the ball does there (mirrored for a left-hander).
+  [['ff7a2f', '마른 바닥', '크게 휨', 118, 'M35 38C36 24 28 15 13 14M21 6L12 14L20 23'],
+    ['ffd23f', '기름 적음', '조금 휨', 262, 'M27 38C28 28 26 20 20 13M18 23L19 12L29 15'],
+    ['2fbf5b', '기름 많음', '곧게 미끄러짐', 420, 'M24 38V12M16 20L24 11L32 20']].forEach(([c, a, b, y, d]) => {
+    K.svg(g, S(48, 48, `<rect width="48" height="48" rx="8" fill="#${c}"/><path d="${d}"${left ? ' transform="matrix(-1 0 0 1 48 0)"' : ''} stroke="#${NV}" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>`), 252, y, '색');
+    K.t(g, a, 314, y + 14, 21, 3, WH);
+    K.t(g, b, 314, y + 38, 14, 1, GR);
   });
 }
 
