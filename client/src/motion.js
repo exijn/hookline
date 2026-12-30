@@ -29,9 +29,38 @@ const BODY = {
   otto:   {s:{ballY:-.12,ballX:-.02,lean:2,yaw:0,side:0,feet:.07}, a:{top:-5,late:-8,yaw:3,side:0,cup:2,turn:35}, f:{angle:-130,across:-.16,turn:35,length:.50,lean:-8,yaw:0,side:0,wrist:25}},
   ryan:   {s:{ballY:-.09,ballX:.06,lean:25,yaw:-15,side:9,feet:.14}, a:{top:16,late:25,yaw:28,side:16,cup:22,turn:20,support:.84}, f:{angle:20,across:.105,turn:15,length:.82,lean:7,yaw:18,side:12,wrist:8}},
   chloe:  {s:{ballY:-.02,ballX:-.04,lean:20,yaw:-20,side:12,feet:.13}, a:{top:13,late:20,yaw:33,side:22,cup:18,turn:27,support:.88}, f:{angle:10,across:.17,turn:21,length:.76,lean:4,yaw:25,side:18,wrist:18}},
-  max:    {s:{ballY:.23,ballX:.05,lean:12,yaw:-10,side:2,feet:.12}, a:{top:7,late:5,yaw:40,side:8,cup:30,turn:30}, f:{angle:30,across:.17,turn:26,length:.83,lean:-15,yaw:20,side:5,wrist:20}},
+  max:    {s:{ballY:.14,ballX:.05,lean:12,yaw:-10,side:2,feet:.12}, a:{top:7,late:5,yaw:40,side:8,cup:30,turn:30}, f:{angle:30,across:.17,turn:26,length:.83,lean:-15,yaw:20,side:5,wrist:20}},
   tyler:  {s:{ballY:.09,ballX:.02,lean:12,yaw:-5,side:3,feet:.11}, a:{top:6,late:9,yaw:18,side:6,cup:42,turn:20}, f:{angle:10,across:.04,turn:8,length:.78,lean:-4,yaw:9,side:4,wrist:27}}
 };
+// One celebration per bowler. arms: [out, up, forward, curl, palm direction] from the shoulder, throwing hand
+// first; body: dip and lean of the body, head back and tilt. t is time in seconds.
+const osc=(t,f)=>Math.sin(t*f),beat=(t,f)=>Math.max(0,Math.sin(t*f))**2;
+const clap=(t,w)=>{const g=.035+.10*Math.abs(Math.sin(t*7)),q=[g-w,-.14,.30,.14,[-1,.1,.1]];return[q,q]};
+const CHEER={
+  tom:   {arms:t=>[[.16,.30+.03*osc(t,6),.16,1.5,[-.3,0,1]],[.10,-.50,.10,.3,[-1,0,0]]],body:t=>({dip:.012*beat(t,6),lean:-.04,head:.05,tilt:0})},
+  james: {arms:clap,body:t=>({dip:.01,lean:.06,head:-.02,tilt:.05})},
+  victor:{arms:t=>[[.13,-.02+.16*osc(t,7),.30,1.5,[-1,0,.1]],[.17,-.40,.06,1.5,[-1,0,0]]],body:t=>({dip:.05+.03*beat(t,7),lean:.10,head:.02,tilt:0})},
+  emma:  {arms:t=>[[.24,.42+.02*osc(t,8),.08,.12,[-.2,0,1]],[.24,.42+.02*osc(t,8),.08,.12,[-.2,0,1]]],body:t=>({up:1,dip:-.012+.045*beat(t,8),lean:-.05,head:.10,tilt:0})},
+  grace: {arms:(t,w)=>[[.05-w,-.13,.22,1.5,[-.5,0,-1]],[.05-w,-.13,.22,1.5,[-.5,0,-1]]],body:t=>({dip:.03*beat(t,9),lean:.03,head:.04,tilt:.14})},
+  otto:  {arms:t=>[[-.15,-.18,.20,.2,[-.2,0,-1]],[.08,-.52,-.04,.3,[-1,0,0]]],body:t=>({dip:.01,lean:.20+.16*osc(t-.4,2.2),head:-.10,tilt:0})},
+  ryan:  {arms:t=>[[.17,.34+.04*osc(t,7),.10,1.5,[-.3,0,1]],[.17,.34+.04*osc(t,7),.10,1.5,[-.3,0,1]]],body:t=>({up:1,dip:.03*beat(t,7),lean:-.09,head:.12,tilt:0})},
+  chloe: {arms:t=>[[.10,.46,.06,.15,[-.6,0,.8]],[.16,-.36,.04,.55,[-1,0,-.3]]],body:t=>({dip:.02,lean:-.03,head:.06,tilt:-.10+.04*osc(t,4)})},
+  max:   {arms:t=>[[.16,-.20+.03*osc(t,16),.24,1.5,[-1,.2,-.2]],[.16,-.20+.03*osc(t,16),.24,1.5,[-1,.2,-.2]]],body:t=>({dip:.07,lean:-.06,head:.20,tilt:0})},
+  tyler: {arms:t=>[[.20+.07*osc(t,8),.34,.18,.1,[-.1,0,1]],[.10,-.50,.10,.3,[-1,0,0]]],body:t=>({dip:.01,lean:-.02,head:.03,tilt:.07})}
+};
+// Face while celebrating; open and wide breathe with the cheer.
+const GLAD={tom:{smile:.9,open:.55,wide:.35},james:{smile:.6},victor:{focus:.9,open:.75},emma:{smile:1,open:.5,wide:.5},grace:{smile:.95,open:.2},otto:{smile:.8,open:.15},ryan:{smile:.9,open:.6,wide:.3},chloe:{smile:.8,open:.25,wide:.2},max:{focus:1,smile:.45,open:.3},tyler:{smile:.9,open:.2,wide:.2}};
+const HOLD={tom:.2,james:.12,emma:.25,grace:.3,otto:.25,ryan:.25,tyler:.2};
+// Blinks follow the clock, a little different for each bowler, and never fall into the swing.
+const blink=(id,t)=>{const n=id.charCodeAt(0)+id.length*7,p=2.8+n%9*.19,a=t+n*.37,i=Math.floor(a/p),x=a-i*p,one=y=>y>0&&y<.17?Math.sin(Math.PI*y/.17):0;return Math.max(one(x-.4),i%3?0:one(x-.68))};
+function express(R,u,o,win){
+  if(!R.P.face)return;const id=R.c.id,t=o.t||0,m={},f=ease(win),sad=clamp(o.sad||0);
+  if(!o.idle){const w=ease((u-.02)/.2)*(1-.55*ease((u-1.1)/.4))*(1-sad);m.focus=.75*w+.15*(1-w)*(1-sad)}
+  else{m.smile=(o.ball?HOLD[id]||0:0)*(1-f);const g=GLAD[id]||GLAD.tom,b=.8+.2*Math.sin(t*5);for(const k in g)m[k]=(m[k]||0)+g[k]*f*(k==='open'?b:1)}
+  if(sad)m.sad=.85*sad;
+  m.blink=(o.idle||u<.5||u>1.2)?blink(id,t)*(1-.6*(m.focus||0)*(m.open||0)):0;
+  R.P.face(m);
+}
 const footprint = (R,s) => s === (R.c.hand > 0 ? 'R' : 'L') ? 'throw' : 'slide';
 const strides = (R,s) => (R.c.two ? FIVE : FOUR)[footprint(R,s)];
 
@@ -52,8 +81,9 @@ function approachFoot(R,s,u,ankleY) {
     z += (next-z)*ease(phase);
     const arc = 16*phase**2*(1-phase)**2;
     lift = .10*arc;
-    pitch = .36*arc*(.7-phase);
+    pitch = .36*arc*(.7-phase) - .16*ease((phase-.62)/.38);
     if (u < to) break;
+    pitch *= 1-ease((u-to)/.045); // heel first, then the sole comes down
   }
   if (trailing && u >= TRAIL[0]) {
     const t = clamp((u-TRAIL[0])/(TRAIL[1]-TRAIL[0])), f = ease(t);
@@ -69,7 +99,16 @@ function approachFoot(R,s,u,ankleY) {
   }
   return {p:V(-h*x*k,ankleY+lift*k,z*k),f:pitch,y:yaw};
 }
-export function rig(P,c){const r=n=>P.bones[n].userData.r,R={P,c,len:{},off:{}};for(const s of'LR'){R[s]={hip:r('thigh'+s),knee:r('shin'+s),ank:r('foot'+s),toe:r('toe'+s),sh:r('uarm'+s),el:r('farm'+s),wr:r('hand'+s),f:r('f1'+s),th:r('thumb'+s)}}R.leg=R.L.hip.distanceTo(R.L.knee)+R.L.knee.distanceTo(R.L.ank);R.arm=R.L.sh.distanceTo(R.L.el)+R.L.el.distanceTo(R.L.wr);R.hipH=r('hips').y;
+// How far each early step has swung (0 to 1): the body rises and leans over the standing leg.
+function gait(R,u) {
+  const w = 1-ease((u-.55)/.22); let throwing = 0, sliding = 0;
+  if (w > 0) for (const s of 'LR') for (const [from,to] of strides(R,s)) if (u > from && u < to) {
+    const x = (u-from)/(to-from), a = 16*x**2*(1-x)**2*w;
+    if (footprint(R,s) === 'throw') throwing += a; else sliding += a;
+  }
+  return {rise: Math.max(throwing,sliding), side: throwing-sliding};
+}
+export function rig(P,c){const r=n=>P.bones[n].userData.r,R={P,c,len:{},off:{}};for(const s of'LR'){R[s]={hip:r('thigh'+s),knee:r('shin'+s),ank:r('foot'+s),toe:r('toe'+s),sh:r('uarm'+s),el:r('farm'+s),wr:r('hand'+s),f:r('f1'+s),th:r('thumb'+s),fingers:['i','f','r','p'].filter(q=>P.bones[q+'1'+s]).map(q=>({n:q,dir:r(q+'2'+s).clone().sub(r(q+'1'+s)).normalize()})),tdir:P.bones['thumb2'+s]?r('thumb2'+s).clone().sub(r('thumb'+s)).normalize():null}}R.leg=R.L.hip.distanceTo(R.L.knee)+R.L.knee.distanceTo(R.L.ank);R.arm=R.L.sh.distanceTo(R.L.el)+R.L.el.distanceTo(R.L.wr);R.hipH=r('hips').y;
   R.ball=V();const p=pose(R,1,{});R.rel=p.clone();R.stride=2.62*R.k;return R}
 // u: 0 = 준비, 1 = 놓는 순간, 1.6 = 마무리. o.idle: 서 있기, o.win: 환호, o.t: 시간
 export function pose(R,u,o){const B=R.P.bones,c=R.c,h=c.hand,A=h>0?'R':'L',O=h>0?'L':'R',k=R.k=R.leg/.87,two=c.two,wq={},wp={},t=o.t||0,idle=o.idle?1:0,win=o.win||0,body=BODY[c.id]||BODY.tom;
@@ -77,18 +116,20 @@ export function pose(R,u,o){const B=R.P.bones,c=R.c,h=c.hand,A=h>0?'R':'L',O=h>0
   const walk=!idle,hz=walk?key([[0,0],[.22,.22],[.45,.82],[.7,1.62],[.9,2.33],[1,2.54],[1.25,2.62]],u)*k:0;
   const stance=walk?1-ease(u/.4):1,top=walk?key([[0,0],[.45,0],[.72,1],[.9,.25],[1,0]],u):0;
   const late=walk?key([[0,0],[.7,0],[.9,1],[1,0]],u):0,finish=walk?ease((u-1)/.22):0;
-  const br=Math.sin(t*1.7)*.004,low=walk?key([[0,.985],[.22,.975],[.45,.96],[.7,.92],[1,.735],[1.25,.73],[1.7,.80]],u):.988;
-  const ankH=R.L.ank.y,hy=ankH+R.leg*low+(R.hipH-R.L.hip.y)+br-(win?Math.abs(Math.sin(t*6))*.02*win:0);
-  const lean=(walk?key([[0,.10],[.25,.16],[.7,.48],[1,.80],[1.2,.66],[1.7,.4]],u):.03-win*.08)
+  const cheer=win&&idle?(CHEER[c.id]||CHEER.tom).body(t):null,cw=ease(win);
+  const gt=walk?gait(R,u):{rise:0,side:0},sad=walk?clamp(o.sad||0)*ease((u-1.4)/.3):0,calm=stance*(walk?1:0);
+  const br=Math.sin(t*1.7)*(.004+.002*calm)+.013*gt.rise*k,low=walk?key([[0,.985],[.22,.975],[.45,.96],[.7,.92],[1,.735],[1.25,.73],[1.7,.80]],u):.988;
+  const ankH=R.L.ank.y,hy=ankH+R.leg*low+(R.hipH-R.L.hip.y)+br-(cheer?cheer.dip*cw*k:0);
+  const lean=(walk?key([[0,.10],[.25,.16],[.7,.48],[1,.80],[1.2,.66],[1.7,.4]],u):.03+(cheer?cheer.lean*cw:0))
     +(rad(body.s.lean)-.10)*stance+rad(body.a.top)*top+rad(body.a.late)*late+rad(body.f.lean)*finish;
   const yaw=lat(1)*(walk?key([[0,0],[.45,.04],[.72,-.30*Math.min(1.3,c.back/75)],[1,.03],[1.3,.22]],u):0)
-    +lat(1)*rad(body.s.yaw)*stance+lat(1)*rad(body.a.yaw)*top+lat(1)*rad(body.f.yaw)*finish;
-  const side=(walk?key([[0,0],[.7,.04],[1,.20],[1.3,.13],[1.7,.06]],u)*lat(-1)*-1:0)
+    +lat(1)*rad(body.s.yaw)*stance+lat(1)*rad(body.a.yaw)*top+lat(1)*rad(body.f.yaw)*finish+lat(1)*.045*gt.side;
+  const side=(walk?key([[0,0],[.7,.04],[1,.20],[1.3,.13],[1.7,.06]],u)*lat(-1)*-1:0)-h*.030*gt.side
     +h*rad(body.s.side)*stance+h*rad(body.a.side)*top+h*rad(body.f.side)*finish;
-  const hips=V(walk?lat(key([[0,0],[.45,.02],[1,-.07],[1.5,-.08]],u)):Math.sin(t*.8)*.008,hy,hz);
+  const hips=V(walk?lat(key([[0,0],[.45,.02],[1,-.07],[1.5,-.08]],u)-.016*gt.side*k):Math.sin(t*.8)*.008,hy,hz);
   const setW=(n,q)=>{const b=B[n],pn=b.parent.isBone?b.parent.name:null;wq[n]=q;b.quaternion.copy(pn?wq[pn].clone().invert().multiply(q):q);wp[n]=pn?wp[pn].clone().add(b.position.clone().applyQuaternion(wq[pn])):b.position};
   const Q=(p,y,r)=>qa(Y,y).multiply(qa(X,p)).multiply(qa(Z,r));
-  const st=.105*k;
+  const st=.092*k;
   const legs=walk?Object.fromEntries([... 'LR'].map(s=>[s,approachFoot(R,s,u,ankH)])):{
     [A]:{p:V(lat(st*1.25),ankH,-.02),f:0,y:lat(.22)},
     [O]:{p:V(lat(-st*1.25),ankH,.05),f:0,y:lat(-.16)}
@@ -113,27 +154,49 @@ export function pose(R,u,o){const B=R.P.bones,c=R.c,h=c.hand,A=h>0?'R':'L',O=h>0
     }
   }
   B.hips.position.copy(hips);
-  setW('hips',Q(lean*.35,yaw*.35,side*.3));setW('spine',Q(lean*.7,yaw*.6,side*.7));setW('chest',Q(lean+Math.sin(t*1.7)*.008,yaw,side));setW('neck',Q(lean*.55,yaw*.4,side*.3));setW('head',Q(lean*.15+(o.look?.0:0)-win*.12,(o.yaw||0)+yaw*.1,(o.tilt||0)));
-  for(const s of'LR')setW('clav'+s,wq.chest.clone().multiply(qa(Z,win*(s===A?.25:0)*(s==='L'?1:-1))));
+  setW('hips',Q(lean*.35,yaw*.35,side*.3));setW('spine',Q(lean*.7,yaw*.6,side*.7));setW('chest',Q(lean+Math.sin(t*1.7)*.008,yaw,side));setW('neck',Q(lean*.55,yaw*.4,side*.3));setW('head',Q(lean*.15+sad*.42+(o.look?.0:0)-(cheer?cheer.head*cw:0),(o.yaw||0)+yaw*.1,(o.tilt||0)+(cheer?cheer.tilt*lat(1)*cw:0)));
+  for(const s of'LR'){const up=(cheer?clamp((cheer.up||0))*cw:0)-sad*.35;setW('clav'+s,wq.chest.clone().multiply(qa(Z,(-.09+up*.3)*(s==='L'?1:-1))))}
   // 발
   for(const s of'LR'){const L=legs[s],r=R[s],l1=r.hip.distanceTo(r.knee),l2=r.knee.distanceTo(r.ank);setW('thigh'+s,wq.hips.clone());const a=wp['thigh'+s];const pole=V(Math.sin(L.y)*.6+(s==='L'?.12:-.12),0,1);const K=ik(a,L.p,l1,l2,pole);
     setW('thigh'+s,aimQ(r.knee.clone().sub(r.hip),Z,K.j.clone().sub(a),pole));setW('shin'+s,aimQ(r.ank.clone().sub(r.knee),Z,K.e.clone().sub(K.j),pole));setW('foot'+s,qa(Y,L.y).multiply(qa(X,L.f)));setW('toe'+s,qa(Y,L.y).multiply(qa(X,L.f*.35)))}
   // 팔
-  const arm=(s,target,pole,twist,curl,thumb=.3,bendW=0,grip=0)=>{const r=R[s],l1=r.sh.distanceTo(r.el),l2=r.el.distanceTo(r.wr);setW('uarm'+s,wq['clav'+s].clone());const a=wp['uarm'+s],K=ik(a,target,l1,l2,pole);
-    setW('uarm'+s,aimQ(r.el.clone().sub(r.sh),V(0,0,-1),K.j.clone().sub(a),pole));const d=K.e.clone().sub(K.j).normalize();const fq=aimQ(r.wr.clone().sub(r.el),V(0,0,-1),d,pole);setW('farm'+s,qa(d,twist*.55).multiply(fq));
+  const arm=(s,target,pole,twist,curl,thumb=.3,bendW=0,grip=0,face=null,faceW=1)=>{const r=R[s],l1=r.sh.distanceTo(r.el),l2=r.el.distanceTo(r.wr);setW('uarm'+s,wq['clav'+s].clone());const a=wp['uarm'+s],K=ik(a,target,l1,l2,pole);
+    setW('uarm'+s,aimQ(r.el.clone().sub(r.sh),V(0,0,-1),K.j.clone().sub(a),pole));const d=K.e.clone().sub(K.j).normalize();const fq=aimQ(r.wr.clone().sub(r.el),V(0,0,-1),d,pole);
+    // Turn the forearm until the palm looks where it should, however high or low the hand is.
+    if(face&&faceW>0){const h0=r.f.clone().sub(r.wr).normalize(),p0=V().crossVectors(h0,r.th.clone().sub(r.wr)).normalize().multiplyScalar(s==='L'?-1:1).applyQuaternion(fq),a0=p0.addScaledVector(d,-p0.dot(d)),b0=face.clone().addScaledVector(d,-face.dot(d));
+      if(a0.lengthSq()>1e-5&&b0.lengthSq()>1e-5){const want=Math.atan2(d.dot(V().crossVectors(a0,b0)),a0.dot(b0));let e=want-twist;e=Math.atan2(Math.sin(e),Math.cos(e));twist+=e*faceW;
+      // Where the forearm rises towards the palm's target, the wrist bends back for the rest (at most 63 degrees).
+      const t0=Math.atan2(d.dot(face),b0.length());bendW-=Math.max(-.5,Math.min(1.1,t0))*faceW*(grip||bendW===0?1:0)}}setW('farm'+s,qa(d,twist*.55).multiply(fq));
     const hd=r.f.clone().sub(r.wr).normalize(),w=V().crossVectors(hd,r.th.clone().sub(r.wr)).normalize(),ax=V().crossVectors(w,hd).normalize();const hq=qa(d,twist).multiply(fq).multiply(qa(ax,bendW*(s==='L'?1:-1)));setW('hand'+s,hq);
-    const f=(n,a)=>{const q=hq.clone().multiply(qa(ax,a*(s==='L'?1:-1)));setW(n+s,q)};const bend=v=>{f('f1',v);f('f2',v*1.9);f('f3',v*2.6)};bend(curl);
-    // Holding the ball: close the fingers until the last joint rests on its surface.
-    if(grip){const pc=w.clone().applyQuaternion(hq).multiplyScalar(s==='L'?-1:1),bc=K.e.clone().addScaledVector(hd.clone().applyQuaternion(hq),.085).addScaledVector(pc,.1085*.98);let lo=.05,hi=1;for(let i=0;i<12;i++){const v=(lo+hi)/2;bend(v);if(wp['f3'+s].distanceTo(bc)>.1085+.007)lo=v;else hi=v}bend(lo)}
-    setW('thumb'+s,hq.clone().multiply(qa(hd,thumb*(s==='L'?-1:1))));
+    // Each finger bends on its own joints; fingers close together as they curl.
+    const sg=s==='L'?1:-1,shut=clamp((curl-.6)/.7),side=(s==='L'?-1:1);
+    const bendOne=(g,v)=>{const near=new T.Quaternion().setFromUnitVectors(g.dir,g.dir.clone().lerp(hd,.45+.5*clamp(v/.8)).normalize());for(const[i,m]of[[1,1],[2,1.9],[3,2.6]])setW(g.n+i+s,hq.clone().multiply(qa(ax,v*m*sg)).multiply(near))};
+    const bc=grip?K.e.clone().addScaledVector(hd.clone().applyQuaternion(hq),.085).addScaledVector(w.clone().applyQuaternion(hq).multiplyScalar(side),.1085*.98):null;
+    for(const g of r.fingers){
+      // Holding the ball: close this finger until its last joint rests on the surface.
+      if(grip){let lo=.02,hi=1;for(let i=0;i<11;i++){const v=(lo+hi)/2;bendOne(g,v);if(wp[g.n+'3'+s].distanceTo(bc)>.1085+.007)lo=v;else hi=v}bendOne(g,lo)}
+      else bendOne(g,curl*(g.n==='i'&&!shut?.8:g.n==='p'&&!shut?1.12:1));
+    }
+    // Thumb: beside the hand when open, folded over the fingers in a fist.
+    const tq=hq.clone().multiply(qa(hd,thumb*(s==='L'?-1:1)));
+    if(shut&&r.tdir){const pl=w.clone().multiplyScalar(side),t1=hd.clone().multiplyScalar(.55).addScaledVector(pl,.75).addScaledVector(ax,-.15).normalize(),t2=hd.clone().multiplyScalar(.1).addScaledVector(pl,.35).addScaledVector(ax,-1).normalize();
+      const to=(d,k)=>hq.clone().multiply(new T.Quaternion().setFromUnitVectors(r.tdir,r.tdir.clone().lerp(d,k).normalize()));
+      setW('thumb'+s,to(t1,shut));setW('thumb2'+s,to(t2,shut*.8));setW('thumb3'+s,to(t2,shut))}
+    else{setW('thumb'+s,tq);if(r.tdir)for(const i of[2,3])setW('thumb'+i+s,tq.clone().multiply(qa(ax,.10*i*sg)))}
     const palm=w.clone().applyQuaternion(hq).multiplyScalar(s==='L'?-1:1),dir=hd.applyQuaternion(hq);return{w:K.e,palm,dir}};
   const sh=wp['clav'+A].clone().add(B['uarm'+A].position.clone().applyQuaternion(wq['clav'+A])),so=wp['clav'+O].clone().add(B['uarm'+O].position.clone().applyQuaternion(wq['clav'+O]));
   let main,off;const RBm=.1085,al=R.arm;
+  // Put a hand on the ball: the palm looks at the ball's middle and the ball rests against it.
+  const cup=(s,bc,from,pole,curl,w=1,rest0=null,tw=0)=>{let at=bc.clone().addScaledVector(from,RBm).add(V(0,-.03,-.06)),o;for(let i=0;i<4;i++){const f=from.clone().negate();o=arm(s,rest0?rest0.clone().lerp(at,w):at,pole,tw,curl,.2,0,0,f,w);if(i<3)at=bc.clone().addScaledVector(o.dir,-.085).addScaledVector(o.palm,-RBm*1.02)}return o};
+  const UP=V(lat(-.10),1,-.22).normalize();
   const holdShape=walk?1-ease(u/.16):1;
   const hold=V(lat(.13+body.s.ballX*holdShape),sh.y-(.25-body.s.ballY*holdShape)*k,wp.chest.z+.30*k);
   if(idle){const rest=(s,i)=>{const b=s===A?sh:so;return V(b.x+(s==='L'?1:-1)*(.10+(o.fold||0)*.05),b.y-al*.965,b.z+.05+Math.sin(t*.9+i)*.006)};
-    if(o.ball){hold.y+=br;main=arm(A,V(lat(.10),hold.y-.05,hold.z-.03),V(lat(.55),-.3,-.8),lat(-1)*-1.9*0+(A==='R'?-1:1)*1.5,.28,.3,0,1);off=arm(O,V(lat(-.10),hold.y+.0,hold.z+.0),V(lat(-.75),-.4,-.5),(O==='R'?-1:1)*.9,.25)}
-    else{const f=win;const up=V(sh.x+lat(.13),sh.y+.27+Math.sin(t*7)*.05,sh.z+.13);const r1=rest(A,0).lerp(up,f);main=arm(A,r1,V(lat(.5+f*.3),-.4*f-.2,-.8+f*.5),(A==='R'?-1:1)*f*.7,.35+f*.6,.3+f*.3);const o2=rest(O,2).lerp(V(so.x+lat(-.12),so.y-.30,so.z+.22),f*.9);off=arm(O,o2,V(lat(-.6),-.2,-.8),0,.35+f*.6,.3+f*.3)}}
+    if(o.ball){hold.y+=br;main=arm(A,V(lat(.10),hold.y-.05,hold.z-.03),V(lat(.55),-.5,-.7),(A==='R'?-1:1)*1.5,.28,.3,0,1,UP,1);
+      off=cup(O,center(main,RBm),V(lat(-.80),-.58,-.12).normalize(),V(lat(-.8),-.5,-.35),.3)}
+    else{const f=ease(win),g=CHEER[c.id]||CHEER.tom,pose1=(s,b,q)=>{const[x,y,z,cu,pf]=q,v=V(b.x+(s===A?lat(x):lat(-x)),b.y+y*k,b.z+z);const pl=V(s===A?lat(pf[0]):lat(-pf[0]),pf[1],pf[2]);
+        return arm(s,rest(s,s===A?0:2).lerp(v,f),V(s===A?lat(.6):lat(-.6),-.55,-.55+.2*f),0,.3+(cu-.3)*f,.3+(cu>.7?.9:0)*f,0,0,pl.normalize(),f)};
+      const q=g.arms(t,Math.abs(sh.x));main=pose1(A,sh,q[0]);off=pose1(O,so,q[1]||q[0])}}
   else{const bk=c.back*Math.PI/180;
     const th=key([[0,.62],[.18,1.02],[.30,.55],[.44,-.1],[.62,-bk*.93],[.72,-bk],[.84,-bk*.55],[.95,-.12],[1,.16],[1.12,1.35],[1.3,2.25],[1.7,2.45]],u)
       + finish*rad(body.f.angle);
@@ -151,7 +214,7 @@ export function pose(R,u,o){const B=R.P.bones,c=R.c,h=c.hand,A=h>0?'R':'L',O=h>0
     // u=.85, well before the fingers' own curl change at u=1.02. No thumb at all for two-handers
     // and the thumbless (타일러): it stays open the whole approach, not just on release.
     const thumbCurl=(c.two||c.id==='tyler')?.05:(u<.85?.3:u<.98?.3-(u-.85)/.13*.25:.05);
-    main=arm(A,tg,V(lat(.35+.3*m),-.15,-1+(u>1?clamp((u-1)*4)*.55:0)).add(V(0,u>1?-clamp((u-1)*4)*.8:0,0)),tw,u<1.02?.36:.5,thumbCurl,rad(body.a.cup)*top+rad(body.f.wrist)*finish,u<1.02);
+    main=arm(A,tg,V(lat(.35+.3*m),-.15,-1+(u>1?clamp((u-1)*4)*.55:0)).add(V(0,u>1?-clamp((u-1)*4)*.8:0,0)),tw,u<1.02?.36:.5,thumbCurl,rad(body.a.cup)*top+rad(body.f.wrist)*finish,u<1.02,UP,m);
     const bc=center(main,RBm);
     const releaseSupport=ease((u-(body.a.support??.15))/(two?.10:.24));
     const reach=key([[0,.21],[.43,.43],[.74,.58],[1,.55],[1.5,.47]],u)*k;
@@ -159,7 +222,7 @@ export function pose(R,u,o){const B=R.P.bones,c=R.c,h=c.hand,A=h>0?'R':'L',O=h>0
     const sup=bc.clone().add(V(lat(two?.108*k:-.108*k),-.055*k,.015*k));
     const cur=sup.lerp(bal,releaseSupport);
     if(two) cur.z+=.30*k*Math.sin(Math.PI*releaseSupport); // the support hand clears the chest on its way out
-    off=arm(O,cur,two?V(lat(-1.2),-.1,1.2):V(lat(-.88),-.45,-.5),(O==='R'?-1:1)*(1-releaseSupport)*.85,.25)}
-  R.ball.copy(center(main,RBm));return R.ball}
+    off=arm(O,cur,two?V(lat(-1.2),-.1,1.2):V(lat(-.88),-.45,-.5),(O==='R'?-1:1)*(1-releaseSupport)*.85,.25,.3,0,0,bc.clone().sub(cur),(1-releaseSupport)*(two?1:.9))}
+  express(R,u,o,win);R.ball.copy(center(main,RBm));return R.ball}
 const center=(m,r)=>m.w.clone().addScaledVector(m.dir,.085).addScaledVector(m.palm,r*.98);
 function ik(a,t,l1,l2,pole){const d=t.clone().sub(a);let L=d.length();const m=(l1+l2)*.999;const e=L>m?a.clone().addScaledVector(d,m/L):t.clone();L=Math.min(L,m);L=Math.max(L,Math.abs(l1-l2)+.02);const n=e.clone().sub(a).normalize(),x=(l1*l1-l2*l2+L*L)/(2*L),y=Math.sqrt(Math.max(0,l1*l1-x*x)),p=pole.clone().addScaledVector(n,-pole.dot(n)).normalize();return{j:a.clone().addScaledVector(n,x).addScaledVector(p,y),e}}

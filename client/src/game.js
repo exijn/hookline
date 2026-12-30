@@ -6,7 +6,7 @@ import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {ready, LaneBall, Deck, score, HZ, LANE, BOARD, RB, CG, END, SPOTS, newOil, wear, HALF, FT} from '../../shared/physics.js';
 import {build} from './scene.js';
 import {PEOPLE, BALLS} from '../../shared/data.js';
-import {person} from './people.js';
+import {person, NAME} from './people.js';
 import {rig, pose} from './motion.js';
 import {frameNow as frameNowRaw, total as totalRaw, live as liveRaw, lineFor, par as rulesPar, bestBag, cpuThink, freshRack, hashOil, powerOf, boxFromHold, GAUGE_BOXES, GAUGE_STEP_S, CPU_POWER, PROTOCOL} from '../../shared/rules.js';
 import {makeRng} from '../../shared/rng.js';
@@ -336,7 +336,7 @@ function leave(stand) {
 }
 function finish(stand) {
   const p = me(), before = st.pins.filter(Boolean).length, left = stand.filter(Boolean).length, down = before - left, N = game.N;
-  wear(p.oil, st.lane.path); st.stand = stand; st.win = 0; st.rep = 0;
+  wear(p.oil, st.lane.path); st.stand = stand; st.win = 0; st.sad = 0; st.rep = 0;
   if (st.off2) {
     p.extra = down; const o = PL[1 - st.cur]; st.next = RACK();
     st.after = () => {
@@ -355,22 +355,23 @@ function finish(stand) {
     if (fr >= N - 1 && !done) Sound.finalFrame();
     if (clean && p.fresh) {
       let n = 0; for (let i = p.rolls.length - 1; i >= 0 && p.rolls[i] === 10; i--) n++;
-      sayCelebrate(false, 2300); A.drawLED('스트라이크'); st.win = 1;
+      sayCelebrate(false, 2300); A.drawLED('STRIKE'); st.win = 1;
       st.shot.tip = st.shot.tip === '포켓 적중' ? '포켓 적중, 스트라이크' : st.shot.crossed ? '브루클린! 반대편 포켓으로 넘어가 스트라이크' : '포켓은 비껴갔지만 스트라이크';
       if (n > 1 && st.rec.length > 30) st.rep = 1.9;
       Sound.celebrate(true);
-    } else if (clean) { sayCelebrate(true, 2100); st.shot.tip = '스페어 처리'; A.drawLED('스페어'); st.win = .8; Sound.celebrate(false); }
+    } else if (clean) { sayCelebrate(true, 2100); st.shot.tip = '스페어 처리'; A.drawLED('SPARE'); st.win = .8; Sound.celebrate(false); }
     else {
-      if (!down && st.lane.gutter) { floorText('거터', {z: -(LANE - .95), height: .42, color: '#ff5a3c', aria: '거터, 옆 홈으로 빠졌어요'}); hideFloorText(1700); }
+      if (!down && st.lane.gutter) { floorText('GUTTER', {z: -(LANE - .95), height: .42, color: '#ff5a3c', aria: '거터, 옆 홈으로 빠졌어요'}); hideFloorText(1700); }
       // Screen 37: the split word stands in for the pin count on the first ball of a frame that
       // leaves one (behaviour/aria unchanged - leave() already said so, just not on the floor).
-      else if (p.fresh && isSplit(stand)) { floorText('스플릿', {z: -(LANE - .95), height: .5, aria: `${down}핀, ${leave(stand)}`}); hideFloorText(1700); }
+      else if (p.fresh && isSplit(stand)) { floorText('SPLIT', {z: -(LANE - .95), height: .5, aria: `${down}핀, ${leave(stand)}`}); hideFloorText(1700); }
       else { floorText(down ? String(down) : '0', {z: -(LANE - .95), height: .5, aria: `${down}핀${p.fresh ? ', ' + leave(stand) : ''}`}); hideFloorText(1700); }
       if (PL.length > 1 && fr < N - 1) {
         const live = PL.map(liveOf), lead = live[0] !== live[1] ? (live[0] > live[1] ? 0 : 1) : -1;
         if (lead >= 0 && lead !== prevLead) showScoreCut(PL.map((q, k) => ({player: q.c, marks: score(q.rolls, N).map(x => x.m.join('') || ''), perFrame: score(q.rolls, N).map(x => x.s), final: live[k], side: k, lead: k === lead})), prevLive[lead]);
       }
     }
+    st.sad = !clean && (st.lane.gutter || p.fresh && down < 4) ? 1 : 0;
     const nr = fd || clean; st.next = nr ? RACK() : stand; p.fresh = nr;
     st.after = () => {
       const all = PL.every(q => score(q.rolls, N)[N - 1].s != null);
@@ -387,11 +388,11 @@ function finish(stand) {
 // his approach - 1.2s, never delays input.
 function turnBanner(p) {
   const f = frameNowOf(p) + 1, h = C(p).hand;
-  // Screen 36 (screens-10 job 4): the deciding moment replaces the name with 승부처 - last frame,
+  // Screen 36 (screens-10 job 4): the deciding moment replaces the name with CLUTCH - last frame,
   // and the live point gap is still within a single throw's realistic swing either way.
   const clutch = PL.length > 1 && f === game.N && Math.abs(liveOf(PL[0]) - liveOf(PL[1])) <= 15;
-  if (clutch) floorText('승부처', {x: -h * 1.95, z: 1.3, height: .95, stretch: 1.9, color: '#ffc629', aria: `승부처, ${p.name}, ${f}프레임, ${p.fresh ? '첫' : '두'} 번째 공`});
-  else floorText(p.name, {x: -h * 1.95, z: 1.3, height: .95, stretch: 1.9, aria: `${p.name}, ${f}프레임, ${p.fresh ? '첫' : '두'} 번째 공`});
+  if (clutch) floorText('CLUTCH', {x: -h * 1.95, z: 1.3, height: .95, stretch: 1.9, color: '#ffc629', aria: `승부처, ${p.name}, ${f}프레임, ${p.fresh ? '첫' : '두'} 번째 공`});
+  else floorText(p.name === C(p).name ? NAME[C(p).id] : p.name, {x: -h * 1.95, z: 1.3, height: .95, stretch: 1.9, aria: `${p.name}, ${f}프레임, ${p.fresh ? '첫' : '두'} 번째 공`});
   clearTimeout(turnBanner.t); turnBanner.t = setTimeout(() => { hideFloorText(); }, 1200);
 }
 function turn(i) { st.cur = i; toAim(); const p = me(); if (PL.length > 1) turnBanner(p); }
@@ -431,7 +432,7 @@ function person3d(dt) {
       G.rotation.y = Math.PI; G.position.set(p.standX + m.R.rel.x, 0, m.R.rel.z + .06); pose(m.R, Math.min(p.u, 1.7), {t: st.clock});
     }
     else if (active && st.win) { G.rotation.y += (-.25 * c.hand - G.rotation.y) * Math.min(1, dt * 7); G.position.set(.15 * c.hand, 0, .9); pose(m.R, 0, {idle: 1, win: st.win * clamp((st.t - .15) * 5, 0, 1), t: st.clock}); }
-    else if (active) pose(m.R, 1.7, {t: st.clock});
+    else if (active) pose(m.R, 1.7, {t: st.clock, sad: st.sad ? clamp(st.t * 1.6) : 0});
     else { const h = C(cur).hand; G.position.set(-2.25 * h, 0, .9); G.rotation.y = Math.PI + .4 * h; pose(m.R, 0, {idle: 1, t: st.clock + 3, yaw: .1}); }
     // UI.16 point 5: he stays visible through the follow-through and is hidden only once he is
     // actually out of the picture - a bug found live showed the opposite risk (the roll/deck camera
@@ -712,7 +713,25 @@ function view() {
   }
   if (label) [...st2.querySelectorAll('button')].find(button => button.getAttribute('aria-label') === label)?.focus();
 }
-function want(i, alt) { show3d = null; const id = i + (alt ? 'b' : ''); want.id = id; getModel(i, alt).then(m => { if (want.id === id && ui.s === 'char') show3d = m; }, () => { if (want.id === id) s2err('이 캐릭터 모형을 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 다시 골라 주세요.'); }); }
+// Changing the bowler: the one on screen stays until the next one is ready, then they change places
+// in a short slide. Neighbours are fetched first, the rest while the player looks around.
+const SLIDE_S = .26; let slide = null, warmed = false;
+function placeBowler(m) {
+  if (m === show3d) return;
+  if (slide?.out) slide.out.G.visible = false;
+  const dir = want.dir || 1; slide = show3d && !reduced ? {out: show3d, t: 0, dir} : null;
+  show3d = m; m.turn0 = st.clock;
+}
+async function warmBowlers(first = 0) {
+  if (warmed) return; warmed = true;
+  const order = [...Array(PEOPLE.length).keys()].sort((a, b) => ring(a, first) - ring(b, first));
+  for (const i of order) {
+    try { const m = await getModel(i, false); await R.compileAsync(m.G, cam, A.S); for (const q of m.P.mesh.material) for (const k of ['map', 'bumpMap']) if (q[k]) R.initTexture(q[k]); } catch { warmed = false; }
+    await new Promise(r => setTimeout(r, 30));
+  }
+}
+const ring = (a, b) => Math.min(Math.abs(a - b), PEOPLE.length - Math.abs(a - b));
+function want(i, alt) { const id = i + (alt ? 'b' : ''), was = parseInt(want.id ?? i); want.dir = i === was ? 1 : Math.sign(i - was) * (Math.abs(i - was) > PEOPLE.length / 2 ? -1 : 1); want.id = id; if (ui.s !== 'char') { show3d = null; slide = null; } getModel(i, alt).then(m => { if (want.id === id && ui.s === 'char') placeBowler(m); warmBowlers(i); }, () => { if (want.id === id) s2err('이 캐릭터 모형을 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 다시 골라 주세요.'); }); }
 function toggle() { const i = ui.i, h = !!BALLS[i].hard, k = ui.sel.indexOf(i); if (k < 0) { const same = ui.sel.filter(j => !!BALLS[j].hard === h); if (same.length >= (h ? 1 : 2)) ui.sel.splice(ui.sel.indexOf(same[0]), 1); ui.sel.push(i); } }
 function change(d) {
   const key = rows()[ui.i][1];
@@ -1086,11 +1105,17 @@ async function onNetResync(m) {
 let shown = null;
 function stage(dt) {
   const s = ui.s, t = st.clock; A.aim.visible = false; if (s === 'pause') return;
-  const m = s === 'char' ? show3d : s === 'end' ? PL[st.winner].m : null; if (shown && shown !== m) shown.G.visible = false; if (s !== 'end') PL.forEach(p => p.m.G.visible = false); else PL.forEach(p => { if (p.m !== m) p.m.G.visible = false; }); shown = m; A.ball.visible = A.blob.visible = false;
+  const m = s === 'char' ? show3d : s === 'end' ? PL[st.winner].m : null; if (shown && shown !== m && shown !== slide?.out) shown.G.visible = false; if (s !== 'end') PL.forEach(p => p.m.G.visible = false); else PL.forEach(p => { if (p.m !== m) p.m.G.visible = false; }); shown = m; A.ball.visible = A.blob.visible = false;
   if (s === 'bag') { A.ball.visible = true; A.ball.material = mat(ui.i); A.ball.position.set(.0, 1.12, 3.0); A.ball.rotation.set(.5, t * .7, 0); tp.set(.0, 1.2, 3.95); tl.set(.0, 1.12, 0); fov = 34; A.follow.position.set(1.2, 2.4, 4.2); A.follow.target.position.copy(A.ball.position); }
   else if (m) {
-    m.G.visible = true; m.G.position.set(s === 'end' ? .55 : -.12, 0, 1.5); m.G.rotation.y = s === 'end' ? -.2 : Math.sin(t * .45) * .55; const bl = s === 'char'; pose(m.R, 0, {idle: 1, t, ball: bl, win: s === 'end' ? 1 : 0});
+    m.G.visible = true; m.G.position.set(s === 'end' ? .55 : -.12, 0, 1.5); m.G.rotation.y = s === 'end' ? -.2 : Math.sin((t - (m.turn0 ?? 0)) * .45) * .55; const bl = s === 'char'; pose(m.R, 0, {idle: 1, t, ball: bl, win: s === 'end' ? 1 : 0, yaw: bl ? -m.G.rotation.y * .55 : 0});
+    if (bl && slide) {
+      slide.t += dt; const u = Math.min(1, slide.t / SLIDE_S), e = 1 - (1 - u) ** 3, far = 3.4 * slide.dir;
+      m.G.position.x += far * (1 - e); slide.out.G.position.x = -.12 - far * e; slide.out.G.visible = u < 1;
+      if (u >= 1) slide = null;
+    }
     if (bl) { A.ball.visible = true; A.ball.material = mat(bestBag(ui.i)[0]); A.ball.position.copy(m.R.ball).applyAxisAngle(new T.Vector3(0, 1, 0), m.G.rotation.y).add(m.G.position); gripBall(m, PEOPLE[ui.i]); }
+    m.P.eyes.forEach(e => { e.parent.updateWorldMatrix(true, false); e.lookAt(cam.position); });
     // Frame the entire bowler between the header and the portrait strip.
     if (s === 'char') { tp.set(-.12, 1.38, 5.95); tl.set(-.12, 1.06, 1.5); fov = 36; }
     else { tp.set(-.12, 1.28, 5.7); tl.set(-.12, 1.0, 1.5); fov = 40; }

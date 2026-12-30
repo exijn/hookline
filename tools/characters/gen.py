@@ -22,10 +22,19 @@ def ao(vs,ns,mesh,far=.3,N=72):
         L=mesh.ray.intersects_location(vs[m]+ns[m]*.0025,np.repeat(k[None],m.sum(),0),multiple_hits=False);ix=np.where(m)[0]
         h=np.zeros(m.sum());dist=np.linalg.norm(L[0]-vs[m][L[1]],axis=1);h[L[1]]=np.clip(1-dist/far,0,1)**.6;o[ix]+=h*c[ix];w[ix]+=c[ix]
     return 1-o/np.maximum(w,1e-6)
+# Face shapes (MakeHuman expression units): name -> (unit, amount)
+MOOD={'blink':[('eye-left-closure',1),('eye-right-closure',1)],
+ 'smile':[('mouth-corner-puller',.85),('eye-left-slit',.25),('eye-right-slit',.25),('eyebrows-left-up',.15),('eyebrows-right-up',.15)],
+ 'open':[('mouth-open',.8)],
+ 'focus':[('eyebrows-left-down',.6),('eyebrows-right-down',.6),('eye-left-slit',.25),('eye-right-slit',.25),('mouth-compression',.45)],
+ 'sad':[('mouth-depression',.7),('eyebrows-left-inner-up',.8),('eyebrows-right-inner-up',.8)],
+ 'wide':[('eyebrows-left-up',.7),('eyebrows-right-up',.7),('eye-left-opened-up',.7),('eye-right-opened-up',.7)]}
+def mood(s,k):
+    R=s.c.get('race',{'caucasian':1});return sum(a*y*tgt(f'expression/units/{r}/{u}') for u,a in MOOD[k] for r,y in R.items())*.1
 class Char:
     def __init__(s,name,c):
         s.name,s.c=name,c;s.v=v=morph(c);s.J={b:joint(v,JH[b]) for b in BN};s.J['hips']=np.array([0,s.J['thighL'][1]+.02,s.J['thighL'][2]]);s.n=vnorm(v[:NB],tris);s.parts=[];s.hide=np.zeros(NB,bool)
-        w=W[:NB];ix=BN.index;s.arm=sum(w[:,ix(b+k)] for k in'LR' for b in['uarm','farm','hand','thumb','f1','f2','f3']);s.leg=sum(w[:,ix(b+k)] for k in'LR' for b in['thigh','shin','foot','toe']);s.hd=w[:,ix('head')]+w[:,ix('neck')]
+        w=W[:NB];ix=BN.index;s.arm=sum(w[:,ix(b+k)] for k in'LR' for b in['uarm','farm','hand']+FG);s.leg=sum(w[:,ix(b+k)] for k in'LR' for b in['thigh','shin','foot','toe']);s.hd=w[:,ix('head')]+w[:,ix('neck')]
         b=v[:NB];s.s=np.zeros(NB);s.ax=np.zeros((NB,3))
         for k in'LR':
             m=(b[:,0]>0)==(k=='L');a0,a1,a2=[s.J[q+k] for q in('uarm','farm','hand')];d1=(a1-a0);d2=(a2-a1);l1,l2=np.linalg.norm(d1),np.linalg.norm(d2);t1=((b-a0)@d1)/l1**2;t2=((b-a1)@d2)/l2**2;sv=np.where(t1<1,t1,1+np.maximum(t2,0));s.s=np.where(m,sv,s.s);s.ax=np.where(m[:,None],np.where((t1<1)[:,None],d1,d2),s.ax)
@@ -81,7 +90,7 @@ class Char:
         phi=np.minimum(cut-b[:,1]+am*.2,b[:,1]-hy+am*2);phi=np.minimum(phi,(sleeve-s.s)*.28+(1-am)*.5)
         if open_:phi=np.minimum(phi,ax-open_*(.45+.55*sm(ny-.4,ny,b[:,1]))+np.clip(-z*4,0,1)+am)
         if extra is not None:phi=np.minimum(phi,extra(b,z,ax,am))
-        tw=sm(s.J['chest'][1]+.05,hy,b[:,1])*(1-am);lo=off+flare*tw+off*.6*am*sm(0,max(sleeve,.1),s.s);g,n=s.drape(lo,sm_,s.hd<.5);g=s.tent(g,hy-.02,ny-.13,am)
+        tw=sm(s.J['chest'][1]+.05,hy,b[:,1])*(1-am);lo=off*(1-.45*am)+flare*tw+off*.35*am*sm(.3,max(sleeve,.4),s.s);g,n=s.drape(lo,sm_,s.hd<.5);g=s.tent(g,hy-.02,ny-.13,am)
         g=g+n*(fold*((noise3(b*[1,.45,1],26,3)-.5)*.010*np.clip(tw+s.arm*.8,.2,1)+(noise3(b*[1,.7,1],55,5)-.5)*.003))[:,None];s.shell(name,mat,phi,g);s.last=g;return g
     def pants(s,mat='pants',off=.012,wide=.012,end=.05):
         b=s.v[:NB];wy=s.J['hips'][1]+.04;phi=np.minimum(wy-b[:,1],b[:,1]-end)-s.arm*3;dn=sm(s.J['thighL'][1]-.12,.1,b[:,1]);g,n=s.drape(off+wide*dn,14,s.arm<.3)
@@ -100,7 +109,7 @@ class Char:
     def stache(s,w=.036,h=.013,droop=.012,thick=.009):
         r,c=9,25;u=np.linspace(-1,1,c);t=np.linspace(0,1,r);X=np.tile(u*w,(r,1));top=s.lipy+.0175-droop*np.abs(u)**1.7;hh=h*(1-np.abs(u)**2.5)**.5*(1-.35*np.exp(-(u/.12)**2))+.0008;Y=top-t[:,None]*hh;Z=s.front(X.ravel(),Y.ravel()).reshape(X.shape)+thick*np.sin(np.pi*np.clip(t,.0,1))[:,None]**.6*(1-np.abs(u)**3)-.001;s.strip('콧수염','hair',X,Y,Z,'head')
     def lips(s):
-        U,L=[s.v[:NB][(lambda m:m>m.max()*.5)(np.linalg.norm(tgt(f'mouth/mouth-{k}lip-volume-incr'),axis=1)[:NB])] for k in('upper','lower')];s.lipy=(U[:,1].mean()+L[:,1].mean())/2;s.lipw=.024
+        U,L=[s.v[:NB][(lambda m:m>m.max()*.5)(np.linalg.norm(tgt(f'mouth/mouth-{k}lip-volume-incr'),axis=1)[:NB])] for k in('upper','lower')];s.lipy=(U[:,1].mean()+L[:,1].mean())/2;s.lipw=.024;s.lipz=np.r_[U,L][:,2].max()
     def shoes(s):
         P=[];Fc=[];U=[];Jn=[];Wg=[];M=[]
         for k in'LR':
@@ -174,7 +183,9 @@ class Char:
                 d=p-s.C;ph=np.arccos(np.clip(d[...,1]/np.linalg.norm(d,axis=-1),-1,1));az=np.arctan2(d[...,0],d[...,2]);g=np.linspace(-np.pi,np.pi,181);lim=np.interp(az,g,[s.edge(a) for a in g]);mix(head*sm(.05,-.05,ph-lim-.02+(st-.5)*.10)*(1-sm(.0725,.0765,np.abs(p[...,0]))*sm(.034,.022,y)*sm(-.135,-.12,z)),hc*.75,.95)
             bd=c.get('beard',0)
             if bd:
-                j=head*sm(-.036,-.052,y-.012*sm(.03,.06,x))*sm(-.2,-.17,y)*sm(-.085,-.06,z)*(1-.92*sm(.1,.3,l));j=np.maximum(j,head*(np.abs(y+.056)<.012)*(x<.03)*fr);cb=sm(.012,.03,x)+sm(-.07,-.085,y);j*=np.clip(cb+(y<-.045)*(y>-.07),0,1);mix(j*(.45+.9*st),hc*.42+tone*.05,bd)
+                L=s.lipy-e[1];ck=np.interp(x,[0,.018,.032,.05,.068,.08],[L+.004,L+.004,L+.012,L+.03,L+.052,L+.06]);j=head*sm(.007,-.009,y-ck+(st-.5)*.006)*sm(-.2,-.17,y)*sm(-.085,-.06,z)*(1-.95*sm(.1,.3,l));mu=fr*sm(.0075,.004,np.abs(y-L-.0135+.12*np.clip(x-.012,0,1)))*sm(.031,.024,x);j=np.maximum(j,mu)
+                st=.35*st+.65*noise3(np.stack([p[...,0]*1500+p[...,2]*900,p[...,1]*420,p[...,2]*900],-1),1,19)
+                mix(j*(.5+.8*st),hc*.6+tone*.06,bd)
         if c.get('freck'):f=noise3(p,330,12);mix(fr*G(x-.028,y+.035,.04,.022)*sm(.68,.8,f),tone*np.array([.78,.55,.42]),.75)
         if c.get('ink'):  # 팔 문신: 띠와 불꽃 무늬
             u=ss*6;band=sm(.12,.02,np.abs((u%1)-.5)-.22)*sm(.35,.5,ss)*sm(1.75,1.6,ss);f=noise3(p*[1,.7,1],55,14);mix((arm>.5)*np.clip(band*sm(.42,.52,f)+sm(.55,.5,ss)*sm(.12,.2,ss)*sm(.5,.56,noise3(p,36,15)),0,1),[.09,.13,.17],.82)
@@ -194,17 +205,46 @@ class Char:
         ex=np.array(ex,int);T=lambda a:np.concatenate([a,a[ex]]);uv=np.stack([np.concatenate([u,u[ex]+1]),T(v)],1);p.update(p=T(P),n=T(p['n']),j=T(p['j']),w=T(p['w']),uv=uv,f=F)
     def cuff(s,right=True):
         b=s.v[:NB];side=(b[:,0]<0) if right else (b[:,0]>0);phi=np.where(side&(s.arm>.6),np.minimum(s.s-1.52,2.03-s.s),-1.)*.2;g_,n=s.drape(np.full(NB,.0075),6,s.arm>.3);s.shell('아대','brace',phi,g_)
+    def inside(s):
+        # skin inside the closed mouth: hidden from nearly every direction in front of the face
+        b=s.v[:NB];o=np.zeros(NB);i=np.where((np.abs(b[:,0])<.045)&(b[:,1]>s.lipy-.05)&(b[:,1]<s.lipy+.022)&(b[:,2]>s.C[2]-.03))[0];m=trimesh.Trimesh(b,tris,process=False);h=np.zeros(len(i));D=[(x,y) for x in(-2.5,-1.2,0,1.2,2.5) for y in(-2.5,-1,0,1,2.5)]
+        for x,y in D:
+            k=np.array([x,y,1.]);k/=np.linalg.norm(k);h+=m.ray.intersects_any(b[i]+k*.0012+s.n[i]*.0004,np.tile(k,(len(i),1)))
+        o[i]=h>=len(D)-3;return o
+    def teeth(s):
+        # the teeth are part of the base figure; they only show when the mouth opens
+        for name,mat,grp in(('이','teeth',('helper-upper-teeth',)),):
+            q=np.array([[a[0]-1 for a in f] for k in grp for f in F[k]]);ix,iv=np.unique(q,return_inverse=True);iv=iv.reshape(-1,4);f=np.concatenate([iv[:,[0,1,2]],iv[:,[0,2,3]]]);P=s.v[ix]+[0,-.0045,.001];z=len(P)
+            s.add(name,mat,P,vnorm(P,f),np.zeros((z,2)),np.tile([BN.index('head'),0,0,0],(z,1)),np.tile([1,0,0,0],(z,1)),f);s.parts[-1]['ref']=(np.repeat(ix[:,None],3,1),np.tile([1.,0,0],(z,1)),1)
     def finish(s):
-        s.skin();f=~s.hide[quads].all(1);q=quads[f];u=quv[f];key,inv=np.unique(q.ravel()*30000+u.ravel(),return_inverse=True);vi=key//30000;iq=inv.reshape(-1,4);o,x=s.skinw(vi)
-        s.parts.insert(0,dict(name='피부',mat='skin',p=s.v[vi],n=s.n[vi],uv=VS[key%30000],j=o,w=x,f=np.concatenate([iq[:,[0,1,2]],iq[:,[0,2,3]]])))
+        s.teeth();s.skin();f=~s.hide[quads].all(1);q=quads[f];u=quv[f];key,inv=np.unique(q.ravel()*30000+u.ravel(),return_inverse=True);vi=key//30000;iq=inv.reshape(-1,4);o,x=s.skinw(vi)
+        mth=s.inside()[q].min(1)>0;tr=lambda k:np.concatenate([iq[k][:,[0,1,2]],iq[k][:,[0,2,3]]])
+        s.parts.insert(0,dict(name='피부',mat='skin',p=s.v[vi],n=s.n[vi],uv=VS[key%30000],j=o,w=x,f=tr(~mth)))
+        um,mi=np.unique(tr(mth),return_inverse=True);p0=s.parts[0];vm=vi[um];s.parts.append(dict(name='입안',mat='mouth',ref=(np.repeat(vm[:,None],3,1),np.tile([1.,0,0],(len(um),1)),1),f=mi.reshape(-1,3),**{k:p0[k][um] for k in('p','n','uv','j','w')}))
         off=0;al=[]
         for p in s.parts:al.append(p['f']+off);off+=len(p['p'])
-        P=np.concatenate([p['p'] for p in s.parts]);N=np.concatenate([p['n'] for p in s.parts]);N/=np.maximum(np.linalg.norm(N,axis=1,keepdims=True),1e-9);Fa=np.concatenate(al);ms=trimesh.Trimesh(P,Fa,process=False);A=ao(P,N,ms)
+        P=np.concatenate([p['p'] for p in s.parts]);N=np.concatenate([p['n'] for p in s.parts]);N/=np.maximum(np.linalg.norm(N,axis=1,keepdims=True),1e-9);Fa=np.concatenate(al);ms=trimesh.Trimesh(P,Fa,process=False);A=ao(P,N,ms);o=0
+        for p in s.parts:
+            if p['mat'] =='teeth':A[o:o+len(p['p'])]=1
+            o+=len(p['p'])
         head={'bones':[[b,BN.index(PAR[b]) if PAR[b] else -1,[round(float(x),5) for x in s.J[b]]] for b in BN],'eye':[round(float(x),5) for x in s.eye]+[round(float(s.er),5)],'h':float(s.v[:NB,1].max()),'nv':len(P),'nf':len(Fa),'parts':[]};o=0
         for p,a in zip(s.parts,al):head['parts'].append([p['name'],p['mat'],o,len(a)*3]);o+=len(a)*3
+        # face shapes: one shared list of moving vertices, then position and normal steps for each shape
+        dl=[mood(s,k) for k in MOOD];dn=[vnorm(s.v[:NB]+d[:NB],tris)-s.n for d in dl];near=None;DP=np.zeros((len(dl),len(P),3));DN=np.zeros_like(DP);o=0
+        for p in s.parts:
+            m=len(p['p'])
+            for i,d in enumerate(dl):
+                if p['name']=='피부':DP[i,o:o+m]=d[vi];DN[i,o:o+m]=dn[i][vi]
+                elif 'ref' in p:ix,wr,sg=p['ref'];DP[i,o:o+m]=(d[ix]*wr[...,None]).sum(1)*[sg,1,1]
+                elif p['name']=='콧수염':
+                    from scipy.spatial import cKDTree
+                    fb=np.where(s.v[:NB,2]>s.eye[2]-.02)[0];ds,q=cKDTree(s.v[fb]).query(p['p'],12);wq=1/(ds+.004)**2;wq/=wq.sum(1,keepdims=True);DP[i,o:o+m]=(d[fb[q]]*wq[...,None]).sum(1)
+            o+=m
+        mv=np.where(np.abs(DP).max((0,2))>1.5e-4)[0];sc=np.abs(DP[:,mv]).max((1,2));ns=np.abs(DN[:,mv]).max((1,2))+1e-6
+        head['mood']={'n':list(MOOD),'c':len(mv),'p':[round(float(x),6) for x in sc],'q':[round(float(x),5) for x in ns]}
         lo,hi=P.min(0),P.max(0);head['lo']=lo.tolist();head['hi']=hi.tolist();uv=np.concatenate([p['uv']-np.floor(p['uv'].min(0)) for p in s.parts]);head['us']=float(max(1,uv.max()))
         w=np.concatenate([p['w'] for p in s.parts]);w=np.round(w*255).astype(int);w[:,0]+=255-w.sum(1)
-        b=[((P-lo)/(hi-lo)*65535).round().astype('<u2').tobytes()];b+=[(uv/head['us']*65535).round().astype('<u2').tobytes(),Fa.astype('<u2').tobytes() if len(P)<65536 else 1/0,np.round(N*127).astype('i1').tobytes(),np.concatenate([p['j'] for p in s.parts]).astype('u1').tobytes(),w.astype('u1').tobytes(),(np.clip(A,0,1)*255).astype('u1').tobytes()]
+        b=[((P-lo)/(hi-lo)*65535).round().astype('<u2').tobytes()];b+=[(uv/head['us']*65535).round().astype('<u2').tobytes(),Fa.astype('<u2').tobytes() if len(P)<65536 else 1/0,np.round(N*127).astype('i1').tobytes(),np.concatenate([p['j'] for p in s.parts]).astype('u1').tobytes(),w.astype('u1').tobytes(),(np.clip(A,0,1)*255).astype('u1').tobytes(),mv.astype('<u2').tobytes()]+[x for i in range(len(MOOD)) for x in(np.round(DP[i,mv]/sc[i]*127).astype('i1').tobytes(),np.round(DN[i,mv]/ns[i]*127).astype('i1').tobytes())]
         h=json.dumps(head,ensure_ascii=False).encode();h+=b' '*((4-len(h)%4)%4);open(f'{OUT}/{IDS[s.name]}.bin','wb').write(struct.pack('<I',len(h))+h+b''.join(b));print(s.name,len(P),len(Fa),round(head['h'],2),sum(map(len,b))//1024,'KB')
 OUT=os.environ.get('OUT','out');os.makedirs(OUT,exist_ok=True)
 IDS={'톰':'tom','제임스':'james','빅터':'victor','에마':'emma','그레이스':'grace','오토':'otto','라이언':'ryan','클로이':'chloe','맥스':'max','타일러':'tyler'}

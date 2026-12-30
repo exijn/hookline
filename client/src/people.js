@@ -12,9 +12,10 @@ let kit;function kits(){if(kit)return kit;
   const floral=wrap(canvas(512,512,(c,w,h)=>{c.fillStyle='#13777a';c.fillRect(0,0,w,h);for(let i=0;i<46;i++){const x=rnd()*w,y=rnd()*h,a=rnd()*6,r=18+rnd()*26,f=i%2;for(const ox of[-w,0,w])for(const oy of[-h,0,h]){c.save();c.translate(x+ox,y+oy);c.rotate(a);if(f){c.fillStyle=['#e8a13a','#e0483a','#f3e3c0'][i%3];for(let k=0;k<5;k++){c.rotate(Math.PI*.4);c.beginPath();c.ellipse(0,-r*.55,r*.3,r*.55,0,0,7);c.fill()}c.fillStyle='#fff2c0';c.beginPath();c.arc(0,0,r*.16,0,7);c.fill()}else{c.fillStyle='#0b5257';for(let k=-3;k<4;k++){c.save();c.rotate(k*.35);c.beginPath();c.ellipse(0,-r,r*.13,r,0,0,7);c.fill();c.restore()}}c.restore()}}}),true,7);
   const shoe=c0=>wrap(canvas(256,256,(c,w,h)=>{c.fillStyle='#fff';c.fillRect(0,0,w,h);c.fillStyle=c0;for(const y of[0,.86])c.fillRect(0,h*y,w,h*.14);c.fillStyle='#0006';for(const y of[.145,.85])c.fillRect(0,h*y,w,2);for(let i=0;i<5;i++){c.fillStyle='#0005';c.fillRect(w*(.40+i*.045)+3,h*.4,4,h*.2);c.fillStyle='#f4f1ea';c.fillRect(w*(.40+i*.045),h*.4,5,h*.2)}c.fillStyle='#0003';c.fillRect(w*.7,h*.14,2,h*.72)}),true,1);
   return kit={shoe,weave,strand,strandB,rib,plaid,floral}}
-const HAIR={max:'#1c1714',james:'#5f3d26',tom:'#6e4a30',victor:'#2a211d',emma:'#d9b06a',grace:'#b5441a',otto:'#e6e3dc',ryan:'#dcb86f',chloe:'#15100e',tyler:'#70492b'};
+const HAIR={max:'#2e2521',james:'#5f3d26',tom:'#6e4a30',victor:'#40312a',emma:'#d9b06a',grace:'#a84a22',otto:'#e6e3dc',ryan:'#dcb86f',chloe:'#2a201c',tyler:'#70492b'};
 const PANT={tom:'#23262d',james:'#2a2d35',victor:'#1c1e23',emma:'#2b3040',grace:'#23262d',otto:'#4b4238',ryan:'#1f2733',chloe:'#1b1a22',max:'#1c1e23',tyler:'#33363d'},SHOE={tom:'#e9e9ea',james:'#5b2f1c',victor:'#17181b',emma:'#e8ebf0',grace:'#efe7dc',otto:'#4a2a1a',ryan:'#25b7ae',chloe:'#6b2fb3',max:'#17181b',tyler:'#df7426'};
-const NAME={tom:'톰',james:'제임스',victor:'빅터',emma:'에마',grace:'그레이스',otto:'오토',ryan:'라이언',chloe:'클로이',max:'맥스',tyler:'타일러'};
+// Everything written inside the bowling alley is English; menus stay Korean.
+export const NAME={tom:'TOM',james:'JAMES',victor:'VICTOR',emma:'EMMA',grace:'GRACE',otto:'OTTO',ryan:'RYAN',chloe:'CHLOE',max:'MAX',tyler:'TYLER'};
 // Bowling jerseys, drawn here so they cost no download. Canvas 1024 x 512: x 0 and 1024 = middle of the back, 512 = front, y 0 = collar, 512 = hem.
 const jersey=(id,tint)=>wrap(canvas(1024,512,(c,W,H)=>{const f=k=>{const v=tint(k);return v.isColor?'#'+v.getHexString():v},bg=k=>{c.fillStyle=f(k);c.fillRect(0,0,W,H)},poly=(k,...p)=>{c.fillStyle=f(k);for(const o of[-W,0,W]){c.beginPath();p.forEach(([x,y],i)=>i?c.lineTo(x+o,y):c.moveTo(x+o,y));c.fill()}},both=(k,...p)=>{poly(k,...p);poly(k,...p.map(([x,y])=>[1024-x,y]))},grad=(y0,y1,a,b)=>{const g=c.createLinearGradient(0,y0,0,y1);g.addColorStop(0,f(a));g.addColorStop(1,f(b));c.fillStyle=g;c.fillRect(0,y0,W,y1-y0)};
   const D={
@@ -29,9 +30,16 @@ const jersey=(id,tint)=>wrap(canvas(1024,512,(c,W,H)=>{const f=k=>{const v=tint(
     max(){bg('#17171a');for(const[k,h,o]of[['#8f1d12',210,0],['#e0531c',160,18],['#f7b733',98,34]]){c.fillStyle=f(k);c.beginPath();c.moveTo(0,H);for(let i=0;i<=16;i++){const x=i*64,t=h*(.72+.28*Math.sin(i%16*2.4+1));c.quadraticCurveTo(x-44,H-t*.35,x-22+o*.2,H-t);c.quadraticCurveTo(x-20,H-t*.42,x,H-t*.22)}c.lineTo(W,H);c.fill()}},
     tyler(){bg('#6d727b');both('#df7426',[0,0],[512,0],[512,170],[256,250],[0,190]);both('#f1ede4',[0,190],[256,250],[512,170],[512,182],[256,263],[0,203]);poly('#2b2d33',[506,0],[518,0],[518,512],[506,512])}};D[id]();
   // name across the back, as on real bowling jerseys; dark or light by the cloth under it
-  const p=c.getImageData(20,150,1,1).data,dark=p[0]*.3+p[1]*.6+p[2]*.1<140;c.font=`900 ${id==='grace'?58:72}px "Black Han Sans","Noto Sans KR","Malgun Gothic",sans-serif`;c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';for(const x of[0,W]){c.save();c.translate(x,150);c.scale(1.55,1);c.strokeStyle=dark?'#0008':'#fff8';c.lineWidth=8;c.strokeText(NAME[id],0,0);c.fillStyle=dark?'#fff':'#1b2130';c.fillText(NAME[id],0,0);c.restore()}
+  const p=c.getImageData(20,150,1,1).data,dark=p[0]*.3+p[1]*.6+p[2]*.1<140;c.font=`900 68px "Black Han Sans","Noto Sans KR","Malgun Gothic",sans-serif`;c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';for(const x of[0,W]){c.save();c.translate(x,150);c.scale(1.25,1);c.strokeStyle=dark?'#0008':'#fff8';c.lineWidth=8;c.strokeText(NAME[id],0,0);c.fillStyle=dark?'#fff':'#1b2130';c.fillText(NAME[id],0,0);c.restore()}
 }));
 const TRIM={tom:'#c32b2b',james:'#7c1f33',victor:'#c22a24',emma:'#2f6fd0',grace:'#0f5a35',otto:'#eadfc4',ryan:'#123f63',chloe:'#221c2e',max:'#e0531c',tyler:'#2b2d33'};
+// Hair, brows, lashes, beards (hair:, fine:) and shoes (kick:) use one grey picture each, tinted here.
+const wearTex={};const wearMap=k=>wearTex[k]??=new T.TextureLoader().loadAsync(`char/wear/${k}.webp`).then(t=>{t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t});
+function worn(id,kind,map,edge){
+  if(kind==='kick')return new T.MeshStandardMaterial({color:SHOE[id],map,roughness:.5,vertexColors:true,envMapIntensity:.7,side:T.DoubleSide});
+  const c=new T.Color(HAIR[id]);if(kind==='fine')c.multiplyScalar(id==='otto'?.8:.5);
+  return new T.MeshPhysicalMaterial({color:c,map,bumpMap:kind==='hair'?map:null,bumpScale:1.5,roughness:.62,vertexColors:kind!=='fine',side:T.DoubleSide,envMapIntensity:.6,specularIntensity:.5,...(edge?{transparent:true,depthWrite:false,alphaTest:.03}:{alphaTest:.55})});
+}
 function material(id,m,alt){const K=kits(),S=(c,o={})=>new T.MeshStandardMaterial({color:c,roughness:.86,vertexColors:true,bumpMap:K.weave,bumpScale:.5,envMapIntensity:.7,...o});const tint=alt?(c=>{const k=new T.Color(c),h={};k.getHSL(h);return k.setHSL((h.h+.42)%1,h.s,h.l)}):c=>c;
   switch(m){
     case'hair':return new T.MeshPhysicalMaterial({color:HAIR[id],map:K.strand,bumpMap:K.strandB,bumpScale:1.2,roughness:.55,vertexColors:true,side:T.DoubleSide,envMapIntensity:.5,specularIntensity:.45});
@@ -41,24 +49,31 @@ function material(id,m,alt){const K=kits(),S=(c,o={})=>new T.MeshStandardMateria
     case'yellow':return S(tint('#e2a23f'),{roughness:.7});case'hoodie':return S(tint('#d9702a'),{roughness:.95});case'track':return S(tint('#5a2f9c'),{roughness:.5,envMapIntensity:1});case'plaid':return S('#c9c9c9',{map:K.plaid});case'floral':return S('#fff',{map:K.floral,roughness:.65});
     case'denim':return S('#2e476f',{bumpScale:.9});case'khaki':return S('#8d7858');case'pants':return S(PANT[id]||'#2b2f38');
     case'shoe':return S(SHOE[id],{roughness:.42,bumpScale:0,map:K.shoe(id==='otto'||id==='james'?'#2a1a12':'#c9c4ba'),side:T.DoubleSide});case'cap':return S(tint('#c22d22'));case'capb':return S(tint('#8f1d16'),{side:T.DoubleSide});case'beanie':return S(tint('#2a5fc4'),{bumpMap:K.rib,bumpScale:3});
+    case'mouth':return new T.MeshBasicMaterial({color:'#1d0808',side:T.DoubleSide});case'teeth':return new T.MeshStandardMaterial({color:'#d9d2c4',roughness:.35,vertexColors:true});
     case'tie':return S(tint('#a3202a'),{roughness:.45});case'gold':return new T.MeshStandardMaterial({color:'#d9a441',metalness:1,roughness:.25});case'black2':return new T.MeshStandardMaterial({color:'#0e0f12',roughness:.3});
     default:return S('#888')}}
-const eyeTex=c=>wrap(canvas(256,256,(x,w)=>{x.fillStyle='#e9e3dc';x.fillRect(0,0,w,w);const g=x.createRadialGradient(128,128,20,128,128,128);g.addColorStop(0,'#fff0');g.addColorStop(1,'#c78f8666');x.fillStyle=g;x.fillRect(0,0,w,w);x.fillStyle='#1a1512';x.beginPath();x.arc(128,128,54,0,7);x.fill();for(let i=0;i<150;i++){const a=rnd()*6.28;x.strokeStyle=new T.Color(c).multiplyScalar(.5+rnd()*.9).getStyle();x.lineWidth=2;x.beginPath();x.moveTo(128+Math.cos(a)*17,128+Math.sin(a)*17);x.lineTo(128+Math.cos(a)*50,128+Math.sin(a)*50);x.stroke()}x.fillStyle='#050404';x.beginPath();x.arc(128,128,19,0,7);x.fill();x.fillStyle='#fff';x.beginPath();x.arc(143,110,7,0,7);x.fill()}));
+const eyeTex=c=>wrap(canvas(256,256,(x,w)=>{x.fillStyle='#c9bfb5';x.fillRect(0,0,w,w);const g=x.createRadialGradient(128,128,20,128,128,128);g.addColorStop(0,'#fff0');g.addColorStop(1,'#c78f8666');x.fillStyle=g;x.fillRect(0,0,w,w);x.fillStyle='#1a1512';x.beginPath();x.arc(128,128,66,0,7);x.fill();for(let i=0;i<150;i++){const a=rnd()*6.28;x.strokeStyle=new T.Color(c).multiplyScalar(.5+rnd()*.9).getStyle();x.lineWidth=2;x.beginPath();x.moveTo(128+Math.cos(a)*22,128+Math.sin(a)*22);x.lineTo(128+Math.cos(a)*62,128+Math.sin(a)*62);x.stroke()}x.fillStyle='#050404';x.beginPath();x.arc(128,128,25,0,7);x.fill();x.fillStyle='#fff';x.beginPath();x.arc(146,107,7,0,7);x.fill()}));
 const EYES={max:'#4a6a7a',james:'#5a7a4a',tom:'#4a78a0',victor:'#6a7a8a',emma:'#4f86b0',grace:'#4f8a5a',otto:'#5a7f9a',ryan:'#3f8aa8',chloe:'#5a3a20',tyler:'#6a4a2a'};
 const cache={};
 async function load(id){return cache[id]??=(async()=>{const[b,j]=await Promise.all([fetch(`char/${id}.json`).then(r=>{if(!r.ok)throw Error(id);return r.json()}).then(([d])=>{const t=atob(d),a=new Uint8Array(t.length);for(let i=0;i<t.length;i++)a[i]=t.charCodeAt(i);return a.buffer}),new T.TextureLoader().loadAsync(`char/${id}.jpg`)]);
   const n=new DataView(b).getUint32(0,true),H=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n)));let o=4+n;const take=(C,k)=>{const a=new C(b.slice(o,o+k*C.BYTES_PER_ELEMENT));o+=k*C.BYTES_PER_ELEMENT;return a};
-  const N=H.nv,p=take(Uint16Array,N*3),u=take(Uint16Array,N*2),f=take(Uint16Array,H.nf*3),nn=take(Int8Array,N*3),jj=take(Uint8Array,N*4),ww=take(Uint8Array,N*4),ao=take(Uint8Array,N);
+  const N=H.nv,p=take(Uint16Array,N*3),u=take(Uint16Array,N*2),f=take(Uint16Array,H.nf*3),nn=take(Int8Array,N*3),jj=take(Uint8Array,N*4),ww=take(Uint8Array,N*4),ao=take(Uint8Array,N),mo=H.mood;const mv=mo?take(Uint16Array,mo.c):null,steps=mo?mo.n.map(()=>[take(Int8Array,mo.c*3),take(Int8Array,mo.c*3)]):[];
   const P=new Float32Array(N*3),U=new Float32Array(N*2),C=new Float32Array(N*3);for(let i=0;i<N;i++){for(let k=0;k<3;k++){P[i*3+k]=H.lo[k]+p[i*3+k]/65535*(H.hi[k]-H.lo[k]);C[i*3+k]=Math.pow(ao[i]/255,1.25)*.9+.1}U[i*2]=u[i*2]/65535*H.us;U[i*2+1]=u[i*2+1]/65535*H.us}
-  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('normal',new T.BufferAttribute(nn,3,true));g.setAttribute('uv',new T.BufferAttribute(U,2));g.setAttribute('color',new T.BufferAttribute(C,3));g.setAttribute('skinIndex',new T.BufferAttribute(jj,4));g.setAttribute('skinWeight',new T.BufferAttribute(ww,4,true));g.setIndex(new T.BufferAttribute(f,1));H.parts.forEach((q,i)=>g.addGroup(q[2],q[3],i));
-  j.colorSpace=T.SRGBColorSpace;j.anisotropy=8;return{H,g,j}})().catch(error=>{delete cache[id];throw error})}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('normal',new T.BufferAttribute(nn,3,true));g.setAttribute('uv',new T.BufferAttribute(U,2));g.setAttribute('color',new T.BufferAttribute(C,3));g.setAttribute('skinIndex',new T.BufferAttribute(jj,4));g.setAttribute('skinWeight',new T.BufferAttribute(ww,4,true));g.setIndex(new T.BufferAttribute(f,1));if(mo){ // face shapes, see mood() in tools/characters/gen.py
+    const full=(d,k)=>{const a=new Float32Array(N*3);for(let i=0;i<mo.c;i++)for(let c=0;c<3;c++)a[mv[i]*3+c]=d[i*3+c]/127*k;return new T.BufferAttribute(a,3)};
+    g.morphTargetsRelative=true;g.morphAttributes.position=steps.map((d,i)=>full(d[0],mo.p[i]));g.morphAttributes.normal=steps.map((d,i)=>full(d[1],mo.q[i]));mo.n.forEach((n,i)=>{g.morphAttributes.position[i].name=n})}
+  H.parts=H.parts.flatMap(q=>{const[k,f]=q[1].split(':');return k==='hair'&&f?[q,[q[0],q[1]+':edge',q[2],q[3]]]:[q]});H.parts.forEach((q,i)=>g.addGroup(q[2],q[3],i));
+  const maps={};await Promise.all(H.parts.map(async q=>{const k=q[1].split(':')[1];if(k)maps[k]=await wearMap(k)}));
+  j.colorSpace=T.SRGBColorSpace;j.anisotropy=8;return{H,g,j,maps}})().catch(error=>{delete cache[id];throw error})}
 export async function person(id,alt=false){
   // Draw jersey names after the local title font is ready; a missing font never blocks play.
   if(document.fonts?.load) await Promise.race([document.fonts.load('900 72px "Black Han Sans"').catch(()=>{}),new Promise(resolve=>setTimeout(resolve,1500))]);
-  const{H,g,j}=await load(id),bones={},list=[];const root=new T.Group();
+  const{H,g,j,maps}=await load(id),bones={},list=[];const root=new T.Group();
   for(const[n,p,x]of H.bones){const b=new T.Bone();b.name=n;b.userData.r=new T.Vector3(...x);bones[n]=b;list.push(b);if(p<0){b.position.copy(b.userData.r);root.add(b)}else{b.position.copy(b.userData.r).sub(list[p].userData.r);list[p].add(b)}}
   const skin=new T.MeshPhysicalMaterial({map:j,roughness:.52,vertexColors:true,sheen:.35,sheenRoughness:.5,sheenColor:new T.Color('#ff7a5a').multiplyScalar(.35),specularIntensity:.55,envMapIntensity:.75});
-  const mats=H.parts.map(q=>q[1]==='skin'?skin:material(id,q[1],alt));const m=new T.SkinnedMesh(g,mats);m.frustumCulled=false;m.castShadow=m.receiveShadow=true;root.add(m);root.updateMatrixWorld(true);m.bind(new T.Skeleton(list));
+  const mats=H.parts.map(q=>{const[k,f,e]=q[1].split(':');return k==='skin'?skin:f?worn(id,k,maps[f],e||k==='fine'):material(id,k,alt)});const m=new T.SkinnedMesh(g,mats);m.frustumCulled=false;m.castShadow=m.receiveShadow=true;root.add(m);root.updateMatrixWorld(true);m.bind(new T.Skeleton(list));
   const et=eyeTex(EYES[id]),em=new T.MeshPhysicalMaterial({map:et,roughness:.12,clearcoat:1,envMapIntensity:.8});const eg=new T.SphereGeometry(H.eye[3]*.985,28,20).rotateY(-Math.PI/2);et.repeat.set(2.5,1.25*1.0);et.offset.set(-.75,-.125);
-  for(const s of[1,-1]){const e=new T.Mesh(eg,em);e.position.set(s*H.eye[0],H.eye[1],H.eye[2]).sub(bones.head.userData.r);bones.head.add(e)}
-  return{root,bones,H,mesh:m,h:H.h}}
+  const eyes=[];for(const s of[1,-1]){const e=new T.Mesh(eg,em);eyes.push(e);e.position.set(s*H.eye[0],H.eye[1],H.eye[2]).sub(bones.head.userData.r);bones.head.add(e)}
+  // face({smile: .8, blink: 1}): anything not named goes back to rest
+  const names=H.mood?.n||[];const face=o=>names.forEach((n,i)=>{m.morphTargetInfluences[i]=o[n]||0});
+  return{root,bones,H,mesh:m,h:H.h,eyes,face}}
