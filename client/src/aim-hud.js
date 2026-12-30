@@ -55,14 +55,15 @@ const RIGHT_EDGE = 1416; // aim.js#44: score2 at x=1070 width 346 -> right edge 
 // 44/45/46 score2: 346x98 at 5 frames, widens to the right (516x98) at 10 - never past the 1440
 // reference width, and the ball plate (ballPlate2) keeps its own fixed position directly under it.
 export function scoreboard2(stage, rows, N) {
-  const boxX = 108, pitch = 34, totalX = boxX + N * pitch + 4, totalW = 61, rowW = totalX + totalW + 3;
+  const boxX = 126, pitch = 34, totalX = boxX + N * pitch + 4, totalW = 61, rowW = totalX + totalW + 3;
   const g = K.g(stage, '점수판', RIGHT_EDGE - rowW, 24, rowW, 98);
   g.id = 'mh-score';
   rows.forEach(([i, c, m, t, cur, T0, name], k) => {
     const r = K.g(g, k ? '상대' : '나', 0, k * 51, rowW, 47);
     para(r, 0, 0, rowW, 47, 12, NV, .94, k ? '3f63e0' : YEL, k ? 1.5 : 3);
     photo(r, i, 3, 3, 52, 41, 11);
-    K.t(r, name, 60, 24, 14, 1, WH, 0, 1, '이름');
+    K.t(r, name.replace(/^CPU /, ''), 60, 24, 14, 1, WH);
+    Object.assign(r.lastElementChild.style, {maxWidth: '62px', overflow: 'hidden', textOverflow: 'ellipsis'});
     for (let f = 0; f < N; f++) {
       const on = f === cur;
       sbox(r, boxX + f * pitch, 5, 36, 37, on ? YEL : 'ffffff', on ? 1 : m[f] ? .14 : .05, on ? WH : '7f92d8', on ? 2 : 1.5);
@@ -126,7 +127,9 @@ export function gauge2(stage, filled, holding, onDown, onUp, onLeave) {
   const bGroup = K.g(g, '던지기', 488, 0, 172, 76);
   para(bGroup, 0, 0, 172, 76, 18, filled ? 'b51f15' : RED, 1, filled ? YEL : WH, 3);
   K.svg(bGroup, S(30, 44, pin(15, 22, .062, 14, 0)), 26, 16, '핀');
-  K.t(bGroup, '던지기', 102, 39, 25, 3, WH, 1);
+  K.t(bGroup, '던지기', 103, 26, 24, 3, WH, 1);
+  K.svg(bGroup, S(64, 16, '<rect x=".6" y=".6" width="62.8" height="14.8" rx="4" stroke="#ffffff" stroke-opacity=".5" stroke-width="1.2"/>'), 71, 46, 'Space');
+  K.t(bGroup, 'Space', 103, 54, 11, 1, WH, 1, .8);
   const btn = action(bGroup, '던지기 (Space)', () => {}, {id: 'throwBtn'});
   btn.classList.toggle('on', holding);
   btn.onpointerdown = onDown; btn.onpointerup = onUp; btn.onpointerleave = onLeave;

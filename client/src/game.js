@@ -151,12 +151,20 @@ function drawOil() {
 // Screen 25 (design2.js#25): the same real oil grid as drawOil(), as an opaque picture for the
 // 2D lane-state panel instead of a translucent 3D overlay - no line, spot or advice, Tab only.
 let laneStateCanvas;
+// UI.17: the lane picture's colours must be exactly the legend's three (1d46d8/8a78a0/d99a4e),
+// blended by oil amount - not a flat two-colour split that matches none of them.
+const LANE_HI = [0x1d, 0x46, 0xd8], LANE_MID = [0x8a, 0x78, 0xa0], LANE_LO = [0xd9, 0x9a, 0x4e];
+function laneColor(k) {
+  const [a, b, t] = k >= .5 ? [LANE_MID, LANE_HI, (k - .5) * 2] : [LANE_LO, LANE_MID, k * 2];
+  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+}
 function laneStateDataUrl(p) {
   const c = laneStateCanvas ??= document.createElement('canvas'); c.width = 39; c.height = 60;
   const ctx = c.getContext('2d'), im = ctx.createImageData(39, 60);
   for (let r = 0; r < 60; r++) for (let b = 0; b < 39; b++) {
     const d = 59 - r, o = d < 40 ? 1 - p.oil[d * 39 + b] * 3.2 : 0, i = (r * 39 + (38 - b)) * 4, k = clamp(o, 0, 1);
-    im.data[i] = k > 0 ? 40 + 200 * (1 - k) : 120; im.data[i + 1] = 120 + 30 * k; im.data[i + 2] = 60 + 195 * k; im.data[i + 3] = 255;
+    const [R, G, B] = laneColor(k);
+    im.data[i] = R; im.data[i + 1] = G; im.data[i + 2] = B; im.data[i + 3] = 255;
   }
   ctx.putImageData(im, 0, 0);
   return c.toDataURL();
@@ -774,7 +782,7 @@ function updateOnlineLayer() {
     const left = reconnecting ? null : seconds(waiting.deadline);
     key = 'connection:' + left; shade = .60; modal = true;
     paint = stage => showConnection(stage, left);
-  } else if (clock && !result) {
+  } else if (clock && !result && $('mh-score')) { // the clock can arrive before the match is rebuilt after a reload
     const left = seconds(clock.deadline);
     key = 'clock:' + clock.by + ':' + left;
     const scale = Math.min(innerWidth / 1440, innerHeight / 810);

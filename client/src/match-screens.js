@@ -169,7 +169,6 @@ export function renderLaneState(stage, {oilUrl}) {
     K.t(g, a, 304, y + 8, 18, 3, WH);
     K.t(g, b, 304, y + 34, 13, 1, GR);
   });
-  K.t(g, 'Tab을 떼면 닫힙니다', 258, 540, 13, 1, GR);
 }
 
 // -- 14: pause (design.js#14) - a striped-header navy panel, 4 slanted buttons.
