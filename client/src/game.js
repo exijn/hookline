@@ -19,7 +19,7 @@ import {renderSettings} from './settings.js';
 import * as Sound from './audio.js';
 import * as Nav from './history.js';
 import {drawOpponent} from './cpu-draw.js';
-import {renderResultBand, renderCelebration, renderKeyList, renderPause, renderEnd, renderLaneState} from './match-screens.js';
+import {renderPracticeBand, renderResultBand, renderCelebration, renderKeyList, renderPause, renderEnd, renderLaneState} from './match-screens.js';
 import {roomReasons, showClock, showConnection, showClosedRoom, showForfeit, showRematch} from './online-ui.js';
 import {scoreboard2, ballPlate2, pinsPanel2, gauge2} from './aim-hud.js';
 
@@ -90,12 +90,12 @@ function hud() {
     return [q.c, k === 0 ? 'e8352b' : '1d46d8', f.map(x => x.m.join('') || ''), f.map(x => x.s), over ? -1 : fr, liveOf(q), q.name];
   });
   scoreboard2(stage, rows, N);
-  ballPlate2(stage, p.bag[p.b], p.bag[(p.b + 1) % 3], () => { if (!st.holding && !networkBlocksAim()) { p.b = (p.b + 1) % 3; A.ball.material = mat(p.bag[p.b]); hud(); } });
+  ballPlate2(stage, p.bag[p.b], p.bag[(p.b + 1) % 3], () => { if (!st.holding && !inputLocked()) { p.b = (p.b + 1) % 3; A.ball.material = mat(p.bag[p.b]); hud(); } });
   const m = st.mode;
   const now = m === 'clear' ? st.stand : st.pins;
   pinsPanel2(stage, now.map((v, i) => v ? null : i + 1).filter(Boolean));
   const filled = st.holding ? boxFromHold(st.holdT) + 1 : 0;
-  gaugeRef = gauge2(stage, filled, st.holding, e => { e.preventDefault(); startHold(); }, releaseHold, () => { if (st.holding) cancelHold(); });
+  gaugeRef = gauge2(stage, filled, st.holding, e => { e.preventDefault(); if (!strayPress()) startHold(); }, releaseHold, () => { if (st.holding) cancelHold(); });
   const h = st.shot;
   $('stat').innerHTML = h && m === 'clear' && st.tabHeld ? statHTML(h) : '';
   $('tophud').innerHTML = topHudHTML();
@@ -113,10 +113,20 @@ function drawGauge() {
 }
 // -- one power gauge, hold Space or the throw button, release to throw (UI.md#match). A full tap
 // (pressed and released before the next frame) still gives box 0 - it never fails. While holding,
-// stance/spot/ball and Space-to-skip are all ignored; Esc, losing focus, opening the key list, or
+// stance/spot/ball are all ignored; Esc, losing focus, opening the key list, or
 // (online) the ball change button all cancel without throwing.
+// While the key list or the lane panel is open, nothing behind it can be aimed, switched or thrown.
+const inputLocked = () => keysOpen || oilM.visible || networkBlocksAim();
+// Space tapped while the ball rolls or the machine works must not leak into the next throw: it only
+// counts again after a pause of SPACE_REST ms without a tap.
+const SPACE_REST = 600; let strayTap = -Infinity;
+function strayPress() {
+  const now = performance.now();
+  if (st.mode === 'aim' && now - strayTap > SPACE_REST) return false;
+  strayTap = now; return true;
+}
 function startHold() {
-  const p = me(); if (!p || !p.human || st.mode !== 'aim' || st.holding || networkBlocksAim()) return;
+  const p = me(); if (!p || !p.human || st.mode !== 'aim' || st.holding || inputLocked()) return;
   st.holding = true; st.holdT = 0; click(); drawGauge();
 }
 function cancelHold() { if (!st.holding) return; st.holding = false; st.holdT = 0; drawGauge(); }
@@ -193,9 +203,9 @@ function hideFloorText(ms) {
 // Screen 25 (design2.js#25): the same real oil grid as drawOil(), as an opaque picture for the
 // 2D lane-state panel instead of a translucent 3D overlay - no line, spot or advice, Tab only.
 let laneStateCanvas;
-// UI.17: the lane picture's colours must be exactly the legend's three (1d46d8/8a78a0/d99a4e),
+// UI.17: the lane picture's colours must be exactly the legend's three (2fbf5b green, ffd23f yellow, ff7a2f orange),
 // blended by oil amount - not a flat two-colour split that matches none of them.
-const LANE_HI = [0x1d, 0x46, 0xd8], LANE_MID = [0x8a, 0x78, 0xa0], LANE_LO = [0xd9, 0x9a, 0x4e];
+const LANE_HI = [0x2f, 0xbf, 0x5b], LANE_MID = [0xff, 0xd2, 0x3f], LANE_LO = [0xff, 0x7a, 0x2f];
 function laneColor(k) {
   const [a, b, t] = k >= .5 ? [LANE_MID, LANE_HI, (k - .5) * 2] : [LANE_LO, LANE_MID, k * 2];
   return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
@@ -215,10 +225,11 @@ function laneStateDataUrl(p) {
 // text), or toggled on/off by the lane button top left.
 function showLaneState() {
   const p = me(); if (!p?.human || st.mode !== 'aim' || oilM.visible) return;
-  oilM.visible = true; drawOil();
-  fxShow(fx => renderLaneState(fx, {oilUrl: laneStateDataUrl(p)}));
+  cancelHold(); st.held_ = 0;
+  fxShow(fx => renderLaneState(fx, {oilUrl: laneStateDataUrl(p), left: C(p).hand < 0}));
+  oilM.visible = true; drawOil(); hideHandles();
 }
-function hideLaneState() { if (!oilM.visible) return; oilM.visible = false; closeFx(); }
+function hideLaneState() { if (oilM.visible) closeFx(); }
 function toggleLaneState() { if (oilM.visible) hideLaneState(); else showLaneState(); }
 
 // -- players
@@ -322,7 +333,7 @@ function finish(stand) {
       else toAim();
     };
   }
-  st.mode = 'clear'; st.t = 0; st.fast = 1; p.u = 9; Sound.settled(!!st.lane.gutter); hud();
+  st.mode = 'clear'; st.t = 0; p.u = 9; Sound.settled(!!st.lane.gutter); hud();
 }
 // Screen 06 (screens-10 job 2): a red light wash plus the player's name on the floor to the left of
 // his approach - 1.2s, never delays input.
@@ -483,16 +494,14 @@ function tick(dt) {
       else { tp.set(b.z > -(LANE - 4.5) ? b.x * .75 : tp.x * .985, .92 - .16 * Math.min(1, -b.z / 12), z); tl.set(b.x * .4, b.z < -(LANE - 6) ? .13 : .2, Math.max(b.z - 3.4, -(LANE + .5))); fov = b.z < -(LANE - 6) ? 33 : 38; }
       if (st.mode === 'roll') { A.blob.position.set(b.x, b.y < .09 ? -.07 : .0025, b.z); A.blob.scale.setScalar(1); } else { A.blob.position.set(b.x, .0025, b.z); if (b.z < -END + .1) A.blob.visible = false; }
     } else if (st.mode === 'clear') {
-      if (st.fast > 1 && st.rep === 1.9) st.rep = 0;
       if (st.rep > 0 && st.t > .7) {
-        if (st.fast > 1) st.rep = .0001;
         const n = st.rec.length, i = Math.min(n - 1, (1.9 - st.rep) * 34 | 0), F = st.rec[i];
         const put = (o, f) => { o.position.set(f[0], f[1], f[2]); o.quaternion.set(f[3], f[4], f[5], f[6]); };
         if (st.rep === 1.9) { st.keep = A.pins.map(q => [q.position.clone(), q.quaternion.clone()]); const s = pk(p); tp.set(-s * .62, .62, -(LANE - 1.05)); tl.set(s * .05, .12, -(LANE + .5)); fov = 46; cut(); }
         st.rep -= dt; st.t = .7001; put(A.ball, F[0]); A.ball.visible = true; F.slice(1).forEach((f, k) => f && put(A.pins[k], f)); tp.x += dt * .09 * pk(p);
         if (st.rep <= 0) { st.rep = 0; A.ball.visible = false; st.keep.forEach((k, j) => { A.pins[j].position.copy(k[0]); A.pins[j].quaternion.copy(k[1]); }); }
       } else {
-        const T0 = (st.t - 1 - (st.win ? 1 : 0)) * st.fast * 1.25; const dz = -(LANE - .34), lift = (a, b) => clamp((T0 - a) / (b - a), 0, 1), e = u => u * u * (3 - 2 * u);
+        const T0 = (st.t - 1 - (st.win ? 1 : 0)) * 1.25; const dz = -(LANE - .34), lift = (a, b) => clamp((T0 - a) / (b - a), 0, 1), e = u => u * u * (3 - 2 * u);
         if (st.win && st.t > .45) { if (!st.cutw) { st.cutw = 1; st.t2 = 0; const h = c.hand; tp.set(-h * .5, 1.5, 5.1); tl.set(h * .1, 1.28, .6); fov = 30; cut(); } else tp.z -= dt * .12; }
         else { tp.set(0, .84, -(LANE - 3.3)); tl.set(0, .16, -(LANE + .45)); fov = 33; }
         if (T0 > 0 && !from.length) A.pins.forEach((q, i) => from[i] = q.position.clone());
@@ -580,13 +589,14 @@ const s2err = msg => { const e = $('s2msg'); if (e) e.textContent = msg; };
 let fxstageEl, fxToken = 0, keysOpen = false;
 const getFxStage = () => fxstageEl ??= mountStage($('fxstage'));
 function fxShow(render) {
+  oilM.visible = false;
   const token = ++fxToken, fx = getFxStage(); fx.replaceChildren();
   render(fx);
   $('fxstage').style.display = 'block';
   return token;
 }
-function closeFx() { clearTimeout(say.t); fxToken++; keysOpen = false; if (fxstageEl) { fxstageEl.replaceChildren(); $('fxstage').style.display = 'none'; } }
-function showKeys() { if (st.holding) cancelHold(); clearTimeout(say.t); keysOpen = true; fxShow(fx => renderKeyList(fx, {close: hideKeys, online: game.kind === 'online'})); }
+function closeFx() { clearTimeout(say.t); fxToken++; keysOpen = false; oilM.visible = false; if (fxstageEl) { fxstageEl.replaceChildren(); $('fxstage').style.display = 'none'; } }
+function showKeys() { cancelHold(); st.held_ = 0; clearTimeout(say.t); keysOpen = true; fxShow(fx => renderKeyList(fx, {close: hideKeys, online: game.kind === 'online'})); hideHandles(); }
 function hideKeys() { closeFx(); }
 function saveSetup(key, index) {
   if (key === 'lv') game.lv = index;
@@ -772,7 +782,12 @@ async function start() {
     turn(0); Sound.match();
     loading?.matchDone();
     queueMicrotask(() => announcePattern(patternKey));
-    if (game.kind === 'solo') say('연습 모드', '화살표로 조준하고 Space로 던지세요. 결과를 보고 다음 투구를 고쳐 보세요.', 3400);
+    if (game.kind === 'solo') setTimeout(() => {
+      if (st.mode !== 'aim' || PL[0]?.rolls.length) return;
+      clearTimeout(say.t);
+      const token = fxShow(renderPracticeBand);
+      say.t = setTimeout(() => { if (token === fxToken) closeFx(); }, 3400);
+    }, 3100);
   } catch (e) {
     if (attempt === loadAttempt) {
       console.error(e);
@@ -1079,8 +1094,8 @@ addEventListener('keydown', e => {
   if (c === 'ShiftLeft' || c === 'ShiftRight') st.shiftHeld = true; // UI.14: zooms to the aim spot
   if (c === 'Tab') { e.preventDefault(); if (!e.repeat) { st.tabHeld = true; if (st.mode === 'aim') showLaneState(); if (st.mode === 'clear') hud(); } return; }
   const p = me();
-  if (st.mode === 'clear') { if (c === 'Space' && !e.repeat) st.fast = 2.6; return; }
-  if (!p.human || st.mode !== 'aim' || networkBlocksAim()) return;
+  if (c === 'Space' && !e.repeat && strayPress()) return;
+  if (!p.human || st.mode !== 'aim' || inputLocked()) return;
   if (st.holding) return; // ignore any aim/ball change and key repeat while the gauge is filling
   if (c === 'ArrowLeft' || c === 'ArrowRight') { if (!e.repeat) { st.held_ = c; st.shift = e.shiftKey; st.ht = 0; move(c === 'ArrowRight' ? 1 : -1, e.shiftKey); } return; }
   if (e.repeat) return;
@@ -1148,7 +1163,7 @@ function initHandles() {
   const root = $('aimhandles');
   const el = (tag, cls) => { const e = document.createElement(tag); if (cls) e.className = cls; root.appendChild(e); return e; };
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  svg.setAttribute('class', 'ah-line'); svg.innerHTML = '<path id="ah-line"/>';
+  svg.setAttribute('class', 'ah-line'); svg.innerHTML = '<defs><linearGradient id="ah-beam" gradientUnits="userSpaceOnUse"><stop stop-color="#ffb52e" stop-opacity=".14"/><stop offset="1" stop-color="#ffb52e" stop-opacity=".62"/></linearGradient></defs><path id="ah-line" fill="url(#ah-beam)"/><path id="ah-glow" fill="#ffb52e" fill-opacity=".5"/><path id="ah-spot" fill="#ffb52e" fill-opacity=".9"/>';
   root.appendChild(svg);
   // UI.16 (owner override): no text on the lane - the aria-label alone names each handle for
   // screen readers; limit arrows stay in the DOM but are hidden by CSS except on hover/drag.
@@ -1162,7 +1177,7 @@ function initHandles() {
   for (let i = 0; i < 9; i++) feet.appendChild(Object.assign(document.createElement('i'), {className: 'ah-foot'}));
   feet.appendChild(Object.assign(document.createElement('i'), {className: 'ah-foot-tri'}));
   const dragOf = handleId => e => {
-    if (st.holding || networkBlocksAim()) return;
+    if (st.holding || inputLocked()) return;
     const p = me(); if (!p?.human || st.mode !== 'aim') return;
     if (handleId === 'ring') st.ringDragging = true;
     e.target.setPointerCapture(e.pointerId);
@@ -1177,10 +1192,10 @@ function initHandles() {
   };
   dot.onpointerdown = dragOf('dot'); ring.onpointerdown = dragOf('ring');
 }
-function hideHandles() { if (handlesBuilt) $('aimhandles').style.opacity = 0; }
+function hideHandles() { if (!handlesBuilt) return; const root = $('aimhandles'); root.style.opacity = 0; root.style.visibility = keysOpen || oilM.visible ? 'hidden' : ''; }
 function drawHandles(p) {
   initHandles();
-  const root = $('aimhandles'); root.style.opacity = 1;
+  const root = $('aimhandles'); root.style.opacity = 1; root.style.visibility = '';
   const a = aimOf(p), h = C(p).hand, t = target(p, a);
   const dotW = project(h * (20 - a.board) * BOARD, .05, 0), ringW = project(h * (20 - t) * BOARD, .05, -ARW);
   const place = (el, pt) => { el.style.left = pt.x + 'px'; el.style.top = pt.y + 'px'; };
@@ -1188,8 +1203,15 @@ function drawHandles(p) {
   const lim = limitState(p);
   const arrow = (btn, lo, hi) => { const [l, r] = btn.children; l.classList.toggle('ah-off', h > 0 ? hi : lo); r.classList.toggle('ah-off', h > 0 ? lo : hi); };
   arrow($('ah-dot'), lim.stanceLo, lim.stanceHi); arrow($('ah-ring'), lim.spotLo, lim.spotHi);
-  // UI.16 (owner override): the line still ends at the aim spot - no path/hook/hint beyond it.
-  $('ah-line').setAttribute('d', `M${dotW.x} ${dotW.y}L${ringW.x} ${ringW.y}`);
+  // A band of light lying on the lane, brighter towards the aim spot. It still ends at the spot -
+  // no path, hook or hint beyond it.
+  const x0 = h * (20 - a.board) * BOARD, x1 = h * (20 - t) * BOARD;
+  const lay = pts => 'M' + pts.map(([x, z]) => { const q = project(x, .005, z); return q.x.toFixed(1) + ' ' + q.y.toFixed(1); }).join('L') + 'Z';
+  const disc = r => lay(Array.from({length: 28}, (_, i) => [x1 + r * Math.cos(i * Math.PI / 14), -ARW + r * Math.sin(i * Math.PI / 14)]));
+  $('ah-line').setAttribute('d', lay([[x0 - .05, 0], [x0 + .05, 0], [x1 + .05, -ARW], [x1 - .05, -ARW]]));
+  $('ah-glow').setAttribute('d', disc(.12)); $('ah-spot').setAttribute('d', disc(.085));
+  const beam = $('ah-beam'), from = project(x0, .005, 0), to = project(x1, .005, -ARW);
+  for (const [k, v] of [['x1', from.x], ['y1', from.y], ['x2', to.x], ['y2', to.y]]) beam.setAttribute(k, v);
   // Foot guide: only in the stance view (fades out as the aim-spot zoom takes over).
   const feetOpacity = clamp(1 - (st.zoomT ?? 0) * 2, 0, 1);
   const feet = $('ah-feet');
