@@ -368,7 +368,7 @@
     "tests/golden.json"
    ],
    "waitsForOwner": null,
-   "status": "doing",
+   "status": "done",
    "notes": [
     {
      "at": "2026-12-30 01:18Z",
@@ -377,10 +377,17 @@
     {
      "at": "2026-12-30 01:26Z",
      "text": "Nine published forward/reverse load tables now drive shared oil grids; Route 66 stays marked approximate. Seeded online draw, practice key validator, and ten-pattern golden baseline added. Targeted physics tests and build pass; next run verify quick and finish task."
+    },
+    {
+     "at": "2026-12-30 01:27Z",
+     "text": "done: Ported oil grid/wear/carry into the sole LaneBall path; 9 published load tables and 1 marked Route 66 approximation; 10 distinct deterministic 39x61 grids; 100 golden throws across 10 patterns and 4 score cards; seeded uniform online draw and no-repeat tests over 100 seeds; practice key validator; 5 physics tests, build, and verify quick passed (52 s)."
     }
    ],
-   "evidence": null,
-   "verified": null
+   "evidence": "Ported oil grid/wear/carry into the sole LaneBall path; 9 published load tables and 1 marked Route 66 approximation; 10 distinct deterministic 39x61 grids; 100 golden throws across 10 patterns and 4 score cards; seeded uniform online draw and no-repeat tests over 100 seeds; practice key validator; 5 physics tests, build, and verify quick passed (52 s).",
+   "verified": {
+    "at": "2026-12-30T01:27:46.240Z",
+    "code": "2c595efda9a2b5e4"
+   }
   },
   {
    "id": "S2.2",
