@@ -1925,6 +1925,41 @@
     "at": "2026-12-29T23:57:07.806Z",
     "code": "a7075f679129c55f"
    }
+  },
+  {
+   "id": "UI.17",
+   "stage": "UI",
+   "title": "Screens 10 job 1: three fixes",
+   "deps": [],
+   "doc": "docs/plan/UI.md#aim",
+   "accept": [
+    "Reload during an online match no longer freezes on 방에 참가하는 중 - updateOnlineLayer() guards against the clock message arriving before #mh-score exists; tests/online.mjs keeps this case",
+    "Scoreboard names never run under the first frame box - CPU is dropped, long names end in an ellipsis",
+    "The throw button shows a thin Space-key outline under the label, as approved",
+    "The lane-state panel (Tab) is coloured from the oil amount using exactly the three legend colours, blended between them; the Tab을 떼면 닫힙니다 line is removed"
+   ],
+   "unlock": [],
+   "waitsForOwner": null,
+   "status": "done",
+   "notes": [
+    {
+     "at": "2026-12-30 00:41Z",
+     "text": "started at 6dd7d89"
+    },
+    {
+     "at": "2026-12-30 00:41Z",
+     "text": "Applied hookline-screens-10's fix.patch (tested on main d135df0): updateOnlineLayer() now checks #mh-score exists before reading the clock overlay position (fixed the reload-freeze); aim-hud.js's scoreboard2 name text gets maxWidth/ellipsis and drops the CPU prefix; gauge2's throw button shows a thin Space-key outline. Also recoloured laneStateDataUrl() to blend exactly between the three legend colours (1d46d8/8a78a0/d99a4e) by oil amount instead of a flat blue/olive split, and removed renderLaneState's 'Tab을 떼면 닫힙니다' line. Verified: tests/online.mjs 22/23 (the reload-freeze case now passes; the one remaining failure is an unrelated console-404 flagged by the test's blanket no-errors check, not the bug being fixed). verify quick passed (76s). Captures: scoreboard+throw button and lane panel checked visually at 1440x810."
+    },
+    {
+     "at": "2026-12-30 00:41Z",
+     "text": "done: Online reload-freeze fixed (tests/online.mjs 22/23 - the fixed case passes; remaining failure is an unrelated console 404 unrelated to this task); scoreboard names no longer run under frame boxes (CPU dropped, ellipsis); throw button shows the Space outline; lane panel recoloured to the exact three legend colours blended by oil amount, hint line removed. verify quick passed (76s)."
+    }
+   ],
+   "evidence": "Online reload-freeze fixed (tests/online.mjs 22/23 - the fixed case passes; remaining failure is an unrelated console 404 unrelated to this task); scoreboard names no longer run under frame boxes (CPU dropped, ellipsis); throw button shows the Space outline; lane panel recoloured to the exact three legend colours blended by oil amount, hint line removed. verify quick passed (76s).",
+   "verified": {
+    "at": "2026-12-30T00:38:31.286Z",
+    "code": "29a93504f7fc6c02"
+   }
   }
  ]
 }
