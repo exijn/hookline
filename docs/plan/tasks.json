@@ -738,6 +738,10 @@
     {
      "at": "2026-12-30 15:48Z",
      "text": "Trial sweeps complete: normal .65 gave Tom/Otto/Chloe/Max/Tyler 166.1/160.5/151.4/155.2/161.3; hard .15 gave Tom/Otto/Max 193.1/195.1/214.5 and hard .25 gave Chloe/Tyler 190.4/200.5; easy 1.1 gave Otto/Chloe/Max/Tyler 118.7/116.9/121.7/121.8. Integrated per-bowler error widths. Final production-settings 5-game-per-pair sweep is running; next: inspect final pattern and bowler means, freeze golden, verify."
+    },
+    {
+     "at": "2026-12-30 15:58Z",
+     "text": "Recomputed all 1,200 bowler-ball-pattern box-4 lines: 1,175 fresh strikes and 25 no-line results; the 100 two-ball bag bowler-pattern lines all strike. Final production-settings ten-pattern simulation is about half complete. Next: inspect all pattern/bowler averages, freeze golden and verify full; leave S2.7 open if targets miss."
     }
    ],
    "evidence": null,

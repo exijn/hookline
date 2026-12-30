@@ -24,4 +24,8 @@ for (let level = 0; level < 3; level++) {
     const pick = rows.filter(row => row.bowler === c.id);
     console.log(`  ${c.id}: ${pick.length}/10 patterns, mean=${pick.length ? mean(pick).toFixed(1) : '-'}`);
   }
+  for (const pattern of PATTERNS) {
+    const pick = rows.filter(row => row.pattern === pattern.key);
+    console.log(`  ${pattern.key}: ${pick.length}/10 bowlers, mean=${pick.length ? mean(pick).toFixed(1) : '-'}`);
+  }
 }
