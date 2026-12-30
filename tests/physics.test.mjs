@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {ready, LaneBall, LANE, BOARD, HALF, FT} from '../shared/physics.js';
+import {ready, LaneBall, LANE, BOARD, HALF, FT, solve} from '../shared/physics.js';
 import {newOil, wear, PATTERNS, drawPattern, practicePattern} from '../shared/oil.js';
 import {LOAD_TABLES} from '../shared/oil-loads.js';
 import {makeRng} from '../shared/rng.js';
@@ -33,9 +33,9 @@ test('seeded draw is reproducible, a rematch excludes the old pattern, and pract
   assert.throws(() => practicePattern('unknown'));
 });
 
-function throwOf(charIdx, ballIdx, oil) {
+function throwOf(charIdx, ballIdx, oil, ball = BALLS[ballIdx]) {
   const c = PEOPLE[charIdx], [bd, a] = LINES[charIdx][ballIdx];
-  const L = new LaneBall({x: c.hand * (20 - bd) * BOARD, v: c.v / 3.6, rpm: c.rpm, rot: c.rot * c.hand, tilt: c.tilt * c.hand, ang: a * c.hand}, BALLS[ballIdx], oil);
+  const L = new LaneBall({x: c.hand * (20 - bd) * BOARD, v: c.v / 3.6, rpm: c.rpm, rot: c.rot * c.hand, tilt: c.tilt * c.hand, ang: a * c.hand}, ball, oil);
   while (L.d < LANE - .3 && !L.gutter) L.step();
   return L;
 }
@@ -102,4 +102,34 @@ test('gutter travel does not keep wearing the lane', () => {
   wear(a, [[0, 0], [HALF + .01, FT], [0, 2 * FT]]);
   wear(b, [[0, 0]]);
   assert.deepEqual(a, b);
+});
+
+test('zero differential and mass bias preserve the old trajectory; each core value changes hook', () => {
+  const base = BALLS[8], oil = newOil('mainstreet');
+  const old = throwOf(1, 8, oil, {...base, diff: 0, mb: 0});
+  assert.ok(Math.abs(old.x - (-0.27829923507937665)) < 1e-10);
+  assert.ok(Math.abs(old.vx - (-0.30790056443191444)) < 1e-10);
+  assert.ok(Math.abs(old.vz - (-5.855746500670217)) < 1e-10);
+  const flare = throwOf(1, 8, oil, {...base, mb: 0});
+  const bias = throwOf(1, 8, oil, {...base, diff: 0});
+  assert.ok(Math.abs(flare.vx - old.vx) > .01);
+  assert.ok(Math.abs(bias.vx - old.vx) > .01);
+});
+
+test('James entry angle rises through the four reactive-ball tiers across ten patterns', () => {
+  const james = PEOPLE[1], angle = bi => {
+    const list = [];
+    for (const pattern of PATTERNS) {
+      const oil = newOil(pattern.key), a0 = LINES[1][bi][1];
+      const o = {x: 0, v: james.v / 3.6, rpm: james.rpm, rot: james.rot, tilt: james.tilt, ang: a0};
+      o.ang = solve(o, BALLS[bi], oil, -.08, a0);
+      const L = new LaneBall(o, BALLS[bi], oil);
+      while (L.d < LANE - .3 && !L.gutter) L.step();
+      assert.equal(L.gutter, 0, `ball ${bi}, pattern ${pattern.key}`);
+      list.push(Math.abs(Math.atan2(L.vx, -L.vz)) * 180 / Math.PI);
+    }
+    return list.reduce((a, b) => a + b, 0) / list.length;
+  };
+  const averages = [[3, 4], [5, 6], [7], [8, 9]].map(tier => tier.reduce((sum, bi) => sum + angle(bi), 0) / tier.length);
+  for (let i = 1; i < averages.length; i++) assert.ok(averages[i] > averages[i - 1], averages.join(' < '));
 });

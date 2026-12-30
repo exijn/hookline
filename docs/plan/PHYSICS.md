@@ -59,6 +59,10 @@ Today only RG is used; differential and mass bias are not. Changing friction alo
 
 Add an effect of differential (track flare: fresh surface each revolution, so more friction where the lane is dry) and of mass bias (faster change of axis, sharper turn). Use a simple documented formula with few constants. It must be deterministic, cheap (under 0.5 ms per ball in Node) and vanish at zero. Do not claim it is exact physics; say what it approximates.
 
+S2.3 approximation: after 52 ft, add lateral acceleration each 1/960 s step:
+`dvx = -sign(initial spin.z) * 9.81 * (3*diff + 4*massBias) * (1-oilAtBall) * clamp((distanceFt-52)/7, 0, 1) * dt`.
+The differential term stands for track flare exposing fresh cover; the mass-bias term stands for a later, sharper turn. Both use the same dry-board response. This is a gameplay approximation, not a core dynamics model. With both values zero the original integration path is unchanged, including the no-oil case.
+
 <a id="balance"></a>
 ## Balance
 Simulated on `051f898` physics: each player finds the middle of his strike zone on a fresh lane, then repeats that aim for every first ball, spares helped by the solver. Ten frames:

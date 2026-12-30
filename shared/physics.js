@@ -9,11 +9,14 @@ export const ready=R.init();
 export const omega=(rpm,rot,tilt)=>{const w=rpm*Math.PI/30,a=rot*Math.PI/180,t=tilt*Math.PI/180;return{x:-w*Math.cos(t)*Math.cos(a),y:w*Math.sin(t),z:w*Math.cos(t)*Math.sin(a)}};
 // 레인 위의 공: 오일과 마른 구간의 마찰을 직접 계산
 export class LaneBall{
-  constructor(o,ball,oil){this.oil=oil;const a=o.ang*Math.PI/180;Object.assign(this,{x:o.x,d:0,y:RB,vx:o.v*Math.sin(a),vz:-o.v*Math.cos(a),w:omega(o.rpm,o.rot,o.tilt),b:ball,I:(ball.rg*IN/RB)**2,gutter:0,t:0,path:[]})}
-  mu(d){const c=this.b,o=this.oil;if(!o)return c.muD;const f=Math.max(0,Math.min(37.99,19-this.x/BOARD)),i=f|0,r=Math.min(59,d/FT|0)*39+i,w=o[r]+(o[r+1]-o[r])*(f-i);return c.muD+(c.muO-c.muD)*w}
+  constructor(o,ball,oil){this.oil=oil;const a=o.ang*Math.PI/180,w=omega(o.rpm,o.rot,o.tilt);Object.assign(this,{x:o.x,d:0,y:RB,vx:o.v*Math.sin(a),vz:-o.v*Math.cos(a),w,b:ball,I:(ball.rg*IN/RB)**2,gutter:0,t:0,path:[],oilAt:0,axisSign:Math.sign(w.z),core:(ball.diff||0)*3+(ball.mb||0)*4})}
+  mu(d){const c=this.b,o=this.oil;if(!o){this.oilAt=0;return c.muD}const f=Math.max(0,Math.min(37.99,19-this.x/BOARD)),i=f|0,r=Math.min(59,d/FT|0)*39+i,w=this.oilAt=o[r]+(o[r+1]-o[r])*(f-i);return c.muD+(c.muO-c.muD)*w}
   step(){const dt=1/960,w=this.w;for(let i=0;i<4;i++){
     if(!this.gutter){const sx=this.vx+w.z*RB,sz=this.vz-w.x*RB,s=Math.hypot(sx,sz);
       if(s>.02){const f=this.mu(this.d)*G,fx=-f*sx/s,fz=-f*sz/s;this.vx+=fx*this.b.lat*dt;this.vz+=fz*dt;w.x-=fz/(this.I*RB)*dt;w.z+=fx/(this.I*RB)*dt}
+      // Track flare and mass bias add late lateral grip on dry boards, even after
+      // the cover has settled into a roll. This approximates their hook, not exact core physics.
+      if(this.core){if(s<=.02)this.mu(this.d);const late=Math.max(0,Math.min(1,(this.d/FT-52)/7));this.vx-=this.axisSign*G*this.core*(1-this.oilAt)*late*dt}
       if(Math.abs(this.x)>HALF){this.gutter=Math.sign(this.x);this.vx=0}}
     else{const tx=this.gutter*(HALF+.118);this.x+=(tx-this.x)*.012;this.y+=(RB-.085-this.y)*.008;w.x=this.vz/RB;w.y=w.z=0}
     this.x+=this.vx*dt;this.d-=this.vz*dt;this.t+=dt}

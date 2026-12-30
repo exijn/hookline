@@ -454,10 +454,26 @@
     "tests/golden.json"
    ],
    "waitsForOwner": null,
-   "status": "todo",
-   "notes": [],
-   "evidence": null,
-   "verified": null
+   "status": "done",
+   "notes": [
+    {
+     "at": "2026-12-30 01:38Z",
+     "text": "started at d1dc600"
+    },
+    {
+     "at": "2026-12-30 02:09Z",
+     "text": "Core formula documented; zero-core legacy coordinates and 10-pattern James tier ordering pass. Golden rewritten once after physics change; next verify and finish."
+    },
+    {
+     "at": "2026-12-30 02:14Z",
+     "text": "done: Differential and mass bias use the documented late dry-board acceleration in PHYSICS.md; individual terms alter hook, zero/zero matches three legacy coordinates within 1e-10, James tier angles rise across 10 patterns, 9 physics tests and verify quick passed; 99/100 golden results changed by core hook."
+    }
+   ],
+   "evidence": "Differential and mass bias use the documented late dry-board acceleration in PHYSICS.md; individual terms alter hook, zero/zero matches three legacy coordinates within 1e-10, James tier angles rise across 10 patterns, 9 physics tests and verify quick passed; 99/100 golden results changed by core hook.",
+   "verified": {
+    "at": "2026-12-30T02:14:42.761Z",
+    "code": "f77fef8d956f67be"
+   }
   },
   {
    "id": "S2.4",
