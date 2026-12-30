@@ -1530,7 +1530,7 @@
    ],
    "unlock": [],
    "waitsForOwner": null,
-   "status": "doing",
+   "status": "done",
    "notes": [
     {
      "at": "2026-12-30 22:49Z",
@@ -1547,10 +1547,17 @@
     {
      "at": "2026-12-30 23:30Z",
      "text": "First full verify failed four pre-existing flow checks after 893 s. Targeted fixes: valid two-ball slot in malformed (27/27), oil notice Space in history (pass), clearing overlay before key list (UI.4 pass), notice dismissal in online hold (standalone pass). Re-measuring FPS, then final verify/deploy decision."
+    },
+    {
+     "at": "2026-12-30 23:48Z",
+     "text": "done: Client error integration test: only message, stack and 12-digit version persisted; personal strings removed; 64 KiB cap and 30/min rate verified. Intel Arc 1440x810 focused 10 s: normal 59.8 fps (58 minimum one-second), low 60.0 fps (60 minimum); one loaded run fell to 40.5 fps under concurrent Chrome load. Full verify passed all checks in 907 s."
     }
    ],
-   "evidence": null,
-   "verified": null,
+   "evidence": "Client error integration test: only message, stack and 12-digit version persisted; personal strings removed; 64 KiB cap and 30/min rate verified. Intel Arc 1440x810 focused 10 s: normal 59.8 fps (58 minimum one-second), low 60.0 fps (60 minimum); one loaded run fell to 40.5 fps under concurrent Chrome load. Full verify passed all checks in 907 s.",
+   "verified": {
+    "at": "2026-12-30T23:47:40.486Z",
+    "code": "d2499a80880b36ef"
+   },
    "earlyBranch": "feature/s6-laptop"
   },
   {
