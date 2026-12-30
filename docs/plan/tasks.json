@@ -1953,6 +1953,10 @@
     {
      "at": "2026-12-30 00:41Z",
      "text": "done: Online reload-freeze fixed (tests/online.mjs 22/23 - the fixed case passes; remaining failure is an unrelated console 404 unrelated to this task); scoreboard names no longer run under frame boxes (CPU dropped, ellipsis); throw button shows the Space outline; lane panel recoloured to the exact three legend colours blended by oil amount, hint line removed. verify quick passed (76s)."
+    },
+    {
+     "at": "2026-12-30 00:48Z",
+     "text": "Deployed via the new automatic deploy (push to main a920502..ea45b65 - .github/workflows/deploy.yml built+published, the server's hookline-pull.timer picked it up within the workflow's own wait step). healthz ok, rooms:0, page 200."
     }
    ],
    "evidence": "Online reload-freeze fixed (tests/online.mjs 22/23 - the fixed case passes; remaining failure is an unrelated console 404 unrelated to this task); scoreboard names no longer run under frame boxes (CPU dropped, ellipsis); throw button shows the Space outline; lane panel recoloured to the exact three legend colours blended by oil amount, hint line removed. verify quick passed (76s).",
