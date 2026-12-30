@@ -171,22 +171,24 @@ function floorTextInit() {
   floorCanvas = document.createElement('canvas');
   floorCanvas.width = FLOOR_CW; floorCanvas.height = FLOOR_CH;
   floorTex = new T.CanvasTexture(floorCanvas);
-  floorMesh = new T.Mesh(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({map: floorTex, transparent: true, depthWrite: false}));
+  floorTex.colorSpace = T.SRGBColorSpace; floorTex.anisotropy = 16; // read at a flat angle
+  floorMesh = new T.Mesh(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({map: floorTex, transparent: true, depthWrite: false, toneMapped: false}));
   floorMesh.visible = false; floorMesh.renderOrder = 2; A.S.add(floorMesh);
 }
-function floorText(text, {x = 0, z, height = .55, aria} = {}) {
+function floorText(text, {x = 0, z, height = .55, stretch = 1.5, color = '#ffffff', aria} = {}) {
   if (!floorMesh) floorTextInit();
   clearTimeout(floorHideT);
   const ctx = floorCanvas.getContext('2d');
   ctx.clearRect(0, 0, FLOOR_CW, FLOOR_CH);
   ctx.font = '900 300px "Black Han Sans"'; ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
-  ctx.shadowColor = '#ffffff'; ctx.shadowBlur = 60; ctx.fillStyle = 'rgba(255,255,255,.65)';
-  ctx.fillText(text, FLOOR_CW / 2, FLOOR_CH / 2); // soft wide halo
-  ctx.shadowBlur = 16; ctx.fillStyle = 'rgba(255,255,255,.92)';
-  ctx.fillText(text, FLOOR_CW / 2, FLOOR_CH / 2); ctx.fillText(text, FLOOR_CW / 2, FLOOR_CH / 2); // crisp core, twice to solidify the ink
+  // Pale wood and its glare swallow light letters, so they stand on a dark soft edge, not on a glow.
+  ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(8,12,40,.9)'; ctx.lineWidth = 20; ctx.shadowColor = 'rgba(8,12,40,.7)'; ctx.shadowBlur = 22;
+  ctx.strokeText(text, FLOOR_CW / 2, FLOOR_CH / 2);
+  ctx.shadowBlur = 0; ctx.fillStyle = color;
+  ctx.fillText(text, FLOOR_CW / 2, FLOOR_CH / 2);
   floorTex.needsUpdate = true;
   // mesh keeps the full canvas's aspect so the 300px font maps to a constant world size regardless of text length - the unused margin is transparent
-  floorMesh.scale.set(height * (FLOOR_CW / FLOOR_CH), height, 1);
+  floorMesh.scale.set(height * (FLOOR_CW / FLOOR_CH), 1, height * stretch);
   floorMesh.position.set(x, .015, z);
   floorMesh.visible = true;
   const el = $('floor-aria'); if (el) el.textContent = aria ?? text;
@@ -318,8 +320,8 @@ function finish(stand) {
       if (n > 1 && st.rec.length > 30) st.rep = 1.9;
       Sound.celebrate(true);
     } else if (clean) { sayCelebrate(true, 2100); st.shot.tip = '스페어 처리'; A.drawLED('스페어'); st.win = .8; Sound.celebrate(false); }
-    else if (!down && st.lane.gutter) { floorText('거터', {z: -(LANE - 1), height: .85, aria: '거터, 옆 홈으로 빠졌어요'}); hideFloorText(1700); }
-    else { floorText(down ? String(down) : '0', {z: -(LANE - 1), height: .85, aria: `${down}핀${p.fresh ? ', ' + leave(stand) : ''}`}); hideFloorText(1700); }
+    else if (!down && st.lane.gutter) { floorText('거터', {z: -(LANE - .95), height: .42, color: '#ff5a3c', aria: '거터, 옆 홈으로 빠졌어요'}); hideFloorText(1700); }
+    else { floorText(down ? String(down) : '0', {z: -(LANE - .95), height: .5, aria: `${down}핀${p.fresh ? ', ' + leave(stand) : ''}`}); hideFloorText(1700); }
     const nr = fd || clean; st.next = nr ? RACK() : stand; p.fresh = nr;
     st.after = () => {
       const all = PL.every(q => score(q.rolls, N)[N - 1].s != null);
@@ -336,9 +338,8 @@ function finish(stand) {
 // his approach - 1.2s, never delays input.
 function turnBanner(p) {
   const f = frameNowOf(p) + 1, h = C(p).hand;
-  $('turnwash').style.opacity = 1;
-  floorText(p.name, {x: -h * 2.4, z: 1.2, height: 1.5, aria: `${p.name}, ${f}프레임, ${p.fresh ? '첫' : '두'} 번째 공`});
-  clearTimeout(turnBanner.t); turnBanner.t = setTimeout(() => { $('turnwash').style.opacity = 0; hideFloorText(); }, 1200);
+  floorText(p.name, {x: -h * 1.95, z: 1.3, height: .95, stretch: 1.9, aria: `${p.name}, ${f}프레임, ${p.fresh ? '첫' : '두'} 번째 공`});
+  clearTimeout(turnBanner.t); turnBanner.t = setTimeout(() => { hideFloorText(); }, 1200);
 }
 function turn(i) { st.cur = i; toAim(); const p = me(); if (PL.length > 1) turnBanner(p); }
 function end(w) { st.mode = 'menu'; st.winner = w; show('end'); }

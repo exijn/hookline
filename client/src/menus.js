@@ -78,23 +78,21 @@ export function header(stage, title, step, back) {
 }
 // A dark navy wash with the same diagonal stripes as the title screen's own background - these
 // restyled screens don't show the live lane (the vs() bands or the bottom panel cover it).
-// Shades that reach the window edges when it is wider or taller than 16:9.
-const shadeUp = (stage, y, from, to) => {
-  fade(stage, -1440, y, 4320, 810 - y, NV, from, to, 'u');
-  rect(stage, -1440, 810, 4320, 810, NV, from);
+// Shades behind text on the live hall. Near-black, short and only where words stand: navy laid over
+// warm wood turned the whole picture grey. They reach the window edges at any shape.
+const DARK = '04060f';
+const shadeUp = (stage, y, from, to, c = DARK) => {
+  fade(stage, -1440, y, 4320, 810 - y, c, from, to, 'u');
+  rect(stage, -1440, 810, 4320, 810, c, from);
 };
 const shadeLeft = (stage, w, from) => {
-  rect(stage, -1440, -810, 1440, 2430, NV, from);
-  fade(stage, 0, -810, w, 2430, NV, from, 0);
+  rect(stage, -1440, -810, 1440, 2430, DARK, from);
+  fade(stage, 0, -810, w, 2430, DARK, from, 0);
 };
-const shadeRight = (stage, x, from, to) => {
-  fade(stage, x, -810, 1440 - x, 2430, NV, from, to);
-  rect(stage, 1440, -810, 1440, 2430, NV, to);
-};
-const calm = (stage, o = .5) => {
+const calm = (stage, o = .3) => {
   K.svg(stage, S(4320, 2430, stripes(4320, 2430, .5)), -1440, -810, '줄무늬');
   rect(stage, -1440, -810, 4320, 2430, NV, o, 0, '가라앉힘');
-  shadeUp(stage, 300, 1, .1);
+  shadeUp(stage, 480, .7, 0, NV);
 };
 const bars = (stage, x, y, v, n = 9, w = 34) => {
   for (let i = 0; i < n; i++) para(stage, x + i * (w + 2), y, w, 14, 5, i < v ? YEL : WH, i < v ? 1 : .18, 0, 0, 1, '눈금');
@@ -102,7 +100,7 @@ const bars = (stage, x, y, v, n = 9, w = 34) => {
 const meter = score => Math.min(9, Math.max(1, Math.round(score * 9)));
 // The two-colour VS band (setup and opponent-draw screens): a == me, b == opponent or null for "?".
 function vs(stage, a, b) {
-  calm(stage, .62);
+  calm(stage, .35);
   const y = 150, h = 330;
   K.svg(stage, S(1440, h, `<path d="M-1440 0H767L688 ${h}H-1440Z" fill="#${RED}"/><path d="M767 0H2880V${h}H688Z" fill="#${BLU}"/>`), 0, y, '두 색');
   photo(stage, a, 300, y, 300, h, 79);
@@ -166,8 +164,8 @@ export function renderTitle(stage, current, select, settings) {
 
 export function renderPlayer(stage, {current, select, back, advance}) {
   const player = PEOPLE[current];
-  shadeLeft(stage, 760, .96);
-  shadeUp(stage, 430, 1, 0);
+  shadeLeft(stage, 560, .72);
+  shadeUp(stage, 600, .85, 0);
   top1(stage, back);
   K.t(stage, player.n, 68, 212, 124, 3, WH);
   [['속도', (player.v - 22) / 9], ['회전', player.rpm / 560]].forEach(([label, ratio], i) => {
@@ -180,9 +178,8 @@ export function renderPlayer(stage, {current, select, back, advance}) {
 
 export function renderBag(stage, {current, chosen, valid, select, back, advance}) {
   const item = BALLS[current];
-  shadeLeft(stage, 640, .96);
-  shadeRight(stage, 1010, .05, .9);
-  shadeUp(stage, 470, 1, 0);
+  shadeLeft(stage, 560, .72);
+  shadeUp(stage, 600, .85, 0);
   top1(stage, back);
   K.t(stage, item.n, 68, 212, 124, 3, WH);
   [['미끄러짐', (item.muO - .02) / .032], ['휘는 힘', item.muD * item.lat / .31]].forEach(([label, ratio], i) => {
@@ -201,7 +198,7 @@ export function renderBag(stage, {current, chosen, valid, select, back, advance}
 }
 
 function vsSolo(stage, player) {
-  calm(stage, .62);
+  calm(stage, .35);
   const y = 150, h = 330;
   rect(stage, -1440, y, 4320, h, RED);
   photo(stage, player, 570, y, 300, h, 79);
