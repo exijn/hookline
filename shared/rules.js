@@ -11,6 +11,20 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 // against the target average scores in handoff/KICKOFF.md (10-frame games, 30+ sims/level):
 // easy 110-130, normal 150-170, hard 190-215.
 export const CPU_AIM_ERROR_DEG = [1.5, 1.0, 0.34];
+// Each release reacts differently to a degree of aim error. These measured widths keep the
+// three difficulty levels comparable without changing lane physics or adding score rules.
+export const CPU_AIM_ERROR_BY_BOWLER = [
+  [1.5, .65, .15], // Tom
+  [1.5, 1.0, .34], // James
+  [1.55, 1.0, .34], // Victor
+  [1.55, 1.0, .34], // Emma
+  [1.5, 1.0, .34], // Grace
+  [1.1, .65, .15], // Otto
+  [1.5, 1.0, .34], // Ryan
+  [1.1, .65, .25], // Chloe
+  [1.1, .65, .15], // Max
+  [1.1, .65, .25]  // Tyler
+];
 export const CPU_SPARE_BREADTH = [2, 5, 7]; // how many extra candidate lines the CPU tries on a spare
 
 export function frameNow(rolls, N = 10) {
@@ -135,7 +149,7 @@ export function bestBag(charIdx) {
 // Returns {board, ang, ballSlot} where 0 is the strike ball and 1 the straighter spare ball.
 export function* cpuThink({charIdx, bag, fresh, pins, oil, level, rng, aimError}) {
   const c = PEOPLE[charIdx];
-  const errDeg = aimError ?? CPU_AIM_ERROR_DEG[level] ?? CPU_AIM_ERROR_DEG[0];
+  const errDeg = aimError ?? CPU_AIM_ERROR_BY_BOWLER[charIdx]?.[level] ?? CPU_AIM_ERROR_DEG[level] ?? CPU_AIM_ERROR_DEG[0];
   if (fresh) {
     const line = CPU_LINES[oil?.patternKey]?.[charIdx];
     const [slot, b, a, x] = line || [0, ...lineFor(charIdx, bag[0])];

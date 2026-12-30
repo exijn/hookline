@@ -734,6 +734,10 @@
     {
      "at": "2026-12-30 15:38Z",
      "text": "Completed 5-game-per-bowler-pattern baseline (50 games per level per pattern, 50 per bowler across patterns): easy 117.0, normal 152.8, hard 185.6 overall. Weak hard bowlers: Tom 173.9, Otto 159.2, Chloe 175.6, Max 165.6, Tyler pending. Trial hard error .15 brought Tom/Otto to 193.1/195.1 but overshoots Chloe; trial normal .65 brought Tom/Otto to 166.1/160.5. Next: finish trials, tune bowler-level error and rerun."
+    },
+    {
+     "at": "2026-12-30 15:48Z",
+     "text": "Trial sweeps complete: normal .65 gave Tom/Otto/Chloe/Max/Tyler 166.1/160.5/151.4/155.2/161.3; hard .15 gave Tom/Otto/Max 193.1/195.1/214.5 and hard .25 gave Chloe/Tyler 190.4/200.5; easy 1.1 gave Otto/Chloe/Max/Tyler 118.7/116.9/121.7/121.8. Integrated per-bowler error widths. Final production-settings 5-game-per-pair sweep is running; next: inspect final pattern and bowler means, freeze golden, verify."
     }
    ],
    "evidence": null,
