@@ -22,12 +22,11 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
    hides while any overlay (lane state, key list, pause, settings, strike/spare) is open. */
 #aimhandles{position:fixed;inset:0;opacity:0;transition:opacity .25s;pointer-events:none;z-index:4}
 #aimhandles .ah-line{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-#aimhandles .ah-line path{fill:none;stroke-linecap:round;stroke:#ffb52e;stroke-opacity:.85;stroke-width:3px}
+#ah-glow{filter:blur(3px)}
 .ah-handle{all:unset;position:absolute;width:44px;height:44px;transform:translate(-50%,-50%);cursor:grab;pointer-events:auto;display:grid;place-items:center}
 .ah-handle:active{cursor:grabbing}
 .ah-handle::before{content:'';display:block;border-radius:99px}
-.ah-dot::before{width:10px;height:10px;background:#ffb52e;opacity:.85}
-.ah-ring::before{width:14px;height:14px;box-shadow:0 0 0 2px #ffb52e;opacity:.85}
+.ah-dot::before{width:10px;height:10px;background:#ffb52e;opacity:0;transition:opacity .15s}.ah-dot:is(:hover,:focus-visible,:active)::before{opacity:.85}
 .ah-l,.ah-r{position:absolute;top:50%;width:0;height:0;border-top:11px solid transparent;border-bottom:11px solid transparent;transform:translateY(-50%);opacity:0;transition:opacity .15s}
 .ah-handle:hover .ah-l,.ah-handle:hover .ah-r,.ah-handle:focus-visible .ah-l,.ah-handle:focus-visible .ah-r,.ah-handle:active .ah-l,.ah-handle:active .ah-r{opacity:1}
 .ah-l{left:-6px;border-right:16px solid var(--gold)}

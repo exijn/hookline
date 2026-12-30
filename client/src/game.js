@@ -1144,7 +1144,7 @@ function initHandles() {
   const root = $('aimhandles');
   const el = (tag, cls) => { const e = document.createElement(tag); if (cls) e.className = cls; root.appendChild(e); return e; };
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  svg.setAttribute('class', 'ah-line'); svg.innerHTML = '<path id="ah-line"/>';
+  svg.setAttribute('class', 'ah-line'); svg.innerHTML = '<defs><linearGradient id="ah-beam" gradientUnits="userSpaceOnUse"><stop stop-color="#ffb52e" stop-opacity=".14"/><stop offset="1" stop-color="#ffb52e" stop-opacity=".62"/></linearGradient></defs><path id="ah-line" fill="url(#ah-beam)"/><path id="ah-glow" fill="#ffb52e" fill-opacity=".5"/><path id="ah-spot" fill="#ffb52e" fill-opacity=".9"/>';
   root.appendChild(svg);
   // UI.16 (owner override): no text on the lane - the aria-label alone names each handle for
   // screen readers; limit arrows stay in the DOM but are hidden by CSS except on hover/drag.
@@ -1184,8 +1184,15 @@ function drawHandles(p) {
   const lim = limitState(p);
   const arrow = (btn, lo, hi) => { const [l, r] = btn.children; l.classList.toggle('ah-off', h > 0 ? hi : lo); r.classList.toggle('ah-off', h > 0 ? lo : hi); };
   arrow($('ah-dot'), lim.stanceLo, lim.stanceHi); arrow($('ah-ring'), lim.spotLo, lim.spotHi);
-  // UI.16 (owner override): the line still ends at the aim spot - no path/hook/hint beyond it.
-  $('ah-line').setAttribute('d', `M${dotW.x} ${dotW.y}L${ringW.x} ${ringW.y}`);
+  // A band of light lying on the lane, brighter towards the aim spot. It still ends at the spot -
+  // no path, hook or hint beyond it.
+  const x0 = h * (20 - a.board) * BOARD, x1 = h * (20 - t) * BOARD;
+  const lay = pts => 'M' + pts.map(([x, z]) => { const q = project(x, .005, z); return q.x.toFixed(1) + ' ' + q.y.toFixed(1); }).join('L') + 'Z';
+  const disc = r => lay(Array.from({length: 28}, (_, i) => [x1 + r * Math.cos(i * Math.PI / 14), -ARW + r * Math.sin(i * Math.PI / 14)]));
+  $('ah-line').setAttribute('d', lay([[x0 - .05, 0], [x0 + .05, 0], [x1 + .05, -ARW], [x1 - .05, -ARW]]));
+  $('ah-glow').setAttribute('d', disc(.12)); $('ah-spot').setAttribute('d', disc(.085));
+  const beam = $('ah-beam'), from = project(x0, .005, 0), to = project(x1, .005, -ARW);
+  for (const [k, v] of [['x1', from.x], ['y1', from.y], ['x2', to.x], ['y2', to.y]]) beam.setAttribute(k, v);
   // Foot guide: only in the stance view (fades out as the aim-spot zoom takes over).
   const feetOpacity = clamp(1 - (st.zoomT ?? 0) * 2, 0, 1);
   const feet = $('ah-feet');
