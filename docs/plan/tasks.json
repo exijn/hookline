@@ -773,11 +773,15 @@
     {
      "at": "2026-12-30 12:58Z",
      "text": "Owner authorized before SV.2: The owner allows S2.5 to S2.8 before SV.2"
+    },
+    {
+     "at": "2026-12-30 16:56Z",
+     "text": "Owner authorized to start before its stage's owner gate: Night run 2026-12-30/31: the owner allows S5.3, S5.4, S5.5, S2.6, S2.7, S2.8 and S6.1 now, before SV.2, S3.6, S4.7 and S5.6. Continuing S2.6/S2.7/S2.8 on feature/s2-balance-main since Codex's feature/s2-balance is checked out in another worktree."
     }
    ],
    "evidence": null,
    "verified": null,
-   "earlyBranch": "feature/s2-balance"
+   "earlyBranch": "feature/s2-balance-main"
   },
   {
    "id": "S3.2",

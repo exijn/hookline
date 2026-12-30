@@ -51,11 +51,10 @@ else if (cmd === 'start') {
   for (const key of keys) {
     const task = d.tasks.find(t => t.id === key); if (!task) die(`no task "${key}"`);
     const gated = task.deps.filter(x => GATE_DEPS.has(x));
-    if (!gated.length) die(`${key} has no deploy-gate dependency to skip`);
     task.earlyBranch = branchArg;
-    task.notes.push({at: now(), text: `Owner authorized before ${gated.join(', ')}: ${text}`});
+    task.notes.push({at: now(), text: gated.length ? `Owner authorized before ${gated.join(', ')}: ${text}` : `Owner authorized to start before its stage's owner gate: ${text}`});
   }
-  commit(); console.log(`authorized ${keys.join(', ')} before their deploy gate on ${branchArg}`);
+  commit(); console.log(`authorized ${keys.join(', ')} before their stage's owner gate on ${branchArg}`);
 } else if (cmd === 'align-two-ball') {
   if (id !== 'S2.6' || T.status !== 'doing') die('start S2.6 first');
   const i = T.accept.findIndex(a => a.includes('with 3+ balls'));
