@@ -3,17 +3,17 @@
 // against the target average 10-frame scores in handoff/KICKOFF.md:
 //   easy 110-130, normal 150-170, hard 190-215 (30+ simulated games per level).
 import {ready, LaneBall, Deck, LANE} from '../shared/physics.js';
-import {newOil, wear} from '../shared/oil.js';
+import {newOil, wear, PATTERNS} from '../shared/oil.js';
 import {PEOPLE, BALLS, LEVEL} from '../shared/data.js';
-import {bestBag, par, cpuThink, frameAdvance, freshRack, total} from '../shared/rules.js';
+import {bestBag, par, cpuThink, frameAdvance, freshRack, total, CPU_AIM_ERROR_DEG} from '../shared/rules.js';
 import {makeRng} from '../shared/rng.js';
 
 await ready;
 
-function playGame(charIdx, level, rng, N = 10) {
+function playGame(charIdx, level, rng, pattern, N = 10) {
   const char = PEOPLE[charIdx];
   const bag = bestBag(charIdx);
-  let oil = newOil('mainstreet');
+  let oil = newOil(pattern);
   let rolls = [];
   let fresh = true;
   let pins = freshRack();
@@ -50,14 +50,18 @@ function playGame(charIdx, level, rng, N = 10) {
 }
 
 const GAMES = +(process.argv[2] || 30);
-const CHAR = PEOPLE.findIndex(c => c.id === (process.argv[3] || 'james')); // moderate stroker, matches the oil-system validation character in PLAN.ko.md
+const CHARS = process.argv[3] === 'all' ? PEOPLE.map((_, i) => i) : [PEOPLE.findIndex(c => c.id === (process.argv[3] || 'james'))];
+const PATTERN = process.argv[4] || 'mainstreet';
+const LEVELS = process.argv[5] == null ? [0, 1, 2] : [Number(process.argv[5])];
+if (process.env.CPU_ERR != null) for (const level of LEVELS) CPU_AIM_ERROR_DEG[level] = Number(process.env.CPU_ERR);
+if (CHARS.some(i => i < 0) || !PATTERNS.some(p => p.key === PATTERN) || LEVELS.some(level => ![0, 1, 2].includes(level))) throw Error('usage: node scripts/simulate.mjs [games] [bowler|all] [pattern] [level]');
 const t0 = Date.now();
-for (let level = 0; level < 3; level++) {
+for (const CHAR of CHARS) for (const level of LEVELS) {
   const rng = makeRng(1000 + level);
   const scores = [];
-  for (let g = 0; g < GAMES; g++) scores.push(playGame(CHAR, level, rng));
+  for (let g = 0; g < GAMES; g++) scores.push(playGame(CHAR, level, rng, PATTERN));
   const avg = scores.reduce((a, b) => a + b, 0) / scores.length;
   const min = Math.min(...scores), max = Math.max(...scores);
-  console.log(`${LEVEL[level + 1]} (level ${level}): avg=${avg.toFixed(1)} min=${min} max=${max} over ${GAMES} games`);
+  console.log(`${PATTERN},${PEOPLE[CHAR].id},${LEVEL[level + 1]} (level ${level}): avg=${avg.toFixed(1)} min=${min} max=${max} over ${GAMES} games`);
 }
 console.log(`done in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
