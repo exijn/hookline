@@ -119,7 +119,7 @@ for (const mode of ['json', 'sqlite']) {
     assert.equal((await request(same, {t: 'resume', protocol: PROTOCOL, code: room.code}, 'error')).code, 'bad_token');
     const started = waitFor(wa, 'start');
     for (const [idx, ws] of [[0, wa], [1, wb]]) {
-      send(ws, {t: 'pick', charIdx: idx, bag: [2, 3, 0]});
+      send(ws, {t: 'pick', charIdx: idx, bag: [2, 0]});
       send(ws, {t: 'ready'});
     }
     assert.deepEqual((await started).players.map(p => p.name), [a.id, b.id]);

@@ -72,7 +72,7 @@ for (const mode of ['json', 'sqlite']) {
     await ask(wb, {t: 'join', protocol: PROTOCOL, code: room.code}, 'room');
     const start = waitFor(wa, 'start');
     for (const [index, ws] of [[0, wa], [1, wb]]) {
-      ws.send(JSON.stringify({t: 'pick', charIdx: index, bag: [2, 3, 0]}));
+      ws.send(JSON.stringify({t: 'pick', charIdx: index, bag: [2, 0]}));
       ws.send(JSON.stringify({t: 'ready'}));
     }
     await start;

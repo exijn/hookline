@@ -51,9 +51,9 @@ function watchForEnd(ws) {
   ws.on('message', state.listener);
   return state;
 }
-function legalBag(hardIdx, myIdxA, myIdxB) { return [myIdxA, myIdxB, hardIdx]; }
+function legalBag(hardIdx, myIdxA) { return [myIdxA, hardIdx]; }
 const HARD = BALLS.findIndex(b => b.hard), MY = BALLS.map((b, i) => i).filter(i => !BALLS[i].hard);
-const BAG = legalBag(HARD, MY[0], MY[1]);
+const BAG = legalBag(HARD, MY[0]);
 
 async function freshPair() {
   const a = await connect(0), b = await connect(1);
@@ -106,10 +106,10 @@ const GENERIC_FUZZ = [
   JSON.stringify({t: 'totally_unknown_type', extra: {a: [1, 2, {b: 3}]}}),
   JSON.stringify({t: 'pick'}),
   JSON.stringify({t: 'pick', charIdx: 'x', bag: 'y'}),
-  JSON.stringify({t: 'pick', charIdx: 0, bag: [MY[0], MY[0], HARD]}), // duplicate
-  JSON.stringify({t: 'pick', charIdx: 0, bag: [HARD, BALLS.findIndex((b, i) => b.hard && i !== HARD), MY[0]]}), // two hard balls
+  JSON.stringify({t: 'pick', charIdx: 0, bag: [MY[0], MY[0]]}), // duplicate
+  JSON.stringify({t: 'pick', charIdx: 0, bag: [MY[0], HARD, MY[1]]}), // three balls
   JSON.stringify({t: 'pick', charIdx: 99, bag: BAG}),
-  JSON.stringify({t: 'pick', charIdx: 0, bag: [0, 1]}),
+  JSON.stringify({t: 'pick', charIdx: 0, bag: [0]}),
   JSON.stringify({t: 'ready'}),
   JSON.stringify({t: 'ready', extra: 'x'.repeat(200)}),
   JSON.stringify({t: 'aim', board: 'x', ang: null, speed: 'a', rev: {}, ballSlot: []}),

@@ -87,7 +87,7 @@ export function par(c, aim, pow = .5, rev = 0) {
 
 // One power gauge, 9 boxes (UI.md#match): box i (0..8) sets speed and revs together. The middle box
 // (4) is today's old default (pow .5, rev 0) - the CPU always throws at this box.
-export const GAUGE_BOXES = 9, GAUGE_STEP_S = .14, CPU_POWER = 4, PROTOCOL = 5;
+export const GAUGE_BOXES = 9, GAUGE_STEP_S = .14, CPU_POWER = 4, PROTOCOL = 6;
 export function powerOf(i) { return {pow: i / 8, rev: i / 4 - 1}; }
 // Pure function of elapsed hold time alone (not frame count), so it is identical at any frame rate.
 export function boxFromHold(t) { return Math.min(GAUGE_BOXES - 1, Math.max(0, Math.floor(t / GAUGE_STEP_S))); }
@@ -109,13 +109,13 @@ export function bestBag(charIdx) {
   const q = i => lineFor(charIdx, i)[3] || 0;
   const s = [...BALLS.keys()].sort((a, b) => q(b) - q(a));
   const my = s.filter(i => !BALLS[i].hard);
-  const first = my[0], second = my.find(i => i !== first && BALLS[i].g !== BALLS[first].g) ?? my[1];
-  return [first, second, c.rpm >= 450 ? 1 : 0];
+  const first = my[0], spare = c.rpm >= 450 ? 1 : 0;
+  return [first, spare];
 }
 
 // CPU shot planner: same physics every player uses, searched ahead to pick a line.
 // level: 0 (easy) .. 2 (hard) controls search breadth and how accurately the aim is executed.
-// Returns {board, ang, ballSlot} where ballSlot is which of the 3 bag slots to throw (0 = strike ball, 2 = spare ball).
+// Returns {board, ang, ballSlot} where 0 is the strike ball and 1 the straighter spare ball.
 export function* cpuThink({charIdx, bag, fresh, pins, oil, level, rng}) {
   const c = PEOPLE[charIdx];
   const errDeg = CPU_AIM_ERROR_DEG[level] ?? CPU_AIM_ERROR_DEG[0];
@@ -126,7 +126,7 @@ export function* cpuThink({charIdx, bag, fresh, pins, oil, level, rng}) {
     ang = clamp(ang, a - 1.5, a + 1.5) + rngSigned(rng) * errDeg;
     return {board: b, ang, ballSlot: 0};
   }
-  const B = BALLS[bag[2]], liveP = pins.filter(Boolean), kp = keyPin(pins);
+  const B = BALLS[bag[1]], liveP = pins.filter(Boolean), kp = keyPin(pins);
   let best = null;
   const xs = [];
   for (const d of [0, .045, -.045, .09, -.09, .13, -.13]) xs.push(kp[0] + d);
@@ -150,5 +150,5 @@ export function* cpuThink({charIdx, bag, fresh, pins, oil, level, rng}) {
     if (n === liveP.length || (level === 0 && xs.indexOf(x) > 1)) break;
   }
   const chosen = best || spareAim(c, B, kp[0], oil);
-  return {board: chosen.board, ang: chosen.ang + rngSigned(rng) * errDeg, ballSlot: 2};
+  return {board: chosen.board, ang: chosen.ang + rngSigned(rng) * errDeg, ballSlot: 1};
 }

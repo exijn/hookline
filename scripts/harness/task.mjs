@@ -1,8 +1,8 @@
-// node scripts/harness/task.mjs [list|show ID|start ID|note ID "text"|done ID "evidence"|block ID "reason"|unblock ID|approve STAGE "owner's words"|check]
+// node scripts/harness/task.mjs [list|show ID|start ID|note ID "text"|done ID "evidence"|block ID "reason"|unblock ID|approve STAGE "owner's words"|authorize-early S2.5-S2.8 "owner's words"|check]
 // docs/plan/tasks.json is the only source of truth for progress. docs/STATE.md is generated from it.
 import fs from 'node:fs';
 import path from 'node:path';
-import {ROOT, LOCKS, VERIFY, load, save, git, readJSON, codeHash, lockState, active, ready, onOwner, stageOpen, oilPreview} from './lib.mjs';
+import {ROOT, LOCKS, VERIFY, load, save, git, readJSON, codeHash, lockState, active, ready, onOwner, stageOpen, oilPreview, earlyBranch} from './lib.mjs';
 
 const [cmd = 'next', id, ...rest] = process.argv.slice(2), text = rest.join(' ').trim();
 const d = load(), T = d.tasks.find(t => t.id === id), now = () => new Date().toISOString().slice(0, 16).replace('T', ' ') + 'Z';
@@ -36,9 +36,17 @@ else if (cmd === 'start') {
   need(); if (T.status === 'doing') { console.log('already in progress'); process.exit(); }
   if (T.status !== 'todo') die(`${id} is ${T.status}`);
   if (active(d).length) die(`${active(d)[0].id} is in progress. One task at a time: finish or block it first.`);
-  if (!stageOpen(d, T.stage) && !oilPreview(T)) die(`an earlier stage still waits for the owner's approval`);
-  const miss = T.deps.filter(x => d.tasks.find(t => t.id === x)?.status !== 'done' && !(oilPreview(T) && x === 'SV.2')); if (miss.length) die(`needs ${miss.join(', ')} first`);
+  if (!stageOpen(d, T.stage) && !oilPreview(T) && !earlyBranch(T)) die(`an earlier stage still waits for the owner's approval`);
+  const miss = T.deps.filter(x => d.tasks.find(t => t.id === x)?.status !== 'done' && !((oilPreview(T) || earlyBranch(T)) && x === 'SV.2')); if (miss.length) die(`needs ${miss.join(', ')} first`);
   T.status = 'doing'; T.notes.push({at: now(), text: 'started at ' + git('rev-parse', '--short', 'HEAD')}); commit(); console.log(`started ${id}. Read ${T.doc}`);
+} else if (cmd === 'authorize-early') {
+  if (id !== 'S2.5-S2.8' || text.length < 10) die('quote the owner authorization for S2.5-S2.8');
+  if (git('branch', '--show-current') !== 'feature/s2-balance') die('use feature/s2-balance');
+  for (const key of ['S2.5', 'S2.6', 'S2.7', 'S2.8']) {
+    const task = d.tasks.find(t => t.id === key); task.earlyBranch = 'feature/s2-balance';
+    task.notes.push({at: now(), text: 'Owner authorized before SV.2: ' + text});
+  }
+  commit(); console.log('authorized S2.5-S2.8 before SV.2 on feature/s2-balance');
 } else if (cmd === 'note') { need(); if (!text) die('empty note'); T.notes.push({at: now(), text}); commit(); console.log('noted'); }
 else if (cmd === 'done') {
   need(); if (T.status !== 'doing') die(`${id} is not in progress`);

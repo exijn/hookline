@@ -33,5 +33,6 @@ export const active = d => d.tasks.filter(t => t.status === 'doing');
 export const stageOpen = (d, id) => { for (const s of d.stages) { if (s.id === id) return true; if (s.ownerGate && !s.approved) return false; } return false; };
 // Owner-authorized oil preview before SV.2, confined to the unpublished feature branch.
 export const oilPreview = t => git('branch', '--show-current') === 'feature/s2-oil' && ['S2.1', 'S2.2', 'S2.3', 'S2.4', 'S2.9'].includes(t.id);
-export const ready = d => { const ok = id => d.tasks.find(t => t.id === id)?.status === 'done'; return d.tasks.filter(t => t.status === 'todo' && !t.waitsForOwner && t.deps.every(x => ok(x) || oilPreview(t) && x === 'SV.2') && (stageOpen(d, t.stage) || oilPreview(t))); };
+export const earlyBranch = t => t.earlyBranch && git('branch', '--show-current') === t.earlyBranch;
+export const ready = d => { const ok = id => d.tasks.find(t => t.id === id)?.status === 'done'; return d.tasks.filter(t => t.status === 'todo' && !t.waitsForOwner && t.deps.every(x => ok(x) || (oilPreview(t) || earlyBranch(t)) && x === 'SV.2') && (stageOpen(d, t.stage) || oilPreview(t) || earlyBranch(t))); };
 export const onOwner = d => { const ok = id => d.tasks.find(t => t.id === id)?.status === 'done'; return d.tasks.filter(t => t.status === 'todo' && t.waitsForOwner && t.deps.every(ok) && stageOpen(d, t.stage)); };

@@ -48,7 +48,7 @@ try {
     b.send({t: 'join', code: seat.code, ...startPacket});
     const second = await b.next('room');
     for (const [index, p] of [a, b].entries()) {
-      p.send({t: 'pick', charIdx: index, bag: [2, 3, 0]});
+      p.send({t: 'pick', charIdx: index, bag: [2, 0]});
       p.send({t: 'ready'});
     }
     await Promise.all([a.next('start'), b.next('start')]);

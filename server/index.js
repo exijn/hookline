@@ -101,7 +101,7 @@ function pauseClock(room) {
 }
 function defaultAim(room, idx) {
   const p = room.players[idx];
-  return p.lastAim || {board: 20, ang: 0, power: CPU_POWER, ballSlot: p.fresh ? 0 : 2};
+  return p.lastAim || {board: 20, ang: 0, power: CPU_POWER, ballSlot: p.fresh ? 0 : 1};
 }
 function autoThrow(room) {
   const idx = room.cur;

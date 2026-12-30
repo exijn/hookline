@@ -102,7 +102,7 @@ function hud() {
     return [q.c, k === 0 ? 'e8352b' : '1d46d8', f.map(x => x.m.join('') || ''), f.map(x => x.s), over ? -1 : fr, liveOf(q), q.name];
   });
   scoreboard2(stage, rows, N);
-  ballPlate2(stage, p.bag[p.b], p.bag[(p.b + 1) % 3], () => { if (!st.holding && !inputLocked()) { p.b = (p.b + 1) % 3; A.ball.material = mat(p.bag[p.b]); hud(); } });
+  ballPlate2(stage, p.bag[p.b], p.bag[(p.b + 1) % 2], () => { if (!st.holding && !inputLocked()) { p.b = (p.b + 1) % 2; A.ball.material = mat(p.bag[p.b]); hud(); } });
   const m = st.mode;
   const now = m === 'clear' ? st.stand : st.pins;
   pinsPanel2(stage, now.map((v, i) => v ? null : i + 1).filter(Boolean));
@@ -284,11 +284,11 @@ function toAim() {
   const p = me();
   if (frameNowOf(p) >= game.N - 1) Sound.finalFrame();
   st.mode = 'aim'; st.t = 0; st.slow = 1; p.u = 0; st.shot = null; hideLaneState(); p.plan = null;
+  p.b = p.fresh ? 0 : 1;
   p.aim = p.human || p.net ? {board: 20, ang: 0} : {board: lineFor(p.c, p.bag[p.b])[0], ang: lineFor(p.c, p.bag[p.b])[1]};
   st.zoomT = 0; st.aimZoomUntil = -1; st.holding = false; st.holdT = 0; stanceView(p); cut();
   A.drawLED(); A.ball.visible = A.blob.visible = true; A.ball.material = mat(p.bag[p.b]); A.ball.quaternion.set(0, 0, 0, 1);
   if (!p.human && !p.net) p.job = think(p);
-  else if (p.human && p.fresh && p.b === 2) p.b = 0;
   if (game.kind === 'online') {
     if (!playQueuedThrow() && p.human) Net.send({t: 'aimReady'});
   }
@@ -636,8 +636,8 @@ const playerCount = () => game.kind === 'solo' ? 1 : 2; // match participants, u
 function show(s, k = 0) { Nav.save(); Sound.screen(s); s2err(''); ui = {s, i: 0, k, sel: []}; st.mode = 'menu'; document.body.classList.add('menu'); closeFx(); if (s === 'char') ui.i = pick[k]; if (s === 'bag') { ui.sel = [...(bags[k] || bestBag(pick[k]))]; ui.i = ui.sel[0]; } if (s === 'setup') ui.i = rows().length; view(); Nav.record(s); }
 const rows = () => [...(game.kind === 'cpu' ? [['CPU 실력', 'lv']] : []), ['프레임 수', 'N']];
 
-const BAG_SLOTS = 3; // 3 now, 2 after S2.5 (docs/plan/UI.md#menu)
-const validBag = bag => bag.filter(i => BALLS[i].hard).length === 1 && bag.length === BAG_SLOTS;
+const BAG_SLOTS = 2;
+const validBag = bag => bag.length === BAG_SLOTS && new Set(bag).size === BAG_SLOTS;
 const navSnapshot = () => ({kind: game.kind, N: game.N, lv: game.lv, pick: [...pick], bags: bags.map(b => b ? [...b] : null), k: ui.k, i: ui.i, sel: [...(ui.sel || [])]});
 const navScreen = () => st.mode !== 'menu' ? 'match' : ['pause', 'end'].includes(ui.s) || ui.s === 'settings' && ui.k === 1 ? 'match' : ui.s;
 const matchContext = () => st.mode !== 'menu' && st.mode !== 'load' || ['pause', 'end'].includes(ui.s) || ui.s === 'settings' && ui.k === 1 || keysOpen;
@@ -768,7 +768,7 @@ async function warmBowlers(first = 0) {
 }
 const ring = (a, b) => Math.min(Math.abs(a - b), PEOPLE.length - Math.abs(a - b));
 function want(i, alt) { const id = i + (alt ? 'b' : ''), was = parseInt(want.id ?? i); want.dir = i === was ? 1 : Math.sign(i - was) * (Math.abs(i - was) > PEOPLE.length / 2 ? -1 : 1); want.id = id; if (ui.s !== 'char') { show3d = null; slide = null; } getModel(i, alt).then(m => { if (want.id === id && ui.s === 'char') placeBowler(m); warmBowlers(i); }, () => { if (want.id === id) s2err('이 캐릭터 모형을 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 다시 골라 주세요.'); }); }
-function toggle() { const i = ui.i, h = !!BALLS[i].hard, k = ui.sel.indexOf(i); if (k < 0) { const same = ui.sel.filter(j => !!BALLS[j].hard === h); if (same.length >= (h ? 1 : 2)) ui.sel.splice(ui.sel.indexOf(same[0]), 1); ui.sel.push(i); } }
+function toggle() { const i = ui.i, k = ui.sel.indexOf(i); if (k < 0) { if (ui.sel.length >= BAG_SLOTS) ui.sel.shift(); ui.sel.push(i); } }
 function change(d) {
   const key = rows()[ui.i][1];
   saveSetup(key, key === 'lv' ? (game.lv + d + 3) % 3 : (game.N === 10 ? 0 : 1));
@@ -778,8 +778,8 @@ function enter() {
   if (s === 'title') { game.kind = MENU[i][1]; if (game.kind === 'online') enterOnline(); else show('char', 0); }
   else if (s === 'char') { if (pick[k] !== i) bags[k] = null; pick[k] = i; if (k + 1 < need()) show('char', k + 1); else show('bag', 0); }
   else if (s === 'bag') {
-    const my = ui.sel.filter(i => !BALLS[i].hard), hd = ui.sel.filter(i => BALLS[i].hard); if (my.length !== 2 || hd.length !== 1) return;
-    bags[k] = [...my, ...hd];
+    if (!validBag(ui.sel)) return;
+    bags[k] = [...ui.sel];
     if (game.kind === 'two' && k === 0) show('bag', 1);
     else if (game.kind === 'online') { Net.send({t: 'pick', charIdx: pick[0], bag: bags[0]}); Net.send({t: 'ready'}); onl.status = 'waiting-start'; show('online'); }
     else show('setup');
@@ -1139,7 +1139,7 @@ async function onNetResync(m) {
   if (onl !== session) return;
   hideAll(); await Promise.resolve();
   PL = m.players.map((pl, i) => ({
-    c: pl.charIdx, m: ms[i], bag: pl.bag, b: pl.fresh ? 0 : 2, human: i === onl.you, net: i !== onl.you, name: pl.name,
+    c: pl.charIdx, m: ms[i], bag: pl.bag, b: pl.fresh ? 0 : 1, human: i === onl.you, net: i !== onl.you, name: pl.name,
     rolls: pl.rolls, fresh: pl.fresh, oil: new Float32Array(pl.oil), aim: {board: 20, ang: 0}, u: 0, extra: null, throws: pl.rolls.length
   }));
   PL.forEach(p => p.bag.forEach(mat));
@@ -1211,7 +1211,7 @@ addEventListener('keydown', e => {
   if (st.holding) return; // ignore any aim/ball change and key repeat while the gauge is filling
   if (c === 'ArrowLeft' || c === 'ArrowRight') { if (!e.repeat) { st.held_ = c; st.shift = e.shiftKey; st.ht = 0; move(c === 'ArrowRight' ? 1 : -1, e.shiftKey); if (!movedOnce()) { markMovedOnce(); hud(); } } return; }
   if (e.repeat) return;
-  if (c === 'KeyQ') { p.b = (p.b + 1) % 3; A.ball.material = mat(p.bag[p.b]); }
+  if (c === 'KeyQ') { p.b = (p.b + 1) % 2; A.ball.material = mat(p.bag[p.b]); }
   else if (c === 'Space') { startHold(); return; }
   else return;
   hud();

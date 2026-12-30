@@ -110,16 +110,15 @@ export function sweepIdleRooms(now = Date.now()) {
 // -- validation -------------------------------------------------------------
 const num = (v, lo, hi) => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi;
 const int = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
-// A legal bag is exactly 2 non-hard (my) balls + 1 hard ball, no duplicates - same rule the client UI enforces.
+// A legal bag has exactly two distinct balls, with no tier restriction.
 function legalBag(bag) {
-  if (!Array.isArray(bag) || bag.length !== 3) return false;
+  if (!Array.isArray(bag) || bag.length !== 2) return false;
   if (!bag.every(b => int(b, 0, BALLS.length - 1))) return false;
-  if (new Set(bag).size !== 3) return false;
-  return bag.filter(b => BALLS[b].hard).length === 1;
+  return new Set(bag).size === 2;
 }
 
 export function validateThrow(m) {
-  return m && num(m.board, 2, 37) && num(m.ang, -8, 8) && int(m.power, 0, 8) && int(m.ballSlot, 0, 2);
+  return m && num(m.board, 2, 37) && num(m.ang, -8, 8) && int(m.power, 0, 8) && int(m.ballSlot, 0, 1);
 }
 export function validatePick(m) {
   return m && int(m.charIdx, 0, PEOPLE.length - 1) && legalBag(m.bag);

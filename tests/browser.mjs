@@ -168,7 +168,7 @@ async function playMatch(p, {kind, c0, c1, N, lv = 1}) {
   const b1 = await ballSlot(p);
   await p.keyboard.press('KeyQ'); await T(p, 2);
   const b2 = await ballSlot(p);
-  check('Q cycles the ball bag slot', b0 !== b1 && b1 !== b2 && new Set([b0, b1, b2]).size === 3, `${b0}->${b1}->${b2}`);
+  check('Q cycles the two ball bag slots', b0 !== b1 && b2 === b0, `${b0}->${b1}->${b2}`);
   await p.close();
 }
 

@@ -4,11 +4,28 @@ import {ready, LaneBall, LANE, BOARD, HALF, FT, solve, ballSpec, gaugeImpact, si
 import {newOil, wear, PATTERNS, drawPattern, practicePattern} from '../shared/oil.js';
 import {LOAD_TABLES} from '../shared/oil-loads.js';
 import {makeRng} from '../shared/rng.js';
-import {Room, resolveThrow} from '../server/rooms.js';
+import {Room, resolveThrow, validatePick, validateThrow} from '../server/rooms.js';
 import {PEOPLE, BALLS, LINES} from '../shared/data.js';
-import {par} from '../shared/rules.js';
+import {par, bestBag, cpuThink} from '../shared/rules.js';
 
 await ready;
+
+test('two distinct balls in every bag, with server validation and CPU spare slot', () => {
+  for (let charIdx = 0; charIdx < PEOPLE.length; charIdx++) {
+    const bag = bestBag(charIdx);
+    assert.equal(bag.length, 2);
+    assert.notEqual(bag[0], bag[1]);
+    assert.ok(validatePick({charIdx, bag}));
+    const gen = cpuThink({charIdx, bag, fresh: false, pins: Array.from({length: 10}, (_, i) => i === 0 ? [0, 0] : null), oil: newOil('mainstreet'), level: 0, rng: makeRng(1)});
+    let result = gen.next(); while (!result.done) result = gen.next();
+    assert.equal(result.value.ballSlot, 1);
+  }
+  assert.ok(validatePick({charIdx: 0, bag: [0, 1]}));
+  assert.ok(validatePick({charIdx: 0, bag: [2, 3]}));
+  for (const bag of [[0], [0, 0], [0, 1, 2], [-1, 2]]) assert.equal(validatePick({charIdx: 0, bag}), false);
+  assert.ok(validateThrow({board: 20, ang: 0, power: 4, ballSlot: 1}));
+  assert.equal(validateThrow({board: 20, ang: 0, power: 4, ballSlot: 2}), false);
+});
 
 test('published load rows make nine distinct deterministic grids; Route 66 is marked approximate', () => {
   assert.equal(PATTERNS.length, 10);
@@ -81,7 +98,7 @@ test('the server wears only the thrower lane, including an extra frame', () => {
   const room = new Room('TEST', 'test');
   for (let i = 0; i < 2; i++) {
     room.players[i].charIdx = i;
-    room.players[i].bag = [0, 1, 2];
+    room.players[i].bag = [0, 1];
     room.players[i].oil = newOil('shark');
   }
   assert.deepEqual(room.players[0].oil, room.players[1].oil);

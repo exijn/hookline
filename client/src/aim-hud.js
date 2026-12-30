@@ -36,6 +36,7 @@ const K = {
       whiteSpace: 'pre', font: `${[500, 700, 900, 900][weight]} ${size}px/1.25 "${weight === 3 ? 'Black Han Sans' : 'Gothic A1'}"`,
       color: '#' + color, opacity, transform: `translate(${[0, -50, -100][align]}%, -50%)`, pointerEvents: 'none'
     });
+    return item;
   },
   photo(parent, x, y, width, height, slant, id, color, opacity) {
     const item = place(parent, 'span', x, y, width, height);
@@ -94,7 +95,9 @@ export function ballPlate2(stage, aIdx, bIdx, onSwitch) {
   para(g, 0, 0, 324, 108, 22, NV, .95, '3f63e0', 2);
   para(g, 2, 2, 28, 104, 21, GC[BL[aIdx][1].split(' ')[0]]);
   ball(g, aIdx, 34, 10, 84, 1);
-  K.t(g, BL[aIdx][0], 130, 38, 27, 3, WH);
+  const longName = BL[aIdx][0].length > 8;
+  const name = K.t(g, BL[aIdx][0], 130, longName ? 31 : 38, longName ? 17 : 27, 3, WH);
+  Object.assign(name.style, {width: '112px', whiteSpace: longName ? 'normal' : 'nowrap', lineHeight: '20px', maxHeight: longName ? '40px' : '34px', overflow: 'hidden'});
   K.t(g, BL[aIdx][1], 128, 68, 14, 1, GR);
   K.svg(g, S(2, 70, '<path d="M1 0V70" stroke="#ffffff" stroke-opacity=".2" stroke-width="2"/>'), 246, 19, '선');
   ball(g, bIdx, 257, 10, 46);

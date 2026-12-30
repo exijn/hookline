@@ -602,10 +602,31 @@
     "tests/golden.json"
    ],
    "waitsForOwner": null,
-   "status": "todo",
-   "notes": [],
-   "evidence": null,
-   "verified": null
+   "status": "done",
+   "notes": [
+    {
+     "at": "2026-12-30 12:58Z",
+     "text": "Owner authorized before SV.2: The owner allows S2.5 to S2.8 before SV.2"
+    },
+    {
+     "at": "2026-12-30 12:58Z",
+     "text": "started at 79ff1bd"
+    },
+    {
+     "at": "2026-12-30 13:01Z",
+     "text": "Two-ball selection, server validation, CPU spare slot, online defaults and match plate updated; 14 physics tests and build passed. Next: quick verify and deployment."
+    },
+    {
+     "at": "2026-12-30 13:02Z",
+     "text": "done: All modes use 2 distinct balls; tests/physics.test.mjs validates 10 CPU bags, spare slot 1, accepted two hard or two hook balls, rejected 1/3/duplicate bags and slot 2. Server and client use 0/1; 3 offline menu and throw smoke checks passed; long name wraps inside 112 px. Quick verify passed 8 checks in 72 s."
+    }
+   ],
+   "evidence": "All modes use 2 distinct balls; tests/physics.test.mjs validates 10 CPU bags, spare slot 1, accepted two hard or two hook balls, rejected 1/3/duplicate bags and slot 2. Server and client use 0/1; 3 offline menu and throw smoke checks passed; long name wraps inside 112 px. Quick verify passed 8 checks in 72 s.",
+   "verified": {
+    "at": "2026-12-30T13:02:37.780Z",
+    "code": "b8366cc5b99a6541"
+   },
+   "earlyBranch": "feature/s2-balance"
   },
   {
    "id": "S2.6",
@@ -631,9 +652,15 @@
    ],
    "waitsForOwner": null,
    "status": "todo",
-   "notes": [],
+   "notes": [
+    {
+     "at": "2026-12-30 12:58Z",
+     "text": "Owner authorized before SV.2: The owner allows S2.5 to S2.8 before SV.2"
+    }
+   ],
    "evidence": null,
-   "verified": null
+   "verified": null,
+   "earlyBranch": "feature/s2-balance"
   },
   {
    "id": "S2.7",
@@ -656,9 +683,15 @@
    ],
    "waitsForOwner": null,
    "status": "todo",
-   "notes": [],
+   "notes": [
+    {
+     "at": "2026-12-30 12:58Z",
+     "text": "Owner authorized before SV.2: The owner allows S2.5 to S2.8 before SV.2"
+    }
+   ],
    "evidence": null,
-   "verified": null
+   "verified": null,
+   "earlyBranch": "feature/s2-balance"
   },
   {
    "id": "S2.8",
@@ -674,9 +707,15 @@
    "unlock": [],
    "waitsForOwner": null,
    "status": "todo",
-   "notes": [],
+   "notes": [
+    {
+     "at": "2026-12-30 12:58Z",
+     "text": "Owner authorized before SV.2: The owner allows S2.5 to S2.8 before SV.2"
+    }
+   ],
    "evidence": null,
-   "verified": null
+   "verified": null,
+   "earlyBranch": "feature/s2-balance"
   },
   {
    "id": "S3.2",
