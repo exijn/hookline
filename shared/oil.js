@@ -76,7 +76,7 @@ function patternGrid(key) {
 }
 // A fresh copy of the pattern's own grid - each player wears his own copy independently (own lanes,
 // docs/plan/PHYSICS.md#shared-lane), both starting from the same drawn pattern.
-export function newOil(key) { return Float32Array.from(patternGrid(key)); }
+export function newOil(key) { const grid = Float32Array.from(patternGrid(key)); Object.defineProperty(grid, 'patternKey', {value: key}); return grid; }
 
 // One pattern drawn uniformly at match start from the match seed (server draws it online); a
 // rematch never repeats the previous one.

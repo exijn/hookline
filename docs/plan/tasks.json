@@ -713,11 +713,19 @@
     "tests/golden.json"
    ],
    "waitsForOwner": null,
-   "status": "todo",
+   "status": "doing",
    "notes": [
     {
      "at": "2026-12-30 12:58Z",
      "text": "Owner authorized before SV.2: The owner allows S2.5 to S2.8 before SV.2"
+    },
+    {
+     "at": "2026-12-30 15:01Z",
+     "text": "started at 881cf96"
+    },
+    {
+     "at": "2026-12-30 15:10Z",
+     "text": "First 3-game mainstreet audit found stale old CPU lines: James 74.7/132.0/143.7, Chloe 69.0/80.0/82.3. Generated fresh strike lines for all 100 bowler-pattern pairs; hard CPU now searches the worn lane before seeded aim error. Preliminary mainstreet hard scores: James 205.7, Otto 178.0, Chloe 171.0 over 3 games. Next: wider simulations and tune, still below targets for some bowlers."
     }
    ],
    "evidence": null,

@@ -2,6 +2,7 @@
 // No DOM, no three.js: only shared/physics.js + shared/data.js + shared/rng.js.
 import {LaneBall, Deck, solve, score, LANE, BOARD, SPOTS} from './physics.js';
 import {PEOPLE, BALLS, LINES} from './data.js';
+import {CPU_LINES} from './cpu-lines.js';
 import {rngSigned} from './rng.js';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -136,11 +137,36 @@ export function* cpuThink({charIdx, bag, fresh, pins, oil, level, rng}) {
   const c = PEOPLE[charIdx];
   const errDeg = CPU_AIM_ERROR_DEG[level] ?? CPU_AIM_ERROR_DEG[0];
   if (fresh) {
-    const [b, a, x] = lineFor(charIdx, bag[0]);
+    const line = CPU_LINES[oil?.patternKey]?.[charIdx];
+    const [slot, b, a, x] = line || [0, ...lineFor(charIdx, bag[0])];
     let ang = a;
-    if (level > 0) ang = solve(par(c, {board: b, ang: 0}), BALLS[bag[0]], oil, x, a * c.hand) * c.hand;
+    if (level > 0) ang = solve(par(c, {board: b, ang: 0}), BALLS[bag[slot]], oil, x, a * c.hand) * c.hand;
+    if (level === 2 && line) {
+      // Read the current worn lane. Search the same real pin physics that resolves a player shot.
+      // The seeded execution error below still decides whether the chosen line carries.
+      const boards = [...new Set([b, b - 6, b + 6, 20, 14, 26, 32])].filter(v => v >= 6 && v <= 34);
+      let found = false;
+      for (const board of boards) {
+        for (const target of [x, x + c.hand * .025, x - c.hand * .025]) {
+          const candidate = solve(par(c, {board, ang: 0}), BALLS[bag[slot]], oil, target, 0) * c.hand;
+          if (Math.abs(candidate) > 8) continue;
+          const L = new LaneBall(par(c, {board, ang: candidate}), BALLS[bag[slot]], oil);
+          while (L.d < LANE - .3 && !L.gutter) L.step();
+          yield;
+          if (L.gutter) continue;
+          const D = new Deck(pins, L, c.mass, CPU_POWER);
+          let n = 0; while (!D.step() && n++ < 2000);
+          const strike = D.standing().filter(Boolean).length === 0;
+          D.free();
+          yield;
+          if (strike) { ang = candidate; found = board; break; }
+        }
+        if (found !== false) break;
+      }
+      if (found !== false) return {board: found, ang: ang + rngSigned(rng) * errDeg, ballSlot: slot};
+    }
     ang = clamp(ang, a - 1.5, a + 1.5) + rngSigned(rng) * errDeg;
-    return {board: b, ang, ballSlot: 0};
+    return {board: b, ang, ballSlot: slot};
   }
   const B = BALLS[bag[1]], liveP = pins.filter(Boolean), kp = keyPin(pins);
   let best = null;
