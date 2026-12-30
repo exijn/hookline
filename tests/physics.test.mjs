@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {ready, LaneBall, LANE, BOARD, HALF, FT, solve, ballSpec} from '../shared/physics.js';
+import {ready, LaneBall, LANE, BOARD, HALF, FT, solve, ballSpec, gaugeImpact} from '../shared/physics.js';
 import {newOil, wear, PATTERNS, drawPattern, practicePattern} from '../shared/oil.js';
 import {LOAD_TABLES} from '../shared/oil-loads.js';
 import {makeRng} from '../shared/rng.js';
@@ -166,4 +166,15 @@ test('James can distinguish every ball by hook or breakpoint on Main Street', ()
   });
   for (let i = 0; i < marks.length; i++) for (let j = 0; j < i; j++)
     assert.ok(Math.abs(marks[i].hook - marks[j].hook) >= 1.5 || Math.abs(marks[i].breakpoint - marks[j].breakpoint) >= 1.5, `${j} and ${i}: ${JSON.stringify([marks[j], marks[i]])}`);
+});
+
+test('gauge impact keeps the CPU baseline and follows the nine-box Deck rule', () => {
+  const mass = [.7, .775, .85, .925, 1, 1, 1, 1, 1];
+  const restitution = [.7, .7, .7, .7, .7, .7, .7, .76, .84];
+  for (let i = 0; i <= 8; i++) {
+    assert.ok(Math.abs(gaugeImpact(i).mass - mass[i]) < 1e-12);
+    assert.equal(gaugeImpact(i).restitution, restitution[i]);
+  }
+  assert.throws(() => gaugeImpact(-1), RangeError);
+  assert.throws(() => gaugeImpact(9), RangeError);
 });

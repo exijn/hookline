@@ -298,7 +298,15 @@ function leave(stand) {
   return seen.size < u.length ? `${label} 스플릿` : `${label} 남음`;
 }
 function finish(stand) {
-  const p = me(), before = st.pins.filter(Boolean).length, left = stand.filter(Boolean).length, down = before - left, N = game.N;
+  const p = me();
+  if (game.kind === 'online') {
+    const result = onl.lastResult;
+    if (!result || result.by !== st.cur || (!st.off2 && result.rolls[st.cur].length !== p.rolls.length + 1)) {
+      st.waitingStand = stand; st.mode = 'wait-result'; return;
+    }
+    stand = result.standing;
+  }
+  const before = st.pins.filter(Boolean).length, left = stand.filter(Boolean).length, down = before - left, N = game.N;
   wear(p.oil, st.lane.path); st.stand = stand; st.win = 0; st.rep = 0;
   if (st.off2) {
     p.extra = down; const o = PL[1 - st.cur]; st.next = RACK();
@@ -475,14 +483,15 @@ function tick(dt) {
           const L = st.lane; L.step(); const w = L.w, a = Math.hypot(w.x, w.y, w.z) / HZ;
           if (a) A.ball.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(w.x, w.y, w.z).normalize(), a));
           const k = Math.exp(-L.t * 13); A.ball.position.set(L.x + st.off.x * k, L.y + Math.max(0, st.off.y) * k, -L.d + st.off.z * k);
-          if (!L.gutter && L.d >= LANE - .3) { analyse(p, L); st.deck = new Deck(st.pins, L, c.mass); st.mode = 'deck'; st.first = true; st.t = 0; hud(); }
+          if (!L.gutter && L.d >= LANE - .3) { analyse(p, L); st.deck = new Deck(st.pins, L, c.mass, st.power); st.mode = 'deck'; st.first = true; st.t = 0; hud(); }
           else if (L.d > END + .4) { A.ball.visible = A.blob.visible = false; analyse(p, L); finish(st.pins.map(q => q && [...q])); done = true; }
         } else {
           done = st.deck.step();
           if ((st.rn = (st.rn | 0) + 1) % 4 === 0 && st.rec.length < 100) { const f = q => { const t = q.translation(), r = q.rotation(); return [t.x, t.y, t.z, r.x, r.y, r.z, r.w]; }; st.rec.push([f(st.deck.ball), ...st.deck.pins.map(q => q && f(q))]); }
           for (const [i, j, q] of st.deck.hits.splice(0)) {
-            Sound.hit(j, q.x, st.first, st.lane.speed);
-            if (st.first) { st.first = false; const f = clamp((st.lane.speed - 5) / 4, .4, 1.2); st.stop = .055; st.shake = .05 * f + .01; A.burst({x: (q.x + A.ball.position.x) / 2, y: .13, z: q.z + .06}, 46, 1.7); st.slow = .3; st.slowT = .62; }
+            const feel = .6 + .1 * st.power;
+            Sound.hit(j * (st.first ? feel : 1), q.x, st.first, st.lane.speed);
+            if (st.first) { st.first = false; const f = clamp((st.lane.speed - 5) / 4, .4, 1.2); st.stop = .055; st.shake = (.05 * f + .01) * feel; A.burst({x: (q.x + A.ball.position.x) / 2, y: .13, z: q.z + .06}, 46, 1.7); st.slow = .3; st.slowT = .62; }
             else if (j > 3) A.burst(q, 5, .9);
           }
           if (done) { const s = st.deck.standing(); sync(); st.deck.free(); st.deck = null; finish(s); }
@@ -778,7 +787,7 @@ async function start() {
       return {c, m, bag, b: 0, human: !(game.kind === 'cpu' && k === 1), name: game.kind === 'cpu' ? (k ? `CPU ${nm}` : nm) : (pick[0] === pick[1] && n > 1 ? `${nm} ${k + 1}` : nm), rolls: [], fresh: true, oil: newOil(patternKey), aim: {board: 20, ang: 0}, u: 0, extra: null, throws: 0};
     });
     PL.forEach(p => p.bag.forEach(mat));
-    st.cur = 0; st.off2 = false; st.win = 0; st.cutw = 0; st.after = null; st.deck?.free(); st.deck = null; st.rep = 0; resetPins(); document.body.classList.remove('menu'); $('stage2').style.display = 'none';
+    st.cur = 0; st.off2 = false; st.win = 0; st.cutw = 0; st.after = null; st.waitingStand = null; st.deck?.free(); st.deck = null; st.rep = 0; resetPins(); document.body.classList.remove('menu'); $('stage2').style.display = 'none';
     turn(0); Sound.match();
     loading?.matchDone();
     queueMicrotask(() => announcePattern(patternKey));
@@ -923,7 +932,7 @@ function registerNetHandlers() {
   });
   Net.on('start', onNetStart);
   Net.on('throwInput', onNetThrowInput);
-  Net.on('result', m => { onl.lastResult = m; });
+  Net.on('result', m => { onl.lastResult = m; if (st.waitingStand) { const stand = st.waitingStand; st.waitingStand = null; finish(stand); } });
   Net.on('end', onNetEnd);
   Net.on('resync', onNetResync);
   Net.on('message', m => say(m.text, '', 2600));

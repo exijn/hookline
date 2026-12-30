@@ -31,10 +31,14 @@ export function entry(o,ball,oil){const L=new LaneBall(o,ball,oil);while(L.d<LAN
 export function solve(o,ball,oil,x,a0){let lo=a0-7,hi=a0+7;for(let i=0;i<13;i++){const m=(lo+hi)/2;if(entry({...o,ang:m},ball,oil)>x)hi=m;else lo=m}return(lo+hi)/2}
 // 핀 데크: 공이 1번 핀 30cm 앞에 오면 넘겨받음
 export const DRIVE_DEG=4,DRIVE_MIN=.33;
+export function gaugeImpact(i){
+  if(!Number.isInteger(i)||i<0||i>8)throw new RangeError('gauge box must be 0..8');
+  return {mass:i<4?1-.30*(4-i)/4:1,restitution:i===7?.76:i===8?.84:.70};
+}
 export class Deck{
   // Drive: a ball that comes in straight is deflected by the pins, one that hooks in drives through.
   // Below DRIVE_DEG of entry angle the ball pushes with less weight. Same rule for every bowler and ball.
-  constructor(pins,b,m=6.8){m*=DRIVE_MIN+(1-DRIVE_MIN)*Math.min(1,Math.abs(Math.atan2(b.vx,-b.vz))*180/Math.PI/DRIVE_DEG);const W=this.W=new R.World({x:0,y:-G,z:0});W.timestep=1/HZ;W.integrationParameters.numSolverIterations=8;this.t=0;this.calm=0;this.hits=[];
+  constructor(pins,b,m=6.8,i=4){const impact=gaugeImpact(i);m*=DRIVE_MIN+(1-DRIVE_MIN)*Math.min(1,Math.abs(Math.atan2(b.vx,-b.vz))*180/Math.PI/DRIVE_DEG);m*=impact.mass;const W=this.W=new R.World({x:0,y:-G,z:0});W.timestep=1/HZ;W.integrationParameters.numSolverIterations=8;this.t=0;this.calm=0;this.hits=[];
     const fix=(hx,hy,hz,x,y,z,f=.35,e=0)=>{const q=R.ColliderDesc.cuboid(hx,hy,hz).setTranslation(x,y,z).setFriction(f).setRestitution(e);if(!e)q.setRestitutionCombineRule(R.CoefficientCombineRule.Min);W.createCollider(q)};
     fix(HALF,.1,1.5,0,-.1,-(END-1.5));const gw=9.3*IN,kx=HALF-2.75*IN+12.0625*IN;
     for(const s of[-1,1]){fix(gw/2,.05,1.5,s*(HALF+gw/2),-.14,-(END-1.5));fix(.05,.6,1.6,s*(kx+.05),.4,-(END-.6),.3,.5)}
@@ -42,7 +46,7 @@ export class Deck{
     this.pins=pins.map(p=>{if(!p)return null;const B=W.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(p[0],CG+.0005,p[1]).setCcdEnabled(true).setAdditionalMassProperties(PM,{x:0,y:0,z:0},{x:IT,y:IA,z:IT},{x:0,y:0,z:0,w:1}));
       for(const h of[null,...HULLS])W.createCollider((h?R.ColliderDesc.convexHull(h):R.ColliderDesc.cylinder(.375*IN,1.015*IN).setTranslation(0,-CG+.375*IN,0)).setDensity(0).setFriction(.3).setRestitution(.6),B);return B});
     const I=.343*m*RB*RB;this.ball=W.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(b.x,RB,-b.d).setLinvel(b.vx,0,b.vz).setAngvel(b.w).setCcdEnabled(true).setAdditionalMassProperties(m,{x:0,y:0,z:0},{x:I,y:I,z:I},{x:0,y:0,z:0,w:1}));
-    W.createCollider(R.ColliderDesc.ball(RB).setDensity(0).setFriction(.15).setRestitution(.7),this.ball);this.v=this.pins.map(()=>[0,0,0])}
+    W.createCollider(R.ColliderDesc.ball(RB).setDensity(0).setFriction(.15).setRestitution(impact.restitution),this.ball);this.v=this.pins.map(()=>[0,0,0])}
   step(){this.W.step();this.t+=1/HZ;let mv=0;
     this.pins.forEach((p,i)=>{if(!p)return;const l=p.linvel(),v=this.v[i],j=Math.hypot(l.x-v[0],l.y-v[1],l.z-v[2]);if(j>.45)this.hits.push([i,j,p.translation()]);v[0]=l.x;v[1]=l.y;v[2]=l.z;
       if(p.translation().y>-.05){const a=p.angvel();mv=Math.max(mv,Math.hypot(l.x,l.y,l.z)+.1*Math.hypot(a.x,a.y,a.z))}});

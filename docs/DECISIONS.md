@@ -2,6 +2,11 @@
 
 Format: what was decided, why, how to change it later.
 
+## 2026-12-30 — S2.9 게이지별 핀 충돌
+- 결정: 소유자 요청대로 feature/s2-oil에서 S2.4 다음에 S2.9를 추가하고, 0~3칸은 공의 핀 충돌 질량을 줄이며 7~8칸은 반발계수를 높인다. 4칸은 기존 결과를 유지한다.
+- 이유: 각 선수의 기준 속도에 비해 약한 투구는 핀을 덜 쓰러뜨리고, 센 투구는 무조건 유리하지 않게 한다.
+- 변경 방법: `docs/plan/PHYSICS.md#gauge-impact`의 식과 `shared/physics.js#gaugeImpact`를 함께 조정하고 10명 투구 분포 및 온라인 점수를 다시 측정한다. SV.2 승인 전에는 main에 배포하지 않는다.
+
 ## 2026-12-28 — Handoff zip location
 - What: Used `~/Downloads/hookline-handoff.zip` (found at Phase 0 search time, newest/only match) as the handoff source.
 - Why: It was the only `hookline-handoff*.zip` found in Downloads, Desktop, or the repo.

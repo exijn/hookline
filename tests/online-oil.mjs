@@ -45,6 +45,7 @@ try {
     rolls: __g.PL.map(q => q.rolls), oil: __g.PL.map(q => __g.hashOilOf(q))}));
   const tick = (p, n) => p.evaluate(n => { for (let i = 0; i < n; i++) __g.tick(1 / 60); }, n);
   let done = false, reloaded = false, throws = 0;
+  const boxes = [0, 4, 8], seen = new Set();
   while (!done && throws < 100) {
     const before = await state(a);
     const by = await a.evaluate(() => __g.st.cur);
@@ -54,7 +55,9 @@ try {
     await actor.evaluate(aim => Object.assign(__g.aimOf(__g.PL[__g.st.cur]), aim), {board, ang});
     await a.evaluate(() => { __g.onl.lastResult = null; });
     await b.evaluate(() => { __g.onl.lastResult = null; });
-    await actor.keyboard.down('Space'); await tick(actor, 18 + throws % 4 * 5); await actor.keyboard.up('Space');
+    const box = boxes[throws % boxes.length];
+    await actor.keyboard.down('Space'); await tick(actor, [4, 37, 75][throws % boxes.length]); await actor.keyboard.up('Space');
+    seen.add(box);
     for (let i = 0; i < 2000; i++) {
       const [ma, mb] = await Promise.all([a.evaluate(() => __g.st.mode), b.evaluate(() => __g.st.mode)]);
       const recorded = await a.evaluate(({by, count}) => __g.PL[by].rolls.length > count, {by, count: before.rolls[by].length});
@@ -71,6 +74,9 @@ try {
     throws++;
     const sa = await state(a), sb = await state(b);
     if (JSON.stringify(sa) !== JSON.stringify(sb)) throw new Error(`client oil/score mismatch after throw ${throws}`);
+    const result = await a.evaluate(() => __g.onl.lastResult);
+    if (JSON.stringify(sa.rolls) !== JSON.stringify(result.rolls) || sa.rolls[by].at(-1) !== result.down)
+      throw new Error(`server/client score mismatch at box ${box} after throw ${throws}: client=${JSON.stringify(sa.rolls)}, server=${JSON.stringify(result.rolls)}, down=${result.down}`);
     if (sa.oil[1 - by] !== before.oil[1 - by]) throw new Error(`opponent oil changed after throw ${throws}`);
     const serverHash = await a.evaluate(() => __g.onl.lastResult?.oilHash);
     if (sa.oil[by] !== serverHash) throw new Error(`server oil mismatch after throw ${throws}: by=${by}, client=${sa.oil[by]}, server=${serverHash}, pattern=${sa.pattern}, rolls=${JSON.stringify(sa.rolls)}`);
@@ -81,8 +87,8 @@ try {
       reloaded = true;
     }
   }
-  if (!done || !reloaded) throw new Error(`match incomplete: ${throws} throws, reload ${reloaded}`);
-  console.log(`PASS: one 5-frame online match, ${throws} server/client oil hashes, one reload`);
+  if (!done || !reloaded || seen.size !== 3) throw new Error(`match incomplete: ${throws} throws, reload ${reloaded}, boxes ${[...seen]}`);
+  console.log(`PASS: one 5-frame online match with boxes 0/4/8, ${throws} equal server/client scores and oil hashes, one reload`);
 } finally {
   await browser?.close();
   await server.close();

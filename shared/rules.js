@@ -141,7 +141,7 @@ export function* cpuThink({charIdx, bag, fresh, pins, oil, level, rng}) {
     while (L.d < LANE - .3 && !L.gutter) L.step();
     yield;
     if (L.gutter) continue;
-    const D = new Deck(pins, L, c.mass);
+    const D = new Deck(pins, L, c.mass, CPU_POWER);
     let i = 0, n;
     while (i < 480) { for (let k = 0; k < 12; k++, i++) D.step(); yield; }
     n = liveP.length - D.standing().filter(Boolean).length;

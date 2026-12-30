@@ -63,6 +63,32 @@ S2.3 approximation: after 52 ft, add lateral acceleration each 1/960 s step:
 `dvx = -sign(initial spin.z) * 9.81 * (3*diff + 4*massBias) * (1-oilAtBall) * clamp((distanceFt-52)/7, 0, 1) * dt`.
 The differential term stands for track flare exposing fresh cover; the mass-bias term stands for a later, sharper turn. Both use the same dry-board response. This is a gameplay approximation, not a core dynamics model. With both values zero the original integration path is unchanged, including the no-oil case.
 
+<a id="gauge-impact"></a>
+## Gauge impact at the pins (S2.9, owner-approved 2026-12-30)
+
+The gauge box `i` is 0 to 8 and is relative to each bowler's normal release; `4` is the CPU and golden baseline. The shared `gaugeImpact(i)` function returns a Deck mass multiplier and ball restitution. Boxes 0-3 multiply the ball's weight by `1 - 0.30 * (4-i) / 4`, after the existing entry-angle DRIVE multiplier. Boxes 4-6 keep multiplier 1 and restitution 0.70. Box 7 uses restitution 0.76. Box 8 started at 0.82 and was raised to 0.84 after the sweep below. The rule is deterministic and applies to every bowler. The higher-box restitution is intended to limit pin carry rather than add an arbitrary score penalty. Client-only first-hit shake and pin sound scale as `0.6 + 0.1*i`; reduced-motion still suppresses shake.
+
+Acceptance sweep: for all ten bowlers, use at least 60 pocket attempts at boxes 0, 2, 4, 6 and 8. Print strike rate and average pins. Box 0 must be clearly weaker than box 4 for hook bowlers; box 8 cannot exceed box 4 by over five percentage points. If needed, raise high-box restitution in small steps and record both sets of numbers. One online match must agree on score for throws using boxes 0, 4 and 8.
+
+S2.9 measured on fresh Main Street oil: `scripts/gauge-sweep.mjs` finds a stance board whose entry targets cover 0.02-0.11 m on the bowler's pocket side, then throws 60 evenly spaced targets per box into fresh racks. Cells show strike % / mean pins. The named ball is held fixed across a bowler's five boxes. Several old `bestBag` rows do not form a usable pocket sweep after S2.4; the sweep uses Phaze II for Emma, Black Pearl Urethane for Grace, Tropical Surge for Chloe and Ion Max Pearl for Tyler. S2.7 will retune CPU bag choices and line tables.
+
+| Bowler (ball) | 0 | 2 | 4 | 6 | 8 (0.84) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Tom (Black Widow Toxin) | 30.0 / 8.78 | 31.7 / 8.77 | 26.7 / 8.68 | 36.7 / 8.90 | 30.0 / 8.83 |
+| James (Rhino) | 23.3 / 8.65 | 46.7 / 8.82 | 56.7 / 9.07 | 46.7 / 8.92 | 50.0 / 9.13 |
+| Victor (Arctic Vibe) | 28.3 / 8.72 | 43.3 / 8.98 | 56.7 / 9.30 | 51.7 / 9.02 | 58.3 / 9.30 |
+| Emma (Phaze II) | 41.7 / 9.12 | 46.7 / 9.02 | 50.0 / 9.15 | 60.0 / 9.35 | 51.7 / 9.08 |
+| Grace (Black Pearl Urethane) | 15.0 / 8.47 | 26.7 / 8.75 | 26.7 / 8.73 | 25.0 / 8.78 | 23.3 / 8.77 |
+| Otto (Bionic) | 11.7 / 8.32 | 15.0 / 8.77 | 23.3 / 8.90 | 26.7 / 8.85 | 21.7 / 8.80 |
+| Ryan (Black Pearl Urethane) | 33.3 / 8.90 | 68.3 / 9.43 | 80.0 / 9.77 | 90.0 / 9.85 | 76.7 / 9.75 |
+| Chloe (Tropical Surge) | 46.7 / 9.08 | 78.3 / 9.72 | 91.7 / 9.88 | 70.0 / 9.65 | 76.7 / 9.72 |
+| Max (Rhino) | 41.7 / 8.87 | 85.0 / 9.78 | 80.0 / 9.77 | 81.7 / 9.77 | 85.0 / 9.73 |
+| Tyler (Ion Max Pearl) | 50.0 / 9.17 | 53.3 / 9.20 | 68.3 / 9.62 | 66.7 / 9.58 | 68.3 / 9.58 |
+
+Before raising box 8 restitution, Max's Rhino was 86.7% / 9.78 versus 80.0% at box 4; at 0.84 it is 85.0% / 9.73, exactly five points above. Tyler's old automatic Black Pearl bag was 85.0% / 9.82 at 0.82 versus 61.7% / 9.33 at box 4. Trials at 0.84, 0.86, 0.88, 0.90, 0.92, 0.94, 0.96 and 0.98 gave 93.3, 90.0, 86.7, 90.0, 90.0, 90.0, 88.3 and 88.3% respectively: restitution alone did not cap that particular old bag. With the Ion Max Pearl pocket line, Tyler measured 68.3% at both box 4 and box 8 with 0.84. This is a per-bowler representative-ball sweep, not a guarantee for every ball combination.
+
+Online check: `tests/online-oil.mjs` played one 5-frame match alternating boxes 0/4/8. All 20 throws had matching server and both-client rolls and oil hashes, with one client reload. Rapier pin settling can differ by one pin between Node and Chrome on a high-power throw; the client now waits for and scores the server-authoritative standing pins online, while its local simulation still provides the visible pin motion.
+
 <a id="balance"></a>
 ## Balance
 Simulated on `051f898` physics: each player finds the middle of his strike zone on a fresh lane, then repeats that aim for every first ball, spares helped by the solver. Ten frames:

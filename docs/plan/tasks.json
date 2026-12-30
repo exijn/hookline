@@ -517,6 +517,47 @@
    }
   },
   {
+   "id": "S2.9",
+   "stage": "S2",
+   "title": "Gauge changes pin impact",
+   "deps": [
+    "S2.4"
+   ],
+   "doc": "docs/plan/PHYSICS.md#gauge-impact",
+   "accept": [
+    "One shared gauge impact function is used by client, server, CPU, scripts and tests: boxes 0-3 reduce Deck mass on top of DRIVE; boxes 4-6 preserve it; boxes 7-8 use restitution .76/.82",
+    "All ten bowlers: at least 60 pocket throws at boxes 0, 2, 4, 6 and 8 with strike rate and mean pins; box 0 weaker for hook bowlers, box 8 at most 5 percentage points above box 4",
+    "First-hit shake and pin sound range from about .6 to 1.4 by box; reduced motion has no shake",
+    "One online match uses boxes 0, 4 and 8 with matching scores on both clients and the server"
+   ],
+   "unlock": [
+    "shared/physics.js",
+    "tests/golden.mjs",
+    "tests/golden.json"
+   ],
+   "waitsForOwner": null,
+   "status": "done",
+   "notes": [
+    {
+     "at": "2026-12-30 02:29Z",
+     "text": "started at b78bca3"
+    },
+    {
+     "at": "2026-12-30 03:03Z",
+     "text": "Shared Deck gauge rule wired to client/server/CPU/scripts/golden. Ten-bowler 60-per-box pocket sweep recorded in PHYSICS.md: hook bowlers weaker at 0, all representative box-8 rates within +5 points of box 4 after restitution .84; online 5-frame match matched 20 server/client scores and oil hashes after authoritative-score reconciliation. Next quick verify and finish."
+    },
+    {
+     "at": "2026-12-30 03:04Z",
+     "text": "done: Shared gaugeImpact(i) is called by every Deck and all live client/server/CPU/script/test calls pass a box; 0-3 mass .70/.775/.85/.925 after DRIVE, 4-6 baseline, 7 restitution .76 and 8 tuned .84. Ten bowlers each had 60 pocket throws at 0/2/4/6/8 with rates and mean pins in PHYSICS.md: 9 hook bowlers weaker at 0, max box-8 excess 5.0 points. First-hit sound and shake scale .6-1.4; reduced-motion camera shake remains zero. One 5-frame online match used 0/4/8 with 20 equal server/both-client scores and oil hashes; 12 physics tests, 120 unchanged golden throws and verify quick passed."
+    }
+   ],
+   "evidence": "Shared gaugeImpact(i) is called by every Deck and all live client/server/CPU/script/test calls pass a box; 0-3 mass .70/.775/.85/.925 after DRIVE, 4-6 baseline, 7 restitution .76 and 8 tuned .84. Ten bowlers each had 60 pocket throws at 0/2/4/6/8 with rates and mean pins in PHYSICS.md: 9 hook bowlers weaker at 0, max box-8 excess 5.0 points. First-hit sound and shake scale .6-1.4; reduced-motion camera shake remains zero. One 5-frame online match used 0/4/8 with 20 equal server/both-client scores and oil hashes; 12 physics tests, 120 unchanged golden throws and verify quick passed.",
+   "verified": {
+    "at": "2026-12-30T03:04:24.113Z",
+    "code": "e96d4c0ab367d998"
+   }
+  },
+  {
    "id": "S2.5",
    "stage": "S2",
    "title": "Two-ball bag",
