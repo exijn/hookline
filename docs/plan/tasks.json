@@ -1296,9 +1296,15 @@
    "unlock": [],
    "waitsForOwner": null,
    "status": "todo",
-   "notes": [],
+   "notes": [
+    {
+     "at": "2026-12-30 15:02Z",
+     "text": "Owner authorized before S4.7: Night run 2026-12-30/31: the owner allows S5.3, S5.4, S5.5, S2.6, S2.7, S2.8 and S6.1 now, before SV.2, S3.6, S4.7 and S5.6."
+    }
+   ],
    "evidence": null,
-   "verified": null
+   "verified": null,
+   "earlyBranch": "feature/s5-challenges"
   },
   {
    "id": "S5.4",
@@ -1316,9 +1322,15 @@
    "unlock": [],
    "waitsForOwner": null,
    "status": "todo",
-   "notes": [],
+   "notes": [
+    {
+     "at": "2026-12-30 15:02Z",
+     "text": "Owner authorized before S4.7: Night run 2026-12-30/31: the owner allows S5.3, S5.4, S5.5, S2.6, S2.7, S2.8 and S6.1 now, before SV.2, S3.6, S4.7 and S5.6."
+    }
+   ],
    "evidence": null,
-   "verified": null
+   "verified": null,
+   "earlyBranch": "feature/s5-challenges"
   },
   {
    "id": "S5.5",
@@ -1338,9 +1350,15 @@
    "unlock": [],
    "waitsForOwner": null,
    "status": "todo",
-   "notes": [],
+   "notes": [
+    {
+     "at": "2026-12-30 15:02Z",
+     "text": "Owner authorized before S4.7: Night run 2026-12-30/31: the owner allows S5.3, S5.4, S5.5, S2.6, S2.7, S2.8 and S6.1 now, before SV.2, S3.6, S4.7 and S5.6."
+    }
+   ],
    "evidence": null,
-   "verified": null
+   "verified": null,
+   "earlyBranch": "feature/s5-challenges"
   },
   {
    "id": "S5.6",
@@ -1378,9 +1396,15 @@
    "unlock": [],
    "waitsForOwner": null,
    "status": "todo",
-   "notes": [],
+   "notes": [
+    {
+     "at": "2026-12-30 15:02Z",
+     "text": "Owner authorized before S5.6: Night run 2026-12-30/31: the owner allows S5.3, S5.4, S5.5, S2.6, S2.7, S2.8 and S6.1 now, before SV.2, S3.6, S4.7 and S5.6."
+    }
+   ],
    "evidence": null,
-   "verified": null
+   "verified": null,
+   "earlyBranch": "feature/s6-later"
   },
   {
    "id": "S6.2",
