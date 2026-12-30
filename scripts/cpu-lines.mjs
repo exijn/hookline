@@ -33,7 +33,7 @@ function find(ci, bi) {
     const ang = solve(par(c, {board, ang: 0}), BALLS[bi], oil, c.hand * x, 0) * c.hand;
     if (Math.abs(ang) > 8) continue;
     const aim = {board, ang};
-    if (strike(ci, bi, aim)) return [board, +ang.toFixed(5), +(c.hand * x).toFixed(5)];
+    if (strike(ci, bi, aim)) return [board, +ang.toFixed(12), c.hand * x];
   }
   return null;
 }

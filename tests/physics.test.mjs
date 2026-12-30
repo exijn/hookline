@@ -1,14 +1,30 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {ready, LaneBall, LANE, BOARD, HALF, FT, solve, ballSpec, gaugeImpact, sideShare, SIDE_MAX, SIDE_GAIN} from '../shared/physics.js';
+import {ready, LaneBall, Deck, LANE, BOARD, HALF, FT, solve, ballSpec, gaugeImpact, sideShare, SIDE_MAX, SIDE_GAIN} from '../shared/physics.js';
 import {newOil, wear, PATTERNS, drawPattern, practicePattern} from '../shared/oil.js';
 import {LOAD_TABLES} from '../shared/oil-loads.js';
 import {makeRng} from '../shared/rng.js';
 import {Room, resolveThrow, validatePick, validateThrow} from '../server/rooms.js';
 import {PEOPLE, BALLS, LINES} from '../shared/data.js';
-import {par, bestBag, cpuThink} from '../shared/rules.js';
+import {par, bestBag, cpuThink, freshRack} from '../shared/rules.js';
+import {CPU_LINES} from '../shared/cpu-lines.js';
 
 await ready;
+
+test('the CPU has a fresh strike line for every bowler and oil pattern', () => {
+  for (const pattern of PATTERNS) for (let ci = 0; ci < PEOPLE.length; ci++) {
+    const [slot, board, ang] = CPU_LINES[pattern.key][ci];
+    assert.ok(slot === 0 || slot === 1);
+    const oil = newOil(pattern.key), c = PEOPLE[ci];
+    const L = new LaneBall(par(c, {board, ang}), BALLS[bestBag(ci)[slot]], oil);
+    while (L.d < LANE - .3 && !L.gutter) L.step();
+    assert.equal(L.gutter, 0, `${pattern.key}/${c.id} gutter`);
+    const D = new Deck(freshRack(), L, c.mass, 4);
+    let n = 0; while (!D.step() && n++ < 2000);
+    assert.equal(D.standing().filter(Boolean).length, 0, `${pattern.key}/${c.id} did not strike`);
+    D.free();
+  }
+});
 
 test('two distinct balls in every bag, with server validation and CPU spare slot', () => {
   for (let charIdx = 0; charIdx < PEOPLE.length; charIdx++) {
