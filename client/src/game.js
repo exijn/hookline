@@ -604,7 +604,7 @@ function view() {
   const s = ui.s;
   const st2 = getStage2(); $('stage2').style.display = 'block';
   // Only full-art screens fill the whole window. Player, ball, pause and end show the live 3D scene.
-  $('stage2').style.background = !['title', 'setup', 'online', 'settings'].includes(s) ? '' : 'linear-gradient(#1537b4 50%, #0a1036 50%)';
+  $('stage2').style.background = !['title', 'setup', 'settings'].includes(s) ? '' : 'linear-gradient(#1537b4 50%, #0a1036 50%)';
   if (s === 'settings') {
     renderSettings(st2, {quality: Q, setQuality: q => { auto = false; setQ(q); },
       close: back, logout: () => { if (game.kind === 'online') leaveOnline(); }});
@@ -1043,6 +1043,9 @@ function stage(dt) {
     else { tp.set(-.12, 1.28, 5.7); tl.set(-.12, 1.0, 1.5); fov = 40; }
     A.follow.position.set(1.3, 2.7, 4.4); A.follow.target.position.set(0, 1.15, 1.5);
   }
+  // UI.23: 'online' (login/sign-up/waiting) shows the live hall behind a right-side navy panel
+  // (clear-14's shade rule) - shifted left so the lane stays clear of the form/invite text.
+  else if (s === 'online') { tp.set(-1.6 + Math.sin(t * .12) * .25, 1.2, 4.2); tl.set(-1.6, .75, -10); fov = 32; }
   else { tp.set(Math.sin(t * .12) * 1.1, 1.15 + Math.sin(t * .09) * .2, 3.4); tl.set(0, .5, -10); fov = 34; }
 }
 // -- keyboard: reads key position (event.code), not the character, so it works regardless of 한/영 state

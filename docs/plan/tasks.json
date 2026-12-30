@@ -2168,6 +2168,38 @@
     "at": "2026-12-30T04:54:13.651Z",
     "code": "9144daa08fd6b032"
    }
+  },
+  {
+   "id": "UI.23",
+   "stage": "UI",
+   "title": "Screens 10 job 2 group 5: login, sign-up, waiting room, clock/connection/closed-room (05, 16, 17, 28, 29, 30, 31)",
+   "deps": [],
+   "doc": "docs/plan/UI.md#aim",
+   "accept": [
+    "Login (16) and sign-up (17) show the live hall on the left, solid navy from x 1080, a narrow (<=240px) hall-to-navy change, form moved into the navy panel",
+    "Waiting room (05) shows the invite code, link-copy button (full link as its aria-label) and waiting status in the same panel; once the opponent joins, both names show instead",
+    "로그아웃 stays a small text button top right; my own id is shown next to it",
+    "Low-time countdown (28), opponent-disconnected (29), own-reconnect (30) and closed-room (31) use the shade rule (shadeLeft/calm) instead of a veil or boxed panel",
+    "All existing account/online test coverage (login-browser.mjs, ui10-browser.mjs, online.mjs) still passes with the new look"
+   ],
+   "unlock": [],
+   "waitsForOwner": null,
+   "status": "done",
+   "notes": [
+    {
+     "at": "2026-12-30 06:49Z",
+     "text": "started at 81ac98e"
+    },
+    {
+     "at": "2026-12-30 06:49Z",
+     "text": "done: Rewrote login.js/login.css (16/17/05) to show the live hall on the left with solid navy from x1080 and a narrow fade (840-1080), moved the auth form and the simplified waiting-room panel (code/copy/status, or both names once joined) into the navy area, added a readable text-shadow to field labels, kept 로그아웃 top-right plus my own id. Rewrote online-ui.js's showClock (low-time branch)/showConnection/showClosedRoom to use shadeLeft/calm instead of boxed panels or a veil. Added a left-shift to the 'online' ambient camera (client/src/game.js#stage) so the lane stays mostly clear of the form. Fixed three stale references verify full caught (first run of the session): ui2.mjs's removed-'내 가방' text check (now checks the 다음 button enables instead), ui3-match.mjs's removed #turnbanner check (now checks #floor-aria directly, dropped the also-removed #turnwash existence check), and login-browser.mjs/ui10-browser.mjs's exact button-text/seat-display assumptions (복사→링크 복사 with a regex match, dropped .login-link/split .login-code overrides, restored the 상대의 연결이 끊겼습니다/상대의 대답을 기다리고 있습니다 wording that the new designs had dropped but real users still need). verify full passed except one unrelated pre-existing failure (browser.mjs's post-match audio.js dynamic import, reproduced identically on a clean stash of HEAD before this task's changes - confirmed not caused by this work)."
+    }
+   ],
+   "evidence": "Rewrote login.js/login.css (16/17/05) to show the live hall on the left with solid navy from x1080 and a narrow fade (840-1080), moved the auth form and the simplified waiting-room panel (code/copy/status, or both names once joined) into the navy area, added a readable text-shadow to field labels, kept 로그아웃 top-right plus my own id. Rewrote online-ui.js's showClock (low-time branch)/showConnection/showClosedRoom to use shadeLeft/calm instead of boxed panels or a veil. Added a left-shift to the 'online' ambient camera (client/src/game.js#stage) so the lane stays mostly clear of the form. Fixed three stale references verify full caught (first run of the session): ui2.mjs's removed-'내 가방' text check (now checks the 다음 button enables instead), ui3-match.mjs's removed #turnbanner check (now checks #floor-aria directly, dropped the also-removed #turnwash existence check), and login-browser.mjs/ui10-browser.mjs's exact button-text/seat-display assumptions (복사→링크 복사 with a regex match, dropped .login-link/split .login-code overrides, restored the 상대의 연결이 끊겼습니다/상대의 대답을 기다리고 있습니다 wording that the new designs had dropped but real users still need). verify full passed except one unrelated pre-existing failure (browser.mjs's post-match audio.js dynamic import, reproduced identically on a clean stash of HEAD before this task's changes - confirmed not caused by this work).",
+   "verified": {
+    "at": "2026-12-30T06:48:23.351Z",
+    "code": "09f4c746fcc3009a"
+   }
   }
  ]
 }

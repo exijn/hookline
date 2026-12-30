@@ -1,5 +1,5 @@
 import './login.css';
-import {ballSvg, headerHTML, icon, pinArtwork, BLU, NV, RED, WH, YEL} from './ui.js';
+import {headerHTML, icon, BLU, NV, RED, WH} from './ui.js';
 
 const unavailable = '지금은 온라인 대결을 할 수 없습니다.';
 const roomErrors = {
@@ -47,32 +47,15 @@ const para = (w, h, s, c, opacity = 1, border = 'none', stroke = 0) =>
 const label = (s, x, y, cls = '') =>
   `<span class="login-text ${cls}" style="${pos(x, y)}">${s}</span>`;
 
+// clear-14's shade rule for login/sign-up/waiting: the live hall keeps its own colours on the left:
+// solid navy only from x 1080, and the change from hall to navy is at most 240px wide (840 to 1080).
 function backdrop() {
-  // Oversized (coverSvg) so the stripe/floor art still reaches the edges at wider-than-16:9 windows,
-  // not just the plain blue/dark base fills - same owner complaint the full-width.patch fixed for
-  // match-screens.js's covers.
-  let stripes = '<rect x="-1440" y="-810" width="4320" height="2430" fill="#1537b4"/>';
-  const colors = ['#1b45d0', '#10298c', '#d8382b'];
-  for (let x = -2025, i = 0; x < 3465; x += 92, i++) {
-    const w = i % 3 === 2 ? 14 : 46;
-    stripes += `<path d="M${x + 405} 0h${w}L${x + w} 810H${x}Z" fill="${colors[i % 3]}"/>`;
-  }
-  return coverSvg(stripes + `<path d="M-1440 560H2880V2430H-1440Z" fill="#0a1036"/>
-    <path d="M560 560H880L1230 810H210Z" fill="#d99a4e"/>
-    <path d="M640 560H672L466 810H338ZM768 560H800L1102 810H974Z" fill="#c9873b"/>
-    <path d="M544 560H560L210 810H150ZM880 560H896L1290 810H1230Z" fill="#05081f"/>
-    <path d="M-1440 560H2880" stroke="${NV}" stroke-width="14"/>
-    <path d="M-1440 569H2880" stroke="${RED}" stroke-width="5"/>`);
+  return coverSvg(`<defs><linearGradient id="loginFade" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="${NV}" stop-opacity="0"/><stop offset="1" stop-color="${NV}" stop-opacity="1"/>
+    </linearGradient></defs>
+    <rect x="840" y="-810" width="240" height="2430" fill="url(#loginFade)"/>
+    <rect x="1080" y="-810" width="3240" height="2430" fill="${NV}"/>`);
 }
-
-const headerArt = svg(1440, 84, `<path d="M0 0H1440V60H560L536 84H0Z" fill="${NV}" fill-opacity=".9"/>
-  <path d="M0 82H536L560 58H1440" stroke="${RED}" stroke-width="4"/>`);
-const cardArt = svg(790, 512, `<path d="M10 14H790V512H40L10 482Z" fill="#050a26" fill-opacity=".6"/>
-  <path d="M0 0H780V498H30L0 468Z" fill="${WH}"/>
-  <path d="M0 0H250V498H30L0 468Z" fill="${BLU}"/>
-  <path d="M40 0H100L0 170V68ZM170 0H230L0 392V290ZM250 86V188L68 498H30L14 486Z" fill="#10298c"/>
-  <path d="M250 0H258V498H250Z" fill="${YEL}"/>
-  ${pinArtwork(82, 250, .42, -16)}${pinArtwork(178, 262, .36, 18)}`);
 
 function button({id, x, y, w, h, text, color, size, submit = false}) {
   const light = submit ? svg(w - 24, h * .42, para(w - 24, h * .42, 8, WH, .14), 12, 4) : '';
@@ -101,8 +84,7 @@ function field(name, text, y, hint, signup) {
 }
 
 function auth(root, actions, signup = false, id = '') {
-  root.innerHTML = `<section class="login-card" aria-label="선수 카드">
-    ${cardArt}<div class="login-ball">${ballSvg(4, 104)}</div>${label('선수 카드', 125, 60, 'login-display')}
+  root.innerHTML = `<section class="login-card" aria-label="${signup ? '회원가입' : '로그인'}">
     ${['로그인', '회원가입'].map((name, i) => {
       const active = Boolean(i) === signup;
       return `<button class="login-tab" type="button" data-signup="${i}" aria-pressed="${active}" style="left:${292 + i * 220}px">
@@ -171,38 +153,30 @@ function auth(root, actions, signup = false, id = '') {
   };
 }
 
-const ticketArt = svg(640, 412, `<path d="M10 14H640V226A22 22 0 0 0 640 270V412H10V270A22 22 0 0 0 10 226Z" fill="#050a26" fill-opacity=".6"/>
-  <path d="M0 0H630V212A22 22 0 0 0 630 256V398H0V256A22 22 0 0 0 0 212Z" fill="${WH}"/>
-  <path d="M0 0H630V72H0Z" fill="${RED}"/>
-  <path d="M34 234H596" stroke="${NV}" stroke-opacity=".35" stroke-width="3" stroke-dasharray="10 9"/>
-  ${pinArtwork(560, 38, .09, 18, 0)}${pinArtwork(590, 38, .09, -14, 0)}`);
-
-function seat(x, name, photo, ready) {
-  return `<div class="login-seat" style="left:${x}px">
-    ${svg(304, 96, para(304, 96, 20, NV, .95, ready ? YEL : '#3f63e0', 3))}
-    ${ready ? `<img src="/char/${photo}_p.jpg" alt="">` : svg(100, 84, para(100, 84, 18, BLU, .35), 8, 6) + label('?', 58, 49, 'login-question')}
-    ${label('', 124, 36, 'login-seat-name' + (name ? '' : ' empty'))}
-    ${label(ready ? '준비 끝' : '기다리는 중', 120, 66, 'login-seat-state' + (ready ? ' ready' : ''))}
-  </div>`;
-}
+const waitDots = (x, y) => [0, 1, 2].map(i =>
+  svg(14, 14, `<circle cx="7" cy="7" r="7" fill="${WH}" fill-opacity="${[1, .55, .25][i]}"/>`, x + i * 22, y)).join('');
 
 function waiting(root, state, actions) {
+  // Once the opponent has joined (waiting-start) the invite code is moot - show both names and
+  // that the match is about to begin instead (no approved picture for this brief hand-off moment).
+  if (state.opponentName) {
+    root.innerHTML = `
+      ${label('상대가 들어왔습니다', 764, 230, 'login-wait')}
+      ${label(state.id, 764, 306, 'login-code left')}
+      ${label('VS', 764, 366, 'login-vs')}
+      ${label(state.opponentName, 764, 426, 'login-code left')}`;
+    addLogout(root, state, actions, false);
+    return;
+  }
   const link = new URL('/r/' + state.code, location.href);
-  root.innerHTML = `<div class="login-ticket">
-    ${ticketArt}${label('초대장', 34, 36, 'login-display left')}
-    ${[...state.code].map((c, i) => svg(126, 112, para(126, 112, 18, NV), 86 + i * 114, 96) + label(c, 149 + i * 114, 153, 'login-code')).join('')}
-    ${label('이 링크를 친구에게 보내 주세요', 315, 282, 'login-invite-help')}
-    ${svg(390, 56, para(390, 56, 14, '#e6ebff'), 60, 308)}
-    ${label('', 84, 336, 'login-link')}
-    ${button({id: 'login-copy', x: 444, y: 308, w: 128, h: 56, text: '복사', color: BLU, size: 21})}
-    <span class="login-copy-status" role="status"></span>
-  </div>
-  ${seat(410, state.id, state.photo, true)}
-  ${seat(726, state.opponentName, state.photo, false)}`;
-  const ids = root.querySelectorAll('.login-seat-name');
-  ids[0].textContent = state.id;
-  ids[1].textContent = state.opponentName || '상대';
-  root.querySelector('.login-link').textContent = link.host + link.pathname;
+  root.innerHTML = `
+    ${label('초대 코드', 764, 230, 'login-invite-label')}
+    ${label(state.code, 764, 306, 'login-code left')}
+    ${button({id: 'login-copy', x: 764, y: 398, w: 236, h: 60, text: '링크 복사', color: RED, size: 21})}
+    ${label('상대를 기다리는 중', 764, 494, 'login-wait')}
+    ${waitDots(764 + '상대를 기다리는 중'.length * 17 + 16, 487)}
+    <span class="login-copy-status" role="status"></span>`;
+  root.querySelector('#login-copy').setAttribute('aria-label', '링크 복사: ' + link.href);
   const status = root.querySelector('.login-copy-status');
   root.querySelector('#login-copy').onclick = async () => {
     try {
@@ -215,8 +189,9 @@ function waiting(root, state, actions) {
   addLogout(root, state, actions);
 }
 
-function addLogout(root, state, actions) {
+function addLogout(root, state, actions, showId = true) {
   if (!state.id) return;
+  if (showId) root.insertAdjacentHTML('beforeend', `<span class="login-text login-id">${state.id}</span>`);
   const logout = document.createElement('button');
   logout.className = 'login-logout';
   logout.textContent = '로그아웃';
@@ -242,7 +217,7 @@ function addLogout(root, state, actions) {
 }
 
 export function renderOnline(stage, state, actions) {
-  stage.innerHTML = `<section class="login-screen">${backdrop()}${headerArt}
+  stage.innerHTML = `<section class="login-screen">${backdrop()}
     ${headerHTML({title: '온라인 대결', backId: 'login-back'})}<div class="login-content"></div></section>`;
   const back = stage.querySelector('#login-back');
   back.insertAdjacentHTML('afterbegin', svg(56, 46, para(56, 46, 12, BLU)));

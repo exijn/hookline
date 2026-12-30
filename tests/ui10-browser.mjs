@@ -70,7 +70,8 @@ try {
   await a.keyboard.press('ArrowRight');
   if (shotDir) {
     const actualDeadline = await a.evaluate(() => {
-      document.getElementById('turnbanner').style.opacity = '0';
+      document.getElementById('turnwash').style.opacity = '0';
+      __g.hideFloorText();
       return __g.onl.clock.deadline;
     });
     await a.evaluate(() => { __g.onl.clock.deadline = performance.now() + 14000; __g.tick(.016); });

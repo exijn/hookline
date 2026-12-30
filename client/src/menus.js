@@ -114,7 +114,7 @@ function vs(stage, a, b) {
 // share the remaining width evenly. select is omitted for the passive opponent-draw reveal.
 function pstrip(stage, cur, y, h, W, big, dim, select) {
   const n = (W - big) / (PEOPLE.length - 1);
-  let x = -14;
+  let x = 0;
   PEOPLE.forEach((player, i) => {
     const c = i === cur, w = (c ? big : n) + h * .12 - 4, H = c ? h * 1.22 : h;
     const g = K.g(stage, player.n, x, y + h - H, w, H);

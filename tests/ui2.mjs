@@ -72,7 +72,9 @@ try {
     if (await stage.getByRole('button', {name: '맥스'}).count()) await page.locator('#s2next').click();
     await stage.getByRole('button', {name: '캔디팝'}).click();
     await geometry(page, '03 ' + width);
-    assert.equal(await stage.locator('[data-part="내 가방"]').getByText(/3 \/ 3/).count(), 1);
+    // UI.19: the "내 가방" n/3 panel is gone (hookline-screens-10's simpler picture) - the bag
+    // auto-filling to a valid 3/3 set is now checked through the 다음 button staying enabled.
+    assert.equal(await page.locator('#s2next').isDisabled(), false);
     if (save) await capture(page, '03');
     await page.locator('#s2next').click();
     await geometry(page, '04 ' + width);
