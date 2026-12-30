@@ -2016,6 +2016,10 @@
     {
      "at": "2026-12-30 01:32Z",
      "text": "done: Floor text in 3D for screens 06 (bowler name on approach), 10 (pin count) and 21 (거터), all in front of/left of the bowler matching screens/06,10,21.jpg; #floor-aria aria-live text kept; behaviour/keys unchanged. verify quick passed (66s)."
+    },
+    {
+     "at": "2026-12-30 01:41Z",
+     "text": "Deployed via automatic deploy (push 059dda2..83fcc03). gh run watch: build 1m7s + publish 2m43s, both green. healthz ok, rooms:0."
     }
    ],
    "evidence": "Floor text in 3D for screens 06 (bowler name on approach), 10 (pin count) and 21 (거터), all in front of/left of the bowler matching screens/06,10,21.jpg; #floor-aria aria-live text kept; behaviour/keys unchanged. verify quick passed (66s).",
