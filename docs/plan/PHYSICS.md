@@ -12,6 +12,14 @@ Target: one grid, 39 boards x 61 ft, value = oil amount, read by the one `LaneBa
 
 One of ten real patterns is drawn uniformly at match start from the match seed (online, the server draws it). A rematch never repeats the previous pattern. Practice mode lets the player choose. Randomness is only in this one draw; ball and pin physics stay deterministic. In MODES.md each of the ten challenge opponents owns one pattern.
 
+### Status (feature/s2-oil, 2026-12-30) - in progress, not finished, not merged
+- `shared/oil.js` (new): one 39x61 oil-amount grid, `newOil(key)`/`wear()`/`drawPattern(rng, exclude)`/the ten `PATTERNS`. `shared/physics.js`'s `LaneBall#mu()` now reads it directly (`newOil`/`wear`/`DRY` removed from physics.js) - one grid, one `LaneBall`, no second copy of the physics or of `cpuThink` (`shared/rules.js` untouched - it already only talks to `LaneBall`/`Deck` through the grid, not the grid's own shape).
+- Only Main Street V2 (`mainstreet`) is built from its real board-by-board load table (see below). The other nine are shaped from length/volume/ratio only (`approximated: true` in `PATTERNS`) - reading all nine remaining PDFs in full was not finished in this pass, same gap PHYSICS.md already flagged before this branch existed.
+- Wear/carry-down implemented and unit-tested (`tests/physics.test.mjs`); `tests/golden.json` regenerated against the new grid (`node tests/golden.mjs save`).
+- Pattern draw wired: `client/src/game.js#start()` draws uniformly from `game.rng` with no-repeat (`lastPatternKey`, mirrors `lastOpponent`'s own pattern); `server/index.js#startMatch()` draws server-side (`Room#lastPatternKey`) and broadcasts it (`{t:'start', pattern}`); the client's `onNetStart` reads `m.pattern`.
+- Still missing: a setup-screen picker for practice mode to actually choose a pattern (the `game.pattern` override hook exists in `start()`, nothing sets it yet); S2.2's own per-player-lane acceptance items (pattern name/length shown before the match; reconnect/extra-frames checked) aren't separately verified; `client/src/game.js#drawOil()`/`laneStateDataUrl()` were updated for the new grid format but not re-captured against the design.
+- `tests/online.mjs` fails at its reconnect-after-reload step on this branch - confirmed via a separate worktree that the same failure already reproduces on unmodified `main`, unrelated to this work.
+
 | Pattern | Length ft | Volume mL | Ratio |
 | --- | --- | --- | --- |
 | Kegel Main Street V2 | 41 | 24.35 | 12.5 |

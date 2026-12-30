@@ -8,7 +8,7 @@ import {
   createRoom, getRoom, sweepIdleRooms, roomCount, validateThrow, validatePick, resolveThrow, matchOver, totals,
   randToken, releaseIpSlot, hasActiveMatch, TURN_SECONDS, RECONNECT_SECONDS, MAX_MSG_BYTES, MAX_MSGS_PER_10S
 } from './rooms.js';
-import {newOil} from '../shared/physics.js';
+import {newOil, drawPattern} from '../shared/oil.js';
 import {freshRack, PROTOCOL, CPU_POWER} from '../shared/rules.js';
 import {createAccounts, clientIp} from './accounts.js';
 
@@ -170,9 +170,11 @@ function startMatch(room) {
   if (!room.bothPicked() || !room.bothConnected() || room.players.some(p => p.left)) return; // defensive: never start without two valid, legal picks
   room.end = null; room.matchId = randToken();
   room.phase = 'playing'; room.off2 = false; room.cur = 0; room.pins = freshRack();
-  room.players.forEach(p => { p.oil = newOil(); p.rolls = []; p.fresh = true; p.extra = null; p.throws = 0; p.lastAim = null; p.ready = false; p.misses = 0; p.rematchWanted = false; });
+  // S2.1 (in progress): the server draws the pattern online - uniformly, never the room's last one.
+  room.patternKey = drawPattern(Math.random, room.lastPatternKey); room.lastPatternKey = room.patternKey;
+  room.players.forEach(p => { p.oil = newOil(room.patternKey); p.rolls = []; p.fresh = true; p.extra = null; p.throws = 0; p.lastAim = null; p.ready = false; p.misses = 0; p.rematchWanted = false; });
   room.touch();
-  room.broadcast({t: 'start', N: room.N, players: room.players.map(p => ({name: p.name, charIdx: p.charIdx, bag: p.bag})), cur: room.cur, pins: room.pins});
+  room.broadcast({t: 'start', N: room.N, pattern: room.patternKey, players: room.players.map(p => ({name: p.name, charIdx: p.charIdx, bag: p.bag})), cur: room.cur, pins: room.pins});
   armTurn(room);
 }
 

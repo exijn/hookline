@@ -10,7 +10,7 @@ export const omega=(rpm,rot,tilt)=>{const w=rpm*Math.PI/30,a=rot*Math.PI/180,t=t
 // 레인 위의 공: 오일과 마른 구간의 마찰을 직접 계산
 export class LaneBall{
   constructor(o,ball,oil){this.oil=oil;const a=o.ang*Math.PI/180;Object.assign(this,{x:o.x,d:0,y:RB,vx:o.v*Math.sin(a),vz:-o.v*Math.cos(a),w:omega(o.rpm,o.rot,o.tilt),b:ball,I:(ball.rg*IN/RB)**2,gutter:0,t:0,path:[]})}
-  mu(d){const a=40*FT,b=44*FT,c=this.b,o=this.oil;if(o&&d<a){const f=Math.max(0,Math.min(37.99,19-this.x/BOARD)),i=f|0,r=(d/FT|0)*39+i,w=o[r]+(o[r+1]-o[r])*(f-i);return c.muO+(c.muD-c.muO)*w}return d<a?c.muO:d>b?c.muD:c.muO+(c.muD-c.muO)*(d-a)/(b-a)}
+  mu(d){const c=this.b,o=this.oil;if(!o)return c.muD;const f=Math.max(0,Math.min(37.99,19-this.x/BOARD)),i=f|0,r=Math.min(59,d/FT|0)*39+i,w=o[r]+(o[r+1]-o[r])*(f-i);return c.muD+(c.muO-c.muD)*w}
   step(){const dt=1/960,w=this.w;for(let i=0;i<4;i++){
     if(!this.gutter){const sx=this.vx+w.z*RB,sz=this.vz-w.x*RB,s=Math.hypot(sx,sz);
       if(s>.02){const f=this.mu(this.d)*G,fx=-f*sx/s,fz=-f*sz/s;this.vx+=fx*this.b.lat*dt;this.vz+=fz*dt;w.x-=fz/(this.I*RB)*dt;w.z+=fx/(this.I*RB)*dt}
@@ -20,9 +20,7 @@ export class LaneBall{
     if(!this.path.length||this.d-this.path.at(-1)[1]>.15)this.path.push([this.x,this.d])}
   get speed(){return Math.hypot(this.vx,this.vz)}
 }
-// 레인 변화: 공이 지나간 자리의 오일이 늘 같은 비율로 마른다
-export const newOil=()=>new Float32Array(39*41),DRY=.004;
-export function wear(oil,path){let last=-1;for(const[x,d]of path){const r=d/FT|0;if(r>=40||r===last||Math.abs(x)>HALF)continue;last=r;const f=19-x/BOARD;for(let b=0;b<39;b++){const q=Math.abs(b-f);if(q<2.5){const i=r*39+b;oil[i]=1-(1-oil[i])*(1-DRY*(1-q/2.5)*1.6)}}}}
+// 레인 변화(오일 양·wear·카드리다운)는 shared/oil.js로 옮김 - S2.1, docs/plan/PHYSICS.md#oil
 // 핀 앞까지만 굴려 닿는 위치를 구한다
 export function entry(o,ball,oil){const L=new LaneBall(o,ball,oil);while(L.d<LANE-.3){L.step();if(L.gutter)return L.gutter*9;if(L.t>9)return 9}return L.x+L.vx/-L.vz*.2}
 export function solve(o,ball,oil,x,a0){let lo=a0-7,hi=a0+7;for(let i=0;i<13;i++){const m=(lo+hi)/2;if(entry({...o,ang:m},ball,oil)>x)hi=m;else lo=m}return(lo+hi)/2}

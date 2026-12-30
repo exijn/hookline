@@ -3,7 +3,8 @@
 // spot, same ball every time, never touching Q/arrows - "just presses Space") scores below the easy
 // CPU. Uses the same character (james) and game length (10 frames) as scripts/simulate.mjs's easy-CPU
 // number, so the two are directly comparable.
-import {ready, LaneBall, Deck, newOil, wear, LANE} from '../shared/physics.js';
+import {ready, LaneBall, Deck, LANE} from '../shared/physics.js';
+import {newOil, wear} from '../shared/oil.js';
 import {PEOPLE, BALLS} from '../shared/data.js';
 import {bestBag, par, frameAdvance, freshRack, total} from '../shared/rules.js';
 
@@ -14,7 +15,7 @@ const NEUTRAL = {board: 20, ang: 0};
 function playNeutralGame(charIdx, N = 10) {
   const char = PEOPLE[charIdx];
   const bag = bestBag(charIdx); // same ball the whole game - a no-adjustment player never presses Q either
-  let oil = newOil();
+  let oil = newOil('mainstreet');
   let rolls = [];
   let fresh = true;
   let pins = freshRack();

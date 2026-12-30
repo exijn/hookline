@@ -3,7 +3,8 @@ import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
-import {ready, LaneBall, Deck, score, HZ, LANE, BOARD, RB, CG, END, SPOTS, newOil, wear, HALF, FT} from '../../shared/physics.js';
+import {ready, LaneBall, Deck, score, HZ, LANE, BOARD, RB, CG, END, SPOTS, HALF, FT} from '../../shared/physics.js';
+import {newOil, wear, drawPattern, PATTERNS} from '../../shared/oil.js';
 import {build} from './scene.js';
 import {PEOPLE, BALLS} from '../../shared/data.js';
 import {person} from './people.js';
@@ -173,11 +174,13 @@ function guideInit() {
   oilC = document.createElement('canvas'); oilC.width = 39; oilC.height = 60; const tx = new T.CanvasTexture(oilC);
   oilM = new T.Mesh(new T.PlaneGeometry(2 * HALF, LANE).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({map: tx, transparent: true, depthWrite: false})); oilM.position.set(0, .003, -LANE / 2); oilM.visible = false; oilM.renderOrder = 1; A.aim.add(oilM);
 }
+// S2.1 (in progress): the grid is now oil AMOUNT directly (1 = oiled, 0 = dry), 39x61 over the
+// full lane - no more fixed 40ft cutoff, every pattern's own real length shows through here.
 function drawOil() {
   const p = me(), c = oilC.getContext('2d'), im = c.createImageData(39, 60);
   for (let r = 0; r < 60; r++) for (let b = 0; b < 39; b++) {
-    const d = 59 - r, o = d < 40 ? 1 - p.oil[d * 39 + b] * 3.2 : 0, i = (r * 39 + (38 - b)) * 4, k = clamp(o, 0, 1);
-    im.data[i] = k > .0 ? 40 + 200 * (1 - k) : 120; im.data[i + 1] = 120 + 30 * k; im.data[i + 2] = 60 + 195 * k; im.data[i + 3] = d < 40 ? 130 : 60;
+    const d = 59 - r, k = clamp(p.oil[d * 39 + b], 0, 1), i = (r * 39 + (38 - b)) * 4;
+    im.data[i] = k > 0 ? 40 + 200 * (1 - k) : 120; im.data[i + 1] = 120 + 30 * k; im.data[i + 2] = 60 + 195 * k; im.data[i + 3] = 170;
   }
   c.putImageData(im, 0, 0); oilM.material.map.needsUpdate = true;
 }
@@ -188,7 +191,7 @@ function laneStateDataUrl(p) {
   const c = laneStateCanvas ??= document.createElement('canvas'); c.width = 39; c.height = 60;
   const ctx = c.getContext('2d'), im = ctx.createImageData(39, 60);
   for (let r = 0; r < 60; r++) for (let b = 0; b < 39; b++) {
-    const d = 59 - r, o = d < 40 ? 1 - p.oil[d * 39 + b] * 3.2 : 0, i = (r * 39 + (38 - b)) * 4, k = clamp(o, 0, 1);
+    const d = 59 - r, k = clamp(p.oil[d * 39 + b], 0, 1), i = (r * 39 + (38 - b)) * 4;
     im.data[i] = k > 0 ? 40 + 200 * (1 - k) : 120; im.data[i + 1] = 120 + 30 * k; im.data[i + 2] = 60 + 195 * k; im.data[i + 3] = 255;
   }
   ctx.putImageData(im, 0, 0);
@@ -648,7 +651,7 @@ function resume() {
   if (game.kind === 'online' && st.mode === 'aim' && !playQueuedThrow() && me().human) Net.send({t: 'aimReady'});
   hud();
 }
-let loadAttempt = 0, lastOpponent = null;
+let loadAttempt = 0, lastOpponent = null, lastPatternKey = null;
 // Screen 18 (design.js#18): ~1.2s reveal, Space/click/뒤로 skip it, reduced motion shows the result
 // at once. Model loading itself is the existing matchBegin/boot overlay's job (never an empty lane),
 // not this screen's - by the time it resolves, pick[1] is already final for start()'s own loading.
@@ -683,13 +686,17 @@ async function start() {
     }
     hideAll(); await Promise.resolve();
     if (attempt !== loadAttempt) return;
+    game.seed = (Date.now() ^ (Math.random() * 0xffffffff)) >>> 0; game.rng = makeRng(game.seed);
+    // S2.1 (in progress): one pattern drawn uniformly at match start, never the last match's
+    // (rematch); practice mode lets the player choose instead (game.pattern set from #setup).
+    const patternKey = game.kind === 'solo' && game.pattern ? game.pattern : drawPattern(game.rng, lastPatternKey);
+    lastPatternKey = patternKey; game.patternKey = patternKey;
     PL = ms.map((m, k) => {
       const c = pick[k], bag = game.kind === 'cpu' && k === 1 ? bestBag(c) : [...(bags[k] || bestBag(c))], nm = PEOPLE[c].n;
-      return {c, m, bag, b: 0, human: !(game.kind === 'cpu' && k === 1), name: game.kind === 'cpu' ? (k ? `CPU ${nm}` : nm) : (pick[0] === pick[1] && n > 1 ? `${nm} ${k + 1}` : nm), rolls: [], fresh: true, oil: newOil(), aim: {board: 20, ang: 0}, u: 0, extra: null, throws: 0};
+      return {c, m, bag, b: 0, human: !(game.kind === 'cpu' && k === 1), name: game.kind === 'cpu' ? (k ? `CPU ${nm}` : nm) : (pick[0] === pick[1] && n > 1 ? `${nm} ${k + 1}` : nm), rolls: [], fresh: true, oil: newOil(patternKey), aim: {board: 20, ang: 0}, u: 0, extra: null, throws: 0};
     });
     PL.forEach(p => p.bag.forEach(mat));
     st.cur = 0; st.off2 = false; st.win = 0; st.cutw = 0; st.after = null; st.deck?.free(); st.deck = null; st.rep = 0; resetPins(); document.body.classList.remove('menu'); $('stage2').style.display = 'none';
-    game.seed = (Date.now() ^ (Math.random() * 0xffffffff)) >>> 0; game.rng = makeRng(game.seed);
     turn(0);
     loading?.matchDone();
     if (game.kind === 'solo') say('연습 모드', '화살표로 조준하고 Space로 던지세요. 결과를 보고 다음 투구를 고쳐 보세요.', 3400);
@@ -884,9 +891,12 @@ async function onNetStart(m) {
   const ms = await Promise.all(m.players.map((pl, i) => getModel(pl.charIdx, m.players[0].charIdx === m.players[1].charIdx && i === 1)));
   if (onl !== session) return;
   hideAll(); await Promise.resolve();
+  // S2.1 (in progress): the server is supposed to draw the pattern and send it as m.pattern - not
+  // wired server-side yet on this branch, so this falls back to Main Street V2 until it is.
+  const patternKey = m.pattern || 'mainstreet'; game.patternKey = patternKey;
   PL = m.players.map((pl, i) => ({
     c: pl.charIdx, m: ms[i], bag: pl.bag, b: 0, human: i === onl.you, net: i !== onl.you, name: pl.name,
-    rolls: [], fresh: true, oil: newOil(), aim: {board: 20, ang: 0}, u: 0, extra: null, throws: 0
+    rolls: [], fresh: true, oil: newOil(patternKey), aim: {board: 20, ang: 0}, u: 0, extra: null, throws: 0
   }));
   PL.forEach(p => p.bag.forEach(mat));
   game.N = m.N; st.off2 = false; st.win = 0; st.cutw = 0; st.after = null; st.deck?.free(); st.deck = null; st.rep = 0; pendingThrows = [];

@@ -2,7 +2,8 @@
 // Headless CPU-vs-lane simulation used to tune CPU_AIM_ERROR_DEG/CPU_SPARE_BREADTH in shared/rules.js
 // against the target average 10-frame scores in handoff/KICKOFF.md:
 //   easy 110-130, normal 150-170, hard 190-215 (30+ simulated games per level).
-import {ready, LaneBall, Deck, newOil, wear, LANE} from '../shared/physics.js';
+import {ready, LaneBall, Deck, LANE} from '../shared/physics.js';
+import {newOil, wear} from '../shared/oil.js';
 import {PEOPLE, BALLS, LEVEL} from '../shared/data.js';
 import {bestBag, par, cpuThink, frameAdvance, freshRack, total} from '../shared/rules.js';
 import {makeRng} from '../shared/rng.js';
@@ -12,7 +13,7 @@ await ready;
 function playGame(charIdx, level, rng, N = 10) {
   const char = PEOPLE[charIdx];
   const bag = bestBag(charIdx);
-  let oil = newOil();
+  let oil = newOil('mainstreet');
   let rolls = [];
   let fresh = true;
   let pins = freshRack();

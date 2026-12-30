@@ -1,7 +1,8 @@
 // In-memory room/match state. The server is authoritative: every throw is re-simulated here with
 // the exact same shared/physics.js + shared/rules.js code the client uses, from the thrower's
 // inputs alone - pin counts, score and the oil grid are never trusted from a client.
-import {ready, LaneBall, Deck, newOil, wear, score, LANE} from '../shared/physics.js';
+import {ready, LaneBall, Deck, score, LANE} from '../shared/physics.js';
+import {wear} from '../shared/oil.js';
 import {PEOPLE, BALLS} from '../shared/data.js';
 import {par, powerOf, frameAdvance, freshRack, total, hashOil} from '../shared/rules.js';
 import {randomBytes} from 'node:crypto';
@@ -56,6 +57,7 @@ export class Room {
     this.end = null;
     this.createdAt = Date.now();
     this.lastActivity = Date.now();
+    this.patternKey = null; this.lastPatternKey = null; // S2.1 (in progress): drawn once per match, never repeated on a rematch
   }
   touch() { this.lastActivity = Date.now(); }
   other(i) { return 1 - i; }
