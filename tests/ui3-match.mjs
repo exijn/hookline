@@ -29,33 +29,35 @@ check('06: turn banner is a slanted band with a frame number, name and subtitle'
   const el = document.getElementById('turnbanner');
   return el.querySelector('.num').textContent === '1' && el.querySelector('.info b').textContent.length > 0 && el.querySelector('.info span').textContent.includes('프레임');
 }));
-check('06: scoreboard fits all 10 frames', await p.evaluate(() => document.querySelectorAll('#sheet .row:first-child ol li').length === 10));
+check('06: scoreboard fits all 10 frames', await p.evaluate(() => document.querySelectorAll('#mh-score [data-part="나"] [data-part$="칸"]').length === 10));
 check('06/07: scoreboard is top-right, not overlapping the top-left buttons', await p.evaluate(() => {
-  const sheet = document.getElementById('sheet').getBoundingClientRect(), tophud = document.getElementById('tophud').getBoundingClientRect();
+  const sheet = document.getElementById('mh-score').getBoundingClientRect(), tophud = document.getElementById('tophud').getBoundingClientRect();
   return sheet.left > tophud.right;
 }));
 check('07: ball in use sits under the scoreboard', await p.evaluate(() => {
-  const ball = document.getElementById('ballhud').getBoundingClientRect(), sheet = document.getElementById('sheet').getBoundingClientRect();
+  const ball = document.getElementById('mh-ball').getBoundingClientRect(), sheet = document.getElementById('mh-score').getBoundingClientRect();
   return Math.abs(ball.right - sheet.right) < 40 && ball.top > sheet.bottom - 5;
 }));
-check('07: power bar has the title 속도와 회전', await p.evaluate(() => document.querySelector('#gauge .title b')?.textContent.includes('속도와 회전')));
-check('07: power bar has 9 slanted boxes', await p.evaluate(() => document.querySelectorAll('#gauge .bar i').length === 9));
+check('07: power bar has 약/강 words, no leftover title', await p.evaluate(() => {
+  const g = document.getElementById('mh-gauge');
+  return !!g && g.textContent.includes('약') && g.textContent.includes('강') && !g.textContent.includes('속도와 회전');
+}));
+check('07: power bar has 9 slanted boxes', await p.evaluate(() => document.querySelectorAll('#mh-gauge [data-part$="칸"]').length === 9));
 check('07: throw button has a pin icon', await p.evaluate(() => !!document.querySelector('#throwBtn svg')));
-// UI.14: the lane map is gone; the remaining-pins rack sits where it used to be (bottom left).
+// UI.14: the lane map is gone; the remaining-pins panel sits where it used to be (bottom left).
 check('07: remaining pins moved to the bottom left (lane map removed)', await p.evaluate(() => {
-  const rack = document.getElementById('rack').getBoundingClientRect();
-  return rack.left < innerWidth / 2 && !document.getElementById('lanemap');
+  const pins = document.getElementById('mh-pins').getBoundingClientRect();
+  return pins.left < innerWidth / 2 && !document.getElementById('lanemap');
 }));
 check('07: on-lane handles exist (foul-line dot and aim-spot ring)', await p.evaluate(() => !!document.getElementById('ah-dot') && !!document.getElementById('ah-ring')));
 check('the two help lines over the lane are gone', await p.evaluate(() => !document.getElementById('prompt')));
+check('no text labels on the lane (UI.16 owner override)', await p.evaluate(() => !document.querySelector('.ah-label')));
 
-check('no pin rack on the first throw', await p.evaluate(() => document.getElementById('rack').style.opacity === '0'));
-// drive the first throw, then check 11: the rack appears on the second
+// UI.16 point 3: remaining pins stay visible the whole time a human aims, on every throw.
+check('remaining pins visible on the first throw too', await p.evaluate(() => document.getElementById('mh-pins').style.opacity === '1'));
 await p.evaluate(() => { Object.assign(__g.aimOf(__g.PL[0]), {board: 20, ang: 0}); __g.st.power = 4; __g.st.mode = 'swing'; __g.st.t = 0; });
 for (let i = 0; i < 2000 && (await p.evaluate(() => __g.st.mode)) !== 'aim'; i++) await T(10);
-const fresh = await p.evaluate(() => __g.PL[0].fresh);
-if (!fresh) check('11: the pin rack appears on the second throw', await p.evaluate(() => document.getElementById('rack').style.opacity === '1'));
-else check('11: the pin rack appears on the second throw', true, 'strike - no second throw this frame, re-run covers this eventually');
+check('11: remaining pins still visible on the second throw', await p.evaluate(() => document.getElementById('mh-pins').style.opacity === '1'));
 
 check('no console/page errors', errors.length === 0, errors.slice(0, 5).join(' | '));
 await b.close();

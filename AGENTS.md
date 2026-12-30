@@ -21,7 +21,7 @@ Work may switch between Claude Code and Codex at any time. Both read and write t
 3. `task.mjs note <ID> "..."` at each milestone: what works, what is left, next step.
 4. `node scripts/harness/verify.mjs quick` once before finishing. See "Speed" for the few cases that need `full`.
 5. `task.mjs done <ID> "evidence"`: how each line was checked, with numbers. It refuses without a passing verify of the same code.
-6. Commit (`S2.3: ...`), push, go to the next task.
+6. Commit (`S2.3: ...`), push to `main`, watch the deploy workflow turn green, then go to the next task.
 
 Details and recovery: `docs/HARNESS.md`. Do not edit `docs/STATE.md`, `docs/plan/tasks.json` or `docs/plan/locks.json` by hand.
 
@@ -56,15 +56,12 @@ Working and deploying fast comes before proving everything. Do not skip checks e
 - One report per stage: `docs/reports/NN-name.md` in Korean, then `code <file>`. If `code` is missing, skip that.
 - In-game text is Korean.
 
-## Deploy (standing rule, 2026-12-29)
-After every finished task that changes the game (client, shared or server code) - not a docs-only task - deploy it. Do not wait to be asked.
-1. The verify level from "Speed" must pass on the exact commit, on `main`, already pushed.
-2. Check the other sites on the server answer normally. Confirm nobody is mid-match: `healthz` shows `"rooms":0`. If not, wait and re-check every 2 minutes for up to 20 minutes; if still busy after that, note it and deploy after the next task instead.
-3. Run `scripts/deploy.sh` (to the `hookline` service on `inryeok-old` only - this routine deploy is the owner's standing approval; it restarts only that one service).
-4. Confirm `healthz`, that the live page loads, and that the other sites still answer. If anything is wrong, run `scripts/rollback.sh` immediately and note the cause.
-5. Note the deployed commit and release name in the task.
-6. Keep the newest 5 releases under `/opt/hookline/releases/` plus the currently-active one; remove only older `hookline` releases there. Never touch nginx, the firewall, or any other service.
-If a deploy step is refused by permissions, do not retry or work around it - note it, move on to the next task, and say so in the report. A deploy happening is not the same as the owner approving anything - still stop at every owner gate.
+## Deploy (standing rule, 2026-12-30)
+After a finished game task, run the required verify level, rebase the finished branch onto the latest `main`, and push it to `main`. The `deploy` GitHub workflow checks the push, publishes a build and waits until the server's one-minute timer installs it. Use `gh run watch` and finish the task only when the run is green. A docs-only push starts no deploy.
+
+Keep `main` playable; unfinished work stays on a branch. If a deploy run is red, fix or revert the commit at once and push again. To turn a version back, use `git revert` and push. `scripts/rollback.sh` is for emergencies; the server tries each run only once. Do not run `scripts/deploy.sh` during normal operation; it is reserved for a GitHub outage.
+
+For private audio or ball files, upload them only to `/opt/hookline/private`, then run `gh workflow run deploy` and watch it. The deploy does not count as owner approval; stop at every owner gate. Do not change nginx, the firewall, SSH, other services or server settings.
 
 ## Asking the owner
 - Within a stage, do not stop to ask. Pick the sensible option, record it in `docs/DECISIONS.md` (Korean: what, why, how to change it), go on.

@@ -1,9 +1,9 @@
 name: test
 
-# Tests only - no deploy keys, no repository secrets. See docs/BLOCKED.md #2 for the
-# (owner-approved, manual) steps to add push-to-deploy later.
+# Tests only - no deploy keys or repository secrets.
 on:
   push:
+    paths-ignore: ['docs/**', '**/*.md', 'handoff/**']
   pull_request:
 
 jobs:

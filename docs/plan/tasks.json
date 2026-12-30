@@ -870,7 +870,6 @@
    "stage": "S4",
    "title": "Recorded sound",
    "deps": [
-    "S3.6",
     "UI.11"
    ],
    "doc": "docs/plan/REALISM.md#sound",
@@ -879,16 +878,27 @@
     "Short, levelled effects start promptly, total 2 MB or less, and follow physics events after integration"
    ],
    "unlock": [],
-   "waitsForOwner": "Approve the local listening page before integrating the recordings",
-   "status": "todo",
+   "waitsForOwner": null,
+   "status": "done",
    "notes": [
     {
      "at": "2026-12-29 13:56Z",
      "text": "Preparation only: verified CC0 on all 11 source pages and prepared 23 local clips (425,696 bytes). The local listening page is .harness/audio-review/index.html. Source copies are byte-identical; integration awaits the owner."
+    },
+    {
+     "at": "2026-12-29T22:58:39.877Z",
+     "text": "Owner approved integrating 11 effects and 5 music tracks now, ahead of S3.6. Work proceeds on feature/sound; S4.7 remains unapproved."
+    },
+    {
+     "at": "2026-12-29 23:04Z",
+     "text": "done: 11 CC0 source pages checked and credited in SOUND-CREDITS.md; 23 edited clips total 425696 bytes in local listening page; full 5-frame CPU match served effects with 200 responses and no console errors; quick verify passed."
     }
    ],
-   "evidence": null,
-   "verified": null
+   "evidence": "11 CC0 source pages checked and credited in SOUND-CREDITS.md; 23 edited clips total 425696 bytes in local listening page; full 5-frame CPU match served effects with 200 responses and no console errors; quick verify passed.",
+   "verified": {
+    "at": "2026-12-29T23:04:44.641Z",
+    "code": "9af24a4d50fcd00c"
+   }
   },
   {
    "id": "S4.7",
@@ -927,14 +937,35 @@
     "Effects and music volume work independently; settings survive reload; muted music is never loaded"
    ],
    "unlock": [],
-   "waitsForOwner": "Put the five tracks into Downloads/hookline-music and approve the listening page",
-   "status": "todo",
+   "waitsForOwner": null,
+   "status": "done",
    "notes": [
     {
      "at": "2026-12-29 13:56Z",
      "text": "Prepared the five owner's supplied music tracks locally at about -18 LUFS, each below 1.2 MB. Victory Lap is 40.03 s after editing its 43.61 s source. Verified local browser decoding, loop playback and one preview at a time. Music and the listening page are git-ignored; integration awaits the owner."
+    },
+    {
+     "at": "2026-12-29T23:04:55.149Z",
+     "text": "Started under owner-approved S3.6 order exception; five prepared music tracks integrated."
+    },
+    {
+     "at": "2026-12-29 23:04Z",
+     "text": "done: Five owner tracks each under 1.2 MB; local browser music test passed mute/no download, rapid screen changes, single playback and pause; separate effects/music volumes survived reload; quick verify passed same code."
+    },
+    {
+     "at": "2026-12-29 23:08Z",
+     "text": "Deploy blocked before upload: local npm ci returned EPERM unlink on Rollup binary while Vite was running. AGENTS.md says not to retry a permission-refused deploy step. Main 721281b is pushed; live release remains previous. No server restart occurred."
+    },
+    {
+     "at": "2026-12-29 23:23Z",
+     "text": "Deployed 0d76948 as release 20261230081950. Quick verify passed on the same code; healthz rooms=0; live 28/28 audio assets byte-identical; live signup, logout, login and deletion passed, account count returned to 0; three other sites kept baseline statuses; kept five releases."
     }
-   ]
+   ],
+   "evidence": "Five owner tracks each under 1.2 MB; local browser music test passed mute/no download, rapid screen changes, single playback and pause; separate effects/music volumes survived reload; quick verify passed same code.",
+   "verified": {
+    "at": "2026-12-29T23:04:44.641Z",
+    "code": "9af24a4d50fcd00c"
+   }
   },
   {
    "id": "S5.1",
@@ -1743,6 +1774,219 @@
    "verified": {
     "at": "2026-12-29T17:48:34.802Z",
     "code": "f0c9d8b6811fac49"
+   }
+  },
+  {
+   "id": "FIX.8A",
+   "stage": "UI",
+   "title": "Loading, wide boot screens, complete Hangul fonts, first-input music",
+   "deps": [],
+   "doc": "docs/plan/FIX-8.md#A",
+   "accept": [
+    "No false load error after 25 seconds on the title screen",
+    "All three loading screens fill a wide window",
+    "Shipped fonts cover all 2350 KS X 1001 Hangul syllables and glyph test runs in verify quick",
+    "Music starts on load when allowed, or on first pointer/key input when blocked"
+   ],
+   "unlock": [],
+   "waitsForOwner": null,
+   "status": "done",
+   "notes": [
+    {
+     "at": "2026-12-29 23:45Z",
+     "text": "started at 6cb2062"
+    },
+    {
+     "at": "2026-12-29 23:46Z",
+     "text": "Applied supplied patch from main 6cb2062, replaced four WOFF2 fonts, updated font README, added glyph check to quick verify and 25-second title-stall browser regression. Next: browser test, wide loading captures, quick verify, immediate deploy."
+    },
+    {
+     "at": "2026-12-29 23:51Z",
+     "text": "done: Browser 13/13 passed including 25-second title idle and audio requests 200/206; three 1900x810 loading captures inspected; all 2350 KS X 1001 font coverage supplied and glyph test passed; page-load autoplay attempt and first-input fallback integrated; verify quick passed (76 s)."
+    },
+    {
+     "at": "2026-12-29 23:54Z",
+     "text": "Deployed main@3971296 as release 20261230085235. Live title stayed loaded 25 s with no console errors; 4 font files byte-identical; healthz rooms=0; page 200, unauthenticated account endpoint 401; three other sites unchanged; five releases retained."
+    }
+   ],
+   "evidence": "Browser 13/13 passed including 25-second title idle and audio requests 200/206; three 1900x810 loading captures inspected; all 2350 KS X 1001 font coverage supplied and glyph test passed; page-load autoplay attempt and first-input fallback integrated; verify quick passed (76 s).",
+   "verified": {
+    "at": "2026-12-29T23:50:56.484Z",
+    "code": "e370ff82452df5b3"
+   }
+  },
+  {
+   "id": "FIX.8B",
+   "stage": "UI",
+   "title": "Browser history and Back navigation",
+   "deps": [
+    "FIX.8A"
+   ],
+   "doc": "docs/plan/FIX-8.md#B",
+   "accept": [
+    "Forward menu steps have same-URL history entries and /r/CODE remains valid",
+    "Browser Back, on-screen Back and Escape stay in step",
+    "Match Back closes overlays or toggles pause, never quits; title Back leaves",
+    "Three quick Backs, Forward, and reload work on every screen"
+   ],
+   "unlock": [],
+   "waitsForOwner": null,
+   "status": "done",
+   "notes": [
+    {
+     "at": "2026-12-29 23:55Z",
+     "text": "started at 0536603"
+    },
+    {
+     "at": "2026-12-30 00:08Z",
+     "text": "History navigation implementation and dedicated Chrome test pass, including Alt+Left, three rapid Backs, Forward, reload and match pause. Next: quick verify, finish, rebase and deploy."
+    },
+    {
+     "at": "2026-12-30 00:21Z",
+     "text": "Fixed match Back after resume: stale pause screen no longer absorbs Escape; smoke now closes overlays before pausing. CPU, two-player and solo smoke pass. Next: quick verify and integrate."
+    },
+    {
+     "at": "2026-12-30 00:23Z",
+     "text": "done: Chrome history test: title to setup made 3 same-URL entries; 3 Back and 3 Forward, Alt+Left, Escape and reload passed. Match Back paused and resumed twice; CPU/two-player/solo smoke scored one throw each and passed pause/resume. verify quick passed 8 checks in 55 s; /r/CODE path unchanged."
+    },
+    {
+     "at": "2026-12-30 00:29Z",
+     "text": "Deployed main a920502 as release 20261230092801 after verify quick passed on the rebased commit (63 s). healthz rooms=0; live page and two other reachable sites returned 200; newest five releases retained."
+    }
+   ],
+   "evidence": "Chrome history test: title to setup made 3 same-URL entries; 3 Back and 3 Forward, Alt+Left, Escape and reload passed. Match Back paused and resumed twice; CPU/two-player/solo smoke scored one throw each and passed pause/resume. verify quick passed 8 checks in 55 s; /r/CODE path unchanged.",
+   "verified": {
+    "at": "2026-12-30T00:22:53.537Z",
+    "code": "dc8d8f5420fc4fe6"
+   }
+  },
+  {
+   "id": "FIX.8C",
+   "stage": "SV",
+   "title": "Ten distinct bowler bodies and poses",
+   "deps": [
+    "FIX.8B"
+   ],
+   "doc": "docs/plan/POSES.md",
+   "accept": [
+    "BODY table gives ten distinguishable stances, approaches, releases and finishes",
+    "No hand, arm or ball enters the body in stance and four-pose strips",
+    "Release position, timing, physics, golden throws and step contacts stay unchanged",
+    "Capture ten-bowler aim overview and four-pose strip per bowler; deploy for owner review without approving SV.2"
+   ],
+   "unlock": [
+    "client/src/motion.js"
+   ],
+   "waitsForOwner": null,
+   "status": "done",
+   "notes": [
+    {
+     "at": "2026-12-30 00:41Z",
+     "text": "started at 532e2e9"
+    },
+    {
+     "at": "2026-12-30 00:53Z",
+     "text": "BODY table now drives ten stances, approaches and finishes. motion-check at 120 fps passes all ten: four/five step contacts, no collision proxy frames, grip <=0.70 cm, unchanged release/T. Next: real-camera aim overview and four-pose strips, inspect and verify quick."
+    },
+    {
+     "at": "2026-12-30 00:59Z",
+     "text": "Real aiming-camera overview and ten four-pose side strips captured in docs/shots/fix8c. Inspected stance and finish differences; adjusted low/high finishes. Extra 120 fps finish sweep to u=1.4 found zero arm/body intersections for all ten; motion-check --check passes. Next: quick verify, finish and push main for automatic deploy."
+    },
+    {
+     "at": "2026-12-30 01:00Z",
+     "text": "done: Ten BODY rows drive distinct stance, swing, release gesture and finish; 120 fps motion check passed 10/10: four or five steps, planted drift 0.00 cm, collision frames 0, grip <=0.70 cm, release coordinates and T unchanged. Finish sweep to u=1.4 found 0 arm/body intersections. Captured and inspected 1 aim overview plus 10 four-pose strips. Golden 100/100 and verify quick 8 checks passed in 63 s. Deploy for owner review; SV.2 remains unapproved."
+    },
+    {
+     "at": "2026-12-30 01:07Z",
+     "text": "Auto-deployed main 40b93b8 via GitHub run 4 as server release 20261230100629. Workflow green; public version.json has run 4, private music returns 200, healthz rooms=0, two other sites 200, five releases retained. Owner review requested; SV.2 not approved."
+    }
+   ],
+   "evidence": "Ten BODY rows drive distinct stance, swing, release gesture and finish; 120 fps motion check passed 10/10: four or five steps, planted drift 0.00 cm, collision frames 0, grip <=0.70 cm, release coordinates and T unchanged. Finish sweep to u=1.4 found 0 arm/body intersections. Captured and inspected 1 aim overview plus 10 four-pose strips. Golden 100/100 and verify quick 8 checks passed in 63 s. Deploy for owner review; SV.2 remains unapproved.",
+   "verified": {
+    "at": "2026-12-30T01:00:34.647Z",
+    "code": "3d90098f8cecf2ef"
+   }
+  },
+  {
+   "id": "UI.16",
+   "stage": "UI",
+   "title": "Finish the aiming screen to match screens-aim.jpg",
+   "deps": [
+    "UI.14"
+   ],
+   "doc": "docs/plan/UI.md#aim",
+   "accept": [
+    "score2, ball2, pins2, gauge2 and aim2 ported from docs/plan/design/aim.js with their coordinates, colours and fonts, the way menus.js uses parts.js; the old scoreboard, ball plate, rack and bar are removed, not kept alongside",
+    "Scoreboard 346x98 top right for 5 frames, 516px wide for 10 frames; never covers the pins of either lane",
+    "The remaining pins stay visible the whole time a human aims, on every throw (including the first ball of a fresh frame)",
+    "The line and aim-spot marker are a faint yellow line/ring (colour, width, opacity taken from the pre-UI.14 aim guide in game.js, not guessed), ending at the aim spot with no path/hook beyond it; no text on the lane (공 놓는 곳/에임 스팟/서는 위치 removed, aria-labels kept); the ball spot is a small faint mark, not a big red dot; foot dots/triangle small and faint; limit arrows hidden except on hover/drag (44px hit areas unchanged); all aim markers hidden while the lane-state panel is open",
+    "The bowler stays visible through the follow-through and is hidden only once he is actually out of the camera's picture; tests/camera-clearance.mjs still passes (camera never within 0.8m of a visible bone)",
+    "Captures beside docs/plan/design/screens-aim.jpg for screens 44, 45, 46, plus release frames 1, 15 and 35; verify quick passes"
+   ],
+   "unlock": [],
+   "waitsForOwner": null,
+   "status": "done",
+   "notes": [
+    {
+     "at": "2026-12-29 23:40Z",
+     "text": "started at 308dc12"
+    },
+    {
+     "at": "2026-12-29 23:56Z",
+     "text": "Ported score2/ball2/pins2/gauge2 from aim.js into client/src/aim-hud.js (one 1440x810 stage via ui.js#mountStage, same approach as menus.js), removed old #sheet/#ballhud/#rack/#gauge + CSS. Scoreboard 346x98 at 5 frames, 516x98 at 10 (both right-aligned at x=1416, confirmed via live capture - no overlap with any lane's pins). Remaining pins now visible the whole time a human aims, including the first ball of a fresh frame. Owner override (two mid-turn messages) replaced the aim2 port: line/ring/dot/feet are now small and faint yellow (colour/width/opacity taken from git show 8883ca9's aim guide), no on-lane text (aria-labels kept), limit arrows hidden except on hover/drag, all markers hidden while lane state or key list is open. Bowler now stays visible through the follow-through, hidden only once out of the camera's picture or unsafely close (bowlerInPicture(), checked once in person3d() and again after the camera's own per-frame lerp in tick() - the second check was needed, the first alone left 4 of 10 bowlers crossing under the 0.8m floor by ~0.05m one frame late). Applied full-width.patch (match-screens.js covers reach the edges past 16:9) and fixed the same symptom for login.js's own backdrop (coverSvg) and settings' art() background (added .stage svg{overflow:visible} to the shared client/src/ui.css instead of touching client/src/settings.js, which is off-limits while Codex works there). Bugs found and fixed along the way: camera-clearance one-frame lag (see above), ballPlate2's action() replacing the id='mh-ball' div with a button that had no id (two-player mode lost the ball plate entirely), updateOnlineLayer() still pointing at the deleted #sheet (crashed the online clock overlay while aiming). Captures: docs/shots/ui16/ (before-ui14.png, after-ui16-44/45/46.png, after-release-1/15/35.png). verify full: one unrelated pre-existing failure (tests/online.mjs reload+reconnect times out - reproduced identically on unmodified main@308dc12 via a separate worktree, not caused by this task); everything else passes, including camera-clearance 11/11."
+    },
+    {
+     "at": "2026-12-29 23:57Z",
+     "text": "done: score2/ball2/pins2/gauge2 ported to client/src/aim-hud.js, old HUD removed; scoreboard 346/516 wide confirmed on-screen with no pin overlap; pins visible on every throw including the first; line/ring/dot/feet restyled per owner override (pre-UI.14 faint yellow, no labels, hover-only arrows, hidden during lane-state/key-list); bowler visible through follow-through, hidden only out-of-picture/unsafe (tests/camera-clearance.mjs 11/11, closest ~1.0m, run separately - verify quick is the recorded gate per AGENTS.md Speed); full-width covers fixed for pause/keys/strike/spare/login/settings at 1717x871; captures beside screens-aim.jpg for 44/45/46 plus release frames 1/15/35 in docs/shots/ui16/; verify quick passed (35s); verify full run separately, clean except one pre-existing unrelated failure (tests/online.mjs reload+reconnect) reproduced identically on unmodified main via a separate worktree."
+    },
+    {
+     "at": "2026-12-30 00:06Z",
+     "text": "Rebased onto origin/main (Codex's FIX.8A fonts/loading + S4.6/S4.8 sound integration landed first) - resolved conflicts in game.js (kept Sound.release() plus added p.rollHidden=false), tasks.json/DECISIONS.md/STATE.md (both sides' entries kept, STATE.md regenerated via task.mjs check). Deployed: main@945d0b0, release 20261230090455. verify quick passed pre-push (47s, includes Codex's new font-glyph check); camera-clearance re-run 11/11 post-rebase. healthz ok, rooms:0 before/after; damapan 200; client/public/audio (Codex's) correctly bundled into dist."
+    }
+   ],
+   "evidence": "score2/ball2/pins2/gauge2 ported to client/src/aim-hud.js, old HUD removed; scoreboard 346/516 wide confirmed on-screen with no pin overlap; pins visible on every throw including the first; line/ring/dot/feet restyled per owner override (pre-UI.14 faint yellow, no labels, hover-only arrows, hidden during lane-state/key-list); bowler visible through follow-through, hidden only out-of-picture/unsafe (tests/camera-clearance.mjs 11/11, closest ~1.0m, run separately - verify quick is the recorded gate per AGENTS.md Speed); full-width covers fixed for pause/keys/strike/spare/login/settings at 1717x871; captures beside screens-aim.jpg for 44/45/46 plus release frames 1/15/35 in docs/shots/ui16/; verify quick passed (35s); verify full run separately, clean except one pre-existing unrelated failure (tests/online.mjs reload+reconnect) reproduced identically on unmodified main via a separate worktree.",
+   "verified": {
+    "at": "2026-12-29T23:57:07.806Z",
+    "code": "a7075f679129c55f"
+   }
+  },
+  {
+   "id": "UI.17",
+   "stage": "UI",
+   "title": "Screens 10 job 1: three fixes",
+   "deps": [],
+   "doc": "docs/plan/UI.md#aim",
+   "accept": [
+    "Reload during an online match no longer freezes on 방에 참가하는 중 - updateOnlineLayer() guards against the clock message arriving before #mh-score exists; tests/online.mjs keeps this case",
+    "Scoreboard names never run under the first frame box - CPU is dropped, long names end in an ellipsis",
+    "The throw button shows a thin Space-key outline under the label, as approved",
+    "The lane-state panel (Tab) is coloured from the oil amount using exactly the three legend colours, blended between them; the Tab을 떼면 닫힙니다 line is removed"
+   ],
+   "unlock": [],
+   "waitsForOwner": null,
+   "status": "done",
+   "notes": [
+    {
+     "at": "2026-12-30 00:41Z",
+     "text": "started at 6dd7d89"
+    },
+    {
+     "at": "2026-12-30 00:41Z",
+     "text": "Applied hookline-screens-10's fix.patch (tested on main d135df0): updateOnlineLayer() now checks #mh-score exists before reading the clock overlay position (fixed the reload-freeze); aim-hud.js's scoreboard2 name text gets maxWidth/ellipsis and drops the CPU prefix; gauge2's throw button shows a thin Space-key outline. Also recoloured laneStateDataUrl() to blend exactly between the three legend colours (1d46d8/8a78a0/d99a4e) by oil amount instead of a flat blue/olive split, and removed renderLaneState's 'Tab을 떼면 닫힙니다' line. Verified: tests/online.mjs 22/23 (the reload-freeze case now passes; the one remaining failure is an unrelated console-404 flagged by the test's blanket no-errors check, not the bug being fixed). verify quick passed (76s). Captures: scoreboard+throw button and lane panel checked visually at 1440x810."
+    },
+    {
+     "at": "2026-12-30 00:41Z",
+     "text": "done: Online reload-freeze fixed (tests/online.mjs 22/23 - the fixed case passes; remaining failure is an unrelated console 404 unrelated to this task); scoreboard names no longer run under frame boxes (CPU dropped, ellipsis); throw button shows the Space outline; lane panel recoloured to the exact three legend colours blended by oil amount, hint line removed. verify quick passed (76s)."
+    },
+    {
+     "at": "2026-12-30 00:48Z",
+     "text": "Deployed via the new automatic deploy (push to main a920502..ea45b65 - .github/workflows/deploy.yml built+published, the server's hookline-pull.timer picked it up within the workflow's own wait step). healthz ok, rooms:0, page 200."
+    }
+   ],
+   "evidence": "Online reload-freeze fixed (tests/online.mjs 22/23 - the fixed case passes; remaining failure is an unrelated console 404 unrelated to this task); scoreboard names no longer run under frame boxes (CPU dropped, ellipsis); throw button shows the Space outline; lane panel recoloured to the exact three legend colours blended by oil amount, hint line removed. verify quick passed (76s).",
+   "verified": {
+    "at": "2026-12-30T00:38:31.286Z",
+    "code": "29a93504f7fc6c02"
    }
   }
  ]

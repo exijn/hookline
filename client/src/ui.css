@@ -5,6 +5,10 @@
   position: absolute; left: 50%; top: 50%; transform-origin: 50% 50%;
   font-family: 'Gothic A1', sans-serif; color: #fff; overflow: visible;
 }
+/* An <svg> defaults to overflow:hidden; any full-background art drawn oversized on purpose (wide or
+   tall windows past 16:9) needs this to actually reach the edges. Most call sites already set it
+   inline (client/src/menus.js#K.svg and friends) - this is the safety net for the rest. */
+.stage svg { overflow: visible; }
 .stage b.title, .stage .num, .stage h1, .stage h2 { font-family: 'Black Han Sans', 'Gothic A1', sans-serif; font-weight: 400; }
 
 .plate { position: absolute; clip-path: polygon(var(--s) 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%); }

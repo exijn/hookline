@@ -152,7 +152,7 @@ async function playMouse(p, plan) {
 {
   const p = await newPage(); await startSolo(p);
   await p.keyboard.press('ArrowRight'); await p.keyboard.down('Shift'); await p.keyboard.press('ArrowLeft'); await p.keyboard.up('Shift');
-  const texts = await p.evaluate(() => ['ballhud', 'aimhandles', 'gauge'].map(id => document.getElementById(id)?.innerText || ''));
+  const texts = await p.evaluate(() => ['mh-ball', 'aimhandles', 'mh-gauge'].map(id => document.getElementById(id)?.innerText || ''));
   const hasDigits = texts.some(t => /\d/.test(t));
   check('no board/spot/power number is printed anywhere while aiming', !hasDigits, JSON.stringify(texts));
   await p.close();
