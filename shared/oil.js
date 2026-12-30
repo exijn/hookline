@@ -93,9 +93,8 @@ export function practicePattern(key) {
 
 // Wear: the oil under the ball's path thins a little every throw; part of what it picks up (carry-
 // down) is redeposited further down the lane, past where the ball last touched down heavily.
-// k/carry taken from feature/oil-system (docs/plan/PHYSICS.md#oil): 0.004 (0.02 wore out a strike
-// line within 1-2 throws there), carry-down 0.35.
-export function wear(oil, path, k = .004, carry = .35) {
+// A small deterministic pickup per throw makes a repeated strike line move by the middle frames.
+export function wear(oil, path, k = .005, carry = .35) {
   let last = -1, hold = 0, lastF = 19.5;
   for (const [x, d] of path) {
     if (Math.abs(x) > HALF) break; // a ball in the gutter no longer touches lane oil

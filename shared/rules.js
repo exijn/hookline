@@ -124,7 +124,8 @@ export function bestBag(charIdx) {
   const q = i => lineFor(charIdx, i)[3] || 0;
   const s = [...BALLS.keys()].sort((a, b) => q(b) - q(a));
   const my = s.filter(i => !BALLS[i].hard);
-  const first = my[0], spare = c.rpm >= 450 ? 1 : 0;
+  // A low-rev release needs a smooth cover; the top-hook ball can repeat a pocket forever.
+  const first = c.rpm <= 180 ? 2 : my[0], spare = c.rpm >= 450 ? 1 : 0;
   return [first, spare];
 }
 

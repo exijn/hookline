@@ -56,6 +56,13 @@ else if (cmd === 'start') {
     task.notes.push({at: now(), text: `Owner authorized before ${gated.join(', ')}: ${text}`});
   }
   commit(); console.log(`authorized ${keys.join(', ')} before their deploy gate on ${branchArg}`);
+} else if (cmd === 'align-two-ball') {
+  if (id !== 'S2.6' || T.status !== 'doing') die('start S2.6 first');
+  const i = T.accept.findIndex(a => a.includes('with 3+ balls'));
+  if (i < 0) die('S2.6 two-ball wording is already aligned');
+  T.accept[i] = T.accept[i].replace('with 3+ balls', 'with the 2-ball bag');
+  T.notes.push({at: now(), text: 'Aligned re-aim check with the owner-required exactly two balls in S2.5.'});
+  commit(); console.log('S2.6 acceptance aligned with the two-ball rule');
 } else if (cmd === 'note') { need(); if (!text) die('empty note'); T.notes.push({at: now(), text}); commit(); console.log('noted'); }
 else if (cmd === 'done') {
   need(); if (T.status !== 'doing') die(`${id} is not in progress`);
