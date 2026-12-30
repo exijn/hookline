@@ -78,6 +78,12 @@ export function renderPracticeBand(stage) {
   K.t(g, '화살표로 조준하고 Space로 던지세요', 295, 23, 15, 1, WH, 1);
 }
 
+// S5.4 (screen 39): the current stage number (1-based), top left, in place of the normal scoreboard
+// - spare-challenge attempts have no frames to score.
+export function renderSpareStage(stage, n) {
+  K.t(stage, String(n), 72, 146, 66, 3, WH);
+}
+
 export function renderResultBand(stage, {main, label = '', label2, spareHint, standing, color = RED}) {
   const group = K.g(stage, '결과 띠', 400, 604, 640, 132);
   group.style.pointerEvents = 'none';

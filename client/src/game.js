@@ -14,12 +14,16 @@ import {makeRng} from '../../shared/rng.js';
 import * as Net from './net.js';
 import {onlineAccount, renderOnline} from './login.js';
 import {mountStage, icon, WH} from './ui.js';
-import {renderTitle, renderPlayer, renderBag, renderSetup, renderOpponentDraw} from './menus.js';
+import {renderTitle, renderPlayer, renderBag, renderSetup, renderOpponentDraw, renderHub, renderChallenge, renderRecords} from './menus.js';
 import {renderSettings} from './settings.js';
 import * as Sound from './audio.js';
 import * as Nav from './history.js';
 import {drawOpponent} from './cpu-draw.js';
-import {renderPracticeBand, renderResultBand, renderCelebration, renderKeyList, renderPause, renderEnd, renderLaneState, renderScoreCut, renderOilNotice} from './match-screens.js';
+import {renderPracticeBand, renderResultBand, renderCelebration, renderKeyList, renderPause, renderEnd, renderLaneState, renderScoreCut, renderOilNotice, renderSpareStage} from './match-screens.js';
+import {CHALLENGE_LEVEL, CHALLENGE_PATTERN} from './challenge.js';
+import {matchStats} from './stats.js';
+import * as Progress from './progress.js';
+import {SPARE_STAGES, SPARE_TRIES, SPARE_PATTERN, spareRack} from '../../shared/spares.js';
 import {roomReasons, showClock, showConnection, showClosedRoom, showForfeit, showRematch} from './online-ui.js';
 import {scoreboard2, ballPlate2, pinsPanel2, gauge2, renderFirstMove, renderClutchBand} from './aim-hud.js';
 
@@ -97,11 +101,14 @@ function hud() {
   const p = me(), a = aimOf(p), N = game.N;
   if (game.kind === 'online' && p.human && st.mode === 'aim') queueOnlineAim();
   const stage = getMatchHud(); stage.replaceChildren();
-  const rows = PL.map((q, k) => {
-    const f = score(q.rolls, N), fr = frameNowOf(q), over = f[N - 1].s != null;
-    return [q.c, k === 0 ? 'e8352b' : '1d46d8', f.map(x => x.m.join('') || ''), f.map(x => x.s), over ? -1 : fr, liveOf(q), q.name];
-  });
-  scoreboard2(stage, rows, N);
+  if (game.kind === 'spare') renderSpareStage(stage, st.spareStage + 1);
+  else {
+    const rows = PL.map((q, k) => {
+      const f = score(q.rolls, N), fr = frameNowOf(q), over = f[N - 1].s != null;
+      return [q.c, k === 0 ? 'e8352b' : '1d46d8', f.map(x => x.m.join('') || ''), f.map(x => x.s), over ? -1 : fr, liveOf(q), q.name];
+    });
+    scoreboard2(stage, rows, N);
+  }
   ballPlate2(stage, p.bag[p.b], p.bag[(p.b + 1) % 2], () => { if (!st.holding && !inputLocked()) { p.b = (p.b + 1) % 2; A.ball.material = mat(p.bag[p.b]); hud(); } });
   const m = st.mode;
   const now = m === 'clear' ? st.stand : st.pins;
@@ -339,8 +346,9 @@ function analyse(p, L) {
   const h = C(p).hand, s = pk(p), b = x => 20 - h * x / BOARD, correct = coaching();
   const far = L.path.reduce((m, q) => q[0] * s > m[0] * s ? q : m);
   const r = st.shot = {...st.shot0, gut: !!L.gutter};
-  if (L.gutter) { r.tip = correct ? `거터. 다음엔 ${side(-L.gutter)}으로` : '거터'; return; }
+  if (L.gutter) { if (p.fresh) p.pocketLog?.push(false); r.tip = correct ? `거터. 다음엔 ${side(-L.gutter)}으로` : '거터'; return; }
   const x = L.x + L.vx / -L.vz * .2, u = x * s;
+  if (p.fresh) p.pocketLog?.push(u > .028 && u < .098);
   r.bp = b(far[0]); r.bd = far[1] / FT; r.noTurn = far[1] < .3; r.at = b(x); r.ea = Math.abs(Math.atan2(L.vx, -L.vz)) * 180 / Math.PI;
   if (!p.fresh) r.tip = '스페어 도전';
   else if (u > .028 && u < .098) r.tip = '포켓 적중';
@@ -374,6 +382,25 @@ function trailingStrikes(rolls) { let n = 0; for (let i = rolls.length - 1; i >=
 const streakFill = n => n < 2 ? 0 : Math.min(1, (n - 1) / 4);
 function finish(stand) {
   const p = me();
+  // S5.4 (MODES.md#spares, screen 39): no frames, no score - just "did this stage's pins come down".
+  // Fresh lane every attempt (own oil, never worn), three tries per stage, then move on regardless.
+  if (game.kind === 'spare') {
+    const stage = SPARE_STAGES[st.spareStage], cleared = stage.pins.every(n => !stand[n - 1]);
+    st.stand = stand; st.win = 0; st.sad = 0; st.rep = 0;
+    const tries = st.spareTries = (st.spareTries || 0) + 1;
+    if (cleared) { sayCelebrate(true, 2100); st.shot.tip = '스페어 처리'; A.drawLED('SPARE'); st.win = .8; Sound.celebrate(false); }
+    else { st.sad = tries >= SPARE_TRIES ? 1 : 0; floorText(stage.pins.length > 1 ? `${stage.pins.length}개 남음` : '남음', {z: -(LANE - .95), height: .5, aria: leave(stand)}); hideFloorText(1700); }
+    const advance = cleared || tries >= SPARE_TRIES, doneAll = advance && st.spareStage >= SPARE_STAGES.length - 1;
+    st.next = doneAll ? RACK() : advance ? spareRack(SPARE_STAGES[st.spareStage + 1]) : spareRack(stage);
+    st.after = () => {
+      if (doneAll) { titleScreen(); return; }
+      if (advance) { st.spareStage++; st.spareTries = 0; }
+      p.oil = newOil(SPARE_PATTERN);
+      toAim();
+    };
+    st.mode = 'clear'; st.t = 0; p.u = 9; Sound.settled(false); hud();
+    return;
+  }
   if (game.kind === 'online') {
     const result = onl.lastResult;
     if (!result || result.by !== st.cur || (!st.off2 && result.rolls[st.cur].length !== p.rolls.length + 1)) {
@@ -460,7 +487,22 @@ function announcePattern(key) {
   skipPatternNotice = () => { patternNoticeOpen = false; if (token === fxToken) closeFx(); };
   say.t = setTimeout(skipPatternNotice, 2000);
 }
-function end(w) { st.mode = 'menu'; st.winner = w; show('end'); }
+// S5.3/S5.5: challenge matches only ever earn a stamp (MODES.md#challenge: "no stat rewards");
+// everything else (cpu/duo/online) feeds the offline records page (MODES.md#records). solo/spare
+// have no opponent to win or lose against and are never recorded here.
+function end(w) {
+  st.mode = 'menu'; st.winner = w;
+  if (game.kind === 'challenge') Progress.recordChallengeResult(game.challengeIndex, w === 0);
+  else if (game.kind !== 'solo' && game.kind !== 'spare') {
+    const p = PL[0];
+    Progress.recordMatch({
+      score: totalOf(p), won: w === 0, lost: w !== 0,
+      stats: matchStats(p.rolls, game.N, p.pocketLog || []),
+      opponentName: game.kind === 'online' ? onl.opponentName : null
+    });
+  }
+  show('end');
+}
 
 // UI.16 point 5: is he still on screen and a safe distance from the roll/deck camera? Checked once
 // per frame only while rolling (person3d(), below) - a cheap bone sample, not the full sweep
@@ -661,8 +703,12 @@ function resetPins() { st.pins = RACK(); syncPinsVisual(st.pins); A.setStreak(0)
 let ui = {s: 'title', i: 0}, pick = [0, 8], bags = [], show3d = null, busy = 0;
 const MENU = [['CPU와 대결', 'cpu'], ['한 노트북에서 둘이 대결', 'two'], ['혼자 연습', 'solo'], ['온라인 1:1', 'online']];
 const need = () => (game.kind === 'two') ? 2 : 1; // UI.5: the CPU opponent is drawn, never picked
-const playerCount = () => game.kind === 'solo' ? 1 : 2; // match participants, unlike need()'s pick steps
-function show(s, k = 0) { Nav.save(); Sound.screen(s); s2err(''); ui = {s, i: 0, k, sel: []}; st.mode = 'menu'; document.body.classList.add('menu'); closeFx(); if (s === 'char') ui.i = pick[k]; if (s === 'bag') { ui.sel = [...(bags[k] || bestBag(pick[k]))]; ui.i = ui.sel[0]; } if (s === 'setup') ui.i = rows().length; view(); Nav.record(s); }
+const playerCount = () => (game.kind === 'solo' || game.kind === 'spare') ? 1 : 2; // match participants, unlike need()'s pick steps
+function show(s, k = 0) { Nav.save(); Sound.screen(s); s2err(''); ui = {s, i: 0, k, sel: []}; st.mode = 'menu'; document.body.classList.add('menu'); closeFx(); if (s === 'char') ui.i = pick[k]; if (s === 'bag') { ui.sel = [...(bags[k] || bestBag(pick[k]))]; ui.i = ui.sel[0]; } if (s === 'setup') ui.i = rows().length; if (s === 'challenge') ui.i = Progress.nextChallengeIndex(); view(); Nav.record(s); }
+// S5.3: entering the hub's challenge roster fixes the opponent/level/pattern for that stage of the
+// ladder (MODES.md#challenge) - start() reads these three via game.kind === 'challenge'.
+function enterChallenge() { game.kind = 'challenge'; game.challengeIndex = Progress.nextChallengeIndex(); game.lv = CHALLENGE_LEVEL(game.challengeIndex); game.N = 10; show('challenge'); }
+function enterSpare() { game.kind = 'spare'; game.N = 10; start(); }
 const rows = () => [...(game.kind === 'cpu' ? [['CPU 실력', 'lv']] : []), ['프레임 수', 'N']];
 
 const BAG_SLOTS = 2;
@@ -752,7 +798,13 @@ function view() {
   const label = st2.contains(active) && active.matches(':focus-visible') ? active.getAttribute('aria-label') : null;
   st2.replaceChildren();
   if (s === 'title') {
-    renderTitle(st2, ui.i, index => { ui.i = index; audio(); enter(); }, () => show('settings'));
+    renderTitle(st2, ui.i, index => { ui.i = index; audio(); enter(); }, () => show('settings'), () => show('hub'));
+  } else if (s === 'hub') {
+    renderHub(st2, {back, go: key => { if (key === 'challenge') enterChallenge(); else if (key === 'spare') enterSpare(); else show('records'); }});
+  } else if (s === 'challenge') {
+    renderChallenge(st2, {current: ui.i, back, busy, start});
+  } else if (s === 'records') {
+    renderRecords(st2, {back, records: Progress.loadRecords(), challenge: Progress.loadChallenge()});
   } else if (s === 'char') {
     renderPlayer(st2, {current: ui.i, back, advance: enter,
       select: index => { ui.i = index; audio(); view(); }});
@@ -819,6 +871,10 @@ function enter() {
       if (i === 0) requestRematch();
       else if (i === 1) newOnlineMatch();
       else leaveOnline();
+    } else if (game.kind === 'challenge') {
+      if (i === 0) start();
+      else if (i === 1) show('challenge');
+      else titleScreen();
     } else if (i === 0) start();
     else if (i === 1) show('char', 0);
     else titleScreen();
@@ -841,6 +897,8 @@ function backLegacy() {
   else if (s === 'pause') resume();
   else if (s === 'settings') show(ui.k ? 'pause' : 'title');
   else if (s === 'online') leaveOnline();
+  else if (s === 'hub') show('title');
+  else if (s === 'challenge' || s === 'records') show('hub');
 }
 function newOnlineMatch() {
   const frames = onl.N;
@@ -855,7 +913,13 @@ function leaveOnline(resetHistory = true) {
   if (resetHistory) Nav.toTitle(() => show('title')); else Nav.silent(() => show('title'));
   updateOnlineLayer();
 }
-function titleScreen() { Nav.toTitle(() => { PL = []; resetPins(); show('title'); }); }
+// Challenge/spare borrow game.N/game.lv for the duration of their own match (cpuThink/score read
+// them generically); restore the player's own saved CPU setup choice here so a later normal match's
+// setup screen doesn't show the challenge ladder's level/frame count instead.
+function titleScreen() {
+  try { const saved = JSON.parse(localStorage.bowl || '{}'); if (saved.N) game.N = saved.N; if (saved.lv != null) game.lv = saved.lv; } catch {}
+  Nav.toTitle(() => { PL = []; resetPins(); show('title'); });
+}
 function pause() { if (st.mode === 'menu' || st.mode === 'load') return; st.held = st.mode; st.heldT = st.t; show('pause'); }
 function resume() {
   closeFx();
@@ -886,9 +950,10 @@ async function start() {
   // UI.5: the CPU bowler is drawn uniformly from the nine the player did not pick, never chosen by
   // him, and a rematch never repeats the last one (docs/plan/MODES.md#cpu).
   if (game.kind === 'cpu') { pick[1] = lastOpponent = drawOpponent(pick[0], lastOpponent); await revealOpponent(pick[0], pick[1]); }
+  else if (game.kind === 'challenge') pick[1] = game.challengeIndex;
   const attempt = ++loadAttempt, n = playerCount();
   const players = Array.from({length: n}, (_, k) => ({id: PEOPLE[pick[k]].id, name: PEOPLE[pick[k]].n,
-    role: game.kind === 'cpu' ? 'CPU' : '상대'}));
+    role: (game.kind === 'cpu' || game.kind === 'challenge') ? 'CPU' : '상대'}));
   loading?.matchBegin(players, () => { if (attempt === loadAttempt) { loadAttempt++; busy = 0; show('setup'); } }, () => start());
   try {
     const ms = [];
@@ -902,14 +967,20 @@ async function start() {
     game.seed = (Date.now() ^ (Math.random() * 0xffffffff)) >>> 0; game.rng = makeRng(game.seed);
     // S2.1 (in progress): one pattern drawn uniformly at match start, never the last match's
     // (rematch); practice mode lets the player choose instead (game.pattern set from #setup).
-    const patternKey = game.kind === 'solo' && game.pattern ? practicePattern(game.pattern) : drawPattern(game.rng, lastPatternKey);
-    lastPatternKey = patternKey; game.patternKey = patternKey;
+    const patternKey = game.kind === 'challenge' ? CHALLENGE_PATTERN(game.challengeIndex)
+      : game.kind === 'spare' ? SPARE_PATTERN
+      : game.kind === 'solo' && game.pattern ? practicePattern(game.pattern)
+      : drawPattern(game.rng, lastPatternKey);
+    if (game.kind !== 'challenge' && game.kind !== 'spare') lastPatternKey = patternKey;
+    game.patternKey = patternKey;
+    const cpuSeat = game.kind === 'cpu' || game.kind === 'challenge'; // seat 1 only, never seat 0
     PL = ms.map((m, k) => {
-      const c = pick[k], bag = game.kind === 'cpu' && k === 1 ? bestBag(c) : [...(bags[k] || bestBag(c))], nm = PEOPLE[c].n;
-      return {c, m, bag, b: 0, human: !(game.kind === 'cpu' && k === 1), name: game.kind === 'cpu' ? (k ? `CPU ${nm}` : nm) : (pick[0] === pick[1] && n > 1 ? `${nm} ${k + 1}` : nm), rolls: [], fresh: true, oil: newOil(patternKey), aim: {board: 20, ang: 0}, u: 0, extra: null, throws: 0};
+      const c = pick[k], bag = cpuSeat && k === 1 ? bestBag(c) : [...(bags[k] || bestBag(c))], nm = PEOPLE[c].n;
+      return {c, m, bag, b: 0, human: !(cpuSeat && k === 1), name: cpuSeat ? (k ? `CPU ${nm}` : nm) : (pick[0] === pick[1] && n > 1 ? `${nm} ${k + 1}` : nm), rolls: [], fresh: game.kind !== 'spare', oil: newOil(patternKey), aim: {board: 20, ang: 0}, u: 0, extra: null, throws: 0, pocketLog: []};
     });
     PL.forEach(p => p.bag.forEach(mat));
     st.cur = 0; st.off2 = false; st.win = 0; st.cutw = 0; st.after = null; st.waitingStand = null; st.deck?.free(); st.deck = null; st.rep = 0; resetPins(); document.body.classList.remove('menu'); $('stage2').style.display = 'none';
+    if (game.kind === 'spare') { st.spareStage = 0; st.spareTries = 0; st.pins = spareRack(SPARE_STAGES[0]); syncPinsVisual(st.pins); }
     turn(0); Sound.match();
     loading?.matchDone();
     queueMicrotask(() => announcePattern(patternKey));

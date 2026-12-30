@@ -1295,15 +1295,26 @@
    ],
    "unlock": [],
    "waitsForOwner": null,
-   "status": "todo",
+   "status": "done",
    "notes": [
     {
      "at": "2026-12-30 15:02Z",
      "text": "Owner authorized before S4.7: Night run 2026-12-30/31: the owner allows S5.3, S5.4, S5.5, S2.6, S2.7, S2.8 and S6.1 now, before SV.2, S3.6, S4.7 and S5.6."
+    },
+    {
+     "at": "2026-12-30 15:46Z",
+     "text": "started at efbd0c6"
+    },
+    {
+     "at": "2026-12-30 15:47Z",
+     "text": "done: Ten opponents (PEOPLE index 0-9), each a fixed real pattern (shared/oil.js PATTERNS[0..9], 1:1) and own bag via bestBag(), difficulty ladder easy(0-2)/normal(3-6)/hard(7-9) (client/src/challenge.js). Progress (Progress.loadChallenge/recordChallengeResult, client/src/progress.js) lives only in localStorage ('hooklineChallenge10'); verified in Node with a localStorage polyfill: beating opponent 0 advances nextChallengeIndex() from 0 to 1 and persists {beaten:[true,false,...]}. No stat rewards: end() routes 'challenge' kind only to recordChallengeResult, never recordMatch (client/src/game.js). New hub entry point (title screen, below settings gear) and screen 38 (renderChallenge, roster strip + name + start button) captured at 1440x810/1366x768/1360x720 in docs/shots/s5.3/, matching the approved mockup's layout (filmstrip, back+title, red start button); only difference is the enlarged centre portrait being slightly smaller than the approved screenshot's. Verified render survives a thrown localStorage (Object.defineProperty override) with no page error. verify quick passed (118s): build, unit (includes new tests/stats.test.mjs), golden, smoke all PASS."
     }
    ],
-   "evidence": null,
-   "verified": null,
+   "evidence": "Ten opponents (PEOPLE index 0-9), each a fixed real pattern (shared/oil.js PATTERNS[0..9], 1:1) and own bag via bestBag(), difficulty ladder easy(0-2)/normal(3-6)/hard(7-9) (client/src/challenge.js). Progress (Progress.loadChallenge/recordChallengeResult, client/src/progress.js) lives only in localStorage ('hooklineChallenge10'); verified in Node with a localStorage polyfill: beating opponent 0 advances nextChallengeIndex() from 0 to 1 and persists {beaten:[true,false,...]}. No stat rewards: end() routes 'challenge' kind only to recordChallengeResult, never recordMatch (client/src/game.js). New hub entry point (title screen, below settings gear) and screen 38 (renderChallenge, roster strip + name + start button) captured at 1440x810/1366x768/1360x720 in docs/shots/s5.3/, matching the approved mockup's layout (filmstrip, back+title, red start button); only difference is the enlarged centre portrait being slightly smaller than the approved screenshot's. Verified render survives a thrown localStorage (Object.defineProperty override) with no page error. verify quick passed (118s): build, unit (includes new tests/stats.test.mjs), golden, smoke all PASS.",
+   "verified": {
+    "at": "2026-12-30T15:46:50.365Z",
+    "code": "72b95a02e71c8788"
+   },
    "earlyBranch": "feature/s5-challenges"
   },
   {
@@ -1321,15 +1332,26 @@
    ],
    "unlock": [],
    "waitsForOwner": null,
-   "status": "todo",
+   "status": "done",
    "notes": [
     {
      "at": "2026-12-30 15:02Z",
      "text": "Owner authorized before S4.7: Night run 2026-12-30/31: the owner allows S5.3, S5.4, S5.5, S2.6, S2.7, S2.8 and S6.1 now, before SV.2, S3.6, S4.7 and S5.6."
+    },
+    {
+     "at": "2026-12-30 15:47Z",
+     "text": "started at efbd0c6"
+    },
+    {
+     "at": "2026-12-30 15:47Z",
+     "text": "done: Eight stages (shared/spares.js#SPARE_STAGES): 10, 7 (single pins), 2-4, 5-6 (pairs), 1-2-10, 1-2-4-10 (washouts), 2-7, 3-10 (splits). scripts/spares.mjs proves every stage solvable by every one of the 10 players with their own bestBag(): for each (player,stage) it takes cpuThink's zero-error (rng fixed at .5) best candidate line at level 2 and re-simulates it end to end through the real LaneBall/Deck physics (the same path a real throw takes) - node scripts/spares.mjs prints PASS for all 80 combinations. (The first chosen split pair, 7-10, was NOT solvable this way for any of the 10 players - replaced with 2-7/3-10 after empirically checking 12 candidate splits/washouts/pairs against the same solver.) client/src/game.js's finish() 'spare' branch: fresh mainstreet oil every attempt (own oil regenerated before each toAim()), 3 tries per stage (SPARE_TRIES), converting or exhausting tries advances to the next stage, finishing stage 8 returns to the title screen. Screen 39: hud() swaps the frame scoreboard for a stage-number overlay (renderSpareStage) only when game.kind==='spare'; pin rack/gauge/ball-plate reused as-is. Captured 1440x810/1366x768/1280x720 in docs/shots/s5.4/ - matches the approved stage-number + pin-rack + gauge layout. verify quick passed (118s, same run as S5.3): build, unit, golden, smoke all PASS."
     }
    ],
-   "evidence": null,
-   "verified": null,
+   "evidence": "Eight stages (shared/spares.js#SPARE_STAGES): 10, 7 (single pins), 2-4, 5-6 (pairs), 1-2-10, 1-2-4-10 (washouts), 2-7, 3-10 (splits). scripts/spares.mjs proves every stage solvable by every one of the 10 players with their own bestBag(): for each (player,stage) it takes cpuThink's zero-error (rng fixed at .5) best candidate line at level 2 and re-simulates it end to end through the real LaneBall/Deck physics (the same path a real throw takes) - node scripts/spares.mjs prints PASS for all 80 combinations. (The first chosen split pair, 7-10, was NOT solvable this way for any of the 10 players - replaced with 2-7/3-10 after empirically checking 12 candidate splits/washouts/pairs against the same solver.) client/src/game.js's finish() 'spare' branch: fresh mainstreet oil every attempt (own oil regenerated before each toAim()), 3 tries per stage (SPARE_TRIES), converting or exhausting tries advances to the next stage, finishing stage 8 returns to the title screen. Screen 39: hud() swaps the frame scoreboard for a stage-number overlay (renderSpareStage) only when game.kind==='spare'; pin rack/gauge/ball-plate reused as-is. Captured 1440x810/1366x768/1280x720 in docs/shots/s5.4/ - matches the approved stage-number + pin-rack + gauge layout. verify quick passed (118s, same run as S5.3): build, unit, golden, smoke all PASS.",
+   "verified": {
+    "at": "2026-12-30T15:46:50.365Z",
+    "code": "72b95a02e71c8788"
+   },
    "earlyBranch": "feature/s5-challenges"
   },
   {
@@ -1349,15 +1371,26 @@
    ],
    "unlock": [],
    "waitsForOwner": null,
-   "status": "todo",
+   "status": "done",
    "notes": [
     {
      "at": "2026-12-30 15:02Z",
      "text": "Owner authorized before S4.7: Night run 2026-12-30/31: the owner allows S5.3, S5.4, S5.5, S2.6, S2.7, S2.8 and S6.1 now, before SV.2, S3.6, S4.7 and S5.6."
+    },
+    {
+     "at": "2026-12-30 15:47Z",
+     "text": "started at efbd0c6"
+    },
+    {
+     "at": "2026-12-30 15:47Z",
+     "text": "done: client/src/stats.js#matchStats mirrors shared/physics.js#score's own fresh-ball definition exactly; 7 hand-checked cases in tests/stats.test.mjs (perfect game 12/12 strikes, all-5-spares 11 strike/10 spare opportunities, 9-then-miss and gutter games both 10/10 with 0 converted, 10th-frame strike+7+3 giving 11 strike/1 spare opportunity, a pocket-log rate, and the zero-denominator guard) - node --test tests/stats.test.mjs 7/7 pass. client/src/progress.js stores strike/spare/pocket rate, best score, average, win/loss and a per-opponent-name (online opponent only) tally under 'hooklineRecords', plus challenge stamps under 'hooklineChallenge10' - exercised directly in Node with a localStorage polyfill (recordMatch twice against the same name gives games:2, wins:1, losses:1, vsName correctly 1-1). Verified in a real browser with localStorage's getter overridden to throw on every access: __g.show('records') and __g.show('challenge') both still render (0/0/0%, no page error) instead of crashing - screenshot docs/shots/s5.5/40-records-blocked-storage.jpg. Screen 40 (renderRecords) captured at 1440x810/1366x768/1280x720 in docs/shots/s5.5/, matches the approved best-score/wins-losses/average/strike-rate layout; extra rows (spare/pocket rate, challenge stamps, per-name record) added below per MODES.md's fuller field list, not shown in the single approved screenshot. Not verified this session: a real two-account online match feeding the per-nickname tally (onl.opponentName) - code-reviewed only, no live two-browser online test run. verify quick passed (118s, same run as S5.3/S5.4): build, unit, golden, smoke all PASS."
     }
    ],
-   "evidence": null,
-   "verified": null,
+   "evidence": "client/src/stats.js#matchStats mirrors shared/physics.js#score's own fresh-ball definition exactly; 7 hand-checked cases in tests/stats.test.mjs (perfect game 12/12 strikes, all-5-spares 11 strike/10 spare opportunities, 9-then-miss and gutter games both 10/10 with 0 converted, 10th-frame strike+7+3 giving 11 strike/1 spare opportunity, a pocket-log rate, and the zero-denominator guard) - node --test tests/stats.test.mjs 7/7 pass. client/src/progress.js stores strike/spare/pocket rate, best score, average, win/loss and a per-opponent-name (online opponent only) tally under 'hooklineRecords', plus challenge stamps under 'hooklineChallenge10' - exercised directly in Node with a localStorage polyfill (recordMatch twice against the same name gives games:2, wins:1, losses:1, vsName correctly 1-1). Verified in a real browser with localStorage's getter overridden to throw on every access: __g.show('records') and __g.show('challenge') both still render (0/0/0%, no page error) instead of crashing - screenshot docs/shots/s5.5/40-records-blocked-storage.jpg. Screen 40 (renderRecords) captured at 1440x810/1366x768/1280x720 in docs/shots/s5.5/, matches the approved best-score/wins-losses/average/strike-rate layout; extra rows (spare/pocket rate, challenge stamps, per-name record) added below per MODES.md's fuller field list, not shown in the single approved screenshot. Not verified this session: a real two-account online match feeding the per-nickname tally (onl.opponentName) - code-reviewed only, no live two-browser online test run. verify quick passed (118s, same run as S5.3/S5.4): build, unit, golden, smoke all PASS.",
+   "verified": {
+    "at": "2026-12-30T15:46:50.365Z",
+    "code": "72b95a02e71c8788"
+   },
    "earlyBranch": "feature/s5-challenges"
   },
   {
