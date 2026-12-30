@@ -7,9 +7,11 @@ const hull=(a,b,n=16)=>{const p=[];for(const[h,d]of PROFILE)if(h>=a&&h<=b)for(le
 const HULLS=[hull(.75,7.25),hull(7.25,10),hull(10,15)],PM=1.59,IA=.0019476,IT=.0132947;
 export const ready=R.init();
 export const omega=(rpm,rot,tilt)=>{const w=rpm*Math.PI/30,a=rot*Math.PI/180,t=tilt*Math.PI/180;return{x:-w*Math.cos(t)*Math.cos(a),y:w*Math.sin(t),z:w*Math.cos(t)*Math.sin(a)}};
+// Published weight rows are stored in data.js; absent rows use the documented estimate.
+export const ballSpec=(ball,lb=15)=>{const [rg,diff]=ball.w?.[lb]??[ball.rg,ball.diff||0];return{rg,diff,mb:(ball.mb||0)*((ball.diff||0)?diff/ball.diff:1)}};
 // 레인 위의 공: 오일과 마른 구간의 마찰을 직접 계산
 export class LaneBall{
-  constructor(o,ball,oil){this.oil=oil;const a=o.ang*Math.PI/180,w=omega(o.rpm,o.rot,o.tilt);Object.assign(this,{x:o.x,d:0,y:RB,vx:o.v*Math.sin(a),vz:-o.v*Math.cos(a),w,b:ball,I:(ball.rg*IN/RB)**2,gutter:0,t:0,path:[],oilAt:0,axisSign:Math.sign(w.z),core:(ball.diff||0)*3+(ball.mb||0)*4})}
+  constructor(o,ball,oil){this.oil=oil;const a=o.ang*Math.PI/180,w=omega(o.rpm,o.rot,o.tilt),spec=ballSpec(ball,o.lb);Object.assign(this,{x:o.x,d:0,y:RB,vx:o.v*Math.sin(a),vz:-o.v*Math.cos(a),w,b:ball,spec,I:(spec.rg*IN/RB)**2,gutter:0,t:0,path:[],oilAt:0,axisSign:Math.sign(w.z),core:spec.diff*3+spec.mb*4})}
   mu(d){const c=this.b,o=this.oil;if(!o){this.oilAt=0;return c.muD}const f=Math.max(0,Math.min(37.99,19-this.x/BOARD)),i=f|0,r=Math.min(59,d/FT|0)*39+i,w=this.oilAt=o[r]+(o[r+1]-o[r])*(f-i);return c.muD+(c.muO-c.muD)*w}
   step(){const dt=1/960,w=this.w;for(let i=0;i<4;i++){
     if(!this.gutter){const sx=this.vx+w.z*RB,sz=this.vz-w.x*RB,s=Math.hypot(sx,sz);

@@ -1,11 +1,12 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {ready, LaneBall, LANE, BOARD, HALF, FT, solve} from '../shared/physics.js';
+import {ready, LaneBall, LANE, BOARD, HALF, FT, solve, ballSpec} from '../shared/physics.js';
 import {newOil, wear, PATTERNS, drawPattern, practicePattern} from '../shared/oil.js';
 import {LOAD_TABLES} from '../shared/oil-loads.js';
 import {makeRng} from '../shared/rng.js';
 import {Room, resolveThrow} from '../server/rooms.js';
 import {PEOPLE, BALLS, LINES} from '../shared/data.js';
+import {par} from '../shared/rules.js';
 
 await ready;
 
@@ -35,7 +36,7 @@ test('seeded draw is reproducible, a rematch excludes the old pattern, and pract
 
 function throwOf(charIdx, ballIdx, oil, ball = BALLS[ballIdx]) {
   const c = PEOPLE[charIdx], [bd, a] = LINES[charIdx][ballIdx];
-  const L = new LaneBall({x: c.hand * (20 - bd) * BOARD, v: c.v / 3.6, rpm: c.rpm, rot: c.rot * c.hand, tilt: c.tilt * c.hand, ang: a * c.hand}, ball, oil);
+  const L = new LaneBall({x: c.hand * (20 - bd) * BOARD, v: c.v / 3.6, rpm: c.rpm, rot: c.rot * c.hand, tilt: c.tilt * c.hand, ang: a * c.hand, lb: c.lb}, ball, oil);
   while (L.d < LANE - .3 && !L.gutter) L.step();
   return L;
 }
@@ -105,13 +106,13 @@ test('gutter travel does not keep wearing the lane', () => {
 });
 
 test('zero differential and mass bias preserve the old trajectory; each core value changes hook', () => {
-  const base = BALLS[8], oil = newOil('mainstreet');
-  const old = throwOf(1, 8, oil, {...base, diff: 0, mb: 0});
+  const base = {...BALLS[10], muD: .3058}, oil = newOil('mainstreet');
+  const old = throwOf(1, 10, oil, {...base, diff: 0, mb: 0, w: undefined});
   assert.ok(Math.abs(old.x - (-0.27829923507937665)) < 1e-10);
   assert.ok(Math.abs(old.vx - (-0.30790056443191444)) < 1e-10);
   assert.ok(Math.abs(old.vz - (-5.855746500670217)) < 1e-10);
-  const flare = throwOf(1, 8, oil, {...base, mb: 0});
-  const bias = throwOf(1, 8, oil, {...base, diff: 0});
+  const flare = throwOf(1, 10, oil, {...base, mb: 0, w: undefined});
+  const bias = throwOf(1, 10, oil, {...base, diff: 0, w: undefined});
   assert.ok(Math.abs(flare.vx - old.vx) > .01);
   assert.ok(Math.abs(bias.vx - old.vx) > .01);
 });
@@ -121,7 +122,7 @@ test('James entry angle rises through the four reactive-ball tiers across ten pa
     const list = [];
     for (const pattern of PATTERNS) {
       const oil = newOil(pattern.key), a0 = LINES[1][bi][1];
-      const o = {x: 0, v: james.v / 3.6, rpm: james.rpm, rot: james.rot, tilt: james.tilt, ang: a0};
+      const o = {x: 0, v: james.v / 3.6, rpm: james.rpm, rot: james.rot, tilt: james.tilt, ang: a0, lb: james.lb};
       o.ang = solve(o, BALLS[bi], oil, -.08, a0);
       const L = new LaneBall(o, BALLS[bi], oil);
       while (L.d < LANE - .3 && !L.gutter) L.step();
@@ -130,6 +131,39 @@ test('James entry angle rises through the four reactive-ball tiers across ten pa
     }
     return list.reduce((a, b) => a + b, 0) / list.length;
   };
-  const averages = [[3, 4], [5, 6], [7], [8, 9]].map(tier => tier.reduce((sum, bi) => sum + angle(bi), 0) / tier.length);
+  const averages = [[4, 5], [6, 7], [8, 9], [10, 11]].map(tier => tier.reduce((sum, bi) => sum + angle(bi), 0) / tier.length);
   for (let i = 1; i < averages.length; i++) assert.ok(averages[i] > averages[i - 1], averages.join(' < '));
+});
+
+test('twelve balls span six tiers and every bowler gets the core for their own weight', () => {
+  assert.equal(BALLS.length, 12);
+  assert.equal(new Set(BALLS.map(b => b.g)).size, 6);
+  for (const c of PEOPLE) {
+    assert.ok([12, 14, 15, 16].includes(c.lb));
+    assert.ok(Math.abs(c.mass - c.lb * .45359237) < 1e-10);
+    for (const b of BALLS) {
+      const L = new LaneBall(par(c, {board: 20, ang: 0}), b, null);
+      assert.deepEqual(L.spec, ballSpec(b, c.lb));
+      assert.equal(L.spec.diff, c.lb === 15 ? b.diff : b.w[c.lb][1]);
+    }
+  }
+});
+
+test('James can distinguish every ball by hook or breakpoint on Main Street', () => {
+  const c = PEOPLE[1], oil = newOil('mainstreet');
+  const marks = BALLS.map((b, bi) => {
+    const [board, guess] = LINES[1][bi], base = par(c, {board, ang: 0});
+    const angle = solve(base, b, oil, -.08, guess), L = new LaneBall({...base, ang: angle}, b, oil);
+    let breakpoint = 0;
+    while (L.d < LANE - .3 && !L.gutter) {
+      const vx = L.vx;
+      L.step();
+      if (!breakpoint && vx > 0 && L.vx <= 0) breakpoint = L.d / FT;
+    }
+    assert.equal(L.gutter, 0);
+    const hook = Math.abs(L.x - base.x - Math.tan(angle * Math.PI / 180) * L.d) / BOARD;
+    return {hook, breakpoint};
+  });
+  for (let i = 0; i < marks.length; i++) for (let j = 0; j < i; j++)
+    assert.ok(Math.abs(marks[i].hook - marks[j].hook) >= 1.5 || Math.abs(marks[i].breakpoint - marks[j].breakpoint) >= 1.5, `${j} and ${i}: ${JSON.stringify([marks[j], marks[i]])}`);
 });

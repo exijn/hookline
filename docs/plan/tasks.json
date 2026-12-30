@@ -495,10 +495,26 @@
     "tests/golden.json"
    ],
    "waitsForOwner": null,
-   "status": "todo",
-   "notes": [],
-   "evidence": null,
-   "verified": null
+   "status": "done",
+   "notes": [
+    {
+     "at": "2026-12-30 02:16Z",
+     "text": "started at eaa64e3"
+    },
+    {
+     "at": "2026-12-30 02:21Z",
+     "text": "Twelve balls and six tiers added; player weight selects sourced or explicitly estimated RG/differential, mass follows lb. James Main Street hook/breakpoint pairs are distinct; remaining: golden, verification, task evidence."
+    },
+    {
+     "at": "2026-12-30 02:28Z",
+     "text": "done: 12 balls in six tiers with 15-lb source links and per-weight sourced/estimated rows documented in ROSTER.md; all 10 players use their 12/14/15/16-lb RG, differential and mass; 66 James ball pairs differ by at least 1.5 boards hook or 1.5 ft breakpoint on Main Street; 11 physics tests, 120 golden throws and verify quick passed; 100 prior row positions changed due catalog insertion and weight physics, 20 rows added."
+    }
+   ],
+   "evidence": "12 balls in six tiers with 15-lb source links and per-weight sourced/estimated rows documented in ROSTER.md; all 10 players use their 12/14/15/16-lb RG, differential and mass; 66 James ball pairs differ by at least 1.5 boards hook or 1.5 ft breakpoint on Main Street; 11 physics tests, 120 golden throws and verify quick passed; 100 prior row positions changed due catalog insertion and weight physics, 20 rows added.",
+   "verified": {
+    "at": "2026-12-30T02:28:09.874Z",
+    "code": "c857d04bcd302109"
+   }
   },
   {
    "id": "S2.5",

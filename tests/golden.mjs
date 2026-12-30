@@ -14,7 +14,7 @@ const out = [];
 PEOPLE.forEach((c, ci) => BALLS.forEach((B, bi) => {
   const [bd, a] = LINES[ci][bi];
   const pattern = PATTERNS[(ci * BALLS.length + bi) % PATTERNS.length].key;
-  const L = new LaneBall({x: c.hand * (20 - bd) * BOARD, v: c.v / 3.6, rpm: c.rpm, rot: c.rot * c.hand, tilt: c.tilt * c.hand, ang: a * c.hand}, B, newOil(pattern));
+  const L = new LaneBall({x: c.hand * (20 - bd) * BOARD, v: c.v / 3.6, rpm: c.rpm, rot: c.rot * c.hand, tilt: c.tilt * c.hand, ang: a * c.hand, lb: c.lb}, B, newOil(pattern));
   while (L.d < LANE - .3 && !L.gutter) L.step();
   const r = {who: c.id, ball: B.n, pattern, x: +L.x.toFixed(6), vx: +L.vx.toFixed(6), vz: +L.vz.toFixed(6), t: +L.t.toFixed(4)};
   const D = new Deck(SPOTS, L, c.mass);

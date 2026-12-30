@@ -80,7 +80,8 @@ export function par(c, aim, pow = .5, rev = 0) {
     rpm: c.rpm * (rev < 0 ? 1 + (1 - c.lo) * rev : 1 + (c.hi - 1) * rev),
     rot: c.rot * h,
     tilt: c.tilt * h,
-    ang: h * aim.ang
+    ang: h * aim.ang,
+    lb: c.lb
   };
 }
 
