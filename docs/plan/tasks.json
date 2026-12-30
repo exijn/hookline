@@ -1988,6 +1988,41 @@
     "at": "2026-12-30T00:38:31.286Z",
     "code": "29a93504f7fc6c02"
    }
+  },
+  {
+   "id": "UI.18",
+   "stage": "UI",
+   "title": "Screens 10 job 2 group 1: floor text (06, 10, 21)",
+   "deps": [],
+   "doc": "docs/plan/UI.md#aim",
+   "accept": [
+    "Screen 06 (turn start): the bowler name is drawn as a glowing flat plane on the approach floor, left of the bowler, not HTML over the picture",
+    "Screens 10/21 (result, gutter): the pin count or 거터 is drawn the same way on the lane in front of the pins",
+    "#floor-aria keeps an aria-live text describing the same information for screen readers",
+    "Behaviour, keys, routes and accessibility stay as they were - only the look changes"
+   ],
+   "unlock": [],
+   "waitsForOwner": null,
+   "status": "done",
+   "notes": [
+    {
+     "at": "2026-12-30 01:32Z",
+     "text": "started at e141b7b"
+    },
+    {
+     "at": "2026-12-30 01:32Z",
+     "text": "Added floorText()/hideFloorText() (fixed 1400x380 canvas - resizing the canvas per call left stale GPU texture content around the glyph; fixed-size + full clearRect fixed it). Wired into turnBanner() (screen 06, name on the approach) and finish()'s gutter/plain-result branches (screens 21/10, pin count or 거터 in front of the pins), z=-(LANE-1) so it lands on screen with the real resting clear-mode camera. #turnwash replaces #turnbanner (CSS wash only, text moved to 3D); #floor-aria carries the full aria-live description. Removed the debug __floorDebugBg path and the getFloorCanvasUrl test hook used only to chase the texture bug. Checked visually at 1440x810 against screens/06.jpg, 10.jpg, 21.jpg - size and placement close; glow is intentionally softer than the flat mockup per the job spec. verify quick passed (66s)."
+    },
+    {
+     "at": "2026-12-30 01:32Z",
+     "text": "done: Floor text in 3D for screens 06 (bowler name on approach), 10 (pin count) and 21 (거터), all in front of/left of the bowler matching screens/06,10,21.jpg; #floor-aria aria-live text kept; behaviour/keys unchanged. verify quick passed (66s)."
+    }
+   ],
+   "evidence": "Floor text in 3D for screens 06 (bowler name on approach), 10 (pin count) and 21 (거터), all in front of/left of the bowler matching screens/06,10,21.jpg; #floor-aria aria-live text kept; behaviour/keys unchanged. verify quick passed (66s).",
+   "verified": {
+    "at": "2026-12-30T01:29:03.285Z",
+    "code": "5eba6f7764da0719"
+   }
   }
  ]
 }

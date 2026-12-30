@@ -148,6 +148,45 @@ function drawOil() {
   }
   c.putImageData(im, 0, 0); oilM.material.map.needsUpdate = true;
 }
+// UI.18 (screens-10 job 2): words "projected" onto the lane floor - 06 (turn start), 10 (result)
+// and 21 (gutter) - not HTML over the picture. A flat plane 1.5cm above the floor, Black Han Sans,
+// white at 92% with a soft glow (the canvas's own shadowBlur plus the renderer's existing bloom
+// pass - no extra lights needed). One mesh is reused for whichever of the three is showing at a
+// time; the full text also goes to #floor-aria for screen readers, since the glow-word alone has
+// no equivalent spoken content (the visual is intentionally simplified - GAME.md/UI.md - but the
+// information behind it, same as before, is not supposed to disappear for a reader).
+let floorCanvas, floorTex, floorMesh, floorHideT;
+const FLOOR_CW = 1400, FLOOR_CH = 380; // fixed size: resizing the backing canvas left stale GPU texture content around the edges
+function floorTextInit() {
+  floorCanvas = document.createElement('canvas');
+  floorCanvas.width = FLOOR_CW; floorCanvas.height = FLOOR_CH;
+  floorTex = new T.CanvasTexture(floorCanvas);
+  floorMesh = new T.Mesh(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({map: floorTex, transparent: true, depthWrite: false}));
+  floorMesh.visible = false; floorMesh.renderOrder = 2; A.S.add(floorMesh);
+}
+function floorText(text, {x = 0, z, height = .55, aria} = {}) {
+  if (!floorMesh) floorTextInit();
+  clearTimeout(floorHideT);
+  const ctx = floorCanvas.getContext('2d');
+  ctx.clearRect(0, 0, FLOOR_CW, FLOOR_CH);
+  ctx.font = '900 300px "Black Han Sans"'; ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
+  ctx.shadowColor = '#ffffff'; ctx.shadowBlur = 60; ctx.fillStyle = 'rgba(255,255,255,.65)';
+  ctx.fillText(text, FLOOR_CW / 2, FLOOR_CH / 2); // soft wide halo
+  ctx.shadowBlur = 16; ctx.fillStyle = 'rgba(255,255,255,.92)';
+  ctx.fillText(text, FLOOR_CW / 2, FLOOR_CH / 2); ctx.fillText(text, FLOOR_CW / 2, FLOOR_CH / 2); // crisp core, twice to solidify the ink
+  floorTex.needsUpdate = true;
+  // mesh keeps the full canvas's aspect so the 300px font maps to a constant world size regardless of text length - the unused margin is transparent
+  floorMesh.scale.set(height * (FLOOR_CW / FLOOR_CH), height, 1);
+  floorMesh.position.set(x, .015, z);
+  floorMesh.visible = true;
+  const el = $('floor-aria'); if (el) el.textContent = aria ?? text;
+}
+function hideFloorText(ms) {
+  if (!floorMesh) return;
+  clearTimeout(floorHideT);
+  if (ms) floorHideT = setTimeout(() => { floorMesh.visible = false; }, ms);
+  else floorMesh.visible = false;
+}
 // Screen 25 (design2.js#25): the same real oil grid as drawOil(), as an opaque picture for the
 // 2D lane-state panel instead of a translucent 3D overlay - no line, spot or advice, Tab only.
 let laneStateCanvas;
@@ -268,8 +307,8 @@ function finish(stand) {
       if (n > 1 && st.rec.length > 30) st.rep = 1.9;
       Sound.celebrate(true);
     } else if (clean) { sayCelebrate(true, 2100); st.shot.tip = '스페어 처리'; A.drawLED('스페어'); st.win = .8; Sound.celebrate(false); }
-    else if (!down && st.lane.gutter) say('거터', '0핀', 1700, {label2: '옆 홈으로 빠졌어요', standing: stand, color: '5b6796'});
-    else say(down ? `${down}핀` : '0핀', p.fresh ? leave(stand) : '', 1700, {spareHint: p.fresh, standing: stand});
+    else if (!down && st.lane.gutter) { floorText('거터', {z: -(LANE - 1), height: .85, aria: '거터, 옆 홈으로 빠졌어요'}); hideFloorText(1700); }
+    else { floorText(down ? String(down) : '0', {z: -(LANE - 1), height: .85, aria: `${down}핀${p.fresh ? ', ' + leave(stand) : ''}`}); hideFloorText(1700); }
     const nr = fd || clean; st.next = nr ? RACK() : stand; p.fresh = nr;
     st.after = () => {
       const all = PL.every(q => score(q.rolls, N)[N - 1].s != null);
@@ -282,14 +321,13 @@ function finish(stand) {
   }
   st.mode = 'clear'; st.t = 0; st.fast = 1; p.u = 9; Sound.settled(!!st.lane.gutter); hud();
 }
-// Screen 06 (design.js#06): a slanted red/navy band, not plain text - 1.2s, never delays input.
+// Screen 06 (screens-10 job 2): a red light wash plus the player's name on the floor to the left of
+// his approach - 1.2s, never delays input.
 function turnBanner(p) {
-  const el = $('turnbanner'), f = frameNowOf(p) + 1;
-  el.querySelector('.num').textContent = f;
-  el.querySelector('.info b').textContent = p.name;
-  el.querySelector('.info span').textContent = `${f}프레임, ${p.fresh ? '첫' : '두'} 번째 공`;
-  el.style.opacity = 1;
-  clearTimeout(turnBanner.t); turnBanner.t = setTimeout(() => { el.style.opacity = 0; }, 1200);
+  const f = frameNowOf(p) + 1, h = C(p).hand;
+  $('turnwash').style.opacity = 1;
+  floorText(p.name, {x: -h * 2.4, z: 1.2, height: 1.5, aria: `${p.name}, ${f}프레임, ${p.fresh ? '첫' : '두'} 번째 공`});
+  clearTimeout(turnBanner.t); turnBanner.t = setTimeout(() => { $('turnwash').style.opacity = 0; hideFloorText(); }, 1200);
 }
 function turn(i) { st.cur = i; toAim(); const p = me(); if (PL.length > 1) turnBanner(p); }
 function end(w) { st.mode = 'menu'; st.winner = w; show('end'); }
@@ -1177,6 +1215,7 @@ if (test) window.__g = {
   opponentDraw: (player, opponent) => renderOpponentDraw(getStage2(), {player, opponent, back}),
   total: totalOf, model, Net, get onl() { return onl; }, enterOnline, hashOilOf: p => hashOil(p.oil), T,
   say, sayCelebrate, showKeys, hideKeys,
-  project, hand: p => C(p).hand // UI.14: lets tests find the on-screen handle position for a board
+  project, hand: p => C(p).hand, // UI.14: lets tests find the on-screen handle position for a board
+  floorText, hideFloorText
 };
 else requestAnimationFrame(loop);
