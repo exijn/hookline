@@ -61,8 +61,8 @@ node scripts/harness/verify.mjs quick | full
 ## Things tests cannot see
 Look at the result yourself for anything visible: `npm run capture`, then open the pictures. Compare before and after. Speed, sound and feel on a real laptop belong to the owner; list them in the stage report.
 
-## Deploy after every task (standing rule, 2026-12-29)
-Owner's standing approval: after any finished task that changes client/shared/server code (not a docs-only task), deploy without being asked again - `scripts/deploy.sh` to the `hookline` service on `inryeok-old` only, restarting only that service. Gate it on the verify level that `AGENTS.md#speed` asks for (usually `quick`) passing on the pushed commit and on nobody being mid-match (`healthz` `"rooms":0`; otherwise re-check every 2 minutes, up to 20, then deploy after the next task instead). Check the other sites on the server before and after; `scripts/rollback.sh` at once if anything breaks, and note the cause. Keep the newest 5 releases under `/opt/hookline/releases/` plus the active one; remove only older `hookline` releases. Never touch nginx, the firewall or any other service. If a deploy step is refused by permissions, do not retry or work around it - note it and move on. A deploy is not the same as owner approval; still stop at owner gates. Full detail: `AGENTS.md#deploy`.
+## Deploy after every task (standing rule, 2026-12-30)
+Run the verify level in `AGENTS.md#speed`, rebase onto current `main`, push, and watch the `deploy` GitHub workflow turn green with `gh run watch`. That push is the deploy. The workflow publishes `live.json` and a checked build; the server timer fetches it, waits for online rooms to close, installs private assets, checks health, and rolls back a failed build. Never run `scripts/deploy.sh` in normal operation; it is for a GitHub outage. If the workflow is red, fix or revert and push promptly. A revert is the normal rollback; `scripts/rollback.sh` is for emergencies. Private assets go in `/opt/hookline/private`, followed by `gh workflow run deploy`. Docs-only pushes do not deploy. Owner gates still apply.
 
 ## Recovery
 | Situation | Do |
@@ -71,9 +71,9 @@ Owner's standing approval: after any finished task that changes client/shared/se
 | Uncommitted files and no note | Read `git diff`. Keep it if it fits the task in progress; if unsure, commit it to `wip/<ID>` and start clean. Never delete it |
 | `verify` fails on a fresh checkout | Fix that before any task. Note the cause in `docs/DECISIONS.md` |
 | `tasks.json` is damaged | Restore it with `git show HEAD:docs/plan/tasks.json` |
-| New computer | `npm ci`, install Chrome, `verify full`. Deploying also needs the owner's SSH alias |
+| New computer | `npm ci`, install Chrome, `verify full`. Normal deploy uses GitHub and needs no SSH alias |
 | Two sessions at once | Only one works on `main`. `git pull --ff-only` before starting a task |
-| A deploy broke the site | `scripts/rollback.sh`, then find out why |
+| A deploy broke the site | Revert and push; use `scripts/rollback.sh` for an emergency, then find out why |
 
 ## Changing the plan
 Only on the owner's word in the chat. Write the change to the spec, update the task, add a line to `docs/DECISIONS.md` with the date and the owner's words.
