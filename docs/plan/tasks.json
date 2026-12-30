@@ -1566,6 +1566,10 @@
     {
      "at": "2026-12-30 23:48Z",
      "text": "done: Client error integration test: only message, stack and 12-digit version persisted; personal strings removed; 64 KiB cap and 30/min rate verified. Intel Arc 1440x810 focused 10 s: normal 59.8 fps (58 minimum one-second), low 60.0 fps (60 minimum); one loaded run fell to 40.5 fps under concurrent Chrome load. Full verify passed all checks in 907 s."
+    },
+    {
+     "at": "2026-12-30 23:55Z",
+     "text": "Merged origin/main QA22 after full verify; integration verify quick passed in 92 s. Fast-forward pushed 8f4191a to main; deploy run 52865502556 succeeded; live version run 30 matches commit and healthz returned 200 with rooms=0."
     }
    ],
    "evidence": "Client error integration test: only message, stack and 12-digit version persisted; personal strings removed; 64 KiB cap and 30/min rate verified. Intel Arc 1440x810 focused 10 s: normal 59.8 fps (58 minimum one-second), low 60.0 fps (60 minimum); one loaded run fell to 40.5 fps under concurrent Chrome load. Full verify passed all checks in 907 s.",
