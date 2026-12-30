@@ -1878,7 +1878,7 @@
     "client/src/motion.js"
    ],
    "waitsForOwner": null,
-   "status": "doing",
+   "status": "done",
    "notes": [
     {
      "at": "2026-12-30 00:41Z",
@@ -1891,10 +1891,17 @@
     {
      "at": "2026-12-30 00:59Z",
      "text": "Real aiming-camera overview and ten four-pose side strips captured in docs/shots/fix8c. Inspected stance and finish differences; adjusted low/high finishes. Extra 120 fps finish sweep to u=1.4 found zero arm/body intersections for all ten; motion-check --check passes. Next: quick verify, finish and push main for automatic deploy."
+    },
+    {
+     "at": "2026-12-30 01:00Z",
+     "text": "done: Ten BODY rows drive distinct stance, swing, release gesture and finish; 120 fps motion check passed 10/10: four or five steps, planted drift 0.00 cm, collision frames 0, grip <=0.70 cm, release coordinates and T unchanged. Finish sweep to u=1.4 found 0 arm/body intersections. Captured and inspected 1 aim overview plus 10 four-pose strips. Golden 100/100 and verify quick 8 checks passed in 63 s. Deploy for owner review; SV.2 remains unapproved."
     }
    ],
-   "evidence": null,
-   "verified": null
+   "evidence": "Ten BODY rows drive distinct stance, swing, release gesture and finish; 120 fps motion check passed 10/10: four or five steps, planted drift 0.00 cm, collision frames 0, grip <=0.70 cm, release coordinates and T unchanged. Finish sweep to u=1.4 found 0 arm/body intersections. Captured and inspected 1 aim overview plus 10 four-pose strips. Golden 100/100 and verify quick 8 checks passed in 63 s. Deploy for owner review; SV.2 remains unapproved.",
+   "verified": {
+    "at": "2026-12-30T01:00:34.647Z",
+    "code": "3d90098f8cecf2ef"
+   }
   },
   {
    "id": "UI.16",
