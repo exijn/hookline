@@ -212,6 +212,20 @@ export function renderTitle(stage, current, select, settings) {
 }
 
 let lastPlayerIndex = null;
+// Throwing style: a small lane with the way this bowler's ball really bends (boards at the pins from a
+// straight aim, averaged over the balls), then the name of the style and the hand.
+const HOOK = {tom: 1.5, james: 19.9, victor: -16.3, emma: -22, grace: -17.1, otto: 5.2, ryan: 23.4, chloe: -22.5, max: 23.1, tyler: 25.3};
+function styleCard(stage, player) {
+  const hook = 1.55 * Math.abs(HOOK[player.id]) / 25.3, side = Math.sign(HOOK[player.id]), pts = [];
+  for (let i = 0; i <= 40; i++) {
+    const q = i / 40, back = q > .5 ? ((q - .5) / .5) ** 2 : 0, x = side * (.06 + hook * (1 - back) - hook * .8 * (1 - q));
+    pts.push(`${(20 + x * 17 * (1 - .35 * q)).toFixed(1)},${(72 - q * 64).toFixed(1)}`);
+  }
+  K.svg(stage, S(40, 72, `<path d="M0 72L7 0H33L40 72Z" fill="#${NV}" fill-opacity=".82" stroke="#${WH}" stroke-opacity=".5"/><polyline points="${pts.join(' ')}" fill="none" stroke="#${YEL}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="20" cy="5" r="2.4" fill="#${WH}"/>`), 72, 426, '구질');
+  K.t(stage, player.st, 126, 450, 22, 3, YEL);
+  K.t(stage, player.hand > 0 ? '오른손' : '왼손', 126, 479, 16, 1, WH, 0, .8);
+}
+
 export function renderPlayer(stage, {current, select, back, advance}) {
   const player = PEOPLE[current];
   shadeLeft(stage, 560, .72);
@@ -225,6 +239,7 @@ export function renderPlayer(stage, {current, select, back, advance}) {
     K.t(stage, label, 72, 328 + i * 52, 20, 1, GR);
     bars(stage, 132, 322 + i * 52, meter(ratio));
   });
+  styleCard(stage, player);
   pstrip(stage, current, 650, 160, 1080, 220, .55, select);
   nextButton(stage, 1130, 700, 250, 72, '다음', advance, {id: 's2next'});
 }

@@ -1,14 +1,14 @@
 // 캐릭터 10명과 공 10종. v km/h, rpm 회전수, rot 회전축, tilt 축 기울기, T 스텝 시간, back 백스윙 각도
 export const PEOPLE=[
 {id:'tom',n:'톰',st:'스트레이트',hand:1,v:25.7,rpm:150,rot:5,tilt:5,lo:.9,hi:1.1,T:1.70,back:55},
-{id:'james',n:'제임스',st:'클래식 (아대)',hand:1,v:25.7,rpm:260,rot:45,tilt:15,lo:.95,hi:1.05,T:1.70,back:62},
+{id:'james',n:'제임스',st:'스트로커',hand:1,v:25.7,rpm:260,rot:45,tilt:15,lo:.95,hi:1.05,T:1.70,back:62},
 {id:'victor',n:'빅터',st:'파워 스트로커',hand:-1,v:29,rpm:300,rot:40,tilt:12,lo:.9,hi:1.1,T:1.61,back:78},
 {id:'emma',n:'에마',st:'트위너',hand:-1,v:27.4,rpm:350,rot:45,tilt:14,lo:.85,hi:1.15,T:1.61,back:75},
-{id:'grace',n:'그레이스',st:'백업',hand:1,v:24.9,rpm:220,rot:-40,tilt:15,lo:.85,hi:1.15,T:1.70,back:62},
-{id:'otto',n:'오토',st:'스피너 (UFO)',hand:1,v:24.1,rpm:280,rot:60,tilt:80,lo:.9,hi:1.1,T:1.78,back:45,mass:5},
+{id:'grace',n:'그레이스',st:'백업볼',hand:1,v:24.9,rpm:220,rot:-40,tilt:15,lo:.85,hi:1.15,T:1.70,back:62},
+{id:'otto',n:'오토',st:'스피너',hand:1,v:24.1,rpm:280,rot:60,tilt:80,lo:.9,hi:1.1,T:1.78,back:45,mass:5},
 {id:'ryan',n:'라이언',st:'투핸드',hand:1,v:30.6,rpm:550,rot:45,tilt:8,lo:.8,hi:1.15,T:1.49,back:85,two:1},
-{id:'chloe',n:'클로이',st:'투핸드 옆회전',hand:-1,v:29.8,rpm:470,rot:60,tilt:12,lo:.8,hi:1.2,T:1.49,back:80,two:1},
-{id:'max',n:'맥스',st:'털어치기 크랭커',hand:1,v:29,rpm:450,rot:55,tilt:12,lo:.75,hi:1.2,T:1.53,back:105},
+{id:'chloe',n:'클로이',st:'투핸드',hand:-1,v:29.8,rpm:470,rot:60,tilt:12,lo:.8,hi:1.2,T:1.49,back:80,two:1},
+{id:'max',n:'맥스',st:'크랭커',hand:1,v:29,rpm:450,rot:55,tilt:12,lo:.75,hi:1.2,T:1.53,back:105},
 {id:'tyler',n:'타일러',st:'덤리스',hand:1,v:27.4,rpm:480,rot:40,tilt:6,lo:.75,hi:1.2,T:1.57,back:92}];
 export const WEIGHTS_LB=[14,15,16,14,14,12,15,14,15,15];
 PEOPLE.forEach((c,i)=>{c.lb=WEIGHTS_LB[i];c.mass=c.lb*0.45359237});

@@ -732,10 +732,22 @@
    ],
    "unlock": [],
    "waitsForOwner": null,
-   "status": "todo",
-   "notes": [],
-   "evidence": null,
-   "verified": null
+   "status": "done",
+   "notes": [
+    {
+     "at": "2026-12-30 09:06Z",
+     "text": "started at 193fc8a"
+    },
+    {
+     "at": "2026-12-30 09:07Z",
+     "text": "done: client/src/game.js's analyse() now gates the '다음엔 조금 ~으로' direction suffix behind a new coaching() check (game.kind==='solo' or cpu+lv===0); live comparison via a headless script on the same mis-hit throw: hard CPU (lv=2) -> '두껍게 맞음' (no hint), easy CPU (lv=0) -> '두껍게 맞음. 다음엔 조금 오른쪽으로' (hint kept), matching GAME.md#feedback exactly. The opponent's-path-stays-visible line needed no code change: finish()'s 'clear' stage (pins/ball held ~2.6s before the rake runs st.after()) is the same function for every thrower - human, CPU, or online opponent - confirmed by code review (no .human branching anywhere in the roll/deck/clear tick path). verify quick passed (78s): build, unit, golden (100 throws unchanged, no physics touched), smoke all PASS."
+    }
+   ],
+   "evidence": "client/src/game.js's analyse() now gates the '다음엔 조금 ~으로' direction suffix behind a new coaching() check (game.kind==='solo' or cpu+lv===0); live comparison via a headless script on the same mis-hit throw: hard CPU (lv=2) -> '두껍게 맞음' (no hint), easy CPU (lv=0) -> '두껍게 맞음. 다음엔 조금 오른쪽으로' (hint kept), matching GAME.md#feedback exactly. The opponent's-path-stays-visible line needed no code change: finish()'s 'clear' stage (pins/ball held ~2.6s before the rake runs st.after()) is the same function for every thrower - human, CPU, or online opponent - confirmed by code review (no .human branching anywhere in the roll/deck/clear tick path). verify quick passed (78s): build, unit, golden (100 throws unchanged, no physics touched), smoke all PASS.",
+   "verified": {
+    "at": "2026-12-30T09:06:34.918Z",
+    "code": "74eae03fb5473b6b"
+   }
   },
   {
    "id": "S3.7",
@@ -1012,6 +1024,10 @@
     {
      "at": "2026-12-30 09:17Z",
      "text": "Integrated the completed oil and ball work with main UI changes; full verify passed in 613 seconds, including accounts, malformed input, browser, online and menu checks. Private 12 WebP files were uploaded only to the server private balls directory. Next: push main, watch deployment, check live game and other sites."
+    },
+    {
+     "at": "2026-12-30 09:19Z",
+     "text": "Merged the latest main additions (PEOPLE.19, S5.2 and S3.5); resolved the online result and split-celebration code together. Verify quick passed in 68 seconds after this merge. Next: push feature and main, then watch deploy."
     }
    ],
    "evidence": "Twelve approved 1024x512 WebP designs were checked in the game's 3D material at rest and four rolling angles in private Downloads/hookline-balls-check.jpg. The 12 files total 292672 bytes and are git-ignored; missing designs keep a plain colour and finger holes. BALL-CREDITS.md lists all 12 source pages. Verify quick passed: build, font coverage, unit tests, golden throws and three-mode scored-throw smoke.",
@@ -1160,10 +1176,22 @@
     "client/src/scene.js"
    ],
    "waitsForOwner": null,
-   "status": "todo",
-   "notes": [],
-   "evidence": null,
-   "verified": null
+   "status": "done",
+   "notes": [
+    {
+     "at": "2026-12-30 08:30Z",
+     "text": "started at 486640c"
+    },
+    {
+     "at": "2026-12-30 08:46Z",
+     "text": "done: Neon: client/src/scene.js setStreak(t) grows 2 gold bars from the foul line toward the pins (box depth scaled 0..LANE-1, screenshotted at t=0/.25/.5/.75/1, full fill reaches the pin deck cleanly); client/src/game.js computes the streak each throw from trailing 10s in p.rolls (trailingStrikes) so it can never drift, streakFill maps 2nd strike=25% up to 6th+=100%, and resetPins() zeroes it for a new match. Split: finish() now also raises the approved screen-37 band (renderResultBand) naming the pins left (e.g. 7번과 10번) with the real stand array feeding the pin rack graphic, alongside the existing SPLIT floor word; converting a split (!p.fresh && isSplit(st.pins) on a clean 2nd ball) fires the same STRIKE celebration path (LED/fireworks/sound) as a real strike instead of the plain spare one. verify quick passed (62s): build, unit, golden (100 throws unchanged - this is cosmetic/UI only, no physics touched), smoke all PASS. Captured docs/shots/s5.2 at 1440x810 and a 1920x810 wide window beside the approved docs/plan/design/screens-more.jpg#37 - same band position/colours/pin graphic, no edge bleed at the wide size."
+    }
+   ],
+   "evidence": "Neon: client/src/scene.js setStreak(t) grows 2 gold bars from the foul line toward the pins (box depth scaled 0..LANE-1, screenshotted at t=0/.25/.5/.75/1, full fill reaches the pin deck cleanly); client/src/game.js computes the streak each throw from trailing 10s in p.rolls (trailingStrikes) so it can never drift, streakFill maps 2nd strike=25% up to 6th+=100%, and resetPins() zeroes it for a new match. Split: finish() now also raises the approved screen-37 band (renderResultBand) naming the pins left (e.g. 7번과 10번) with the real stand array feeding the pin rack graphic, alongside the existing SPLIT floor word; converting a split (!p.fresh && isSplit(st.pins) on a clean 2nd ball) fires the same STRIKE celebration path (LED/fireworks/sound) as a real strike instead of the plain spare one. verify quick passed (62s): build, unit, golden (100 throws unchanged - this is cosmetic/UI only, no physics touched), smoke all PASS. Captured docs/shots/s5.2 at 1440x810 and a 1920x810 wide window beside the approved docs/plan/design/screens-more.jpg#37 - same band position/colours/pin graphic, no edge bleed at the wide size.",
+   "verified": {
+    "at": "2026-12-30T08:44:29.507Z",
+    "code": "1d39d1de9556cc16"
+   }
   },
   {
    "id": "S5.3",

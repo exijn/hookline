@@ -54,12 +54,17 @@ float hh(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
   // 레인 옆 얇은 조명선
   const strip=(c,i)=>new T.MeshBasicMaterial({color:new T.Color(c).multiplyScalar(i)});const redS=strip(0xff3a22,2.6),blueS=strip(0x2a7bff,3),warmS=strip(0xffe2b8,5);
   for(let l=-3;l<=2;l++)box(.012,.012,LANE-1,l%2?redS:blueS,(l+.5)*PITCH,.043,-(LANE-1)/2,world);
+  // S5.2 (screen 37): a strike streak fills the centre lane's own two dividers gold, growing from
+  // the foul line toward the pins; goes dark again once the streak ends (setStreak(0)).
+  const streakM=strip(0xffd84a,6.5);
+  const streakBars=[-.5,.5].map(x=>{const b=box(.022,.022,1,streakM,x*PITCH,.05,0,world);b.visible=false;return b});
+  const setStreak=t=>{const len=(LANE-1)*Math.max(0,Math.min(1,t));for(const b of streakBars){b.visible=len>0;b.scale.z=Math.max(len,1e-4);b.position.z=-len/2}};
   // 전광판
   const W=PITCH*5,led=canvas(2048,256,()=>{}),ledT=tex(led);ledT.anisotropy=4;const ledM=new T.MeshBasicMaterial({map:ledT,color:new T.Color(1.35,1.35,1.35)});
   const scr=new T.Mesh(new T.PlaneGeometry(W,1.16),ledM);scr.position.set(0,1.26,-(LANE-.42));world.add(scr);box(W+.2,.05,.14,capM,0,.665,-(LANE-.4),world);box(W+.2,.07,.14,capM,0,1.87,-(LANE-.4),world);box(W+6,4.5,.2,dark,0,4.1,-(LANE-.3),world);
   const drawLED=(text)=>{const c=led.getContext('2d'),w=2048,h=256;const g=c.createLinearGradient(0,0,w,0);if(text){g.addColorStop(0,'#c81e14');g.addColorStop(.5,'#ff7a1a');g.addColorStop(1,'#c81e14')}else{g.addColorStop(0,'#0b1a4a');g.addColorStop(.5,'#1b3f9e');g.addColorStop(1,'#0b1a4a')}c.fillStyle=g;c.fillRect(0,0,w,h);
     c.save();c.globalAlpha=text?.35:.55;for(let i=-2;i<26;i++){c.fillStyle=i%3?(text?'#ffd08a':'#0a1230'):(text?'#fff':'#d8382b');c.beginPath();const x=i*92;c.moveTo(x,h);c.lineTo(x+120,0);c.lineTo(x+120+(i%3?46:16),0);c.lineTo(x+(i%3?46:16),h);c.fill()}c.restore();
-    c.textAlign='center';c.fillStyle='#fff';c.textBaseline='middle';if(text){c.font='900 190px "Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif';for(const x of[.2,.5,.8])c.fillText(text,w*x,h*.54,w*.27)}else{c.font='800 104px Arial,sans-serif';for(let i=0;i<5;i++){c.fillStyle=i===2?'#fff':'#ffffff90';c.fillText(String(i+7),w*(i+.5)/5,h*.53)}}
+    c.textAlign='center';c.fillStyle='#fff';c.textBaseline='middle';if(text){c.font='400 200px "Black Han Sans",Arial,sans-serif';for(const x of[.2,.5,.8])c.fillText(text,w*x,h*.54,w*.27)}else{c.font='800 104px Arial,sans-serif';for(let i=0;i<5;i++){c.fillStyle=i===2?'#fff':'#ffffff90';c.fillText(String(i+7),w*(i+.5)/5,h*.53)}}
     ledT.needsUpdate=true;ledM.color.setScalar(text?.62:1.2)};drawLED();
   // 천장, 벽, 트러스
   const ceil=M({color:0x0b0e15,roughness:.95});box(26,.2,34,ceil,0,5.2,-9,world);
@@ -118,4 +123,4 @@ float hh(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
     U.mRefl.value.set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1).multiply(vc.projectionMatrix).multiply(vc.matrixWorldInverse);
     clip.set(new T.Vector3(0,1,0),-.002).applyMatrix4(vc.matrixWorldInverse);cp.set(clip.normal.x,clip.normal.y,clip.normal.z,clip.constant);const P=vc.projectionMatrix,e=P.elements;q.set((Math.sign(cp.x)+e[8])/e[0],(Math.sign(cp.y)+e[9])/e[5],-1,(1+e[10])/e[14]);cp.multiplyScalar(2/cp.dot(q));e[2]=cp.x;e[6]=cp.y;e[10]=cp.z+1;e[14]=cp.w;
     ground.forEach(m=>m.visible=false);blob.visible=false;const a=aim.visible;aim.visible=false;const su=renderer.shadowMap.autoUpdate;renderer.shadowMap.autoUpdate=false;const o=renderer.getRenderTarget();renderer.setRenderTarget(RT);renderer.clear();renderer.render(S,vc);renderer.setRenderTarget(o);renderer.shadowMap.autoUpdate=su;ground.forEach(m=>m.visible=true);blob.visible=true;aim.visible=a};
-  return{S,pins,ball,ballMat,blob,rake,aim,burst,sparks,reflect,drawLED,key,front,follow,setReflection(k){U.kRefl.value=k},setQuality(q,w,h){const k=[.3,.5,.75][q];RT.setSize(Math.max(64,w*k|0),Math.max(64,h*k|0));const s=[1024,2048,2048][q];key.shadow.mapSize.set(s,s);key.shadow.map?.dispose();key.shadow.map=null}}}
+  return{S,pins,ball,ballMat,blob,rake,aim,burst,sparks,reflect,drawLED,setStreak,key,front,follow,setReflection(k){U.kRefl.value=k},setQuality(q,w,h){const k=[.3,.5,.75][q];RT.setSize(Math.max(64,w*k|0),Math.max(64,h*k|0));const s=[1024,2048,2048][q];key.shadow.mapSize.set(s,s);key.shadow.map?.dispose();key.shadow.map=null}}}
