@@ -4,7 +4,7 @@ import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {ready, LaneBall, Deck, score, HZ, LANE, BOARD, RB, CG, END, SPOTS, HALF, FT} from '../../shared/physics.js';
-import {newOil, wear, drawPattern, PATTERNS} from '../../shared/oil.js';
+import {newOil, wear, drawPattern, practicePattern, PATTERNS} from '../../shared/oil.js';
 import {build} from './scene.js';
 import {PEOPLE, BALLS} from '../../shared/data.js';
 import {person} from './people.js';
@@ -720,7 +720,7 @@ async function start() {
     game.seed = (Date.now() ^ (Math.random() * 0xffffffff)) >>> 0; game.rng = makeRng(game.seed);
     // S2.1 (in progress): one pattern drawn uniformly at match start, never the last match's
     // (rematch); practice mode lets the player choose instead (game.pattern set from #setup).
-    const patternKey = game.kind === 'solo' && game.pattern ? game.pattern : drawPattern(game.rng, lastPatternKey);
+    const patternKey = game.kind === 'solo' && game.pattern ? practicePattern(game.pattern) : drawPattern(game.rng, lastPatternKey);
     lastPatternKey = patternKey; game.patternKey = patternKey;
     PL = ms.map((m, k) => {
       const c = pick[k], bag = game.kind === 'cpu' && k === 1 ? bestBag(c) : [...(bags[k] || bestBag(c))], nm = PEOPLE[c].n;

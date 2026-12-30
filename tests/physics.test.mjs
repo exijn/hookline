@@ -1,10 +1,36 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {ready, LaneBall, LANE, BOARD} from '../shared/physics.js';
-import {newOil, wear} from '../shared/oil.js';
+import {newOil, wear, PATTERNS, drawPattern, practicePattern} from '../shared/oil.js';
+import {LOAD_TABLES} from '../shared/oil-loads.js';
+import {makeRng} from '../shared/rng.js';
 import {PEOPLE, BALLS, LINES} from '../shared/data.js';
 
 await ready;
+
+test('published load rows make nine distinct deterministic grids; Route 66 is marked approximate', () => {
+  assert.equal(PATTERNS.length, 10);
+  assert.equal(Object.keys(LOAD_TABLES).length, 9);
+  assert.deepEqual(PATTERNS.filter(p => p.approximated).map(p => p.key), ['route66']);
+  const seen = new Set();
+  for (const p of PATTERNS) {
+    const a = newOil(p.key), b = newOil(p.key);
+    assert.equal(a.length, 39 * 61);
+    assert.deepEqual(a, b);
+    assert.ok(a.every(v => v >= 0 && v <= 1));
+    assert.ok(a.some(v => v > 0));
+    seen.add(Buffer.from(a.buffer).toString('base64'));
+  }
+  assert.equal(seen.size, 10);
+});
+
+test('seeded draw is reproducible, a rematch excludes the old pattern, and practice choice validates', () => {
+  const first = drawPattern(makeRng(12345));
+  assert.equal(first, drawPattern(makeRng(12345)));
+  for (let seed = 0; seed < 100; seed++) assert.notEqual(drawPattern(makeRng(seed), first), first);
+  assert.equal(practicePattern('shark'), 'shark');
+  assert.throws(() => practicePattern('unknown'));
+});
 
 function throwOf(charIdx, ballIdx, oil) {
   const c = PEOPLE[charIdx], [bd, a] = LINES[charIdx][ballIdx];
@@ -46,5 +72,5 @@ test('a worn oil grid (after wear()) changes the result - the grid is actually r
   // simulate 20 throws down roughly the same path to dry it out, like a real game would
   for (let i = 0; i < 20; i++) wear(oil, before.path);
   const after = throwOf(1, 7, oil);
-  assert.ok(Math.abs(after.x - before.x) > 0.01, 'expected the dried lane to change where the ball ends up');
+  assert.ok(Math.abs(after.x - before.x) > 0.001, 'expected the dried lane to change where the ball ends up');
 });

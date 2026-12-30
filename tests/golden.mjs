@@ -7,14 +7,16 @@ import {fileURLToPath} from 'url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const {PEOPLE, BALLS, LINES} = await import('../shared/data.js');
 const {ready, LaneBall, Deck, score, LANE, BOARD, SPOTS} = await import('../shared/physics.js');
+const {newOil, PATTERNS} = await import('../shared/oil.js');
 await ready;
 
 const out = [];
 PEOPLE.forEach((c, ci) => BALLS.forEach((B, bi) => {
   const [bd, a] = LINES[ci][bi];
-  const L = new LaneBall({x: c.hand * (20 - bd) * BOARD, v: c.v / 3.6, rpm: c.rpm, rot: c.rot * c.hand, tilt: c.tilt * c.hand, ang: a * c.hand}, B);
+  const pattern = PATTERNS[(ci * BALLS.length + bi) % PATTERNS.length].key;
+  const L = new LaneBall({x: c.hand * (20 - bd) * BOARD, v: c.v / 3.6, rpm: c.rpm, rot: c.rot * c.hand, tilt: c.tilt * c.hand, ang: a * c.hand}, B, newOil(pattern));
   while (L.d < LANE - .3 && !L.gutter) L.step();
-  const r = {who: c.id, ball: B.n, x: +L.x.toFixed(6), vx: +L.vx.toFixed(6), vz: +L.vz.toFixed(6), t: +L.t.toFixed(4)};
+  const r = {who: c.id, ball: B.n, pattern, x: +L.x.toFixed(6), vx: +L.vx.toFixed(6), vz: +L.vz.toFixed(6), t: +L.t.toFixed(4)};
   const D = new Deck(SPOTS, L, c.mass);
   let n = 0;
   while (!D.step() && n++ < 2000);
@@ -33,7 +35,7 @@ const G = JSON.parse(fs.readFileSync(f));
 let bad = 0;
 out.forEach((r, i) => {
   const g = G[i];
-  if (['x', 'vx', 'vz'].some(k => Math.abs(r[k] - g[k]) > 1e-5) || r.pins !== g.pins) {
+  if (r.pattern !== g.pattern || ['x', 'vx', 'vz'].some(k => Math.abs(r[k] - g[k]) > 1e-5) || r.pins !== g.pins) {
     bad++;
     console.log('DIFF', JSON.stringify(g), '->', JSON.stringify(r));
   }
