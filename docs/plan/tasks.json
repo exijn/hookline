@@ -1530,10 +1530,20 @@
    ],
    "unlock": [],
    "waitsForOwner": null,
-   "status": "todo",
-   "notes": [],
+   "status": "doing",
+   "notes": [
+    {
+     "at": "2026-12-30 22:49Z",
+     "text": "Owner authorized before S5.6: The owner allows S6.2 now, before S5.6, on feature/s6-laptop."
+    },
+    {
+     "at": "2026-12-30 22:49Z",
+     "text": "started at 1ead1f2"
+    }
+   ],
    "evidence": null,
-   "verified": null
+   "verified": null,
+   "earlyBranch": "feature/s6-laptop"
   },
   {
    "id": "S6.3",
