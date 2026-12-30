@@ -409,8 +409,17 @@
     "tests/golden.json"
    ],
    "waitsForOwner": null,
-   "status": "todo",
-   "notes": [],
+   "status": "doing",
+   "notes": [
+    {
+     "at": "2026-12-30 01:28Z",
+     "text": "started at b61fbb2"
+    },
+    {
+     "at": "2026-12-30 01:36Z",
+     "text": "Two independent oil arrays already existed locally and on server; fixed gutter wear divergence and restored pattern/seed on reconnect. Existing notice band shows name/length before first throw. One 5-frame online match passed with 20 server/client hash checks and one reload; unit test covers extra frame. Next run verify quick, mark done, merge main."
+    }
+   ],
    "evidence": null,
    "verified": null
   },

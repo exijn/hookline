@@ -1,9 +1,10 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {ready, LaneBall, LANE, BOARD} from '../shared/physics.js';
+import {ready, LaneBall, LANE, BOARD, HALF, FT} from '../shared/physics.js';
 import {newOil, wear, PATTERNS, drawPattern, practicePattern} from '../shared/oil.js';
 import {LOAD_TABLES} from '../shared/oil-loads.js';
 import {makeRng} from '../shared/rng.js';
+import {Room, resolveThrow} from '../server/rooms.js';
 import {PEOPLE, BALLS, LINES} from '../shared/data.js';
 
 await ready;
@@ -73,4 +74,32 @@ test('a worn oil grid (after wear()) changes the result - the grid is actually r
   for (let i = 0; i < 20; i++) wear(oil, before.path);
   const after = throwOf(1, 7, oil);
   assert.ok(Math.abs(after.x - before.x) > 0.001, 'expected the dried lane to change where the ball ends up');
+});
+
+test('the server wears only the thrower lane, including an extra frame', () => {
+  const room = new Room('TEST', 'test');
+  for (let i = 0; i < 2; i++) {
+    room.players[i].charIdx = i;
+    room.players[i].bag = [0, 1, 2];
+    room.players[i].oil = newOil('shark');
+  }
+  assert.deepEqual(room.players[0].oil, room.players[1].oil);
+  assert.notEqual(room.players[0].oil, room.players[1].oil);
+  const untouched = Float32Array.from(room.players[1].oil);
+  const aim = {board: 20, ang: 0, power: 4, ballSlot: 0};
+  resolveThrow(room, 0, aim);
+  assert.deepEqual(room.players[1].oil, untouched);
+  assert.notDeepEqual(room.players[0].oil, untouched);
+  room.off2 = true;
+  const first = Float32Array.from(room.players[0].oil);
+  resolveThrow(room, 1, aim);
+  assert.deepEqual(room.players[0].oil, first);
+  assert.notDeepEqual(room.players[1].oil, untouched);
+});
+
+test('gutter travel does not keep wearing the lane', () => {
+  const a = newOil('cheetah'), b = newOil('cheetah');
+  wear(a, [[0, 0], [HALF + .01, FT], [0, 2 * FT]]);
+  wear(b, [[0, 0]]);
+  assert.deepEqual(a, b);
 });

@@ -1,7 +1,7 @@
 // Ten oil patterns share shared/physics.js's one LaneBall/mu()/wear path.
 // Grid convention: 39 boards x 61 one-foot nodes covering the full 60ft lane, value = oil amount
 // (1 = fully oiled, 0 = dry) - replaces the old 39x41 wear-only "dryness" grid.
-import {BOARD, FT} from './physics.js';
+import {BOARD, FT, HALF} from './physics.js';
 import {LOAD_TABLES} from './oil-loads.js';
 
 const W = 39, H = 61;
@@ -98,6 +98,7 @@ export function practicePattern(key) {
 export function wear(oil, path, k = .004, carry = .35) {
   let last = -1, hold = 0, lastF = 19.5;
   for (const [x, d] of path) {
+    if (Math.abs(x) > HALF) break; // a ball in the gutter no longer touches lane oil
     const r = d / FT | 0;
     if (r === last || r >= H - 1 || r < 0) continue; last = r;
     const f = lastF = 19 - x / BOARD;

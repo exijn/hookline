@@ -295,6 +295,10 @@ function turnBanner(p) {
   clearTimeout(turnBanner.t); turnBanner.t = setTimeout(() => { el.style.opacity = 0; }, 1200);
 }
 function turn(i) { st.cur = i; toAim(); const p = me(); if (PL.length > 1) turnBanner(p); }
+function announcePattern(key) {
+  const p = PATTERNS.find(item => item.key === key);
+  if (p) say('오일 패턴', `${p.label} · ${p.lengthFt}피트`, 3000);
+}
 function end(w) { st.mode = 'menu'; st.winner = w; show('end'); }
 
 // UI.16 point 5: is he still on screen and a safe distance from the roll/deck camera? Checked once
@@ -730,6 +734,7 @@ async function start() {
     st.cur = 0; st.off2 = false; st.win = 0; st.cutw = 0; st.after = null; st.deck?.free(); st.deck = null; st.rep = 0; resetPins(); document.body.classList.remove('menu'); $('stage2').style.display = 'none';
     turn(0); Sound.match();
     loading?.matchDone();
+    queueMicrotask(() => announcePattern(patternKey));
     if (game.kind === 'solo') say('연습 모드', '화살표로 조준하고 Space로 던지세요. 결과를 보고 다음 투구를 고쳐 보세요.', 3400);
   } catch (e) {
     if (attempt === loadAttempt) {
@@ -922,9 +927,7 @@ async function onNetStart(m) {
   const ms = await Promise.all(m.players.map((pl, i) => getModel(pl.charIdx, m.players[0].charIdx === m.players[1].charIdx && i === 1)));
   if (onl !== session) return;
   hideAll(); await Promise.resolve();
-  // S2.1 (in progress): the server is supposed to draw the pattern and send it as m.pattern - not
-  // wired server-side yet on this branch, so this falls back to Main Street V2 until it is.
-  const patternKey = m.pattern || 'mainstreet'; game.patternKey = patternKey;
+  const patternKey = m.pattern; game.patternKey = patternKey; game.seed = m.seed;
   PL = m.players.map((pl, i) => ({
     c: pl.charIdx, m: ms[i], bag: pl.bag, b: 0, human: i === onl.you, net: i !== onl.you, name: pl.name,
     rolls: [], fresh: true, oil: newOil(patternKey), aim: {board: 20, ang: 0}, u: 0, extra: null, throws: 0
@@ -933,6 +936,7 @@ async function onNetStart(m) {
   game.N = m.N; st.off2 = false; st.win = 0; st.cutw = 0; st.after = null; st.deck?.free(); st.deck = null; st.rep = 0; pendingThrows = [];
   resetPins(); document.body.classList.remove('menu'); $('stage2').style.display = 'none';
   turn(m.cur);
+  announcePattern(patternKey);
 }
 // Queue of opponent throws received before we were ready to animate them (real network latency
 // can land a 'throwInput' while this client is still mid-animation on the previous throw).
@@ -965,7 +969,7 @@ function onNetEnd(m, resync = false) {
 async function onNetResync(m) {
   const session = onl;
   stopReconnect(); onl.endReason = null;
-  onl.you = m.you; onl.code = m.code; game.kind = 'online'; game.N = m.N;
+  onl.you = m.you; onl.code = m.code; game.kind = 'online'; game.N = m.N; game.patternKey = m.pattern; game.seed = m.seed;
   onl.turnId = m.turn;
   onl.rematchWanted = m.rematch; onl.rematchRefused = m.rematchRefused;
   onl.submitting = false;
