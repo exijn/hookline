@@ -15,12 +15,12 @@ export const CPU_AIM_ERROR_DEG = [1.5, 1.0, 0.34];
 // three difficulty levels comparable without changing lane physics or adding score rules.
 export const CPU_AIM_ERROR_BY_BOWLER = [
   [1.5, .65, .15], // Tom
-  [1.5, 1.0, .34], // James
-  [1.55, 1.0, .34], // Victor
-  [1.55, 1.0, .34], // Emma
-  [1.5, 1.0, .34], // Grace
+  [1.65, 1.0, .34], // James
+  [1.55, 1.1, .34], // Victor
+  [1.65, 1.0, .34], // Emma
+  [1.5, 1.1, .34], // Grace
   [1.1, .65, .15], // Otto
-  [1.5, 1.0, .34], // Ryan
+  [1.5, .95, .34], // Ryan
   [1.1, .65, .25], // Chloe
   [1.1, .65, .15], // Max
   [1.1, .65, .25]  // Tyler

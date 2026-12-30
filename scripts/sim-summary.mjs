@@ -6,13 +6,16 @@ import {PEOPLE} from '../shared/data.js';
 const groups = new Map();
 const prefix = process.argv[2] || 'sim';
 for (const pattern of PATTERNS) {
-  const path = `.harness/${prefix}-${pattern.key}.txt`;
-  if (!fs.existsSync(path)) continue;
-  const bytes = fs.readFileSync(path);
-  const contents = bytes[0] === 0xff && bytes[1] === 0xfe ? bytes.toString('utf16le') : bytes.toString('utf8');
-  for (const line of contents.split(/\r?\n/)) {
-    const m = line.match(/^([^,]+),([^,]+),.*\(level (\d)\): avg=([\d.]+).*over (\d+) games/);
-    if (m) groups.set(`${m[1]}/${m[2]}/${m[3]}`, {pattern: m[1], bowler: m[2], level: +m[3], avg: +m[4], games: +m[5]});
+  const sources = prefix === 'final-tuned' ? ['final', 'trial-easy65', 'trial-normal11', 'trial-ryan95'] : [prefix];
+  for (const source of sources) {
+    const path = `.harness/${source}-${pattern.key}.txt`;
+    if (!fs.existsSync(path)) continue;
+    const bytes = fs.readFileSync(path);
+    const contents = (bytes[0] === 0xff && bytes[1] === 0xfe ? bytes.toString('utf16le') : bytes.toString('utf8')).replace(/^\uFEFF/, '');
+    for (const line of contents.split(/\r?\n/)) {
+      const m = line.match(/^([^,]+),([^,]+),.*\(level (\d)\): avg=([\d.]+).*over (\d+) games/);
+      if (m) groups.set(`${m[1]}/${m[2]}/${m[3]}`, {pattern: m[1], bowler: m[2], level: +m[3], avg: +m[4], games: +m[5]});
+    }
   }
 }
 const mean = rows => rows.reduce((sum, row) => sum + row.avg, 0) / rows.length;

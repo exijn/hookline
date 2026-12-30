@@ -174,3 +174,23 @@ Averages: box 0 32 → 38, box 4 56 → 58, box 8 54 → 54. A weak throw is sti
 <a id="baseline"></a>
 ## Baseline
 Recompute the line tables for all players, balls and patterns, then tune `CPU_AIM_ERROR_DEG`. The CPU reads its own real, worn lane; its level is how large its aim error is. The error comes from the match seed. CPU averages (110-130 / 150-170 / 190-215) must hold across all ten patterns.
+
+### S2.7 measured CPU baseline (2026-12-31)
+
+`scripts/cpu-lines.mjs` recomputed 1,200 fresh box-4 bowler-ball-pattern lines: 1,175 found a strike and 25 did not. The two-ball CPU bag has a fresh strike line for all 100 bowler-pattern pairs. Hard CPU searches its current worn lane with the real pin physics before its seeded aim error. `scripts/simulate.mjs` ran five seeded ten-frame games for each bowler, pattern and level: 50 games per level on each pattern and 50 per level for each bowler. The final table combines the full run with isolated trials at the same final error values for James/Emma easy and Victor/Grace/Ryan normal. Each trial used the same seeds as the full run and is summarized by `scripts/sim-summary.mjs final-tuned`.
+
+| Pattern | Easy | Normal | Hard |
+| --- | ---: | ---: | ---: |
+| Main Street | 120.1 | 154.3 | 196.6 |
+| Seniors | 124.1 | 158.0 | 203.9 |
+| Women's | 113.0 | 155.4 | 195.1 |
+| Route 66 | 121.4 | 168.2 | 203.7 |
+| Scorpion | 120.4 | 164.3 | 192.2 |
+| Viper | 124.2 | 163.0 | 210.4 |
+| Shark | 122.5 | 163.0 | 190.4 |
+| Chameleon | 115.5 | 161.4 | 196.0 |
+| Bear | 122.1 | 163.1 | 203.4 |
+| Cheetah | 118.6 | 154.1 | 200.8 |
+| Overall | 120.2 | 160.5 | 199.3 |
+
+Bowler means across ten patterns ranged 110.8-128.8 easy, 151.4-167.4 normal, and 190.4-214.5 hard. Individual bowler-pattern five-game samples ranged 94.2-148.2 easy, 110.4-222.0 normal and 111.2-265.8 hard. The frozen 120-throw golden was rewritten after tuning; zero throws changed from S2.6 because CPU decisions do not change physics.
