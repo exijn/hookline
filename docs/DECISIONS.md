@@ -225,3 +225,27 @@ Format: what was decided, why, how to change it later.
 - 결정: 소유자의 "The owner allows S2.5 to S2.8 before SV.2" 지시에 따라 `feature/s2-balance`에서 S2.5~S2.8을 SV.2보다 먼저 진행합니다. S2.5와 S2.8은 소유자 지시대로 main에 병합하고 배포합니다.
 - 이유: 공 가방 규칙과 열 가지 오일 패턴의 밸런스, CPU 기준을 먼저 완성해 플레이 검토를 받기 위해서입니다.
 - 변경 방법: `task.mjs authorize-early S2.5-S2.8`이 해당 작업에 `earlyBranch`를 기록합니다. 하네스는 지정된 브랜치에서만 선행 시작을 허용합니다. SV.2 승인 상태는 그대로 둡니다.
+
+## 2026-12-30 PLAN — UI.12, S3.7, S5.1 move ahead of SV.2 and S2.8
+
+- 무엇: UI.12(기름 안내), S3.7(각자 레인에 서기), S5.1(승부처 한 줄)을 SV 단계로 옮기고 S2.8/S4.7 의존을 없앴습니다. 셋 다 SV.2의 새 의존으로 추가해 SV.2보다 먼저 끝나게 했습니다. S2 단계의 S2.5-S2.8(가방, 공 패널 포함)은 Codex가 그대로 진행합니다 - shared/, 가방 화면, 공 패널은 손대지 않습니다.
+- 이유: 소유자가 "보이는 것부터, 시스템은 나중"이라는 지시를 UI.12/S3.7/S5.1까지 넓혔습니다.
+- 바꾸는 방법: 되돌리려면 세 작업의 stage를 원래 단계로, deps를 S2.8/S4.7로, SV.2의 deps에서 세 id를 빼면 됩니다.
+
+## 2026-12-30 UI.12 — Oil notice (screen 24)
+
+- 무엇: 경기 시작 시 실제로 뽑힌 오일 패턴 이름과 길이 구간(37ft 이하 짧음, 38-42 보통, 43 이상 긺)을 약 2초간 보여주고 Space나 클릭으로 건너뜁니다. 왼쪽 그림은 design2.js의 장식용 오일 그림 대신 화면 25(레인 상태)와 같은 실제 오일 그리드 렌더러를 재사용했습니다(이제 막 뽑힌 새 패턴이라 양 선수가 같음). 배경 어둡기는 `calm()`(일시정지 등에서 쓰는 줄무늬+완전 차단) 대신 `cover()`(옅은 단색, screen 21/25에 이미 쓰임)로 바꿨습니다 - design2.js의 `K.shade(F,'all',.35)`가 승인된 그림에서 레인이 옅게 비치는 모습과 더 가깝습니다. 패턴 이름 길이가 12자(PBA Shark 48)부터 37자(USBC Women's Open Championships 2026)까지 크게 달라 글자 크기를 폭에 맞춰 줄였습니다(900/글자수, 22~48px).
+- 이유: UI.12 완료 조건과 UI.md#more-screens의 "24 oil notice ... never show an invented name"을 그대로 따랐습니다. calm()을 쓰지 않은 것과 글자 크기 조정은 실제로 화면을 찍어보고 레인이 안 보이고 긴 이름이 카드 밖으로 넘치는 걸 발견해 고쳤습니다.
+- 바꾸는 방법: `client/src/match-screens.js`의 `renderOilNotice`, 연결은 `client/src/game.js`의 `announcePattern`/`patternNoticeOpen`/`skipPatternNotice`를 보면 됩니다. 테스트에서 Space로 건너뛰는 법은 각 테스트 파일의 `dismissMatchNotice`를 참고하세요.
+
+## 2026-12-30 S3.7 — each player's own lane wear, always visible
+
+- 무엇: 둘이서·온라인 모드에서 두 번째 레인(현재 치는 사람 옆, x=-PITCH)에 상대의 실제 오일 그리드를 항상 보여주는 평면을 하나 더 추가했습니다. 기존 Tab 전용 레인 상태 패널(`oilM`/`drawOil`/`showLaneState` 등, 화면 25)은 손대지 않고 완전히 분리된 새 평면 두 개(`ownA`=현재 치는 사람, `ownB`=상대, `ownLaneInit`/`updateOwnLanes`)를 썼습니다 - `oilM.visible`이 입력 잠금·손 모양 숨김 등 여러 곳에서 "Tab 패널이 열려 있나"의 신호로 쓰이고 있어, 거기에 손대면 CPU/연습 모드까지 건드릴 위험이 컸습니다. CPU·연습 모드는 두 평면 모두 숨김 그대로입니다(레인 한 개만 보임, 기존과 동일). 실제로 여러 프레임을 돌려 두 레인의 무늬가 서로 다르게 닳는 것을 캡처로 확인했습니다(`docs/shots/s3.7`).
+- 이유: UI.md#own-lanes가 "둘이서/온라인은 두 레인이 각자의 기름 자국을 보여주고, CPU/연습은 레인 하나 그대로"를 요구했습니다. 카메라는 바꾸지 않았습니다 - SV.1의 기존 와이드 샷이 이미 5개 레인 전부(배경 장식 포함)를 보여주고 있어, 추가 레인의 기름 자국도 그 안에서 그대로 읽힙니다.
+- 바꾸는 방법: `client/src/game.js`의 `ownLaneInit`/`paintWear`/`updateOwnLanes`와 그 호출 지점(`resetPins`, `turn`, `finish`의 `wear()` 직후)을 보면 됩니다.
+
+## 2026-12-30 S5.1 — 승부처 문구, 점수 간격 추측 대신 실제 계산
+
+- 무엇: 마지막 두 프레임에서 던지기 전, "스트라이크면 역전"/"스페어면 승리"/"8핀이면 동점" 중 실제로 참인 한 줄만 화면 36의 띠(왼쪽 위, 배경 어둡게 하지 않음)로 보여줍니다. `shared/rules.js`의 새 `clutchLine()`이 `live()`로 실제 결과(스트라이크=10, 스페어=남은 핀 수, 8핀=8)를 각각 넣어 계산합니다 - UI.25가 남겨둔 "점수 차 15 이내면 CLUTCH" 추측은 지웠습니다. 10점은 어떤 보너스 연쇄에서도 8점보다 항상 크거나 같으므로, 8핀 동점 조건이 성립하면 스트라이크도 항상 역전이 됩니다 - 둘 다 참일 때는 더 구체적인 조건(정확히 8핀)을 먼저 보여주도록 순서를 정했습니다.
+- 이유: MODES.md#moments이 "실제 채점 코드로 모든 결과를 넣어보고 계산"하라고 명시했고, "유닛 테스트로 검증"도 요구했습니다.
+- 바꾸는 방법: 계산은 `shared/rules.js`의 `clutchLine`(테스트: `tests/clutch.test.mjs`), 띠 그림은 `client/src/aim-hud.js`의 `renderClutchBand`, 호출은 `client/src/game.js`의 `decidingLine`/`hud()`를 보면 됩니다.

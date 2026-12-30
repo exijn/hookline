@@ -28,7 +28,8 @@ async function newPage() {
 const T = (p, n) => p.evaluate(n => { for (let i = 0; i < n; i++) __g.tick(1 / 60); }, n);
 const mode = p => p.evaluate(() => __g.st.mode);
 async function dismissMatchNotice(p) {
-  if (await p.evaluate(() => document.getElementById('fxstage').style.display === 'block')) await p.keyboard.press('Escape');
+  // UI.12: the oil notice at match start skips on Space (or a click), not Escape.
+  if (await p.evaluate(() => document.getElementById('fxstage').style.display === 'block')) await p.keyboard.press('Space');
 }
 const curHuman = p => p.evaluate(() => __g.PL[__g.st.cur]?.human);
 const ballSlot = p => p.evaluate(() => __g.PL[__g.st.cur]?.b);
@@ -69,6 +70,7 @@ async function playMatch(p, {kind, c0, c1, N, lv = 1}) {
     __g.start();
   }, {kind, c0, c1, N, lv});
   await p.waitForFunction(() => __g.st.mode === 'aim', null, {timeout: 30000});
+  await dismissMatchNotice(p);
   let guard = 0;
   while (guard++ < 400) {
     const m = await throwOne(p, guard);
@@ -163,6 +165,7 @@ async function playMatch(p, {kind, c0, c1, N, lv = 1}) {
   const p = await newPage();
   await p.evaluate(() => { Object.assign(__g.game, {kind: 'solo', N: 5, lv: 1}); __g.pick[0] = 0; __g.start(); });
   await p.waitForFunction(() => __g.st.mode === 'aim', null, {timeout: 30000});
+  await dismissMatchNotice(p);
   const b0 = await ballSlot(p);
   await p.keyboard.press('KeyQ'); await T(p, 2);
   const b1 = await ballSlot(p);
@@ -177,6 +180,7 @@ async function playMatch(p, {kind, c0, c1, N, lv = 1}) {
   const p = await newPage();
   await p.evaluate(() => { Object.assign(__g.game, {kind: 'solo', N: 5, lv: 1}); __g.pick[0] = 2; /* victor: hand -1 */ __g.start(); });
   await p.waitForFunction(() => __g.st.mode === 'aim', null, {timeout: 30000});
+  await dismissMatchNotice(p);
   const isLefty = await p.evaluate(() => __g.PL[0].human && __g.PL[0].c === 2);
   const m = await throwOne(p);
   check('left-handed character throws without error', isLefty && (m === 'aim' || m === 'menu'));

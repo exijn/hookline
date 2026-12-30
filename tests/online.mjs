@@ -34,6 +34,10 @@ async function newPage(path = '/', player = 0) {
 }
 const T = (p, n) => p.evaluate(n => { for (let i = 0; i < n; i++) __g.tick(1 / 60); }, n);
 const mode = p => p.evaluate(() => __g.st.mode);
+// UI.12: the oil notice at match start skips on Space (or a click) - dismiss it before the first throw.
+async function dismissMatchNotice(p) {
+  if (await p.evaluate(() => document.getElementById('fxstage').style.display === 'block')) await p.keyboard.press('Space');
+}
 
 async function createMatch(N, charA, charB) {
   const pA = await newPage('/');
@@ -49,6 +53,7 @@ async function createMatch(N, charA, charB) {
   await pB.evaluate(() => __g.enter());
   await pA.waitForFunction(() => __g.st.mode === 'aim', null, {timeout: 15000});
   await pB.waitForFunction(() => __g.st.mode === 'aim', null, {timeout: 15000});
+  await dismissMatchNotice(pA); await dismissMatchNotice(pB);
   return {pA, pB, code};
 }
 async function whichActs(pA, pB) {
