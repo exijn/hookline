@@ -1,6 +1,7 @@
 import {designParts} from '../../docs/plan/design/parts.js';
 import {PEOPLE, BALLS} from '../../shared/data.js';
 import * as Sound from './audio.js';
+import {withPhoto, ballMaker} from './ball-icon.js';
 
 function place(parent, tag, x, y, width, height) {
   const item = document.createElement(tag);
@@ -46,7 +47,8 @@ export const K = {
       pointerEvents: 'none'});
   }
 };
-const {NV, BLU, RED, YEL, WH, GR, S, para, pin, burst, LOGO, ic, ball, PP, photo, btn, head, art, stripes, rect, fade, slash} = designParts(K);
+const {NV, BLU, RED, YEL, WH, GR, S, para, pin, burst, LOGO, ic, ball: drawnBall, PP, photo, btn, head, art, stripes, rect, fade, slash} = designParts(K);
+const ball = withPhoto(drawnBall);
 
 export function action(group, label, invoke, {id, index, pressed, disabled} = {}) {
   const button = document.createElement('button');
@@ -159,9 +161,9 @@ function nextButton(stage, x, y, w, h, label, advance, extraProps) {
 }
 // The roster filmstrip (player select and opponent draw): cur is enlarged to `big` px, the rest
 // share the remaining width evenly. select is omitted for the passive opponent-draw reveal.
-function pstrip(stage, cur, y, h, W, big, dim, select) {
+function pstrip(stage, cur, y, h, W, big, dim, select, left = 0) {
   const n = (W - big) / (PEOPLE.length - 1);
-  let x = 0, currentTile;
+  let x = left, currentTile;
   PEOPLE.forEach((player, i) => {
     const c = i === cur, w = (c ? big : n) + h * .12 - 4, H = c ? h * 1.22 : h;
     const g = K.g(stage, player.n, x, y + h - H, w, H);
@@ -211,9 +213,9 @@ export function renderTitle(stage, current, select, settings, more) {
   action(gear, '설정', settings, {id: 's2set'});
   // S5.3/S5.4/S5.5: one small entry below 설정 for the three non-match screens (MODES.md#challenge,
   // #spares, #records) - no change to the four approved mode cards above.
-  const hub = K.g(stage, '도전과 기록', 1348, 84, 62, 48);
-  para(hub, 0, 0, 62, 48, 12, NV, 1, WH, 2);
-  K.t(hub, '도전', 31, 24, 16, 1, WH, 1);
+  const hub = K.g(stage, '도전과 기록', 1172, 24, 164, 48);
+  para(hub, 0, 0, 164, 48, 12, NV, 1, WH, 2);
+  K.t(hub, '도전과 기록', 82, 24, 19, 3, WH, 1);
   action(hub, '도전과 기록', more, {id: 's2hub'});
 }
 
@@ -223,11 +225,12 @@ export function renderTitle(stage, current, select, settings, more) {
 export function renderHub(stage, {back, go}) {
   calm(stage, .4);
   top1(stage, back, '도전과 기록');
-  [['10명 도전', 'challenge'], ['스페어 연습', 'spare'], ['내 기록', 'records']].forEach(([label, key], i) => {
-    const y = 300 + i * 100, w = 420, h = 76;
-    const row = K.g(stage, label, 510, y, w, h);
-    para(row, 0, 0, w, h, 14, NV, 1, '3f63e0', 2);
-    K.t(row, label, w / 2, h / 2, 28, 3, WH, 1);
+  // Plain words on the stripes, no boxes.
+  [['10명 도전', 'challenge', '열 명을 차례로 이기기'], ['스페어 연습', 'spare', '남은 핀 처리하기'], ['내 기록', 'records', '최고 점수와 평균']].forEach(([label, key, detail], i) => {
+    const row = K.g(stage, label, 150, 190 + i * 170, 620, 130);
+    K.t(row, label, 0, 44, 68, 3, WH);
+    K.t(row, detail, 3, 102, 22, 1, WH, 0, .8);
+    if (i < 2) rect(row, 0, 146, 620, 2, WH, .18);
     action(row, label, () => go(key), {index: i});
   });
 }
@@ -237,10 +240,11 @@ export function renderHub(stage, {back, go}) {
 export function renderChallenge(stage, {current, back, start, busy}) {
   calm(stage, .4);
   top1(stage, back, '10명 도전');
-  pstrip(stage, current, 230, 340, 1100, 340, .3);
-  K.t(stage, PEOPLE[current].n, 460, 640, 96, 3, WH);
+  const left = 190, wide = 1060, big = 226, n = (wide - big) / (PEOPLE.length - 1);
+  pstrip(stage, current, 250, 244, wide, big, .3, undefined, left);
+  K.t(stage, PEOPLE[current].n, left + current * n + big / 2 - 14, 556, 72, 3, WH, 1);
   const label = busy ? '불러오는 중' : '도전하기';
-  action(btn(stage, 1016, 600, 320, 86, label, RED, 34, WH, 1), label, start, {id: 's2challengeStart', disabled: busy});
+  action(btn(stage, 595, 660, 250, 68, label, RED, 28, WH, 1), label, start, {id: 's2challengeStart', disabled: busy});
 }
 
 // S5.5 (screen 40): best score, average, strike/spare/pocket rate, wins/losses, challenge stamps.
@@ -248,13 +252,14 @@ export function renderRecords(stage, {back, records, challenge}) {
   const r = records, games = r.games;
   const average = games ? Math.round(r.totalScore / games) : 0;
   const pct = (n, d) => d ? Math.round(n / d * 100) : 0;
-  shadeLeft(stage, 760, .72);
+  shadeLeft(stage, 900, .9);
   top1(stage, back, '내 기록');
   K.t(stage, '최고 점수', 72, 213, 24, 3, YEL);
   K.t(stage, String(r.bestScore), 68, 340, 143, 3, YEL);
   K.t(stage, `${r.wins}승 ${r.losses}패`, 74, 466, 28, 3, WH);
   K.t(stage, `평균 ${average}`, 296, 466, 28, 3, WH);
   K.t(stage, `스트라이크 ${pct(r.strikes, r.strikeOpp)}%`, 520, 466, 28, 3, WH);
+  if (!games) K.t(stage, '첫 경기를 하면 여기에 쌓여요', 74, 640, 22, 1, WH, 0, .85);
   K.t(stage, `스페어 ${pct(r.spares, r.spareOpp)}%`, 74, 520, 24, 1, WH, 0, .85);
   K.t(stage, `포켓 ${pct(r.pocketHits, r.pocketOpp)}%`, 296, 520, 24, 1, WH, 0, .85);
   K.t(stage, `도전 스탬프 ${challenge.beaten.filter(Boolean).length}/10`, 72, 580, 22, 1, WH, 0, .85);
@@ -303,6 +308,7 @@ export function renderBag(stage, {current, chosen, valid, select, back, advance}
   shadeLeft(stage, 560, .72);
   shadeUp(stage, 600, .85, 0);
   top1(stage, back);
+  K.t(stage, ballMaker[current], 74, 122, 28, 3, YEL);
   K.t(stage, item.n, 68, 212, 124, 3, WH);
   [['미끄러짐', (item.muO - .02) / .032], ['휘는 힘', item.muD * item.lat / .31]].forEach(([label, ratio], i) => {
     K.t(stage, label, 72, 328 + i * 52, 20, 1, GR);

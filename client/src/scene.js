@@ -2,7 +2,7 @@
 import * as T from 'three';
 import {RectAreaLightUniformsLib} from 'three/addons/lights/RectAreaLightUniformsLib.js';
 import {IN,FT,RB,LANE,HALF,CG,END,PROFILE,SPOTS} from '../../shared/physics.js';
-const ballFiles=['tzone','ice','black-pearl','purple-pearl','tropical-surge','rhino','arctic-vibe','hammerhead','bionic','phaze-ii','ion-max-pearl','black-widow-toxin'];
+import {ballFiles} from './ball-icon.js';
 export const PITCH=1.86,GUT=9.3*IN;
 const rnd=(()=>{let s=7;return()=>(s=(s*16807)%2147483647)/2147483647})();
 const canvas=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);return c};

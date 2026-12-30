@@ -1505,15 +1505,30 @@
    ],
    "unlock": [],
    "waitsForOwner": null,
-   "status": "todo",
+   "status": "done",
    "notes": [
     {
      "at": "2026-12-30 15:02Z",
      "text": "Owner authorized before S5.6: Night run 2026-12-30/31: the owner allows S5.3, S5.4, S5.5, S2.6, S2.7, S2.8 and S6.1 now, before SV.2, S3.6, S4.7 and S5.6."
+    },
+    {
+     "at": "2026-12-30 23:22Z",
+     "text": "Owner, this session: \"Then S6.1: best shot of the match and results per ball, small and calm, on the result screen only. Leave out the reactions. Record in tasks.json that the owner allows S6.1 now.\" Scope narrowed to best shot + per-ball results only; reactions dropped for now."
+    },
+    {
+     "at": "2026-12-30 23:22Z",
+     "text": "started at b93c206"
+    },
+    {
+     "at": "2026-12-30 23:31Z",
+     "text": "done: Best shot: client/src/game.js#bestShotLine picks a converted split first, else the strike with the steepest entry angle (p.shotLog, logged in finish() from the already-computed st.shot.ea); returns null (no line) when the match had neither, so nothing is forced. Per-ball results: ballResultsLine tallies throws/strikes per bag slot from p.ballLog. Both independent of each other and of reactions, which were explicitly left out this round. Rendered as one small, calm line (match-screens.js#renderEnd, 14px, 70% opacity, grey-white) in the gap between the score rows and the restart button, only on the end screen - screenshotted for a 2-player match (docs/shots/s6.1/end-recap-1440x810.jpg) and a solo split-conversion case (end-recap-solo-1440x810.jpg), no overlap with the score rows or buttons in either. verify quick passed (94s): build, unit, golden, smoke all PASS."
     }
    ],
-   "evidence": null,
-   "verified": null,
+   "evidence": "Best shot: client/src/game.js#bestShotLine picks a converted split first, else the strike with the steepest entry angle (p.shotLog, logged in finish() from the already-computed st.shot.ea); returns null (no line) when the match had neither, so nothing is forced. Per-ball results: ballResultsLine tallies throws/strikes per bag slot from p.ballLog. Both independent of each other and of reactions, which were explicitly left out this round. Rendered as one small, calm line (match-screens.js#renderEnd, 14px, 70% opacity, grey-white) in the gap between the score rows and the restart button, only on the end screen - screenshotted for a 2-player match (docs/shots/s6.1/end-recap-1440x810.jpg) and a solo split-conversion case (end-recap-solo-1440x810.jpg), no overlap with the score rows or buttons in either. verify quick passed (94s): build, unit, golden, smoke all PASS.",
+   "verified": {
+    "at": "2026-12-30T23:30:48.706Z",
+    "code": "1a93e280269274e0"
+   },
    "earlyBranch": "feature/s6-later"
   },
   {

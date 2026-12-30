@@ -58,10 +58,16 @@ function say(main, label = '', ms = 1900, opts = {}) {
   const token = fxShow(fx => renderResultBand(fx, {main, label, label2: opts.label2, spareHint: !!opts.spareHint, standing: opts.standing, color: opts.color}));
   say.t = setTimeout(() => { if (token === fxToken) closeFx(); }, ms);
 }
+const CHEER_MS = 800;
 function sayCelebrate(spare, ms) {
   clearTimeout(say.t);
   const token = fxShow(fx => renderCelebration(fx, {spare, ballIndex: me() ? me().bag[me().b] : 4}));
-  say.t = setTimeout(() => { if (token === fxToken) closeFx(); }, ms);
+  // Big for 0.8 s, then it slides away so the bowler's own celebration can be seen.
+  say.t = setTimeout(() => {
+    if (token !== fxToken) return;
+    if (!reduced) getFxStage().animate([{opacity: 1}, {opacity: 0}], {duration: 280, easing: 'ease-in', fill: 'none'});
+    say.t = setTimeout(() => { if (token === fxToken) closeFx(); }, reduced ? 0 : 270);
+  }, ms);
 }
 // Screen 34 (screens-10 job 4, S3.2): only on a lead change, before the last frame; 1.6s, any key
 // skips it (see the keydown handler's scoreCutOpen check).
@@ -102,13 +108,13 @@ function hud() {
   const p = me(), a = aimOf(p), N = game.N;
   if (game.kind === 'online' && p.human && st.mode === 'aim') queueOnlineAim();
   const stage = getMatchHud(); stage.replaceChildren();
-  if (game.kind === 'spare') renderSpareStage(stage, st.spareStage + 1);
+  if (game.kind === 'spare') renderSpareStage(stage, st.spareStage + 1, SPARE_STAGES.length, SPARE_TRIES - (st.spareTries || 0), SPARE_TRIES);
   else {
     const rows = PL.map((q, k) => {
       const f = score(q.rolls, N), fr = frameNowOf(q), over = f[N - 1].s != null;
       return [q.c, k === 0 ? 'e8352b' : '1d46d8', f.map(x => x.m.join('') || ''), f.map(x => x.s), over ? -1 : fr, liveOf(q), q.name];
     });
-    scoreboard2(stage, rows, N);
+    scoreboard2(stage, rows, N, st.cur);
   }
   ballPlate2(stage, p.bag[p.b], p.bag[(p.b + 1) % 2], () => { if (!st.holding && !inputLocked()) { p.b = (p.b + 1) % 2; A.ball.material = mat(p.bag[p.b]); hud(); } });
   const m = st.mode;
@@ -175,10 +181,11 @@ function guideInit() {
 }
 // S2.1 (in progress): the grid is now oil AMOUNT directly (1 = oiled, 0 = dry), 39x61 over the
 // full lane - no more fixed 40ft cutoff, every pattern's own real length shows through here.
-function paintWear(ctx, mesh, oil) {
+function paintWear(ctx, mesh, oil, sheen = false) { // sheen: wet shine only, no colour map on the wood
   const im = ctx.createImageData(39, 60);
   for (let r = 0; r < 60; r++) for (let b = 0; b < 39; b++) {
     const d = 59 - r, k = clamp(oil[d * 39 + b], 0, 1), i = (r * 39 + (38 - b)) * 4;
+    if (sheen) { im.data[i] = im.data[i + 1] = im.data[i + 2] = 255; im.data[i + 3] = 46 * k; continue; }
     im.data[i] = k > 0 ? 40 + 200 * (1 - k) : 120; im.data[i + 1] = 120 + 30 * k; im.data[i + 2] = 60 + 195 * k; im.data[i + 3] = 170;
   }
   ctx.putImageData(im, 0, 0); mesh.material.map.needsUpdate = true;
@@ -201,7 +208,7 @@ function ownLaneInit() {
 function updateOwnLanes() {
   const twoUp = PL.length > 1 && game.kind !== 'cpu';
   ownA.m.visible = ownB.m.visible = twoUp;
-  if (twoUp) { paintWear(ownA.c.getContext('2d'), ownA.m, me().oil); paintWear(ownB.c.getContext('2d'), ownB.m, PL[1 - st.cur].oil); }
+  if (twoUp) { paintWear(ownA.c.getContext('2d'), ownA.m, me().oil, true); paintWear(ownB.c.getContext('2d'), ownB.m, PL[1 - st.cur].oil, true); }
 }
 // UI.18 (screens-10 job 2): words "projected" onto the lane floor - 06 (turn start), 10 (result)
 // and 21 (gutter) - not HTML over the picture. A flat plane 1.5cm above the floor, Black Han Sans,
@@ -375,6 +382,23 @@ function splitLabel(stand) {
   const u = stand.map((q, i) => q ? i : -1).filter(i => i >= 0);
   return u.length === 2 ? `${u[0] + 1}번과 ${u[1] + 1}번` : `${u.map(i => i + 1).join('-')}번`;
 }
+// S6.1 (MODES.md#later): best shot - a converted split beats any strike; among strikes, the
+// steepest entry angle. Returns null when the match had neither, rather than forcing a pick.
+function bestShotLine(p) {
+  if (p.shotLog.some(s => s.split)) return '스플릿 처리';
+  const strikes = p.shotLog.filter(s => s.ea != null);
+  if (!strikes.length) return null;
+  const best = strikes.reduce((a, b) => (b.ea > a.ea ? b : a));
+  return `입사각 ${best.ea.toFixed(1)}°로 스트라이크`;
+}
+// S6.1: a plain per-ball tally, one line per bag ball.
+function ballResultsLine(p) {
+  return p.bag.map((ballIdx, slot) => {
+    const log = p.ballLog.filter(b => b.slot === slot);
+    const strikes = log.filter(b => b.down === 10).length;
+    return `${ballOf({bag: p.bag, b: slot}).n} ${log.length}회${strikes ? ` ${strikes}스트라이크` : ''}`;
+  }).join(' · ');
+}
 // S5.2 (screen 37): strikes in a row, read straight off the roll history so it never drifts from
 // the score shown elsewhere (reconnect/resume included) - no separate counter to keep in sync.
 function trailingStrikes(rolls) { let n = 0; for (let i = rolls.length - 1; i >= 0 && rolls[i] === 10; i--) n++; return n; }
@@ -389,8 +413,8 @@ function finish(stand) {
     const stage = SPARE_STAGES[st.spareStage], cleared = stage.pins.every(n => !stand[n - 1]);
     st.stand = stand; st.win = 0; st.sad = 0; st.rep = 0;
     const tries = st.spareTries = (st.spareTries || 0) + 1;
-    if (cleared) { sayCelebrate(true, 2100); st.shot.tip = '스페어 처리'; A.drawLED('SPARE'); st.win = .8; Sound.celebrate(false); }
-    else { st.sad = tries >= SPARE_TRIES ? 1 : 0; floorText(stage.pins.length > 1 ? `${stage.pins.length}개 남음` : '남음', {z: -(LANE - .95), height: .5, aria: leave(stand)}); hideFloorText(1700); }
+    if (cleared) { sayCelebrate(true, CHEER_MS); st.shot.tip = '스페어 처리'; A.drawLED('SPARE'); st.win = .8; Sound.celebrate(false); }
+    else { st.sad = tries >= SPARE_TRIES ? 1 : 0; floorText(`${stand.filter(Boolean).length} LEFT`, {z: -(LANE - .95), height: .5, aria: leave(stand)}); hideFloorText(1700); }
     const advance = cleared || tries >= SPARE_TRIES, doneAll = advance && st.spareStage >= SPARE_STAGES.length - 1;
     st.next = doneAll ? RACK() : advance ? spareRack(SPARE_STAGES[st.spareStage + 1]) : spareRack(stage);
     st.after = () => {
@@ -421,6 +445,11 @@ function finish(stand) {
     say(`${down}핀`, '연장 한 번 던지기');
   } else {
     const clean = left === 0;
+    // S6.1 (MODES.md#later): a small per-match recap on the end screen only - best shot (a split
+    // conversion beats a plain strike; among strikes, the steepest entry angle) and a per-ball tally.
+    if (!st.shot.gut) p.ballLog.push({slot: p.b, down});
+    if (clean && p.fresh) p.shotLog.push({ea: st.shot.ea});
+    else if (clean && !p.fresh && isSplit(st.pins)) p.shotLog.push({split: true});
     const fr = frameNowOf(p), f = score([...p.rolls, down], N), done = f[N - 1].s != null;
     const fd = fr < N - 1 ? (p.fresh ? down === 10 : true) : done;
     // UI.25 (screens-10 job 4, screen 34): who's ahead right now, before this roll counts.
@@ -430,7 +459,7 @@ function finish(stand) {
     A.setStreak(streakFill(streak));
     if (fr >= N - 1 && !done) Sound.finalFrame();
     if (clean && p.fresh) {
-      sayCelebrate(false, 2300); A.drawLED('STRIKE'); st.win = 1;
+      sayCelebrate(false, CHEER_MS); A.drawLED('STRIKE'); st.win = 1;
       st.shot.tip = st.shot.tip === '포켓 적중' ? '포켓 적중, 스트라이크' : st.shot.crossed ? '브루클린! 반대편 포켓으로 넘어가 스트라이크' : '포켓은 비껴갔지만 스트라이크';
       if (streak > 1 && st.rec.length > 30) st.rep = 1.9;
       Sound.celebrate(true);
@@ -438,8 +467,8 @@ function finish(stand) {
       // S5.2 (screen 37): converting a split (the leave before this ball was one) gets the same
       // celebration as a strike, not the plain spare treatment.
       const convertedSplit = !p.fresh && isSplit(st.pins);
-      if (convertedSplit) { sayCelebrate(false, 2300); A.drawLED('STRIKE'); st.win = 1; st.shot.tip = '스플릿 처리! 스트라이크급 축하'; Sound.celebrate(true); }
-      else { sayCelebrate(true, 2100); st.shot.tip = '스페어 처리'; A.drawLED('SPARE'); st.win = .8; Sound.celebrate(false); }
+      if (convertedSplit) { sayCelebrate(false, CHEER_MS); A.drawLED('STRIKE'); st.win = 1; st.shot.tip = '스플릿 처리! 스트라이크급 축하'; Sound.celebrate(true); }
+      else { sayCelebrate(true, CHEER_MS); st.shot.tip = '스페어 처리'; A.drawLED('SPARE'); st.win = .8; Sound.celebrate(false); }
     } else {
       if (!down && st.lane.gutter) { floorText('GUTTER', {z: -(LANE - .95), height: .42, color: '#ff5a3c', aria: '거터, 옆 홈으로 빠졌어요'}); hideFloorText(1700); }
       // Screen 37: the split word stands in for the pin count on the first ball of a frame that
@@ -448,7 +477,7 @@ function finish(stand) {
       else { floorText(down ? String(down) : '0', {z: -(LANE - .95), height: .5, aria: `${down}핀${p.fresh ? ', ' + leave(stand) : ''}`}); hideFloorText(1700); }
       if (PL.length > 1 && fr < N - 1) {
         const live = PL.map(liveOf), lead = live[0] !== live[1] ? (live[0] > live[1] ? 0 : 1) : -1;
-        if (lead >= 0 && lead !== prevLead) showScoreCut(PL.map((q, k) => ({player: q.c, marks: score(q.rolls, N).map(x => x.m.join('') || ''), perFrame: score(q.rolls, N).map(x => x.s), final: live[k], side: k, lead: k === lead})), prevLive[lead]);
+        if (lead >= 0 && prevLead >= 0 && lead !== prevLead) showScoreCut(PL.map((q, k) => ({player: q.c, marks: score(q.rolls, N).map(x => x.m.join('') || ''), perFrame: score(q.rolls, N).map(x => x.s), final: live[k], side: k, lead: k === lead})), prevLive[lead]);
       }
     }
     st.sad = !clean && (st.lane.gutter || p.fresh && down < 4) ? 1 : 0;
@@ -492,6 +521,7 @@ function announcePattern(key) {
 // everything else (cpu/duo/online) feeds the offline records page (MODES.md#records). solo/spare
 // have no opponent to win or lose against and are never recorded here.
 function end(w) {
+  A.ball.visible = A.blob.visible = false; // no ball shadow left on the result picture
   st.mode = 'menu'; st.winner = w;
   if (game.kind === 'challenge') Progress.recordChallengeResult(game.challengeIndex, w === 0);
   else if (game.kind !== 'solo' && game.kind !== 'spare') {
@@ -749,7 +779,7 @@ const s2err = msg => { const e = $('s2msg'); if (e) e.textContent = msg; };
 let fxstageEl, fxToken = 0, keysOpen = false, scoreCutOpen = false, patternNoticeOpen = false, skipPatternNotice = null;
 const getFxStage = () => fxstageEl ??= mountStage($('fxstage'));
 function fxShow(render) {
-  oilM.visible = false;
+  oilM.visible = false; patternNoticeOpen = false; skipPatternNotice = null; // whatever opens next replaces the oil notice
   const token = ++fxToken, fx = getFxStage(); fx.replaceChildren();
   render(fx);
   $('fxstage').style.display = 'block';
@@ -806,6 +836,7 @@ function view() {
     renderChallenge(st2, {current: ui.i, back, busy, start});
   } else if (s === 'records') {
     renderRecords(st2, {back, records: Progress.loadRecords(), challenge: Progress.loadChallenge()});
+    want(pick[0]);
   } else if (s === 'char') {
     renderPlayer(st2, {current: ui.i, back, advance: enter,
       select: index => { ui.i = index; audio(); view(); }});
@@ -825,9 +856,12 @@ function view() {
       return {player: p.c, marks: f.map(x => x.m.join('') || ''), perFrame: f.map(x => x.s), final: totalOf(p), side: i, lead: i === st.winner};
     });
     const online = game.kind === 'online';
-    renderEnd(st2, {rows, reason: onl.endReason, rechooseLabel: online ? '새 경기' : '선수 고르기',
+    const me0 = PL[online ? onl.you : 0];
+    const won = online ? st.winner === onl.you : !(['cpu', 'challenge'].includes(game.kind) && st.winner === 1);
+    renderEnd(st2, {rows, won, solo: PL.length === 1, reason: onl.endReason, rechooseLabel: online ? '새 경기' : '선수 고르기',
       restart: online ? requestRematch : start, rechoose: online ? newOnlineMatch : () => show('char', 0),
-      titleScreen: online ? leaveOnline : titleScreen});
+      titleScreen: online ? leaveOnline : titleScreen,
+      bestShot: bestShotLine(me0), ballResults: ballResultsLine(me0)});
   }
   if (label) [...st2.querySelectorAll('button')].find(button => button.getAttribute('aria-label') === label)?.focus();
 }
@@ -849,7 +883,7 @@ async function warmBowlers(first = 0) {
   }
 }
 const ring = (a, b) => Math.min(Math.abs(a - b), PEOPLE.length - Math.abs(a - b));
-function want(i, alt) { const id = i + (alt ? 'b' : ''), was = parseInt(want.id ?? i); want.dir = i === was ? 1 : Math.sign(i - was) * (Math.abs(i - was) > PEOPLE.length / 2 ? -1 : 1); want.id = id; if (ui.s !== 'char') { show3d = null; slide = null; } getModel(i, alt).then(m => { if (want.id === id && ui.s === 'char') placeBowler(m); warmBowlers(i); }, () => { if (want.id === id) s2err('이 캐릭터 모형을 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 다시 골라 주세요.'); }); }
+function want(i, alt) { const id = i + (alt ? 'b' : ''), was = parseInt(want.id ?? i); want.dir = i === was ? 1 : Math.sign(i - was) * (Math.abs(i - was) > PEOPLE.length / 2 ? -1 : 1); want.id = id; if (ui.s !== 'char' && ui.s !== 'records') { show3d = null; slide = null; } getModel(i, alt).then(m => { if (want.id === id && (ui.s === 'char' || ui.s === 'records')) placeBowler(m); warmBowlers(i); }, () => { if (want.id === id) s2err('이 캐릭터 모형을 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 다시 골라 주세요.'); }); }
 function toggle() { const i = ui.i, k = ui.sel.indexOf(i); if (k < 0) { if (ui.sel.length >= BAG_SLOTS) ui.sel.shift(); ui.sel.push(i); } }
 function change(d) {
   const key = rows()[ui.i][1];
@@ -977,7 +1011,7 @@ async function start() {
     const cpuSeat = game.kind === 'cpu' || game.kind === 'challenge'; // seat 1 only, never seat 0
     PL = ms.map((m, k) => {
       const c = pick[k], bag = cpuSeat && k === 1 ? bestBag(c) : [...(bags[k] || bestBag(c))], nm = PEOPLE[c].n;
-      return {c, m, bag, b: 0, human: !(cpuSeat && k === 1), name: cpuSeat ? (k ? `CPU ${nm}` : nm) : (pick[0] === pick[1] && n > 1 ? `${nm} ${k + 1}` : nm), rolls: [], fresh: game.kind !== 'spare', oil: newOil(patternKey), aim: {board: 20, ang: 0}, u: 0, extra: null, throws: 0, pocketLog: []};
+      return {c, m, bag, b: 0, human: !(cpuSeat && k === 1), name: cpuSeat ? (k ? `CPU ${nm}` : nm) : (pick[0] === pick[1] && n > 1 ? `${nm} ${k + 1}` : nm), rolls: [], fresh: game.kind !== 'spare', oil: newOil(patternKey), aim: {board: 20, ang: 0}, u: 0, extra: null, throws: 0, pocketLog: [], ballLog: [], shotLog: []};
     });
     PL.forEach(p => p.bag.forEach(mat));
     st.cur = 0; st.off2 = false; st.win = 0; st.cutw = 0; st.after = null; st.waitingStand = null; st.deck?.free(); st.deck = null; st.rep = 0; resetPins(); document.body.classList.remove('menu'); $('stage2').style.display = 'none';
@@ -1254,10 +1288,10 @@ async function onNetResync(m) {
 let shown = null;
 function stage(dt) {
   const s = ui.s, t = st.clock; A.aim.visible = false; if (s === 'pause') return;
-  const m = s === 'char' ? show3d : s === 'end' ? PL[st.winner].m : null; if (shown && shown !== m && shown !== slide?.out) shown.G.visible = false; if (s !== 'end') PL.forEach(p => p.m.G.visible = false); else PL.forEach(p => { if (p.m !== m) p.m.G.visible = false; }); shown = m; A.ball.visible = A.blob.visible = false;
+  const m = s === 'char' || s === 'records' ? show3d : s === 'end' ? PL[st.winner].m : null; if (shown && shown !== m && shown !== slide?.out) shown.G.visible = false; if (s !== 'end') PL.forEach(p => p.m.G.visible = false); else PL.forEach(p => { if (p.m !== m) p.m.G.visible = false; }); shown = m; A.ball.visible = A.blob.visible = false;
   if (s === 'bag') { A.ball.visible = true; A.ball.material = mat(ui.i); A.ball.position.set(.0, 1.12, 3.0); A.ball.rotation.set(.5, t * .7, 0); tp.set(.0, 1.2, 3.95); tl.set(.0, 1.12, 0); fov = 34; A.follow.position.set(1.2, 2.4, 4.2); A.follow.target.position.copy(A.ball.position); }
   else if (m) {
-    m.G.visible = true; m.G.position.set(s === 'end' ? .55 : -.12, 0, 1.5); m.G.rotation.y = s === 'end' ? -.2 : Math.sin((t - (m.turn0 ?? 0)) * .45) * .55; const bl = s === 'char'; pose(m.R, 0, {idle: 1, t, ball: bl, win: s === 'end' ? 1 : 0, yaw: bl ? -m.G.rotation.y * .55 : 0});
+    m.G.visible = true; m.G.position.set(s === 'end' ? .55 : s === 'records' ? .75 : -.12, 0, 1.5); m.G.rotation.y = s === 'end' ? -.2 : Math.sin((t - (m.turn0 ?? 0)) * .45) * .55; const bl = s === 'char' || s === 'records'; pose(m.R, 0, {idle: 1, t, ball: bl, win: s === 'end' ? 1 : 0, yaw: bl ? -m.G.rotation.y * .55 : 0});
     if (bl && slide) {
       slide.t += dt; const u = Math.min(1, slide.t / SLIDE_S), e = 1 - (1 - u) ** 3, far = 3.4 * slide.dir;
       m.G.position.x += far * (1 - e); slide.out.G.position.x = -.12 - far * e; slide.out.G.visible = u < 1;
@@ -1277,7 +1311,7 @@ function stage(dt) {
 }
 // -- keyboard: reads key position (event.code), not the character, so it works regardless of 한/영 state
 addEventListener('keydown', e => {
-  if (patternNoticeOpen) { if (e.code === 'Space' && !e.repeat) { e.preventDefault(); skipPatternNotice?.(); } return; }
+  if (patternNoticeOpen) { if (['Space', 'Escape'].includes(e.code) && !e.repeat) { e.preventDefault(); skipPatternNotice?.(); } return; }
   if (scoreCutOpen) { if (!e.repeat) closeFx(); return; }
   if (keysOpen) { if (e.code === 'Escape' && !e.repeat) hideKeys(); return; }
   if (st.mode === 'menu' && ui.s === 'online') { if (e.code === 'Escape') back(); return; }

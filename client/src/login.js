@@ -48,13 +48,13 @@ const label = (s, x, y, cls = '') =>
   `<span class="login-text ${cls}" style="${pos(x, y)}">${s}</span>`;
 
 // clear-14's shade rule for login/sign-up/waiting: the live hall keeps its own colours on the left:
-// solid navy only from x 1080, and the change from hall to navy is at most 240px wide (840 to 1080).
+// solid navy from x 700, so the whole form (764 to 1224) stands on it.
 function backdrop() {
   return coverSvg(`<defs><linearGradient id="loginFade" x1="0" y1="0" x2="1" y2="0">
       <stop offset="0" stop-color="${NV}" stop-opacity="0"/><stop offset="1" stop-color="${NV}" stop-opacity="1"/>
     </linearGradient></defs>
-    <rect x="840" y="-810" width="240" height="2430" fill="url(#loginFade)"/>
-    <rect x="1080" y="-810" width="3240" height="2430" fill="${NV}"/>`);
+    <rect x="440" y="-810" width="260" height="2430" fill="url(#loginFade)"/>
+    <rect x="699" y="-810" width="3621" height="2430" fill="${NV}"/>`);
 }
 
 function button({id, x, y, w, h, text, color, size, submit = false}) {

@@ -5,6 +5,7 @@
 // instead of the old hand-tuned per-breakpoint CSS.
 import {designParts} from '../../docs/plan/design/parts.js';
 import {action} from './menus.js';
+import {withPhoto, ballMaker} from './ball-icon.js';
 
 function place(parent, tag, x, y, width, height) {
   const item = document.createElement(tag);
@@ -45,7 +46,9 @@ const K = {
       opacity, clipPath: `polygon(${slant}px 0, 100% 0, ${width - slant}px 100%, 0 100%)`, pointerEvents: 'none'});
   }
 };
-const {NV, RED, YEL, WH, GR, S, para, cut, pin, ball, BL, GC, photo} = designParts(K);
+const {NV, RED, YEL, WH, GR, S, para, cut, pin, ball: drawnBall, BL, photo} = designParts(K);
+const ball = withPhoto(drawnBall);
+const GC = {하드볼: '8b95b8', 우레탄: '35c9a5', 엔트리: '58c13f', 미드: '3a9cf0', 어퍼: '7f7cf5', 하이: 'c052f0'};
 const HOT = ['ffd84a', 'ffc629', 'ffb020', 'ff9f1c', 'ff8a20', 'fb7428', 'f45c2c', 'ec442c', 'e8352b'];
 // aim.js's own local helpers (not part of designParts - copied verbatim/adapted).
 const sbox = (p, x, y, w, h, c, o, sc, sw) => K.svg(p, S(w, h, `<path d="M7 1H${w - 1}L${w - 7} ${h - 1}H1Z" fill="#${c}" fill-opacity="${o}" stroke="#${sc}" stroke-width="${sw}" stroke-linejoin="round"/>`), x, y, '칸');
@@ -77,13 +80,14 @@ export function renderClutchBand(stage, text) {
 
 // 44/45/46 score2: 346x98 at 5 frames, widens to the right (516x98) at 10 - never past the 1440
 // reference width, and the ball plate (ballPlate2) keeps its own fixed position directly under it.
-export function scoreboard2(stage, rows, N) {
+// turn: the row whose player is throwing gets the yellow frame.
+export function scoreboard2(stage, rows, N, turn = 0) {
   const boxX = 126, pitch = 34, totalX = boxX + N * pitch + 4, totalW = 61, rowW = totalX + totalW + 3;
   const g = K.g(stage, '점수판', RIGHT_EDGE - rowW, 24, rowW, 98);
   g.id = 'mh-score';
   rows.forEach(([i, c, m, t, cur, T0, name], k) => {
     const r = K.g(g, k ? '상대' : '나', 0, k * 51, rowW, 47);
-    para(r, 0, 0, rowW, 47, 12, NV, .94, k ? '3f63e0' : YEL, k ? 1.5 : 3);
+    para(r, 0, 0, rowW, 47, 12, NV, .94, k === turn ? YEL : '3f63e0', k === turn ? 3 : 1.5);
     photo(r, i, 3, 3, 52, 41, 11);
     K.t(r, name.replace(/^CPU /, ''), 60, 24, 14, 1, WH);
     Object.assign(r.lastElementChild.style, {maxWidth: '62px', overflow: 'hidden', textOverflow: 'ellipsis'});
@@ -106,10 +110,11 @@ export function ballPlate2(stage, aIdx, bIdx, onSwitch) {
   para(g, 0, 0, 324, 108, 22, NV, .95, '3f63e0', 2);
   para(g, 2, 2, 28, 104, 21, GC[BL[aIdx][1].split(' ')[0]]);
   ball(g, aIdx, 34, 10, 84, 1);
-  const longName = BL[aIdx][0].length > 8;
-  const name = K.t(g, BL[aIdx][0], 130, longName ? 31 : 38, longName ? 17 : 27, 3, WH);
-  Object.assign(name.style, {width: '112px', whiteSpace: longName ? 'normal' : 'nowrap', lineHeight: '20px', maxHeight: longName ? '40px' : '34px', overflow: 'hidden'});
-  K.t(g, BL[aIdx][1], 128, 68, 14, 1, GR);
+  const letters = BL[aIdx][0], longName = letters.length > 5, fs = longName ? 18 : 25;
+  const name = K.t(g, letters, 130, longName ? 49 : 47, fs, 3, WH);
+  K.t(g, ballMaker[aIdx], 130, 20, 13, 1, YEL);
+  Object.assign(name.style, {width: '112px', textAlign: 'left', whiteSpace: longName ? 'normal' : 'nowrap', wordBreak: 'keep-all', lineHeight: '20px', maxHeight: longName ? '40px' : '34px', overflow: 'hidden'});
+  K.t(g, BL[aIdx][1], 130, longName ? 85 : 78, 13, 1, GR);
   K.svg(g, S(2, 70, '<path d="M1 0V70" stroke="#ffffff" stroke-opacity=".2" stroke-width="2"/>'), 246, 19, '선');
   ball(g, bIdx, 257, 10, 46);
   keyc(g, 257, 64, 'Q');
