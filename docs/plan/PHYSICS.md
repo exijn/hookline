@@ -129,6 +129,27 @@ Fix in `shared/physics.js`'s `Deck` constructor: below `DRIVE_DEG` (4°) of entr
 
 Strike shares after the change measured at 0.3 and 0.4 either side of the chosen 0.33; averages from 8 games each (allow about 10 points). 77 of the 100 golden throws (`tests/golden.json`, `tests/golden.mjs save` to rewrite) are unchanged after the change, the other 23 differ only in pins. `shared/rules.js#PROTOCOL` raised to 4 (client+server deploy together, no match running). Straight stays the easy way to pick up spares. Do not tune further now: a later stage balances all bowlers on the ten patterns.
 
+<a id="side-spin"></a>
+## Spin direction at the pins (S2.10, 2026-12-30)
+The lane model lets almost every ball settle into a pure roll before the pins, so the way it was turned could not matter there. `sideShare(o)` keeps a part of it: `0.4 × rpm / 550 × sin(rotation) × cos(tilt)`, limited to ±0.35 of the rolling spin, pointing the way the ball hooks. `LaneBall` stores it as `side`, and every `Deck` adds it to the ball. No randomness, one rule for every bowler and ball.
+
+Strike % before → after, `scripts/gauge-sweep.mjs`, 60 pocket throws each (allow about 9 points):
+
+| Bowler | Box 0 | Box 4 | Box 8 |
+| --- | --- | --- | --- |
+| tom | 30.0 → 25.0 | 26.7 → 33.3 | 30.0 → 25.0 |
+| james | 23.3 → 35.0 | 56.7 → 58.3 | 50.0 → 40.0 |
+| victor | 28.3 → 33.3 | 56.7 → 61.7 | 58.3 → 53.3 |
+| emma | 41.7 → 48.3 | 50.0 → 55.0 | 51.7 → 55.0 |
+| grace | 15.0 → 16.7 | 26.7 → 21.7 | 23.3 → 28.3 |
+| otto | 11.7 → 8.3 | 23.3 → 31.7 | 21.7 → 30.0 |
+| ryan | 33.3 → 46.7 | 80.0 → 76.7 | 76.7 → 73.3 |
+| chloe | 46.7 → 53.3 | 91.7 → 90.0 | 76.7 → 83.3 |
+| max | 41.7 → 48.3 | 80.0 → 80.0 | 85.0 → 85.0 |
+| tyler | 50.0 → 63.3 | 68.3 → 71.7 | 68.3 → 68.3 |
+
+Averages: box 0 32 → 38, box 4 56 → 58, box 8 54 → 54. A weak throw is still clearly weaker, and no bowler gains more than 10 points at the normal box. `PROTOCOL` is 5, because the physics of S2 differ from the live build.
+
 <a id="baseline"></a>
 ## Baseline
 Recompute the line tables for all players, balls and patterns, then tune `CPU_AIM_ERROR_DEG`. The CPU reads its own real, worn lane; its level is how large its aim error is. The error comes from the match seed. CPU averages (110-130 / 150-170 / 190-215) must hold across all ten patterns.

@@ -10,8 +10,13 @@ export const omega=(rpm,rot,tilt)=>{const w=rpm*Math.PI/30,a=rot*Math.PI/180,t=t
 // Published weight rows are stored in data.js; absent rows use the documented estimate.
 export const ballSpec=(ball,lb=15)=>{const [rg,diff]=ball.w?.[lb]??[ball.rg,ball.diff||0];return{rg,diff,mb:(ball.mb||0)*((ball.diff||0)?diff/ball.diff:1)}};
 // 레인 위의 공: 오일과 마른 구간의 마찰을 직접 계산
+// S2.10: side spin a ball still carries into the pins, as a share of its rolling spin. The lane model lets
+// almost every ball settle into a pure roll, so without this the way it was turned could not matter there.
+// More revs and a more sideways axis keep more; a spinner (high tilt) or a straight ball keeps next to none.
+export const SIDE_MAX=.35,SIDE_GAIN=.4;
+export function sideShare(o){const q=Math.PI/180,s=SIDE_GAIN*o.rpm/550*Math.sin(o.rot*q)*Math.cos(o.tilt*q);return Math.max(-SIDE_MAX,Math.min(SIDE_MAX,s))}
 export class LaneBall{
-  constructor(o,ball,oil){this.oil=oil;const a=o.ang*Math.PI/180,w=omega(o.rpm,o.rot,o.tilt),spec=ballSpec(ball,o.lb);Object.assign(this,{x:o.x,d:0,y:RB,vx:o.v*Math.sin(a),vz:-o.v*Math.cos(a),w,b:ball,spec,I:(spec.rg*IN/RB)**2,gutter:0,t:0,path:[],oilAt:0,axisSign:Math.sign(w.z),core:spec.diff*3+spec.mb*4})}
+  constructor(o,ball,oil){this.oil=oil;const a=o.ang*Math.PI/180,w=omega(o.rpm,o.rot,o.tilt),spec=ballSpec(ball,o.lb);Object.assign(this,{x:o.x,d:0,y:RB,vx:o.v*Math.sin(a),vz:-o.v*Math.cos(a),w,b:ball,spec,I:(spec.rg*IN/RB)**2,gutter:0,t:0,path:[],oilAt:0,axisSign:Math.sign(w.z),side:sideShare(o),core:spec.diff*3+spec.mb*4})}
   mu(d){const c=this.b,o=this.oil;if(!o){this.oilAt=0;return c.muD}const f=Math.max(0,Math.min(37.99,19-this.x/BOARD)),i=f|0,r=Math.min(59,d/FT|0)*39+i,w=this.oilAt=o[r]+(o[r+1]-o[r])*(f-i);return c.muD+(c.muO-c.muD)*w}
   step(){const dt=1/960,w=this.w;for(let i=0;i<4;i++){
     if(!this.gutter){const sx=this.vx+w.z*RB,sz=this.vz-w.x*RB,s=Math.hypot(sx,sz);
@@ -45,7 +50,7 @@ export class Deck{
     fix(1,.05,1,0,-.35,-(END+1));fix(1,.8,.05,0,.3,-(END+.95),.6,.05);
     this.pins=pins.map(p=>{if(!p)return null;const B=W.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(p[0],CG+.0005,p[1]).setCcdEnabled(true).setAdditionalMassProperties(PM,{x:0,y:0,z:0},{x:IT,y:IA,z:IT},{x:0,y:0,z:0,w:1}));
       for(const h of[null,...HULLS])W.createCollider((h?R.ColliderDesc.convexHull(h):R.ColliderDesc.cylinder(.375*IN,1.015*IN).setTranslation(0,-CG+.375*IN,0)).setDensity(0).setFriction(.3).setRestitution(.6),B);return B});
-    const I=.343*m*RB*RB;this.ball=W.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(b.x,RB,-b.d).setLinvel(b.vx,0,b.vz).setAngvel(b.w).setCcdEnabled(true).setAdditionalMassProperties(m,{x:0,y:0,z:0},{x:I,y:I,z:I},{x:0,y:0,z:0,w:1}));
+    const I=.343*m*RB*RB;this.ball=W.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(b.x,RB,-b.d).setLinvel(b.vx,0,b.vz).setAngvel({x:b.w.x,y:b.w.y,z:b.w.z+(b.side??0)*Math.hypot(b.vx,b.vz)/RB}).setCcdEnabled(true).setAdditionalMassProperties(m,{x:0,y:0,z:0},{x:I,y:I,z:I},{x:0,y:0,z:0,w:1}));
     W.createCollider(R.ColliderDesc.ball(RB).setDensity(0).setFriction(.15).setRestitution(impact.restitution),this.ball);this.v=this.pins.map(()=>[0,0,0])}
   step(){this.W.step();this.t+=1/HZ;let mv=0;
     this.pins.forEach((p,i)=>{if(!p)return;const l=p.linvel(),v=this.v[i],j=Math.hypot(l.x-v[0],l.y-v[1],l.z-v[2]);if(j>.45)this.hits.push([i,j,p.translation()]);v[0]=l.x;v[1]=l.y;v[2]=l.z;

@@ -558,6 +558,32 @@
    }
   },
   {
+   "id": "S2.10",
+   "stage": "S2",
+   "title": "Spin direction affects the pins",
+   "deps": [
+    "S2.9"
+   ],
+   "doc": "docs/plan/PHYSICS.md#side-spin",
+   "accept": [
+    "Spin direction affects pin carry as documented in the side-spin table"
+   ],
+   "unlock": [
+    "shared/physics.js",
+    "tests/golden.json"
+   ],
+   "waitsForOwner": null,
+   "status": "done",
+   "notes": [
+    {
+     "at": "2026-12-30 04:33Z",
+     "text": "Applied tested spin.patch. Evidence is the before-and-after table in docs/plan/PHYSICS.md#side-spin. Next task: S2.5. Codex pauses here."
+    }
+   ],
+   "evidence": "docs/plan/PHYSICS.md#side-spin records before-and-after strike rates for 10 bowlers at boxes 0, 4 and 8; the supplied patch also updates physics, protocol, tests and golden throws.",
+   "verified": null
+  },
+  {
    "id": "S2.5",
    "stage": "S2",
    "title": "Two-ball bag",

@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {ready, LaneBall, LANE, BOARD, HALF, FT, solve, ballSpec, gaugeImpact} from '../shared/physics.js';
+import {ready, LaneBall, LANE, BOARD, HALF, FT, solve, ballSpec, gaugeImpact, sideShare, SIDE_MAX} from '../shared/physics.js';
 import {newOil, wear, PATTERNS, drawPattern, practicePattern} from '../shared/oil.js';
 import {LOAD_TABLES} from '../shared/oil-loads.js';
 import {makeRng} from '../shared/rng.js';
@@ -177,4 +177,13 @@ test('gauge impact keeps the CPU baseline and follows the nine-box Deck rule', (
   }
   assert.throws(() => gaugeImpact(-1), RangeError);
   assert.throws(() => gaugeImpact(9), RangeError);
+});
+
+test('side spin kept into the pins follows revs, axis and hand (S2.10)', () => {
+  const hook = sideShare({rpm: 400, rot: 60, tilt: 12});
+  assert.ok(hook > .2 && hook <= SIDE_MAX);
+  assert.ok(Math.abs(sideShare({rpm: 400, rot: -60, tilt: -12}) + hook) < 1e-12, 'mirrored for the other hand');
+  assert.equal(sideShare({rpm: 400, rot: 0, tilt: 12}), 0);
+  assert.ok(sideShare({rpm: 400, rot: 60, tilt: 80}) < hook / 4, 'a spinner keeps little');
+  assert.equal(sideShare({rpm: 5000, rot: 90, tilt: 0}), SIDE_MAX);
 });
