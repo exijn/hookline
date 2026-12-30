@@ -1005,10 +1005,22 @@
     "client/src/scene.js"
    ],
    "waitsForOwner": null,
-   "status": "todo",
-   "notes": [],
-   "evidence": null,
-   "verified": null
+   "status": "done",
+   "notes": [
+    {
+     "at": "2026-12-30 08:30Z",
+     "text": "started at 486640c"
+    },
+    {
+     "at": "2026-12-30 08:46Z",
+     "text": "done: Neon: client/src/scene.js setStreak(t) grows 2 gold bars from the foul line toward the pins (box depth scaled 0..LANE-1, screenshotted at t=0/.25/.5/.75/1, full fill reaches the pin deck cleanly); client/src/game.js computes the streak each throw from trailing 10s in p.rolls (trailingStrikes) so it can never drift, streakFill maps 2nd strike=25% up to 6th+=100%, and resetPins() zeroes it for a new match. Split: finish() now also raises the approved screen-37 band (renderResultBand) naming the pins left (e.g. 7번과 10번) with the real stand array feeding the pin rack graphic, alongside the existing SPLIT floor word; converting a split (!p.fresh && isSplit(st.pins) on a clean 2nd ball) fires the same STRIKE celebration path (LED/fireworks/sound) as a real strike instead of the plain spare one. verify quick passed (62s): build, unit, golden (100 throws unchanged - this is cosmetic/UI only, no physics touched), smoke all PASS. Captured docs/shots/s5.2 at 1440x810 and a 1920x810 wide window beside the approved docs/plan/design/screens-more.jpg#37 - same band position/colours/pin graphic, no edge bleed at the wide size."
+    }
+   ],
+   "evidence": "Neon: client/src/scene.js setStreak(t) grows 2 gold bars from the foul line toward the pins (box depth scaled 0..LANE-1, screenshotted at t=0/.25/.5/.75/1, full fill reaches the pin deck cleanly); client/src/game.js computes the streak each throw from trailing 10s in p.rolls (trailingStrikes) so it can never drift, streakFill maps 2nd strike=25% up to 6th+=100%, and resetPins() zeroes it for a new match. Split: finish() now also raises the approved screen-37 band (renderResultBand) naming the pins left (e.g. 7번과 10번) with the real stand array feeding the pin rack graphic, alongside the existing SPLIT floor word; converting a split (!p.fresh && isSplit(st.pins) on a clean 2nd ball) fires the same STRIKE celebration path (LED/fireworks/sound) as a real strike instead of the plain spare one. verify quick passed (62s): build, unit, golden (100 throws unchanged - this is cosmetic/UI only, no physics touched), smoke all PASS. Captured docs/shots/s5.2 at 1440x810 and a 1920x810 wide window beside the approved docs/plan/design/screens-more.jpg#37 - same band position/colours/pin graphic, no edge bleed at the wide size.",
+   "verified": {
+    "at": "2026-12-30T08:44:29.507Z",
+    "code": "1d39d1de9556cc16"
+   }
   },
   {
    "id": "S5.3",

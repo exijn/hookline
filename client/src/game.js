@@ -334,6 +334,17 @@ function leave(stand) {
   const label = u.length <= 4 ? `${u.map(i => i + 1).join('-')}번 핀` : `${u.length}개 핀`;
   return `${label} ${isSplit(stand) ? '스플릿' : '남음'}`;
 }
+// Screen 37 (design2.js#37): names the pins left, same two-pin wording as the approved mockup.
+function splitLabel(stand) {
+  const u = stand.map((q, i) => q ? i : -1).filter(i => i >= 0);
+  return u.length === 2 ? `${u[0] + 1}번과 ${u[1] + 1}번` : `${u.map(i => i + 1).join('-')}번`;
+}
+// S5.2 (screen 37): strikes in a row, read straight off the roll history so it never drifts from
+// the score shown elsewhere (reconnect/resume included) - no separate counter to keep in sync.
+function trailingStrikes(rolls) { let n = 0; for (let i = rolls.length - 1; i >= 0 && rolls[i] === 10; i--) n++; return n; }
+// From the 2nd strike the lane neon starts filling toward the pins; owner's choice (2026-12-30,
+// see DECISIONS.md) spreads the fill across 2nd-6th so it keeps growing through a realistic run.
+const streakFill = n => n < 2 ? 0 : Math.min(1, (n - 1) / 4);
 function finish(stand) {
   const p = me(), before = st.pins.filter(Boolean).length, left = stand.filter(Boolean).length, down = before - left, N = game.N;
   wear(p.oil, st.lane.path); st.stand = stand; st.win = 0; st.sad = 0; st.rep = 0;
@@ -352,19 +363,25 @@ function finish(stand) {
     // UI.25 (screens-10 job 4, screen 34): who's ahead right now, before this roll counts.
     const prevLive = PL.length > 1 ? PL.map(liveOf) : null, prevLead = prevLive && prevLive[0] !== prevLive[1] ? (prevLive[0] > prevLive[1] ? 0 : 1) : -1;
     p.rolls.push(down);
+    const streak = trailingStrikes(p.rolls);
+    A.setStreak(streakFill(streak));
     if (fr >= N - 1 && !done) Sound.finalFrame();
     if (clean && p.fresh) {
-      let n = 0; for (let i = p.rolls.length - 1; i >= 0 && p.rolls[i] === 10; i--) n++;
       sayCelebrate(false, 2300); A.drawLED('STRIKE'); st.win = 1;
       st.shot.tip = st.shot.tip === '포켓 적중' ? '포켓 적중, 스트라이크' : st.shot.crossed ? '브루클린! 반대편 포켓으로 넘어가 스트라이크' : '포켓은 비껴갔지만 스트라이크';
-      if (n > 1 && st.rec.length > 30) st.rep = 1.9;
+      if (streak > 1 && st.rec.length > 30) st.rep = 1.9;
       Sound.celebrate(true);
-    } else if (clean) { sayCelebrate(true, 2100); st.shot.tip = '스페어 처리'; A.drawLED('SPARE'); st.win = .8; Sound.celebrate(false); }
-    else {
+    } else if (clean) {
+      // S5.2 (screen 37): converting a split (the leave before this ball was one) gets the same
+      // celebration as a strike, not the plain spare treatment.
+      const convertedSplit = !p.fresh && isSplit(st.pins);
+      if (convertedSplit) { sayCelebrate(false, 2300); A.drawLED('STRIKE'); st.win = 1; st.shot.tip = '스플릿 처리! 스트라이크급 축하'; Sound.celebrate(true); }
+      else { sayCelebrate(true, 2100); st.shot.tip = '스페어 처리'; A.drawLED('SPARE'); st.win = .8; Sound.celebrate(false); }
+    } else {
       if (!down && st.lane.gutter) { floorText('GUTTER', {z: -(LANE - .95), height: .42, color: '#ff5a3c', aria: '거터, 옆 홈으로 빠졌어요'}); hideFloorText(1700); }
       // Screen 37: the split word stands in for the pin count on the first ball of a frame that
       // leaves one (behaviour/aria unchanged - leave() already said so, just not on the floor).
-      else if (p.fresh && isSplit(stand)) { floorText('SPLIT', {z: -(LANE - .95), height: .5, aria: `${down}핀, ${leave(stand)}`}); hideFloorText(1700); }
+      else if (p.fresh && isSplit(stand)) { floorText('SPLIT', {z: -(LANE - .95), height: .5, aria: `${down}핀, ${leave(stand)}`}); hideFloorText(1700); say('스플릿', splitLabel(stand), 2200, {standing: stand}); }
       else { floorText(down ? String(down) : '0', {z: -(LANE - .95), height: .5, aria: `${down}핀${p.fresh ? ', ' + leave(stand) : ''}`}); hideFloorText(1700); }
       if (PL.length > 1 && fr < N - 1) {
         const live = PL.map(liveOf), lead = live[0] !== live[1] ? (live[0] > live[1] ? 0 : 1) : -1;
@@ -590,7 +607,7 @@ function tick(dt) {
 }
 function sync() { st.deck.pins.forEach((p, i) => { if (!p) return; const t = p.translation(), r = p.rotation(); A.pins[i].position.set(t.x, t.y, t.z); A.pins[i].quaternion.set(r.x, r.y, r.z, r.w); }); const t = st.deck.ball.translation(), r = st.deck.ball.rotation(); A.ball.position.set(t.x, t.y, t.z); A.ball.quaternion.set(r.x, r.y, r.z, r.w); }
 function syncPinsVisual(standing) { from.length = 0; A.pins.forEach((p, i) => { const s = standing[i]; p.visible = !!s; p.quaternion.set(0, 0, 0, 1); if (s) p.position.set(s[0], CG, s[1]); }); A.rake.position.set(0, 1.2, -(LANE - .34)); }
-function resetPins() { st.pins = RACK(); syncPinsVisual(st.pins); }
+function resetPins() { st.pins = RACK(); syncPinsVisual(st.pins); A.setStreak(0); }
 
 // -- menus
 let ui = {s: 'title', i: 0}, pick = [0, 8], bags = [], show3d = null, busy = 0;
