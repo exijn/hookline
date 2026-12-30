@@ -2122,6 +2122,10 @@
     {
      "at": "2026-12-30 04:42Z",
      "text": "done: Replaced the flat navy/black veils on screens 13 (key list), 14 (pause), 22 (settings) and 23 (account delete) with calm()'s stripes+wash background per the clear-14 shade rule, reaching the window edges; exported shadeUp/shadeLeft/calm from menus.js for match-screens.js and settings.js to reuse. Content/behaviour unchanged (all 7 key rows, sliders, account fetch/delete flow). Checked visually at 1440x810: 13/14/22 confirmed clean; 23 not reachable in the dev test (no logged-in account) but shares the same shade div as 22. verify quick passed (59s)."
+    },
+    {
+     "at": "2026-12-30 04:47Z",
+     "text": "Deployed via automatic deploy. gh run watch: build 1m6s + publish 2m45s, both green. healthz ok."
     }
    ],
    "evidence": "Replaced the flat navy/black veils on screens 13 (key list), 14 (pause), 22 (settings) and 23 (account delete) with calm()'s stripes+wash background per the clear-14 shade rule, reaching the window edges; exported shadeUp/shadeLeft/calm from menus.js for match-screens.js and settings.js to reuse. Content/behaviour unchanged (all 7 key rows, sliders, account fetch/delete flow). Checked visually at 1440x810: 13/14/22 confirmed clean; 23 not reachable in the dev test (no logged-in account) but shares the same shade div as 22. verify quick passed (59s).",
