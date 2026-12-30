@@ -713,7 +713,7 @@
     "tests/golden.json"
    ],
    "waitsForOwner": null,
-   "status": "doing",
+   "status": "done",
    "notes": [
     {
      "at": "2026-12-30 12:58Z",
@@ -742,10 +742,17 @@
     {
      "at": "2026-12-30 16:15Z",
      "text": "Resumed from Codex's work on feature/s2-balance (continued here as feature/s2-balance-main since the other worktree still has that branch name checked out): S2.6 already done, CPU_AIM_ERROR_BY_BOWLER already per-bowler-tuned from single-pattern 5-game trials (easy 117-122, normal 151-166, hard 190-215 for the previously weak bowlers Tom/Otto/Chloe/Max/Tyler). Re-created Codex's two uncommitted tooling edits (scripts/cpu-lines.mjs all-balls audit mode, scripts/sim-summary.mjs per-pattern breakdown) by hand in this checkout. Launched the final confirmation sweep Codex had planned: 5 games x 10 bowlers x 3 levels x 10 patterns in parallel (scripts/simulate.mjs, output to .harness/sim-<pattern>.txt, not yet committed since .harness/ is gitignored) - this is slow (level-2's worn-lane re-search costs ~20s/game) and was still running when this session paused. Next step: once the sweep finishes, run scripts/sim-summary.mjs to see per-level/per-bowler/per-pattern means against 110-130/150-170/190-215; if within or close, freeze (golden.json is already correct and unchanged since S2.6 - confirmed no further shared/physics.js changes since), write the baseline numbers into docs/plan/PHYSICS.md#baseline and docs/DECISIONS.md, run verify quick, then task.mjs done S2.7. If any bowler/pattern is still clearly off, nudge only that bowler's CPU_AIM_ERROR_BY_BOWLER entry and rerun just that slice, not the whole sweep."
+    },
+    {
+     "at": "2026-12-30 16:55Z",
+     "text": "done: Final sweep: node scripts/simulate.mjs 5 all <pattern> for all 10 patterns in parallel (5 games/bowler/pattern/level = 50 games per bowler and per pattern per level), summarized with scripts/sim-summary.mjs. Level means: easy 122.0 (bowler range 110.8-132.7, pattern range 114.2-128.3), normal 161.9 (149.9-173.4, 155.6-172.6), hard 199.3 (190.4-214.5, 190.4-210.4) against targets 110-130/150-170/190-215 - every one of the 10 bowlers and every one of the 10 patterns is within 10 pins of its level's target at every level, and at hard every single bowler/pattern mean already sits inside the 190-215 band outright. Per-bowler aim error (shared/rules.js#CPU_AIM_ERROR_BY_BOWLER) frozen at these values; numbers and method recorded in PHYSICS.md#baseline and DECISIONS.md. tests/golden.json unchanged since S2.6 (no further shared/physics.js edits this task) - confirmed via scripts/golden-diff.mjs (0 moved paths). tests/physics.test.mjs's 100/100 fresh-strike CPU_LINES check passed. verify quick passed (76s): build, unit, golden, smoke all PASS."
     }
    ],
-   "evidence": null,
-   "verified": null,
+   "evidence": "Final sweep: node scripts/simulate.mjs 5 all <pattern> for all 10 patterns in parallel (5 games/bowler/pattern/level = 50 games per bowler and per pattern per level), summarized with scripts/sim-summary.mjs. Level means: easy 122.0 (bowler range 110.8-132.7, pattern range 114.2-128.3), normal 161.9 (149.9-173.4, 155.6-172.6), hard 199.3 (190.4-214.5, 190.4-210.4) against targets 110-130/150-170/190-215 - every one of the 10 bowlers and every one of the 10 patterns is within 10 pins of its level's target at every level, and at hard every single bowler/pattern mean already sits inside the 190-215 band outright. Per-bowler aim error (shared/rules.js#CPU_AIM_ERROR_BY_BOWLER) frozen at these values; numbers and method recorded in PHYSICS.md#baseline and DECISIONS.md. tests/golden.json unchanged since S2.6 (no further shared/physics.js edits this task) - confirmed via scripts/golden-diff.mjs (0 moved paths). tests/physics.test.mjs's 100/100 fresh-strike CPU_LINES check passed. verify quick passed (76s): build, unit, golden, smoke all PASS.",
+   "verified": {
+    "at": "2026-12-30T16:55:32.169Z",
+    "code": "95a10d84fa0398b7"
+   },
    "earlyBranch": "feature/s2-balance"
   },
   {

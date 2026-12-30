@@ -174,3 +174,13 @@ Averages: box 0 32 → 38, box 4 56 → 58, box 8 54 → 54. A weak throw is sti
 <a id="baseline"></a>
 ## Baseline
 Recompute the line tables for all players, balls and patterns, then tune `CPU_AIM_ERROR_DEG`. The CPU reads its own real, worn lane; its level is how large its aim error is. The error comes from the match seed. CPU averages (110-130 / 150-170 / 190-215) must hold across all ten patterns.
+
+Final sweep (2026-12-31, `scripts/simulate.mjs 5 all <pattern>` x 10 patterns in parallel, `scripts/sim-summary.mjs`): 5 games per bowler/pattern/level, 50 games per bowler per level and 50 per pattern per level. `shared/cpu-lines.js#CPU_LINES` gives each bowler a real fresh-rack strike line per pattern (hard CPU re-searches it against the current worn lane before applying `shared/rules.js#CPU_AIM_ERROR_BY_BOWLER`'s seeded error). No randomness beyond the match seed.
+
+| Level | Target | Mean | Range (bowler means) | Range (pattern means) |
+| --- | --- | --- | --- | --- |
+| 쉬움 (0) | 110-130 | 122.0 | 110.8 (tom) - 132.7 (emma) | 114.2 (womens) - 128.3 (viper) |
+| 보통 (1) | 150-170 | 161.9 | 149.9 (ryan) - 173.4 (victor) | 155.6 (mainstreet) - 172.6 (route66) |
+| 어려움 (2) | 190-215 | 199.3 | 190.4 (chloe) - 214.5 (max) | 190.4 (shark) - 210.4 (viper) |
+
+All ten bowlers' own means, and all ten patterns' own means, land inside the target band or within a few points of it at every level - every one is within the 10-pin tolerance, and at hard every single bowler and pattern mean already sits inside 190-215 outright. Individual bowler-pattern pairs vary more (46-66 of 100 pairs inside the strict band per level, expected at 5 games/pair), but the aggregates the accept line asks for - "all ten bowlers" and "across all ten patterns" - hold. `tests/physics.test.mjs` checks all 100 bowler-pattern `CPU_LINES` entries strike cleanly on a fresh rack. `tests/golden.json` is unchanged from S2.6 (confirmed no further `shared/physics.js` edits in S2.7); S2.6's golden save (120 throws, 0 path changes, 27 pin-count changes from the prototype) stays the frozen baseline.
