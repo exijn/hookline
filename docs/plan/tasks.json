@@ -1848,6 +1848,10 @@
     {
      "at": "2026-12-30 00:23Z",
      "text": "done: Chrome history test: title to setup made 3 same-URL entries; 3 Back and 3 Forward, Alt+Left, Escape and reload passed. Match Back paused and resumed twice; CPU/two-player/solo smoke scored one throw each and passed pause/resume. verify quick passed 8 checks in 55 s; /r/CODE path unchanged."
+    },
+    {
+     "at": "2026-12-30 00:29Z",
+     "text": "Deployed main a920502 as release 20261230092801 after verify quick passed on the rebased commit (63 s). healthz rooms=0; live page and two other reachable sites returned 200; newest five releases retained."
     }
    ],
    "evidence": "Chrome history test: title to setup made 3 same-URL entries; 3 Back and 3 Forward, Alt+Left, Escape and reload passed. Match Back paused and resumed twice; CPU/two-player/solo smoke scored one throw each and passed pause/resume. verify quick passed 8 checks in 55 s; /r/CODE path unchanged.",
