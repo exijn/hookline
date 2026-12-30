@@ -57,7 +57,7 @@ const RIGHT_EDGE = 1416; // aim.js#44: score2 at x=1070 width 346 -> right edge 
 export function renderFirstMove(stage) {
   const g = K.g(stage, '첫 판 안내', 0, 0, 1440, 810);
   g.style.pointerEvents = 'none';
-  K.svg(g, S(1440, 810, `<defs><radialGradient id="fmv" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="translate(628 560) scale(430 330)"><stop offset=".3" stop-color="#050a26" stop-opacity="0"/><stop offset="1" stop-color="#050a26" stop-opacity=".84"/></radialGradient></defs><rect width="1440" height="810" fill="url(#fmv)"/>`), 0, 0, '발밑만 밝게');
+  K.svg(g, S(1440, 810, `<defs><radialGradient id="fmv" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="translate(800 625) scale(300 170)"><stop offset="0" stop-color="#050a26" stop-opacity=".58"/><stop offset="1" stop-color="#050a26" stop-opacity="0"/></radialGradient></defs><rect width="1440" height="810" fill="url(#fmv)"/>`), 0, 0, '글자 뒤만 어둡게');
   K.t(g, '설 자리를 정해요', 800, 600, 46, 3, WH, 1);
   let x = 802;
   for (const q of ['←', '→']) { keyc(g, x, 644, q); x += 46; }

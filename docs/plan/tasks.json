@@ -587,11 +587,9 @@
   },
   {
    "id": "S3.5",
-   "stage": "S3",
+   "stage": "SV",
    "title": "Result words and opponent path",
-   "deps": [
-    "S2.8"
-   ],
+   "deps": [],
    "doc": "docs/plan/GAME.md#feedback",
    "accept": [
     "Feedback states what happened; a direction to correct is given only against the easy CPU and in practice",
@@ -829,7 +827,9 @@
     "S4.2",
     "S4.3",
     "S4.4",
-    "UI.8"
+    "UI.8",
+    "S3.5",
+    "S5.2"
    ],
    "doc": "docs/plan/STAGES.md#sv",
    "accept": [
@@ -991,11 +991,9 @@
   },
   {
    "id": "S5.2",
-   "stage": "S5",
+   "stage": "SV",
    "title": "Strike streak and split shows",
-   "deps": [
-    "S4.7"
-   ],
+   "deps": [],
    "doc": "docs/plan/MODES.md#moments",
    "accept": [
     "Neon fills with a streak and goes out when it ends",
