@@ -1,7 +1,7 @@
 import {designParts} from '../../docs/plan/design/parts.js';
-import {K, action, header} from './menus.js';
+import {K, action, header, calm, shadeLeft} from './menus.js';
 
-const {NV, BLU, RED, YEL, WH, GR, S, para, cut, burst, stripes, photo, btn, art} = designParts(K);
+const {NV, BLU, RED, YEL, WH, GR, S, para, burst, stripes, photo, btn, art, rect} = designParts(K);
 const CLOCK = 'M12 21A9 9 0 1 0 12 3A9 9 0 0 0 12 21M12 7V12L15 14';
 const OFFLINE = 'M3 3L21 21M5 12C6.6 10.4 8.4 9.4 10.4 9.1M8.5 15.5C10.5 13.6 13.5 13.6 15.5 15.5M12 19V19.1M14.8 9.6C16.4 10.1 17.4 10.9 19 12';
 export const roomReasons = {
@@ -70,31 +70,32 @@ export function showClosedRoom(stage, reason, fresh, exit) {
   button(group, 322, 276, 250, 64, '처음 화면', BLU, 23, exit);
 }
 export function showForfeit(stage, {opponent, won, reason, fresh, exit}) {
-  const title = won ? '기권승!' : '기권패';
-  K.svg(stage, S(700, 400, burst(330, 170, 330, 190, 20, .76, NV) + burst(330, 164, 304, 170, 20, .76, YEL)), 20, 30);
-  K.t(stage, title, 354, 202, 108, 3, NV, 1);
-  K.t(stage, title, 350, 192, 108, 3, won ? RED : BLU, 1);
-  const group = K.g(stage, '안내', 48, 372, 620, 110);
-  cut(group, 0, 0, 620, 110, NV, .96, 22);
-  if (opponent) photo(group, opponent.c, 16, 13, 92, 84, 16);
-  K.t(group, endReasons[reason][won ? 0 : 1], 130, 40, 24, 3, WH);
-  K.t(group, won ? '내 승리로 경기가 끝났습니다' : '상대의 승리로 경기가 끝났습니다', 128, 76, 15, 1, YEL);
-  button(stage, 48, 520, 250, 72, '새 경기', RED, 28, fresh);
-  button(stage, 300, 520, 220, 72, '처음 화면', BLU, 22, exit);
+  shadeLeft(stage, 520, .72);
+  K.t(stage, won ? '기권승!' : '기권패', 58, 330, 150, 3, won ? YEL : WH, 0, 1);
+  K.t(stage, endReasons[reason][won ? 0 : 1], 72, 430, 24, 3, WH);
+  K.t(stage, won ? '내 승리로 경기가 끝났습니다' : '상대의 승리로 경기가 끝났습니다', 72, 466, 16, 1, GR);
+  button(stage, 72, 560, 280, 76, '새 경기', RED, 30, fresh);
+  const link = K.g(stage, '처음 화면', 420, 574, 260, 48);
+  K.t(link, '처음 화면', 0, 24, 28, 3, WH);
+  action(link, '처음 화면', exit);
 }
 export function showRematch(stage, {players, me, wanted, refused, fresh, exit}) {
-  const group = panel(stage, 380, 190, 680, 400, '한 판 더?', false);
+  calm(stage, .55);
+  K.t(stage, '한 판 더?', 720, 190, 110, 3, WH, 1);
   [me, 1 - me].forEach((index, side) => {
-    const p = players[index], ready = wanted[index];
-    const card = K.g(group, p.name, 60 + side * 300, 112, 260, 120);
-    para(card, 0, 0, 260, 120, 22, BLU, .4, ready ? YEL : '3f63e0', ready ? 4 : 2);
-    photo(card, p.c, 10, 8, 110, 104, 20);
-    K.t(card, p.name, 126, 46, 18, 2, WH);
-    K.t(card, ready ? '좋아요!' : '고르는 중', 126, 80, 16, 3, ready ? YEL : GR);
+    const p = players[index], ready = wanted[index], x = side ? 730 : 390;
+    photo(stage, p.c, x, 300, 300, 280, 60, side ? .55 : 1);
+    K.t(stage, p.name, x + 120, 628, 26, 2, WH, 1, side ? .6 : 1);
+    if (ready) rect(stage, x + 0, 580, 240, 8, YEL);
+    else if (!refused) { const d = K.g(stage, '기다림', x + 198, 644, 86, 20); [0, 1, 2].forEach(i => rect(d, i * 26, 0, 14, 14, WH, [1, .55, .25][i], 7)); }
   });
-  K.t(group, refused ? '상대가 경기를 나갔습니다' : '상대의 대답을 기다리고 있습니다', 340, 272, 17, 1, GR, 1);
   if (refused) {
-    button(group, 68, 306, 260, 62, '새 경기', RED, 23, fresh);
-    button(group, 352, 306, 260, 62, '처음 화면', BLU, 23, exit);
-  } else button(group, 210, 306, 260, 62, '그만하기', BLU, 23, exit);
+    K.t(stage, '상대가 경기를 나갔습니다', 720, 672, 17, 1, GR, 1);
+    button(stage, 568, 706, 260, 62, '새 경기', RED, 23, fresh);
+    button(stage, 850, 706, 260, 62, '처음 화면', BLU, 23, exit);
+  } else {
+    const link = K.g(stage, '그만하기', 627, 720, 186, 48);
+    K.t(link, '그만하기', 93, 24, 26, 3, GR, 1);
+    action(link, '그만하기', exit);
+  }
 }

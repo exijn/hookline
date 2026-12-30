@@ -2133,6 +2133,37 @@
     "at": "2026-12-30T04:41:37.599Z",
     "code": "2931e1ffd8dd75ec"
    }
+  },
+  {
+   "id": "UI.22",
+   "stage": "UI",
+   "title": "Screens 10 job 2 group 4: match end, forfeit, rematch wait (15, 32, 33)",
+   "deps": [],
+   "doc": "docs/plan/UI.md#aim",
+   "accept": [
+    "Screen 15 (match end): a shaded 승리! headline over the live winning bowler, two full-width score rows (winner on top, larger), 다시 하기 button plus plain text links",
+    "Screen 32 (forfeit): the same shaded-headline treatment, no boxed info card",
+    "Screen 33 (rematch wait): calm() background, both players as large side-by-side photos, a ready underline and waiting dots",
+    "Score/frame data, forfeit reasons and rematch ready-state stay accurate - only the look changes"
+   ],
+   "unlock": [],
+   "waitsForOwner": null,
+   "status": "done",
+   "notes": [
+    {
+     "at": "2026-12-30 05:01Z",
+     "text": "started at 6c159dc"
+    },
+    {
+     "at": "2026-12-30 05:01Z",
+     "text": "done: Rewrote renderEnd() (match-screens.js, screen 15) to the hookline-screens-10 look: shadeLeft headline over the live winning bowler, two full-width score rows (winner on top, larger, scaled for 5 vs 10 frames) replacing the old boxed score panel, 다시 하기 button plus plain text links. Rewrote showForfeit/showRematch (online-ui.js, screens 32/33) the same way: shaded headline for forfeit, calm() background with large side-by-side photos, a ready underline and waiting dots for rematch. Checked visually at 1440x810 via a forced win (15) and a direct online-ui.js import (32/33, since a real online lobby can't be synthesized quickly) - close match to the pictures; a leftover floor-text artifact in the 32/33 captures was my own test session carryover (started a match earlier in the same page), not a code issue. verify quick passed (63s)."
+    }
+   ],
+   "evidence": "Rewrote renderEnd() (match-screens.js, screen 15) to the hookline-screens-10 look: shadeLeft headline over the live winning bowler, two full-width score rows (winner on top, larger, scaled for 5 vs 10 frames) replacing the old boxed score panel, 다시 하기 button plus plain text links. Rewrote showForfeit/showRematch (online-ui.js, screens 32/33) the same way: shaded headline for forfeit, calm() background with large side-by-side photos, a ready underline and waiting dots for rematch. Checked visually at 1440x810 via a forced win (15) and a direct online-ui.js import (32/33, since a real online lobby can't be synthesized quickly) - close match to the pictures; a leftover floor-text artifact in the 32/33 captures was my own test session carryover (started a match earlier in the same page), not a code issue. verify quick passed (63s).",
+   "verified": {
+    "at": "2026-12-30T04:54:13.651Z",
+    "code": "9144daa08fd6b032"
+   }
   }
  ]
 }
