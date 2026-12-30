@@ -57,10 +57,16 @@ function say(main, label = '', ms = 1900, opts = {}) {
   const token = fxShow(fx => renderResultBand(fx, {main, label, label2: opts.label2, spareHint: !!opts.spareHint, standing: opts.standing, color: opts.color}));
   say.t = setTimeout(() => { if (token === fxToken) closeFx(); }, ms);
 }
+const CHEER_MS = 800;
 function sayCelebrate(spare, ms) {
   clearTimeout(say.t);
   const token = fxShow(fx => renderCelebration(fx, {spare, ballIndex: me() ? me().bag[me().b] : 4}));
-  say.t = setTimeout(() => { if (token === fxToken) closeFx(); }, ms);
+  // Big for 0.8 s, then it slides away so the bowler's own celebration can be seen.
+  say.t = setTimeout(() => {
+    if (token !== fxToken) return;
+    if (!reduced) getFxStage().animate([{opacity: 1}, {opacity: 0}], {duration: 280, easing: 'ease-in', fill: 'none'});
+    say.t = setTimeout(() => { if (token === fxToken) closeFx(); }, reduced ? 0 : 270);
+  }, ms);
 }
 // Screen 34 (screens-10 job 4, S3.2): only on a lead change, before the last frame; 1.6s, any key
 // skips it (see the keydown handler's scoreCutOpen check).
@@ -101,13 +107,13 @@ function hud() {
   const p = me(), a = aimOf(p), N = game.N;
   if (game.kind === 'online' && p.human && st.mode === 'aim') queueOnlineAim();
   const stage = getMatchHud(); stage.replaceChildren();
-  if (game.kind === 'spare') renderSpareStage(stage, st.spareStage + 1);
+  if (game.kind === 'spare') renderSpareStage(stage, st.spareStage + 1, SPARE_STAGES.length, SPARE_TRIES - (st.spareTries || 0), SPARE_TRIES);
   else {
     const rows = PL.map((q, k) => {
       const f = score(q.rolls, N), fr = frameNowOf(q), over = f[N - 1].s != null;
       return [q.c, k === 0 ? 'e8352b' : '1d46d8', f.map(x => x.m.join('') || ''), f.map(x => x.s), over ? -1 : fr, liveOf(q), q.name];
     });
-    scoreboard2(stage, rows, N);
+    scoreboard2(stage, rows, N, st.cur);
   }
   ballPlate2(stage, p.bag[p.b], p.bag[(p.b + 1) % 2], () => { if (!st.holding && !inputLocked()) { p.b = (p.b + 1) % 2; A.ball.material = mat(p.bag[p.b]); hud(); } });
   const m = st.mode;
@@ -174,10 +180,11 @@ function guideInit() {
 }
 // S2.1 (in progress): the grid is now oil AMOUNT directly (1 = oiled, 0 = dry), 39x61 over the
 // full lane - no more fixed 40ft cutoff, every pattern's own real length shows through here.
-function paintWear(ctx, mesh, oil) {
+function paintWear(ctx, mesh, oil, sheen = false) { // sheen: wet shine only, no colour map on the wood
   const im = ctx.createImageData(39, 60);
   for (let r = 0; r < 60; r++) for (let b = 0; b < 39; b++) {
     const d = 59 - r, k = clamp(oil[d * 39 + b], 0, 1), i = (r * 39 + (38 - b)) * 4;
+    if (sheen) { im.data[i] = im.data[i + 1] = im.data[i + 2] = 255; im.data[i + 3] = 46 * k; continue; }
     im.data[i] = k > 0 ? 40 + 200 * (1 - k) : 120; im.data[i + 1] = 120 + 30 * k; im.data[i + 2] = 60 + 195 * k; im.data[i + 3] = 170;
   }
   ctx.putImageData(im, 0, 0); mesh.material.map.needsUpdate = true;
@@ -200,7 +207,7 @@ function ownLaneInit() {
 function updateOwnLanes() {
   const twoUp = PL.length > 1 && game.kind !== 'cpu';
   ownA.m.visible = ownB.m.visible = twoUp;
-  if (twoUp) { paintWear(ownA.c.getContext('2d'), ownA.m, me().oil); paintWear(ownB.c.getContext('2d'), ownB.m, PL[1 - st.cur].oil); }
+  if (twoUp) { paintWear(ownA.c.getContext('2d'), ownA.m, me().oil, true); paintWear(ownB.c.getContext('2d'), ownB.m, PL[1 - st.cur].oil, true); }
 }
 // UI.18 (screens-10 job 2): words "projected" onto the lane floor - 06 (turn start), 10 (result)
 // and 21 (gutter) - not HTML over the picture. A flat plane 1.5cm above the floor, Black Han Sans,
@@ -405,8 +412,8 @@ function finish(stand) {
     const stage = SPARE_STAGES[st.spareStage], cleared = stage.pins.every(n => !stand[n - 1]);
     st.stand = stand; st.win = 0; st.sad = 0; st.rep = 0;
     const tries = st.spareTries = (st.spareTries || 0) + 1;
-    if (cleared) { sayCelebrate(true, 2100); st.shot.tip = '스페어 처리'; A.drawLED('SPARE'); st.win = .8; Sound.celebrate(false); }
-    else { st.sad = tries >= SPARE_TRIES ? 1 : 0; floorText(stage.pins.length > 1 ? `${stage.pins.length}개 남음` : '남음', {z: -(LANE - .95), height: .5, aria: leave(stand)}); hideFloorText(1700); }
+    if (cleared) { sayCelebrate(true, CHEER_MS); st.shot.tip = '스페어 처리'; A.drawLED('SPARE'); st.win = .8; Sound.celebrate(false); }
+    else { st.sad = tries >= SPARE_TRIES ? 1 : 0; floorText(`${stand.filter(Boolean).length} LEFT`, {z: -(LANE - .95), height: .5, aria: leave(stand)}); hideFloorText(1700); }
     const advance = cleared || tries >= SPARE_TRIES, doneAll = advance && st.spareStage >= SPARE_STAGES.length - 1;
     st.next = doneAll ? RACK() : advance ? spareRack(SPARE_STAGES[st.spareStage + 1]) : spareRack(stage);
     st.after = () => {
@@ -451,7 +458,7 @@ function finish(stand) {
     A.setStreak(streakFill(streak));
     if (fr >= N - 1 && !done) Sound.finalFrame();
     if (clean && p.fresh) {
-      sayCelebrate(false, 2300); A.drawLED('STRIKE'); st.win = 1;
+      sayCelebrate(false, CHEER_MS); A.drawLED('STRIKE'); st.win = 1;
       st.shot.tip = st.shot.tip === '포켓 적중' ? '포켓 적중, 스트라이크' : st.shot.crossed ? '브루클린! 반대편 포켓으로 넘어가 스트라이크' : '포켓은 비껴갔지만 스트라이크';
       if (streak > 1 && st.rec.length > 30) st.rep = 1.9;
       Sound.celebrate(true);
@@ -459,8 +466,8 @@ function finish(stand) {
       // S5.2 (screen 37): converting a split (the leave before this ball was one) gets the same
       // celebration as a strike, not the plain spare treatment.
       const convertedSplit = !p.fresh && isSplit(st.pins);
-      if (convertedSplit) { sayCelebrate(false, 2300); A.drawLED('STRIKE'); st.win = 1; st.shot.tip = '스플릿 처리! 스트라이크급 축하'; Sound.celebrate(true); }
-      else { sayCelebrate(true, 2100); st.shot.tip = '스페어 처리'; A.drawLED('SPARE'); st.win = .8; Sound.celebrate(false); }
+      if (convertedSplit) { sayCelebrate(false, CHEER_MS); A.drawLED('STRIKE'); st.win = 1; st.shot.tip = '스플릿 처리! 스트라이크급 축하'; Sound.celebrate(true); }
+      else { sayCelebrate(true, CHEER_MS); st.shot.tip = '스페어 처리'; A.drawLED('SPARE'); st.win = .8; Sound.celebrate(false); }
     } else {
       if (!down && st.lane.gutter) { floorText('GUTTER', {z: -(LANE - .95), height: .42, color: '#ff5a3c', aria: '거터, 옆 홈으로 빠졌어요'}); hideFloorText(1700); }
       // Screen 37: the split word stands in for the pin count on the first ball of a frame that
@@ -469,7 +476,7 @@ function finish(stand) {
       else { floorText(down ? String(down) : '0', {z: -(LANE - .95), height: .5, aria: `${down}핀${p.fresh ? ', ' + leave(stand) : ''}`}); hideFloorText(1700); }
       if (PL.length > 1 && fr < N - 1) {
         const live = PL.map(liveOf), lead = live[0] !== live[1] ? (live[0] > live[1] ? 0 : 1) : -1;
-        if (lead >= 0 && lead !== prevLead) showScoreCut(PL.map((q, k) => ({player: q.c, marks: score(q.rolls, N).map(x => x.m.join('') || ''), perFrame: score(q.rolls, N).map(x => x.s), final: live[k], side: k, lead: k === lead})), prevLive[lead]);
+        if (lead >= 0 && prevLead >= 0 && lead !== prevLead) showScoreCut(PL.map((q, k) => ({player: q.c, marks: score(q.rolls, N).map(x => x.m.join('') || ''), perFrame: score(q.rolls, N).map(x => x.s), final: live[k], side: k, lead: k === lead})), prevLive[lead]);
       }
     }
     st.sad = !clean && (st.lane.gutter || p.fresh && down < 4) ? 1 : 0;
@@ -513,6 +520,7 @@ function announcePattern(key) {
 // everything else (cpu/duo/online) feeds the offline records page (MODES.md#records). solo/spare
 // have no opponent to win or lose against and are never recorded here.
 function end(w) {
+  A.ball.visible = A.blob.visible = false; // no ball shadow left on the result picture
   st.mode = 'menu'; st.winner = w;
   if (game.kind === 'challenge') Progress.recordChallengeResult(game.challengeIndex, w === 0);
   else if (game.kind !== 'solo' && game.kind !== 'spare') {
@@ -848,7 +856,8 @@ function view() {
     });
     const online = game.kind === 'online';
     const me0 = PL[online ? onl.you : 0];
-    renderEnd(st2, {rows, reason: onl.endReason, rechooseLabel: online ? '새 경기' : '선수 고르기',
+    const won = online ? st.winner === onl.you : !(['cpu', 'challenge'].includes(game.kind) && st.winner === 1);
+    renderEnd(st2, {rows, won, solo: PL.length === 1, reason: onl.endReason, rechooseLabel: online ? '새 경기' : '선수 고르기',
       restart: online ? requestRematch : start, rechoose: online ? newOnlineMatch : () => show('char', 0),
       titleScreen: online ? leaveOnline : titleScreen,
       bestShot: bestShotLine(me0), ballResults: ballResultsLine(me0)});

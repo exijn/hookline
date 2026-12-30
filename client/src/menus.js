@@ -1,6 +1,7 @@
 import {designParts} from '../../docs/plan/design/parts.js';
 import {PEOPLE, BALLS} from '../../shared/data.js';
 import * as Sound from './audio.js';
+import {withPhoto, ballMaker} from './ball-icon.js';
 
 function place(parent, tag, x, y, width, height) {
   const item = document.createElement(tag);
@@ -46,7 +47,8 @@ export const K = {
       pointerEvents: 'none'});
   }
 };
-const {NV, BLU, RED, YEL, WH, GR, S, para, pin, burst, LOGO, ic, ball, PP, photo, btn, head, art, stripes, rect, fade, slash} = designParts(K);
+const {NV, BLU, RED, YEL, WH, GR, S, para, pin, burst, LOGO, ic, ball: drawnBall, PP, photo, btn, head, art, stripes, rect, fade, slash} = designParts(K);
+const ball = withPhoto(drawnBall);
 
 export function action(group, label, invoke, {id, index, pressed, disabled} = {}) {
   const button = document.createElement('button');
@@ -306,6 +308,7 @@ export function renderBag(stage, {current, chosen, valid, select, back, advance}
   shadeLeft(stage, 560, .72);
   shadeUp(stage, 600, .85, 0);
   top1(stage, back);
+  K.t(stage, ballMaker[current], 74, 122, 28, 3, YEL);
   K.t(stage, item.n, 68, 212, 124, 3, WH);
   [['미끄러짐', (item.muO - .02) / .032], ['휘는 힘', item.muD * item.lat / .31]].forEach(([label, ratio], i) => {
     K.t(stage, label, 72, 328 + i * 52, 20, 1, GR);

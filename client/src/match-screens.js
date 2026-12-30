@@ -80,8 +80,10 @@ export function renderPracticeBand(stage) {
 
 // S5.4 (screen 39): the current stage number (1-based), top left, in place of the normal scoreboard
 // - spare-challenge attempts have no frames to score.
-export function renderSpareStage(stage, n) {
-  K.t(stage, String(n), 72, 146, 66, 3, WH);
+export function renderSpareStage(stage, n, all, left, tries) {
+  K.t(stage, '스페어 연습', 72, 104, 22, 3, YEL);
+  K.t(stage, `${n} / ${all}`, 72, 152, 56, 3, WH);
+  for (let i = 0; i < tries; i++) rect(stage, 74 + i * 26, 196, 16, 16, i < left ? YEL : WH, i < left ? 1 : .25, 8);
 }
 
 export function renderResultBand(stage, {main, label = '', label2, spareHint, standing, color = RED}) {
@@ -244,6 +246,7 @@ function scoreRow(stage, who, color, y, h, marks, perFrame, total, lead, fromTot
   const n = marks.length, scale = n > 5 ? 5 / n : 1, q = h * .24, o = v => 1440 + v;
   const row = K.g(stage, PP[who][1] + ' 줄', -1440, y, 4320, h);
   rect(row, 0, 0, 4320, h, NV, lead ? .94 : .86);
+  rect(row, 0, 0, o(0) + 1, h, color); // the colour reaches the window edge
   fade(row, o(0), 0, 1000, h, color, 1, 0, 'h');
   photo(row, who, o(lead ? 36 : 52), 0, lead ? 230 : 150, h, q);
   K.t(row, PP[who][1], o(lead ? 292 : 226), h / 2 + 2, lead ? h * .24 : 36, 3, WH);
@@ -287,9 +290,9 @@ function textLink(stage, label, x, y, run) {
   K.t(g, label, 0, 24, 28, 3, WH);
   return action(g, label, run);
 }
-export function renderEnd(stage, {rows, reason, restart, rechoose, rechooseLabel = '선수 고르기', titleScreen, bestShot, ballResults}) {
+export function renderEnd(stage, {rows, won = true, solo = false, reason, restart, rechoose, rechooseLabel = '선수 고르기', titleScreen, bestShot, ballResults}) {
   shadeLeft(stage, 520, .72);
-  K.t(stage, '승리!', 58, 206, 150, 3, YEL, 0, 1);
+  K.t(stage, solo ? '경기 끝' : won ? '승리!' : '패배', 58, 206, 150, 3, won ? YEL : WH, 0, 1);
   if (reason) K.t(stage, reason, 60, 272, 16, 1, WH);
   const ordered = [...rows].sort((a, b) => (b.lead ? 1 : 0) - (a.lead ? 1 : 0));
   const slots = ordered.length > 1 ? [[372, 170], [546, 110]] : [[430, 170]];
