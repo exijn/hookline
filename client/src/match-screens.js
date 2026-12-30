@@ -287,7 +287,7 @@ function textLink(stage, label, x, y, run) {
   K.t(g, label, 0, 24, 28, 3, WH);
   return action(g, label, run);
 }
-export function renderEnd(stage, {rows, reason, restart, rechoose, rechooseLabel = '선수 고르기', titleScreen}) {
+export function renderEnd(stage, {rows, reason, restart, rechoose, rechooseLabel = '선수 고르기', titleScreen, bestShot, ballResults}) {
   shadeLeft(stage, 520, .72);
   K.t(stage, '승리!', 58, 206, 150, 3, YEL, 0, 1);
   if (reason) K.t(stage, reason, 60, 272, 16, 1, WH);
@@ -296,6 +296,10 @@ export function renderEnd(stage, {rows, reason, restart, rechoose, rechooseLabel
   ordered.forEach(({player, marks, perFrame, final, side, lead}, k) => {
     scoreRow(stage, player, side ? BLU : RED, slots[k][0], slots[k][1], marks, perFrame, final, lead);
   });
+  // S6.1 (MODES.md#later): small and calm, this screen only - one quiet line, never louder than
+  // the score rows above it. One line (not two) so it never crowds the narrower two-player gap.
+  const recap = [bestShot && `베스트 샷: ${bestShot}`, ballResults].filter(Boolean).join(' · ');
+  if (recap) K.t(stage, recap, 58, ordered.length > 1 ? 678 : 628, 14, 1, WH, 0, .7);
   action(btn(stage, 72, 700, 280, 76, '다시 하기', RED, 30, WH, 1), '다시 하기', restart, {id: 's2restart'});
   textLink(stage, rechooseLabel, 420, 738, rechoose);
   textLink(stage, '처음 화면', 640, 738, titleScreen);

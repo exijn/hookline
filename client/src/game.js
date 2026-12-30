@@ -374,6 +374,23 @@ function splitLabel(stand) {
   const u = stand.map((q, i) => q ? i : -1).filter(i => i >= 0);
   return u.length === 2 ? `${u[0] + 1}번과 ${u[1] + 1}번` : `${u.map(i => i + 1).join('-')}번`;
 }
+// S6.1 (MODES.md#later): best shot - a converted split beats any strike; among strikes, the
+// steepest entry angle. Returns null when the match had neither, rather than forcing a pick.
+function bestShotLine(p) {
+  if (p.shotLog.some(s => s.split)) return '스플릿 처리';
+  const strikes = p.shotLog.filter(s => s.ea != null);
+  if (!strikes.length) return null;
+  const best = strikes.reduce((a, b) => (b.ea > a.ea ? b : a));
+  return `입사각 ${best.ea.toFixed(1)}°로 스트라이크`;
+}
+// S6.1: a plain per-ball tally, one line per bag ball.
+function ballResultsLine(p) {
+  return p.bag.map((ballIdx, slot) => {
+    const log = p.ballLog.filter(b => b.slot === slot);
+    const strikes = log.filter(b => b.down === 10).length;
+    return `${ballOf({bag: p.bag, b: slot}).n} ${log.length}회${strikes ? ` ${strikes}스트라이크` : ''}`;
+  }).join(' · ');
+}
 // S5.2 (screen 37): strikes in a row, read straight off the roll history so it never drifts from
 // the score shown elsewhere (reconnect/resume included) - no separate counter to keep in sync.
 function trailingStrikes(rolls) { let n = 0; for (let i = rolls.length - 1; i >= 0 && rolls[i] === 10; i--) n++; return n; }
@@ -420,6 +437,11 @@ function finish(stand) {
     say(`${down}핀`, '연장 한 번 던지기');
   } else {
     const clean = left === 0;
+    // S6.1 (MODES.md#later): a small per-match recap on the end screen only - best shot (a split
+    // conversion beats a plain strike; among strikes, the steepest entry angle) and a per-ball tally.
+    if (!st.shot.gut) p.ballLog.push({slot: p.b, down});
+    if (clean && p.fresh) p.shotLog.push({ea: st.shot.ea});
+    else if (clean && !p.fresh && isSplit(st.pins)) p.shotLog.push({split: true});
     const fr = frameNowOf(p), f = score([...p.rolls, down], N), done = f[N - 1].s != null;
     const fd = fr < N - 1 ? (p.fresh ? down === 10 : true) : done;
     // UI.25 (screens-10 job 4, screen 34): who's ahead right now, before this roll counts.
@@ -825,9 +847,11 @@ function view() {
       return {player: p.c, marks: f.map(x => x.m.join('') || ''), perFrame: f.map(x => x.s), final: totalOf(p), side: i, lead: i === st.winner};
     });
     const online = game.kind === 'online';
+    const me0 = PL[online ? onl.you : 0];
     renderEnd(st2, {rows, reason: onl.endReason, rechooseLabel: online ? '새 경기' : '선수 고르기',
       restart: online ? requestRematch : start, rechoose: online ? newOnlineMatch : () => show('char', 0),
-      titleScreen: online ? leaveOnline : titleScreen});
+      titleScreen: online ? leaveOnline : titleScreen,
+      bestShot: bestShotLine(me0), ballResults: ballResultsLine(me0)});
   }
   if (label) [...st2.querySelectorAll('button')].find(button => button.getAttribute('aria-label') === label)?.focus();
 }
@@ -977,7 +1001,7 @@ async function start() {
     const cpuSeat = game.kind === 'cpu' || game.kind === 'challenge'; // seat 1 only, never seat 0
     PL = ms.map((m, k) => {
       const c = pick[k], bag = cpuSeat && k === 1 ? bestBag(c) : [...(bags[k] || bestBag(c))], nm = PEOPLE[c].n;
-      return {c, m, bag, b: 0, human: !(cpuSeat && k === 1), name: cpuSeat ? (k ? `CPU ${nm}` : nm) : (pick[0] === pick[1] && n > 1 ? `${nm} ${k + 1}` : nm), rolls: [], fresh: game.kind !== 'spare', oil: newOil(patternKey), aim: {board: 20, ang: 0}, u: 0, extra: null, throws: 0, pocketLog: []};
+      return {c, m, bag, b: 0, human: !(cpuSeat && k === 1), name: cpuSeat ? (k ? `CPU ${nm}` : nm) : (pick[0] === pick[1] && n > 1 ? `${nm} ${k + 1}` : nm), rolls: [], fresh: game.kind !== 'spare', oil: newOil(patternKey), aim: {board: 20, ang: 0}, u: 0, extra: null, throws: 0, pocketLog: [], ballLog: [], shotLog: []};
     });
     PL.forEach(p => p.bag.forEach(mat));
     st.cur = 0; st.off2 = false; st.win = 0; st.cutw = 0; st.after = null; st.waitingStand = null; st.deck?.free(); st.deck = null; st.rep = 0; resetPins(); document.body.classList.remove('menu'); $('stage2').style.display = 'none';
