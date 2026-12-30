@@ -16,6 +16,7 @@ import {mountStage, icon, ballSvg, YEL, WH, pinSvg} from './ui.js';
 import {renderTitle, renderPlayer, renderBag, renderSetup, renderOpponentDraw} from './menus.js';
 import {renderSettings} from './settings.js';
 import * as Sound from './audio.js';
+import * as Nav from './history.js';
 import {drawOpponent} from './cpu-draw.js';
 import {renderResultBand, renderCelebration, renderKeyList, renderPause, renderEnd, renderLaneState} from './match-screens.js';
 import {roomReasons, showClock, showConnection, showClosedRoom, showForfeit, showRematch} from './online-ui.js';
@@ -463,12 +464,37 @@ let ui = {s: 'title', i: 0}, pick = [0, 8], bags = [], show3d = null, busy = 0;
 const MENU = [['CPU와 대결', 'cpu'], ['한 노트북에서 둘이 대결', 'two'], ['혼자 연습', 'solo'], ['온라인 1:1', 'online']];
 const need = () => (game.kind === 'two') ? 2 : 1; // UI.5: the CPU opponent is drawn, never picked
 const playerCount = () => game.kind === 'solo' ? 1 : 2; // match participants, unlike need()'s pick steps
-function show(s, k = 0) { Sound.screen(s); s2err(''); ui = {s, i: 0, k, sel: []}; st.mode = 'menu'; document.body.classList.add('menu'); closeFx(); if (s === 'char') ui.i = pick[k]; if (s === 'bag') { ui.sel = [...(bags[k] || bestBag(pick[k]))]; ui.i = ui.sel[0]; } if (s === 'setup') ui.i = rows().length; view(); }
+function show(s, k = 0) { Nav.save(); Sound.screen(s); s2err(''); ui = {s, i: 0, k, sel: []}; st.mode = 'menu'; document.body.classList.add('menu'); closeFx(); if (s === 'char') ui.i = pick[k]; if (s === 'bag') { ui.sel = [...(bags[k] || bestBag(pick[k]))]; ui.i = ui.sel[0]; } if (s === 'setup') ui.i = rows().length; view(); Nav.record(s); }
 const rows = () => [...(game.kind === 'cpu' ? [['CPU 실력', 'lv']] : []), ['프레임 수', 'N']];
 
 const QUOTES = ['거의 휘지 않고 곧게 갑니다.', '손목을 고정하고 던지는 정통파.\n휘는 양이 늘 일정합니다.', '빠르고 묵직한 왼손 공입니다.', '어떤 레인에서도 무난한 왼손잡이입니다.', '남들과 반대 방향으로 휩니다.', '가벼운 공을 팽이처럼 돌립니다.', '두 손으로 강하게 감습니다.\n회전이 가장 많습니다.', '핀 앞에서 급하게 꺾이는 왼손 투핸드입니다.', '손목을 털어 큰 각도로 꺾습니다.', '엄지를 빼고 던져 회전이 많습니다.'];
 const BAG_SLOTS = 3; // 3 now, 2 after S2.5 (docs/plan/UI.md#menu)
 const validBag = bag => bag.filter(i => BALLS[i].hard).length === 1 && bag.length === BAG_SLOTS;
+const navSnapshot = () => ({kind: game.kind, N: game.N, lv: game.lv, pick: [...pick], bags: bags.map(b => b ? [...b] : null), k: ui.k, i: ui.i, sel: [...(ui.sel || [])]});
+const navScreen = () => st.mode !== 'menu' ? 'match' : ['pause', 'end'].includes(ui.s) || ui.s === 'settings' && ui.k === 1 ? 'match' : ui.s;
+const matchContext = () => st.mode !== 'menu' && st.mode !== 'load' || ['pause', 'end'].includes(ui.s) || ui.s === 'settings' && ui.k === 1 || keysOpen;
+function matchBack() {
+  if (keysOpen || $('fxstage').style.display === 'block') { closeFx(); return; }
+  if (ui.s === 'settings' && ui.k === 1) { show('pause'); return; }
+  if (ui.s === 'pause') { resume(); return; }
+  if (ui.s === 'end') { if (onl.rematchOpen || onl.forfeit) { onl.rematchOpen = false; onl.forfeit = null; view(); updateOnlineLayer(); } return; }
+  pause();
+}
+function restoreNav(entry) {
+  const d = entry.data || {}, wasOnline = game.kind === 'online' && onl.status !== 'idle';
+  if (d.kind) game.kind = d.kind;
+  if (d.pick) pick = [...d.pick];
+  if (d.bags) bags = d.bags.map(b => b ? [...b] : null);
+  if (d.N) game.N = d.N;
+  if (d.lv != null) game.lv = d.lv;
+  if (entry.screen === 'title' && wasOnline) { leaveOnline(); return; }
+  if (entry.screen === 'online') { if (onl.status === 'idle') enterOnline(d.N || 10); else show('online'); return; }
+  if (entry.screen === 'match') { show('setup'); start(); return; }
+  show(entry.screen, d.k || 0);
+  if (d.i != null) ui.i = d.i;
+  if (d.sel) ui.sel = [...d.sel];
+  view();
+}
 let stage2el;
 const getStage2 = () => stage2el ??= mountStage($('stage2'));
 const s2err = msg => { const e = $('s2msg'); if (e) e.textContent = msg; };
@@ -502,7 +528,7 @@ function view() {
   $('stage2').style.background = !['title', 'setup', 'online', 'settings'].includes(s) ? '' : 'linear-gradient(#1537b4 50%, #0a1036 50%)';
   if (s === 'settings') {
     renderSettings(st2, {quality: Q, setQuality: q => { auto = false; setQ(q); },
-      close: () => show(ui.k ? 'pause' : 'title'), logout: () => { if (game.kind === 'online') leaveOnline(); }});
+      close: back, logout: () => { if (game.kind === 'online') leaveOnline(); }});
     return;
   }
   if (s === 'online') {
@@ -541,7 +567,7 @@ function view() {
       frames: game.N, current: ui.i, busy, back, start, change: saveSetup});
   } else if (s === 'pause') {
     renderPause(st2, {resume, keys: showKeys, settings: () => show('settings', 1),
-      quit: () => { if (game.kind === 'online') leaveOnline(); else { PL = []; resetPins(); show('title'); } }});
+      quit: () => { if (game.kind === 'online') leaveOnline(); else titleScreen(); }});
   } else if (s === 'end') {
     const rows = PL.map((p, i) => {
       const f = score(p.rolls, game.N);
@@ -550,7 +576,7 @@ function view() {
     const online = game.kind === 'online';
     renderEnd(st2, {rows, reason: onl.endReason, rechooseLabel: online ? '새 경기' : '선수 고르기',
       restart: online ? requestRematch : start, rechoose: online ? newOnlineMatch : () => show('char', 0),
-      titleScreen: online ? leaveOnline : () => show('title')});
+      titleScreen: online ? leaveOnline : titleScreen});
   }
   if (label) [...st2.querySelectorAll('button')].find(button => button.getAttribute('aria-label') === label)?.focus();
 }
@@ -579,17 +605,18 @@ function enter() {
       else leaveOnline();
     } else if (i === 0) start();
     else if (i === 1) show('char', 0);
-    else show('title');
+    else titleScreen();
   }
   else if (s === 'pause') {
     if (i === 0) resume();
     else if (i === 1) showKeys();
     else if (i === 2) show('settings', 1);
     else if (game.kind === 'online') leaveOnline();
-    else { PL = []; resetPins(); show('title'); }
+    else titleScreen();
   }
 }
-function back() {
+function back() { if (Nav.back()) return; backLegacy(); }
+function backLegacy() {
   const s = ui.s, k = ui.k;
   if (s === 'char' && game.kind === 'online') leaveOnline();
   else if (s === 'char') k ? show('char', 0) : show('title');
@@ -601,16 +628,18 @@ function back() {
 }
 function newOnlineMatch() {
   const frames = onl.N;
-  leaveOnline();
+  leaveOnline(false);
   enterOnline(frames);
 }
-function leaveOnline() {
+function leaveOnline(resetHistory = true) {
   if (Net.roomCodeFromPath()) history.replaceState(history.state, '', '/' + location.search + location.hash);
   stopReconnect(); Net.send({t: 'leave'}); Net.close(1000); Net.clearSession();
   onl = {status: 'idle', code: null, token: null, you: 0, opponentName: null, error: null, lastResult: null, endReason: null};
   PL = []; resetPins();
-  show('title'); updateOnlineLayer();
+  if (resetHistory) Nav.toTitle(() => show('title')); else Nav.silent(() => show('title'));
+  updateOnlineLayer();
 }
+function titleScreen() { Nav.toTitle(() => { PL = []; resetPins(); show('title'); }); }
 function pause() { if (st.mode === 'menu' || st.mode === 'load') return; st.held = st.mode; st.heldT = st.t; show('pause'); }
 function resume() {
   closeFx();
@@ -637,7 +666,7 @@ function revealOpponent(player, opponent) {
   });
 }
 async function start() {
-  if (busy) return; busy = 1; if (ui.s === 'setup') view();
+  if (busy) return; Nav.save(); Nav.record('match'); busy = 1; if (ui.s === 'setup') view();
   // UI.5: the CPU bowler is drawn uniformly from the nine the player did not pick, never chosen by
   // him, and a rematch never repeats the last one (docs/plan/MODES.md#cpu).
   if (game.kind === 'cpu') { pick[1] = lastOpponent = drawOpponent(pick[0], lastOpponent); await revealOpponent(pick[0], pick[1]); }
@@ -939,14 +968,14 @@ function stage(dt) {
 }
 // -- keyboard: reads key position (event.code), not the character, so it works regardless of 한/영 state
 addEventListener('keydown', e => {
-  if (keysOpen) { if (e.code === 'Escape' && !e.repeat) hideKeys(); return; }
+  if (keysOpen) { if (e.code === 'Escape' && !e.repeat) back(); return; }
   if (st.mode === 'menu' && ui.s === 'online') { if (e.code === 'Escape') back(); return; }
   if (st.mode === 'menu' && ui.s === 'settings') { if (e.code === 'Escape') back(); return; }
   const c = e.code;
   if (e.target.matches?.('#online-layer button, #stage2 .menu-action') && ['Enter', 'NumpadEnter', 'Space'].includes(c)) return;
   if (game.kind === 'online' && (reconnecting || onl.waiting?.length)) return;
   if (st.mode === 'menu' && ui.s === 'end' && game.kind === 'online' && (onl.forfeit || onl.rematchOpen)) {
-    if (c === 'Escape') leaveOnline();
+    if (c === 'Escape') back();
     return;
   }
   if (/^(Space|Arrow|Enter|Tab)/.test(c) && c !== 'Tab') e.preventDefault(); if (st.mode === 'load') return; audio();
@@ -963,7 +992,7 @@ addEventListener('keydown', e => {
     if (d) { ui.i = (ui.i + d + n) % n; click(); view(); }
     return;
   }
-  if (c === 'Escape') { if (st.holding) cancelHold(); else pause(); return; }
+  if (c === 'Escape') { if (st.holding) cancelHold(); else back(); return; }
   if (c === 'Slash' && !e.repeat) { openHelp(); return; }
   if (c === 'ShiftLeft' || c === 'ShiftRight') st.shiftHeld = true; // UI.14: zooms to the aim spot
   if (c === 'Tab') { e.preventDefault(); if (!e.repeat) { st.tabHeld = true; if (st.mode === 'aim') showLaneState(); if (st.mode === 'clear') hud(); } return; }
@@ -1114,7 +1143,8 @@ addEventListener('resize', () => {
   overlayKey = '';
   updateOnlineLayer();
 });
-if (Net.loadSession() || Net.roomCodeFromPath()) enterOnline(); else show('title');
+Nav.init({snapshot: navSnapshot, currentScreen: navScreen, matchContext, matchBack, restore: restoreNav});
+if (Net.loadSession() || Net.roomCodeFromPath()) enterOnline(); else if (!Nav.restoreOnLoad()) show('title');
 loading?.complete();
 if (test) window.__g = {
   st, tick, draw, R, cam, cut, setQ, hud, A, game, get PL() { return PL; }, get ui() { return ui; }, pick, show, start, enter, launch, view, aimOf,
