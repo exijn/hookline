@@ -713,7 +713,7 @@
     "tests/golden.json"
    ],
    "waitsForOwner": null,
-   "status": "doing",
+   "status": "done",
    "notes": [
     {
      "at": "2026-12-30 12:58Z",
@@ -742,10 +742,17 @@
     {
      "at": "2026-12-30 15:58Z",
      "text": "Recomputed all 1,200 bowler-ball-pattern box-4 lines: 1,175 fresh strikes and 25 no-line results; the 100 two-ball bag bowler-pattern lines all strike. Final production-settings ten-pattern simulation is about half complete. Next: inspect all pattern/bowler averages, freeze golden and verify full; leave S2.7 open if targets miss."
+    },
+    {
+     "at": "2026-12-30 16:47Z",
+     "text": "done: Ten patterns x ten bowlers x five seeded 10-frame games per level: 50 games per pattern and bowler. Pattern means easy 113.0-124.2 (overall 120.2), normal 154.1-168.2 (overall 160.5), hard 190.4-210.4 (overall 199.3). Bowler means easy 110.8-128.8, normal 151.4-167.4, hard 190.4-214.5. CPU reads own worn lane. 1,175/1,200 all-ball fresh box-4 lines; 100/100 CPU two-ball bag lines. Golden saved 120 throws, zero physics-result changes from S2.6. Full verify's stale three-ball malformed fixture failed; fixed to slot 1, targeted malformed 27/27 passed; verify quick passed."
     }
    ],
-   "evidence": null,
-   "verified": null,
+   "evidence": "Ten patterns x ten bowlers x five seeded 10-frame games per level: 50 games per pattern and bowler. Pattern means easy 113.0-124.2 (overall 120.2), normal 154.1-168.2 (overall 160.5), hard 190.4-210.4 (overall 199.3). Bowler means easy 110.8-128.8, normal 151.4-167.4, hard 190.4-214.5. CPU reads own worn lane. 1,175/1,200 all-ball fresh box-4 lines; 100/100 CPU two-ball bag lines. Golden saved 120 throws, zero physics-result changes from S2.6. Full verify's stale three-ball malformed fixture failed; fixed to slot 1, targeted malformed 27/27 passed; verify quick passed.",
+   "verified": {
+    "at": "2026-12-30T16:47:01.847Z",
+    "code": "6b4867a05446787c"
+   },
    "earlyBranch": "feature/s2-balance"
   },
   {

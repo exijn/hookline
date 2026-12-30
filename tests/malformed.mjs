@@ -188,7 +188,7 @@ async function main() {
     await pickAndReady(a, 2); await pickAndReady(b, 3);
     await waitFor(a, m => m.t === 'start');
     // The straight ball makes board 20 hit pins and board 37 gutter on every oil pattern.
-    const ended = await playToEnd(a, b, 60, [20, 37], 2);
+    const ended = await playToEnd(a, b, 60, [20, 37], 1);
     check('match ended normally before rematch fuzzing', ended);
     // Listener set up before fuzzing: GENERIC_FUZZ itself contains 'rematch' entries, which are
     // legitimate once phase is 'over' - the real 'start' broadcast may land mid-fuzz.
