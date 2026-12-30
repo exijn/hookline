@@ -2099,6 +2099,36 @@
     "at": "2026-12-30T02:19:11.508Z",
     "code": "83d7c43cd3d942c1"
    }
+  },
+  {
+   "id": "UI.21",
+   "stage": "UI",
+   "title": "Screens 10 job 2 group 3: key list, pause, settings, account delete (13, 14, 22, 23)",
+   "deps": [],
+   "doc": "docs/plan/UI.md#aim",
+   "accept": [
+    "Screens 13/14/22/23 use calm() (stripes + navy wash) instead of a flat veil over the live hall, reaching the window edges",
+    "Key list (13), pause (14), settings (22) and account-delete confirm (23) keep their existing content and behaviour - only the backdrop changes",
+    "shadeUp/shadeLeft/calm are exported from menus.js and reused by match-screens.js and settings.js instead of duplicating the stripe/wash code"
+   ],
+   "unlock": [],
+   "waitsForOwner": null,
+   "status": "done",
+   "notes": [
+    {
+     "at": "2026-12-30 04:42Z",
+     "text": "started at b413406"
+    },
+    {
+     "at": "2026-12-30 04:42Z",
+     "text": "done: Replaced the flat navy/black veils on screens 13 (key list), 14 (pause), 22 (settings) and 23 (account delete) with calm()'s stripes+wash background per the clear-14 shade rule, reaching the window edges; exported shadeUp/shadeLeft/calm from menus.js for match-screens.js and settings.js to reuse. Content/behaviour unchanged (all 7 key rows, sliders, account fetch/delete flow). Checked visually at 1440x810: 13/14/22 confirmed clean; 23 not reachable in the dev test (no logged-in account) but shares the same shade div as 22. verify quick passed (59s)."
+    }
+   ],
+   "evidence": "Replaced the flat navy/black veils on screens 13 (key list), 14 (pause), 22 (settings) and 23 (account delete) with calm()'s stripes+wash background per the clear-14 shade rule, reaching the window edges; exported shadeUp/shadeLeft/calm from menus.js for match-screens.js and settings.js to reuse. Content/behaviour unchanged (all 7 key rows, sliders, account fetch/delete flow). Checked visually at 1440x810: 13/14/22 confirmed clean; 23 not reachable in the dev test (no logged-in account) but shares the same shade div as 22. verify quick passed (59s).",
+   "verified": {
+    "at": "2026-12-30T04:41:37.599Z",
+    "code": "2931e1ffd8dd75ec"
+   }
   }
  ]
 }

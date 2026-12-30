@@ -81,15 +81,15 @@ export function header(stage, title, step, back) {
 // Shades behind text on the live hall. Near-black, short and only where words stand: navy laid over
 // warm wood turned the whole picture grey. They reach the window edges at any shape.
 const DARK = '04060f';
-const shadeUp = (stage, y, from, to, c = DARK) => {
+export const shadeUp = (stage, y, from, to, c = DARK) => {
   fade(stage, -1440, y, 4320, 810 - y, c, from, to, 'u');
   rect(stage, -1440, 810, 4320, 810, c, from);
 };
-const shadeLeft = (stage, w, from) => {
+export const shadeLeft = (stage, w, from) => {
   rect(stage, -1440, -810, 1440, 2430, DARK, from);
   fade(stage, 0, -810, w, 2430, DARK, from, 0);
 };
-const calm = (stage, o = .3) => {
+export const calm = (stage, o = .3) => {
   K.svg(stage, S(4320, 2430, stripes(4320, 2430, .5)), -1440, -810, '줄무늬');
   rect(stage, -1440, -810, 4320, 2430, NV, o, 0, '가라앉힘');
   shadeUp(stage, 480, .7, 0, NV);

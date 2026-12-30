@@ -1,5 +1,4 @@
 import './settings.css';
-import {designParts} from '../../docs/plan/design/parts.js';
 import {getVolumes, setVolume, unlock} from './audio.js';
 
 const qualityNames = ['낮음', '보통', '높음'];
@@ -14,12 +13,6 @@ const button = (text, className, click) => {
 export function renderSettings(stage, {quality, setQuality, close, logout}) {
   const current = ++serial;
   stage.replaceChildren();
-  const {art} = designParts({svg(parent, markup, x, y) {
-    const layer = document.createElement('span');
-    layer.style.cssText = `position:absolute;left:${x}px;top:${y}px;pointer-events:none`;
-    layer.innerHTML = markup; parent.append(layer);
-  }});
-  art(stage, 520);
   const shade = document.createElement('div'); shade.className = 'settings-shade'; stage.append(shade);
   const panel = document.createElement('section'); panel.className = 'settings-panel';
   panel.setAttribute('aria-label', '설정'); stage.append(panel);

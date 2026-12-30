@@ -2,6 +2,7 @@
 // Same approach as client/src/menus.js (owner's standard, feature/menus): real DOM painted from
 // docs/plan/design/parts.js's exact coordinates/colours, never hand-rolled CSS shapes.
 import {designParts} from '../../docs/plan/design/parts.js';
+import {calm} from './menus.js';
 
 function place(parent, tag, x, y, width, height) {
   const item = document.createElement(tag);
@@ -130,7 +131,7 @@ const KEY_ROWS = [
   ['menu', '잠시 멈춤', '왼쪽 위 버튼', ['Esc']]
 ];
 export function renderKeyList(stage, {close, online}) {
-  cover(stage, .6);
+  calm(stage, .55);
   const panel = K.g(stage, '조작법', 370, 130, 700, 536);
   cut(panel, 0, 0, 700, 536, NV, .98, 34);
   K.svg(panel, S(300, 58, `<path d="M0 0H300L270 58H0Z" fill="#${RED}"/>`), 0, 0, '제목 띠');
@@ -185,7 +186,7 @@ export function renderLaneState(stage, {oilUrl, left = false}) {
 
 // -- 14: pause (design.js#14) - a striped-header navy panel, 4 slanted buttons.
 export function renderPause(stage, {resume, keys, settings, quit}) {
-  cover(stage, .62);
+  calm(stage, .5);
   const panel = K.g(stage, '멈춤 판', 500, 170, 440, 470);
   K.svg(panel, S(440, 470, `<path d="M0 0H440V444L414 470H0Z" fill="#${NV}"/>`), 0, 0, '판');
   // stripes() draws past its own width on both sides on purpose (so the pattern never ends on a
