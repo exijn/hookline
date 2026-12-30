@@ -184,7 +184,7 @@ function pickRow(stage, x, y, labels, selected, onChange, fs = 26, gap = 34) {
     x += w + gap;
   });
 }
-export function renderTitle(stage, current, select, settings) {
+export function renderTitle(stage, current, select, settings, more) {
   art(stage, 520);
   K.svg(stage, S(1440, 810,
     burst(720, 255, 620, 290, 22, .76, NV) + burst(720, 245, 590, 268, 22, .76, YEL) +
@@ -209,6 +209,60 @@ export function renderTitle(stage, current, select, settings) {
   para(gear, 0, 0, 62, 48, 12, NV, 1, WH, 2);
   ic(gear, 'set', 19, 12, 24, WH, 2.6);
   action(gear, '설정', settings, {id: 's2set'});
+  // S5.3/S5.4/S5.5: one small entry below 설정 for the three non-match screens (MODES.md#challenge,
+  // #spares, #records) - no change to the four approved mode cards above.
+  const hub = K.g(stage, '도전과 기록', 1348, 84, 62, 48);
+  para(hub, 0, 0, 62, 48, 12, NV, 1, WH, 2);
+  K.t(hub, '도전', 31, 24, 16, 1, WH, 1);
+  action(hub, '도전과 기록', more, {id: 's2hub'});
+}
+
+// S5.3 (screen 38): a small Korean-only hub for the three night-run additions - no approved design
+// of its own, kept deliberately plain (one back arrow, three plain rows) per AGENTS.md's "little
+// text" instruction.
+export function renderHub(stage, {back, go}) {
+  calm(stage, .4);
+  top1(stage, back, '도전과 기록');
+  [['10명 도전', 'challenge'], ['스페어 연습', 'spare'], ['내 기록', 'records']].forEach(([label, key], i) => {
+    const y = 300 + i * 100, w = 420, h = 76;
+    const row = K.g(stage, label, 510, y, w, h);
+    para(row, 0, 0, w, h, 14, NV, 1, '3f63e0', 2);
+    K.t(row, label, w / 2, h / 2, 28, 3, WH, 1);
+    action(row, label, () => go(key), {index: i});
+  });
+}
+
+// S5.3 (screen 38): ten opponents, each with his own pattern (MODES.md#challenge) - the roster
+// strip from renderOpponentDraw, the current (next unbeaten) one named below, one red start button.
+export function renderChallenge(stage, {current, back, start, busy}) {
+  calm(stage, .4);
+  top1(stage, back, '10명 도전');
+  pstrip(stage, current, 230, 340, 1100, 340, .3);
+  K.t(stage, PEOPLE[current].n, 460, 640, 96, 3, WH);
+  const label = busy ? '불러오는 중' : '도전하기';
+  action(btn(stage, 1016, 600, 320, 86, label, RED, 34, WH, 1), label, start, {id: 's2challengeStart', disabled: busy});
+}
+
+// S5.5 (screen 40): best score, average, strike/spare/pocket rate, wins/losses, challenge stamps.
+export function renderRecords(stage, {back, records, challenge}) {
+  const r = records, games = r.games;
+  const average = games ? Math.round(r.totalScore / games) : 0;
+  const pct = (n, d) => d ? Math.round(n / d * 100) : 0;
+  shadeLeft(stage, 760, .72);
+  top1(stage, back, '내 기록');
+  K.t(stage, '최고 점수', 72, 213, 24, 3, YEL);
+  K.t(stage, String(r.bestScore), 68, 340, 143, 3, YEL);
+  K.t(stage, `${r.wins}승 ${r.losses}패`, 74, 466, 28, 3, WH);
+  K.t(stage, `평균 ${average}`, 296, 466, 28, 3, WH);
+  K.t(stage, `스트라이크 ${pct(r.strikes, r.strikeOpp)}%`, 520, 466, 28, 3, WH);
+  K.t(stage, `스페어 ${pct(r.spares, r.spareOpp)}%`, 74, 520, 24, 1, WH, 0, .85);
+  K.t(stage, `포켓 ${pct(r.pocketHits, r.pocketOpp)}%`, 296, 520, 24, 1, WH, 0, .85);
+  K.t(stage, `도전 스탬프 ${challenge.beaten.filter(Boolean).length}/10`, 72, 580, 22, 1, WH, 0, .85);
+  const names = Object.keys(r.vsName);
+  if (names.length) {
+    K.t(stage, '상대별 전적', 72, 630, 20, 1, GR);
+    names.slice(0, 4).forEach((name, i) => K.t(stage, `${name} ${r.vsName[name].wins}승 ${r.vsName[name].losses}패`, 72, 660 + i * 28, 18, 1, WH, 0, .85));
+  }
 }
 
 let lastPlayerIndex = null;

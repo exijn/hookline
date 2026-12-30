@@ -2,6 +2,11 @@
 
 Format: what was decided, why, how to change it later.
 
+## 2026-12-31 — 야간 작업: S5.3/4/5, S2.6/7/8, S6.1을 각 배포 게이트 전에 허용
+- 결정: 소유자가 채팅에서 "S5.3, S5.4, S5.5, S2.6, S2.7, S2.8 and S6.1 now, before SV.2, S3.6, S4.7 and S5.6"를 허용함. `scripts/harness/lib.mjs`의 `ready`/`start` 검사를 `GATE_DEPS`(SV.2, S3.6, S4.7, S5.6) 집합으로 일반화하고, `task.mjs authorize-early`를 임의의 작업 목록과 브랜치를 받도록 일반화함. S5.3/S5.4/S5.5는 `feature/s5-challenges`에서, S6.1은 `feature/s6-later`에서 각 작업이 `earlyBranch`로 기록되어 해당 브랜치에 있을 때만 시작 가능.
+- 이유: 소유자가 아침까지 자리를 비우며 이 7개 작업을 깨어있는 동안 승인 대기 없이 진행하라고 지시함.
+- 변경 방법: `docs/plan/tasks.json`의 각 작업 note에 소유자의 원문이 남아 있음. 되돌리려면 해당 작업의 `earlyBranch` 필드를 지우면 된다.
+
 ## 2026-12-30 — S2.9 게이지별 핀 충돌
 - 결정: 소유자 요청대로 feature/s2-oil에서 S2.4 다음에 S2.9를 추가하고, 0~3칸은 공의 핀 충돌 질량을 줄이며 7~8칸은 반발계수를 높인다. 4칸은 기존 결과를 유지한다.
 - 이유: 각 선수의 기준 속도에 비해 약한 투구는 핀을 덜 쓰러뜨리고, 센 투구는 무조건 유리하지 않게 한다.
