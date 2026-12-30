@@ -597,10 +597,22 @@
    ],
    "unlock": [],
    "waitsForOwner": null,
-   "status": "todo",
-   "notes": [],
-   "evidence": null,
-   "verified": null
+   "status": "done",
+   "notes": [
+    {
+     "at": "2026-12-30 09:06Z",
+     "text": "started at 193fc8a"
+    },
+    {
+     "at": "2026-12-30 09:07Z",
+     "text": "done: client/src/game.js's analyse() now gates the '다음엔 조금 ~으로' direction suffix behind a new coaching() check (game.kind==='solo' or cpu+lv===0); live comparison via a headless script on the same mis-hit throw: hard CPU (lv=2) -> '두껍게 맞음' (no hint), easy CPU (lv=0) -> '두껍게 맞음. 다음엔 조금 오른쪽으로' (hint kept), matching GAME.md#feedback exactly. The opponent's-path-stays-visible line needed no code change: finish()'s 'clear' stage (pins/ball held ~2.6s before the rake runs st.after()) is the same function for every thrower - human, CPU, or online opponent - confirmed by code review (no .human branching anywhere in the roll/deck/clear tick path). verify quick passed (78s): build, unit, golden (100 throws unchanged, no physics touched), smoke all PASS."
+    }
+   ],
+   "evidence": "client/src/game.js's analyse() now gates the '다음엔 조금 ~으로' direction suffix behind a new coaching() check (game.kind==='solo' or cpu+lv===0); live comparison via a headless script on the same mis-hit throw: hard CPU (lv=2) -> '두껍게 맞음' (no hint), easy CPU (lv=0) -> '두껍게 맞음. 다음엔 조금 오른쪽으로' (hint kept), matching GAME.md#feedback exactly. The opponent's-path-stays-visible line needed no code change: finish()'s 'clear' stage (pins/ball held ~2.6s before the rake runs st.after()) is the same function for every thrower - human, CPU, or online opponent - confirmed by code review (no .human branching anywhere in the roll/deck/clear tick path). verify quick passed (78s): build, unit, golden (100 throws unchanged, no physics touched), smoke all PASS.",
+   "verified": {
+    "at": "2026-12-30T09:06:34.918Z",
+    "code": "74eae03fb5473b6b"
+   }
   },
   {
    "id": "S3.7",

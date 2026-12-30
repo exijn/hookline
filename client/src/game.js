@@ -308,17 +308,20 @@ function launch() {
   st.mode = 'roll'; st.acc = 0; st.t = 0; p.rollHidden = false; Sound.release(); hud();
 }
 // post-throw record and a plain-language hint: teaches reading the lane, never gives the answer outright.
+// S3.5 (GAME.md#feedback): a direction to correct only against the easy CPU and in practice -
+// elsewhere (normal/hard CPU, two players, online) it would do the thinking for the player.
+const coaching = () => game.kind === 'solo' || (game.kind === 'cpu' && game.lv === 0);
 function analyse(p, L) {
-  const h = C(p).hand, s = pk(p), b = x => 20 - h * x / BOARD;
+  const h = C(p).hand, s = pk(p), b = x => 20 - h * x / BOARD, correct = coaching();
   const far = L.path.reduce((m, q) => q[0] * s > m[0] * s ? q : m);
   const r = st.shot = {...st.shot0, gut: !!L.gutter};
-  if (L.gutter) { r.tip = `거터. 다음엔 ${side(-L.gutter)}으로`; return; }
+  if (L.gutter) { r.tip = correct ? `거터. 다음엔 ${side(-L.gutter)}으로` : '거터'; return; }
   const x = L.x + L.vx / -L.vz * .2, u = x * s;
   r.bp = b(far[0]); r.bd = far[1] / FT; r.noTurn = far[1] < .3; r.at = b(x); r.ea = Math.abs(Math.atan2(L.vx, -L.vz)) * 180 / Math.PI;
   if (!p.fresh) r.tip = '스페어 도전';
   else if (u > .028 && u < .098) r.tip = '포켓 적중';
-  else if (u >= .098) r.tip = `얇게 맞음. 다음엔 조금 ${side(-s)}으로`;
-  else if (u > -.03) r.tip = `두껍게 맞음. 다음엔 조금 ${side(s)}으로`;
+  else if (u >= .098) r.tip = correct ? `얇게 맞음. 다음엔 조금 ${side(-s)}으로` : '얇게 맞음';
+  else if (u > -.03) r.tip = correct ? `두껍게 맞음. 다음엔 조금 ${side(s)}으로` : '두껍게 맞음';
   else { r.crossed = true; r.tip = `${side(-s)}으로 ${u < -.12 ? '크게 ' : ''}벗어남`; }
 }
 // UI.25 (screens-10 job 4, screen 37): the raw split check, also used by leave()'s own wording.
