@@ -1878,8 +1878,13 @@
     "client/src/motion.js"
    ],
    "waitsForOwner": null,
-   "status": "todo",
-   "notes": [],
+   "status": "doing",
+   "notes": [
+    {
+     "at": "2026-12-30 00:41Z",
+     "text": "started at 532e2e9"
+    }
+   ],
    "evidence": null,
    "verified": null
   },
