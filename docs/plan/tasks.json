@@ -738,6 +738,10 @@
     {
      "at": "2026-12-30 15:48Z",
      "text": "Trial sweeps complete: normal .65 gave Tom/Otto/Chloe/Max/Tyler 166.1/160.5/151.4/155.2/161.3; hard .15 gave Tom/Otto/Max 193.1/195.1/214.5 and hard .25 gave Chloe/Tyler 190.4/200.5; easy 1.1 gave Otto/Chloe/Max/Tyler 118.7/116.9/121.7/121.8. Integrated per-bowler error widths. Final production-settings 5-game-per-pair sweep is running; next: inspect final pattern and bowler means, freeze golden, verify."
+    },
+    {
+     "at": "2026-12-30 16:15Z",
+     "text": "Resumed from Codex's work on feature/s2-balance (continued here as feature/s2-balance-main since the other worktree still has that branch name checked out): S2.6 already done, CPU_AIM_ERROR_BY_BOWLER already per-bowler-tuned from single-pattern 5-game trials (easy 117-122, normal 151-166, hard 190-215 for the previously weak bowlers Tom/Otto/Chloe/Max/Tyler). Re-created Codex's two uncommitted tooling edits (scripts/cpu-lines.mjs all-balls audit mode, scripts/sim-summary.mjs per-pattern breakdown) by hand in this checkout. Launched the final confirmation sweep Codex had planned: 5 games x 10 bowlers x 3 levels x 10 patterns in parallel (scripts/simulate.mjs, output to .harness/sim-<pattern>.txt, not yet committed since .harness/ is gitignored) - this is slow (level-2's worn-lane re-search costs ~20s/game) and was still running when this session paused. Next step: once the sweep finishes, run scripts/sim-summary.mjs to see per-level/per-bowler/per-pattern means against 110-130/150-170/190-215; if within or close, freeze (golden.json is already correct and unchanged since S2.6 - confirmed no further shared/physics.js changes since), write the baseline numbers into docs/plan/PHYSICS.md#baseline and docs/DECISIONS.md, run verify quick, then task.mjs done S2.7. If any bowler/pattern is still clearly off, nudge only that bowler's CPU_AIM_ERROR_BY_BOWLER entry and rerun just that slice, not the whole sweep."
     }
    ],
    "evidence": null,
