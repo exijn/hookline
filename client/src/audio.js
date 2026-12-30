@@ -8,7 +8,8 @@ const files = {
   single: ['effects/pin-single-01.opus', 'effects/pin-single-02.opus', 'effects/pin-single-03.opus'],
   step: ['effects/step-01.opus', 'effects/step-02.opus', 'effects/step-03.opus', 'effects/step-04.opus', 'effects/step-05.opus'],
   applause: ['effects/applause-01.opus'], cheer: ['effects/cheer-01.opus', 'effects/cheer-02.opus'],
-  machine: ['effects/pin-machine-01.opus', 'effects/pin-machine-02.opus']
+  machine: ['effects/pin-machine-01.opus', 'effects/pin-machine-02.opus'],
+  uiClick: ['effects/ui-click-01.mp3'], uiWhoosh: ['effects/ui-whoosh-01.mp3'], uiHit: ['effects/ui-hit-01.mp3']
 };
 const tracks = {title: 'music/01-title.opus', matchA: 'music/02-match-a.opus', matchB: 'music/03-match-b.opus', final: 'music/04-final.opus', result: 'music/05-result.opus'};
 const saved = (key, fallback) => { try { const raw = localStorage.getItem(key); if (raw === null) return fallback; const n = Number(raw); return Number.isInteger(n) && n >= 0 && n <= 10 ? n : fallback; } catch { return fallback; } };
@@ -65,6 +66,10 @@ export async function roll(speed = 0, gutter = false, pan = 0) {
 export function duck(value) { ducked = value; if (song && !timer) song.volume = musicGain(); }
 export function settled(gutter = false) { void roll(0); if (gutter) effect('single', .18); effect('machine', .25); duck(false); }
 export function celebrate(strike) { effect(strike ? 'cheer' : 'applause', strike ? .7 : .5); }
+// UI.24 (motion): next-bowler/다음 clicks and wipes, floor-word reveals, scoreboard changes.
+export function uiClick() { effect('uiClick', .7); }
+export function uiWhoosh() { effect('uiWhoosh', .7); }
+export function uiHit() { effect('uiHit', .6); }
 export function match() { alternate = !alternate; desired = alternate ? 'matchA' : 'matchB'; changeTrack(); }
 export function finalFrame() { desired = 'final'; changeTrack(); }
 export function screen(name) {

@@ -37,7 +37,14 @@ run('golden throws', ['npm', 'run', 'test:golden']);
 run('smoke: menus, start and one throw in all three offline modes', ['tests/smoke.mjs']);
 
 if (level === 'full') {
-  const port = await new Promise(r => { const s = net.createServer().listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => r(p)); }); });
+  let port;
+  for (let i = 0; i < 12; i++) {
+    const p = await new Promise(r => { const s = net.createServer().listen(0, '127.0.0.1', () => { const n = s.address().port; s.close(() => r(n)); }); });
+    try { await fetch(`http://127.0.0.1:${p}/healthz`); }
+    catch (error) { if (/bad port/i.test(String(error.cause?.message || error.message))) continue; }
+    port = p; break;
+  }
+  if (!port) throw Error('Could not find a fetch-safe test port');
   const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hookline-verify-'));
   const srv = spawn(process.execPath, ['server/index.js'], {cwd: ROOT, env: {...process.env, PORT: String(port), HOST: '127.0.0.1', NODE_ENV: 'test', HOOKLINE_DATA_DIR: stateDir, HOOKLINE_STORE: 'auto'}, stdio: 'ignore'});
   const URL = `http://127.0.0.1:${port}`; let up = false;

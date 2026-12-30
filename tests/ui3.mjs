@@ -32,7 +32,7 @@ async function waitAimOrMenu(p) {
   throw new Error('timed out waiting for aim/menu');
 }
 async function startSolo(p, charIdx = 0, N = 5) {
-  await p.evaluate(({charIdx, N}) => { Object.assign(__g.game, {kind: 'solo', N, lv: 1}); __g.pick[0] = charIdx; __g.start(); }, {charIdx, N});
+  await p.evaluate(({charIdx, N}) => { Object.assign(__g.game, {kind: 'solo', N, lv: 1, pattern: 'mainstreet'}); __g.pick[0] = charIdx; __g.start(); }, {charIdx, N});
   await p.waitForFunction(() => __g.st.mode === 'aim', null, {timeout: 30000});
   await p.locator('#boot').waitFor({state: 'hidden'});
 }

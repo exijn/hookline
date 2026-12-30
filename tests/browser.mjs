@@ -27,6 +27,9 @@ async function newPage() {
 }
 const T = (p, n) => p.evaluate(n => { for (let i = 0; i < n; i++) __g.tick(1 / 60); }, n);
 const mode = p => p.evaluate(() => __g.st.mode);
+async function dismissMatchNotice(p) {
+  if (await p.evaluate(() => document.getElementById('fxstage').style.display === 'block')) await p.keyboard.press('Escape');
+}
 const curHuman = p => p.evaluate(() => __g.PL[__g.st.cur]?.human);
 const ballSlot = p => p.evaluate(() => __g.PL[__g.st.cur]?.b);
 
@@ -92,13 +95,13 @@ async function playMatch(p, {kind, c0, c1, N, lv = 1}) {
   const ok = await playMatch(p, {kind: 'cpu', c0: 0, c1: 8, N: 5, lv: 1});
   check('full CPU match completes (5 frames)', ok);
   check('full CPU match serves audio without asset errors', audioResponses.length > 0 && audioResponses.every(status => status === 200 || status === 206), audioResponses.join(','));
-  const levels = await p.evaluate(async () => {
-    const s = await import('/src/audio.js'); s.setVolume('effects', 4); s.setVolume('music', 3);
+  const levels = await p.evaluate(() => {
+    const s = __g.Sound; s.setVolume('effects', 4); s.setVolume('music', 3);
     s.screen('title'); s.screen('end'); s.screen('title');
     return s.getVolumes();
   });
   await p.reload(); await p.waitForFunction(() => window.__g);
-  const persisted = await p.evaluate(async () => (await import('/src/audio.js')).getVolumes());
+  const persisted = await p.evaluate(() => __g.Sound.getVolumes());
   check('independent volume settings survive reload', levels.effects === 4 && levels.music === 3 && persisted.effects === 4 && persisted.music === 3);
   await p.close();
 }
@@ -116,6 +119,7 @@ async function playMatch(p, {kind, c0, c1, N, lv = 1}) {
   const p = await newPage();
   await p.evaluate(() => { Object.assign(__g.game, {kind: 'cpu', N: 5, lv: 1}); __g.pick[0] = 0; __g.pick[1] = 8; __g.start(); });
   await p.waitForFunction(() => __g.st.mode === 'aim', null, {timeout: 30000});
+  await dismissMatchNotice(p);
   const before = await mode(p);
   await p.keyboard.press('Escape');
   await T(p, 5);
@@ -134,6 +138,7 @@ async function playMatch(p, {kind, c0, c1, N, lv = 1}) {
   const p = await newPage();
   await p.evaluate(() => { Object.assign(__g.game, {kind: 'cpu', N: 5, lv: 1}); __g.pick[0] = 0; __g.pick[1] = 8; __g.start(); });
   await p.waitForFunction(() => __g.st.mode === 'aim', null, {timeout: 30000});
+  await dismissMatchNotice(p);
   await p.keyboard.press('Escape');
   await T(p, 5);
   await p.keyboard.press('ArrowDown'); // "조작법"

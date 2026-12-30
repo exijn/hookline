@@ -25,9 +25,12 @@ await p.evaluate(() => { Object.assign(__g.game, {kind: 'two', N: 10, lv: 1}); _
 await p.waitForFunction(() => __g.st.mode === 'aim', null, {timeout: 30000});
 await T(3);
 
-check('06: turn banner is a slanted band with a frame number, name and subtitle', await p.evaluate(() => {
-  const el = document.getElementById('turnbanner');
-  return el.querySelector('.num').textContent === '1' && el.querySelector('.info b').textContent.length > 0 && el.querySelector('.info span').textContent.includes('프레임');
+// UI.18, then clear-14: the turn banner (and its red wash) is gone entirely - the bowler's name as
+// a glowing floor-text plane is the only turn-start cue now; #floor-aria keeps the same frame/ball
+// info for screen readers.
+check('06: turn start floor text carries frame/ball info for screen readers', await p.evaluate(() => {
+  const aria = document.getElementById('floor-aria');
+  return aria.textContent.includes('프레임') && /번째 공$/.test(aria.textContent);
 }));
 check('06: scoreboard fits all 10 frames', await p.evaluate(() => document.querySelectorAll('#mh-score [data-part="나"] [data-part$="칸"]').length === 10));
 check('06/07: scoreboard is top-right, not overlapping the top-left buttons', await p.evaluate(() => {

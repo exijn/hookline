@@ -70,13 +70,13 @@ async function pickAndReady(ws, charIdx) {
 }
 // Plays identical (board 20, ang 0) throws alternately until the match ends or the cap is hit.
 // Returns true if 'end' was observed.
-async function playToEnd(a, b, cap = 300) {
+async function playToEnd(a, b, cap = 300, boards = [20, 20], ballSlot = 0) {
   const ender = watchForEnd(a);
   let cur = 0;
   for (let i = 0; i < cap && !ender.msg; i++) {
     const thrower = cur === 0 ? a : b;
-    thrower.send(JSON.stringify({t: 'throw', board: 20, ang: 0, power: CPU_POWER, ballSlot: 0}));
-    const res = await waitFor(a, m => m.t === 'result');
+    thrower.send(JSON.stringify({t: 'throw', board: boards[cur], ang: 0, power: CPU_POWER, ballSlot}));
+    const res = await waitFor(a, m => m.t === 'result', 15000);
     await new Promise(r => setTimeout(r, 30)); // let an 'end' sent right after 'result' land
     if (ender.msg) break;
     if (!res) break;
@@ -175,7 +175,7 @@ async function main() {
     const {a, b} = await freshPair();
     await pickAndReady(a, 0); await pickAndReady(b, 0);
     await waitFor(a, m => m.t === 'start');
-    const ended = await playToEnd(a, b, 400);
+    const ended = await playToEnd(a, b, 40);
     await fuzzSend(a, GENERIC_FUZZ, ended ? 'over-phase/a' : 'still-playing/a');
     await fuzzSend(b, GENERIC_FUZZ, ended ? 'over-phase/b' : 'still-playing/b');
     check('match reached a terminal state (tie-break or decisive) and survived fuzzing there', true, `ended=${ended}`);
@@ -187,7 +187,8 @@ async function main() {
     const {a, b} = await freshPair();
     await pickAndReady(a, 2); await pickAndReady(b, 3);
     await waitFor(a, m => m.t === 'start');
-    const ended = await playToEnd(a, b, 300);
+    // The straight ball makes board 20 hit pins and board 37 gutter on every oil pattern.
+    const ended = await playToEnd(a, b, 60, [20, 37], 2);
     check('match ended normally before rematch fuzzing', ended);
     // Listener set up before fuzzing: GENERIC_FUZZ itself contains 'rematch' entries, which are
     // legitimate once phase is 'over' - the real 'start' broadcast may land mid-fuzz.

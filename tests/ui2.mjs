@@ -20,6 +20,9 @@ async function open(width = 1440, height = 810) {
 }
 
 async function geometry(page, name) {
+  // Check geometry after the selected thumbnail finishes its entrance animation.
+  await page.waitForFunction(() => [...document.querySelectorAll('#stage2 .menu-action')]
+    .every(button => button.getAnimations().every(animation => animation.playState !== 'running')));
   const failures = await page.locator('#stage2 .menu-action').evaluateAll(buttons => {
     const stage = document.querySelector('#stage2 .stage').getBoundingClientRect();
     return buttons.flatMap(button => {
@@ -68,11 +71,12 @@ try {
     await geometry(page, '02 ' + width);
     if (save) await capture(page, '02');
     await page.locator('#s2next').click();
-    // UI.5 will skip the legacy CPU selection step.
-    if (await stage.getByRole('button', {name: '맥스'}).count()) await page.locator('#s2next').click();
-    await stage.getByRole('button', {name: '캔디팝'}).click();
+    await page.waitForFunction(() => window.__g.ui.s === 'bag');
+    await stage.locator('[data-i="4"]').click(); // S2 roster: Tropical Surge
     await geometry(page, '03 ' + width);
-    assert.equal(await stage.locator('[data-part="내 가방"]').getByText(/3 \/ 3/).count(), 1);
+    // UI.19: the "내 가방" n/3 panel is gone (hookline-screens-10's simpler picture) - the bag
+    // auto-filling to a valid 3/3 set is now checked through the 다음 button staying enabled.
+    assert.equal(await page.locator('#s2next').isDisabled(), false);
     if (save) await capture(page, '03');
     await page.locator('#s2next').click();
     await geometry(page, '04 ' + width);

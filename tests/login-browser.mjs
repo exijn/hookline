@@ -32,7 +32,7 @@ export async function openAccountMatch(browser, base) {
   const errors = [];
   for (const p of [pA, pB]) p.on('pageerror', () => errors.push('Unexpected browser error'));
   const title = pA.getByRole('button', {name: /온라인 대결/});
-  const waiting = pA.getByRole('button', {name: '복사', exact: true});
+  const waiting = pA.getByRole('button', {name: /^링크 복사/});
   const password = pA.getByLabel('비밀번호', {exact: true});
   await pA.goto(base + '/#test');
   await pA.getByRole('button', {name: /혼자 연습/}).click();
@@ -95,13 +95,12 @@ export async function openAccountMatch(browser, base) {
   const code = await pA.evaluate(() => __g.onl.code);
   await pA.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   if (process.env.HOOKLINE_LOGIN_CAPTURES) {
-    const sample = (link, digits) => pA.evaluate(({link, digits}) => {
-      document.querySelector('.login-link').textContent = link;
-      document.querySelectorAll('.login-code').forEach((e, i) => { e.textContent = digits[i]; });
-    }, {link, digits});
-    await sample('hookline.exijn.com/r/QLTS', 'QLTS');
+    const sample = digits => pA.evaluate(digits => {
+      document.querySelector('.login-code').textContent = digits;
+    }, digits);
+    await sample('QLTS');
     await capture(pA, '05-waiting');
-    await sample(new URL(base).host + '/r/' + code, code);
+    await sample(code);
   }
   await waiting.click();
   await pA.getByText('복사했습니다.', {exact: true}).waitFor();

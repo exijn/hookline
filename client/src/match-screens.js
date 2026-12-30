@@ -2,6 +2,8 @@
 // Same approach as client/src/menus.js (owner's standard, feature/menus): real DOM painted from
 // docs/plan/design/parts.js's exact coordinates/colours, never hand-rolled CSS shapes.
 import {designParts} from '../../docs/plan/design/parts.js';
+import {calm, shadeLeft} from './menus.js';
+import * as Sound from './audio.js';
 
 function place(parent, tag, x, y, width, height) {
   const item = document.createElement(tag);
@@ -41,7 +43,7 @@ const K = {
       opacity, clipPath: `polygon(${slant}px 0, 100% 0, ${width - slant}px 100%, 0 100%)`, pointerEvents: 'none'});
   }
 };
-const {NV, BLU, RED, YEL, WH, GR, S, para, cut, pin, burst, stripes, ic, ball, PP, photo, btn, segs, rack, rect} = designParts(K);
+const {NV, BLU, RED, YEL, WH, GR, S, para, cut, pin, burst, stripes, ic, ball, PP, photo, btn, rack, rect, fade, slash} = designParts(K);
 // The stage is 16:9; the dark cover must also fill the sides (wide window) or top and bottom (tall).
 const cover = (stage, a) => rect(stage, -1440, -810, 4320, 2430, '000', a);
 
@@ -130,7 +132,7 @@ const KEY_ROWS = [
   ['menu', '잠시 멈춤', '왼쪽 위 버튼', ['Esc']]
 ];
 export function renderKeyList(stage, {close, online}) {
-  cover(stage, .6);
+  calm(stage, .55);
   const panel = K.g(stage, '조작법', 370, 130, 700, 536);
   cut(panel, 0, 0, 700, 536, NV, .98, 34);
   K.svg(panel, S(300, 58, `<path d="M0 0H300L270 58H0Z" fill="#${RED}"/>`), 0, 0, '제목 띠');
@@ -185,7 +187,7 @@ export function renderLaneState(stage, {oilUrl, left = false}) {
 
 // -- 14: pause (design.js#14) - a striped-header navy panel, 4 slanted buttons.
 export function renderPause(stage, {resume, keys, settings, quit}) {
-  cover(stage, .62);
+  calm(stage, .5);
   const panel = K.g(stage, '멈춤 판', 500, 170, 440, 470);
   K.svg(panel, S(440, 470, `<path d="M0 0H440V444L414 470H0Z" fill="#${NV}"/>`), 0, 0, '판');
   // stripes() draws past its own width on both sides on purpose (so the pattern never ends on a
@@ -197,31 +199,71 @@ export function renderPause(stage, {resume, keys, settings, quit}) {
   items.forEach(([label, invoke, color], i) => action(btn(panel, 50, 130 + i * 80, 340, 62, label, color, 23), label, invoke, {index: i}));
 }
 
-// -- 15: end (design.js#15) - burst + big win text, a frame-by-frame table, 3 buttons. design.js's
-// demo is fixed at 5 frames (step 72, box 78); 10-frame games shrink both by the same factor so the
-// scoring strip still ends exactly where the total column starts, as it does in the approved demo.
-export function renderEnd(stage, {rows, reason, restart, rechoose, rechooseLabel = '선수 고르기', titleScreen}) {
-  K.svg(stage, S(700, 400, burst(330, 170, 330, 190, 20, .76, NV) + burst(330, 164, 304, 170, 20, .76, YEL)), 20, 16, '폭죽');
-  K.t(stage, '승리!', 354, 186, 128, 3, NV, 1, 1);
-  K.t(stage, '승리!', 350, 176, 128, 3, RED, 1, 1);
-  if (reason) K.t(stage, reason, 48, 312, 16, 1, YEL);
-  const table = K.g(stage, '점수표', 48, 340, 690, 220);
-  cut(table, 0, 0, 690, 220, NV, .96, 26);
-  const n = rows[0].marks.length, scale = n > 5 ? 5 / n : 1;
-  const frameW = 72 * scale, boxW = 78 * scale, fs = Math.round(16 * scale), ts = Math.round(22 * scale);
-  rows.forEach(({player, marks, perFrame, final, side, lead}, k) => {
-    const y = 22 + k * 92, row = K.g(table, PP[player][1] + ' 줄', 18, y, 654, 84);
-    photo(row, player, 0, 0, 92, 84, 16, lead ? 1 : .8);
-    K.t(row, PP[player][1], 102, 42, 20, 3, WH, 0, lead ? 1 : .7);
-    marks.forEach((mark, i) => {
-      const x = 172 + i * frameW;
-      para(row, x, 4, boxW, 76, 12, WH, lead ? .18 : .1);
-      K.t(row, mark, x + boxW / 2 + 2 * scale, 24, fs, 1, lead ? YEL : GR, 1);
-      K.t(row, String(perFrame[i] ?? ''), x + boxW / 2 - 2 * scale, 54, ts, 3, WH, 1, lead ? 1 : .7);
-    });
-    para(row, 538, 0, 116, 84, 16, side ? BLU : RED, 1, lead ? YEL : 0, 4);
-    K.t(row, String(final), 596, 44, 46, 3, WH, 1);
+// -- 15: end (hookline-screens-10/code/design4.js#15) - the live winner's 3D model behind a shaded
+// headline and two full-width score rows, winner on top and larger. The clear-14 shade rule applies
+// (calm()/shadeLeft only, no veil over the whole picture): the headline gets a narrow left shade,
+// the rows carry their own colour wash so nothing else darkens the live hall.
+// design4.js's row() is fixed at 5 frames (step 128); 10-frame games shrink the step by the same
+// factor so the scoring strip still ends exactly where the total column starts.
+// fromTotal (job 2/3's screen 34, the scoreboard cut): when given and lower than total, the total
+// counts up from there with a soft click every few steps instead of just appearing, then a hit.
+function scoreRow(stage, who, color, y, h, marks, perFrame, total, lead, fromTotal) {
+  const n = marks.length, scale = n > 5 ? 5 / n : 1, q = h * .24, o = v => 1440 + v;
+  const row = K.g(stage, PP[who][1] + ' 줄', -1440, y, 4320, h);
+  rect(row, 0, 0, 4320, h, NV, lead ? .94 : .86);
+  fade(row, o(0), 0, 1000, h, color, 1, 0, 'h');
+  photo(row, who, o(lead ? 36 : 52), 0, lead ? 230 : 150, h, q);
+  K.t(row, PP[who][1], o(lead ? 292 : 226), h / 2 + 2, lead ? h * .24 : 36, 3, WH);
+  const x0 = o(520), step = 128 * scale;
+  marks.forEach((mark, i) => {
+    const cx = x0 + i * step + step / 2;
+    if (i) slash(row, x0 + i * step, h * .2, h * .6, .22);
+    if (!mark) return;
+    K.t(row, mark, cx, h * .31, (lead ? h * .12 : 20) * scale, 3, lead ? YEL : GR, 1);
+    K.t(row, String(perFrame[i] ?? ''), cx, h * .63, (lead ? h * .24 : 40) * scale, 3, WH, 1, lead ? 1 : .8);
   });
-  [['다시 하기', restart, RED, 48, 250, 28], [rechooseLabel, rechoose, BLU, 300, 220, 22], ['처음 화면', titleScreen, BLU, 522, 216, 22]]
-    .forEach(([label, invoke, color, x, w, fs2]) => action(btn(stage, x, 600, w, 72, label, color, fs2), label, invoke));
+  K.t(row, String(total), o(1384), h / 2 + 4, lead ? h * .68 : 92, 3, WH, 2, lead ? 1 : .85);
+  if (fromTotal != null && fromTotal < total) {
+    const totalEl = row.lastElementChild;
+    totalEl.textContent = fromTotal;
+    let n2 = fromTotal;
+    setTimeout(function step() {
+      n2++; totalEl.textContent = n2;
+      if (n2 % 3 === 0) Sound.uiClick();
+      if (n2 < total) setTimeout(step, 26); else Sound.uiHit();
+    }, 420);
+  }
+  return row;
+}
+// -- 34: scoreboard cut (hookline-screens-10 job 4, S3.2) - only on a lead change, before the last
+// frame, 1.6s, any key skips it (game.js wires the skip and the auto-close timer). Rows slide in
+// (340ms, staggered) over the live scene, the new leader's total counts up (scoreRow's fromTotal).
+const motionOk = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+export function renderScoreCut(stage, {rows, fromTotal}) {
+  rect(stage, -1440, -810, 4320, 2430, '05070c', .55);
+  const ordered = [...rows].sort((a, b) => (b.lead ? 1 : 0) - (a.lead ? 1 : 0));
+  const slots = [[178, 248], [432, 150]];
+  ordered.forEach(({player, marks, perFrame, final, side, lead}, k) => {
+    const row = scoreRow(stage, player, side ? BLU : RED, slots[k][0], slots[k][1], marks, perFrame, final, lead, lead ? fromTotal : null);
+    if (motionOk) row.animate([{transform: `translateX(${k ? 1440 : -1440}px)`}, {transform: 'none'}],
+      {duration: 340, delay: k * 70, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards'});
+  });
+}
+function textLink(stage, label, x, y, run) {
+  const g = K.g(stage, label, x, y - 24, 260, 48);
+  K.t(g, label, 0, 24, 28, 3, WH);
+  return action(g, label, run);
+}
+export function renderEnd(stage, {rows, reason, restart, rechoose, rechooseLabel = '선수 고르기', titleScreen}) {
+  shadeLeft(stage, 520, .72);
+  K.t(stage, '승리!', 58, 206, 150, 3, YEL, 0, 1);
+  if (reason) K.t(stage, reason, 60, 272, 16, 1, WH);
+  const ordered = [...rows].sort((a, b) => (b.lead ? 1 : 0) - (a.lead ? 1 : 0));
+  const slots = ordered.length > 1 ? [[372, 170], [546, 110]] : [[430, 170]];
+  ordered.forEach(({player, marks, perFrame, final, side, lead}, k) => {
+    scoreRow(stage, player, side ? BLU : RED, slots[k][0], slots[k][1], marks, perFrame, final, lead);
+  });
+  action(btn(stage, 72, 700, 280, 76, '다시 하기', RED, 30, WH, 1), '다시 하기', restart, {id: 's2restart'});
+  textLink(stage, rechooseLabel, 420, 738, rechoose);
+  textLink(stage, '처음 화면', 640, 738, titleScreen);
 }

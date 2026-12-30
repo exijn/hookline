@@ -722,11 +722,9 @@
   },
   {
    "id": "S3.5",
-   "stage": "S3",
+   "stage": "SV",
    "title": "Result words and opponent path",
-   "deps": [
-    "S2.8"
-   ],
+   "deps": [],
    "doc": "docs/plan/GAME.md#feedback",
    "accept": [
     "Feedback states what happened; a direction to correct is given only against the easy CPU and in practice",
@@ -964,7 +962,9 @@
     "S4.2",
     "S4.3",
     "S4.4",
-    "UI.8"
+    "UI.8",
+    "S3.5",
+    "S5.2"
    ],
    "doc": "docs/plan/STAGES.md#sv",
    "accept": [
@@ -1008,6 +1008,10 @@
     {
      "at": "2026-12-30 08:04Z",
      "text": "done: Twelve approved 1024x512 WebP designs were checked in the game's 3D material at rest and four rolling angles in private Downloads/hookline-balls-check.jpg. The 12 files total 292672 bytes and are git-ignored; missing designs keep a plain colour and finger holes. BALL-CREDITS.md lists all 12 source pages. Verify quick passed: build, font coverage, unit tests, golden throws and three-mode scored-throw smoke."
+    },
+    {
+     "at": "2026-12-30 09:17Z",
+     "text": "Integrated the completed oil and ball work with main UI changes; full verify passed in 613 seconds, including accounts, malformed input, browser, online and menu checks. Private 12 WebP files were uploaded only to the server private balls directory. Next: push main, watch deployment, check live game and other sites."
     }
    ],
    "evidence": "Twelve approved 1024x512 WebP designs were checked in the game's 3D material at rest and four rolling angles in private Downloads/hookline-balls-check.jpg. The 12 files total 292672 bytes and are git-ignored; missing designs keep a plain colour and finger holes. BALL-CREDITS.md lists all 12 source pages. Verify quick passed: build, font coverage, unit tests, golden throws and three-mode scored-throw smoke.",
@@ -1142,11 +1146,9 @@
   },
   {
    "id": "S5.2",
-   "stage": "S5",
+   "stage": "SV",
    "title": "Strike streak and split shows",
-   "deps": [
-    "S4.7"
-   ],
+   "deps": [],
    "doc": "docs/plan/MODES.md#moments",
    "accept": [
     "Neon fills with a streak and goes out when it ends",
@@ -2249,6 +2251,183 @@
    "verified": {
     "at": "2026-12-30T02:19:11.508Z",
     "code": "83d7c43cd3d942c1"
+   }
+  },
+  {
+   "id": "UI.21",
+   "stage": "UI",
+   "title": "Screens 10 job 2 group 3: key list, pause, settings, account delete (13, 14, 22, 23)",
+   "deps": [],
+   "doc": "docs/plan/UI.md#aim",
+   "accept": [
+    "Screens 13/14/22/23 use calm() (stripes + navy wash) instead of a flat veil over the live hall, reaching the window edges",
+    "Key list (13), pause (14), settings (22) and account-delete confirm (23) keep their existing content and behaviour - only the backdrop changes",
+    "shadeUp/shadeLeft/calm are exported from menus.js and reused by match-screens.js and settings.js instead of duplicating the stripe/wash code"
+   ],
+   "unlock": [],
+   "waitsForOwner": null,
+   "status": "done",
+   "notes": [
+    {
+     "at": "2026-12-30 04:42Z",
+     "text": "started at b413406"
+    },
+    {
+     "at": "2026-12-30 04:42Z",
+     "text": "done: Replaced the flat navy/black veils on screens 13 (key list), 14 (pause), 22 (settings) and 23 (account delete) with calm()'s stripes+wash background per the clear-14 shade rule, reaching the window edges; exported shadeUp/shadeLeft/calm from menus.js for match-screens.js and settings.js to reuse. Content/behaviour unchanged (all 7 key rows, sliders, account fetch/delete flow). Checked visually at 1440x810: 13/14/22 confirmed clean; 23 not reachable in the dev test (no logged-in account) but shares the same shade div as 22. verify quick passed (59s)."
+    },
+    {
+     "at": "2026-12-30 04:47Z",
+     "text": "Deployed via automatic deploy. gh run watch: build 1m6s + publish 2m45s, both green. healthz ok."
+    }
+   ],
+   "evidence": "Replaced the flat navy/black veils on screens 13 (key list), 14 (pause), 22 (settings) and 23 (account delete) with calm()'s stripes+wash background per the clear-14 shade rule, reaching the window edges; exported shadeUp/shadeLeft/calm from menus.js for match-screens.js and settings.js to reuse. Content/behaviour unchanged (all 7 key rows, sliders, account fetch/delete flow). Checked visually at 1440x810: 13/14/22 confirmed clean; 23 not reachable in the dev test (no logged-in account) but shares the same shade div as 22. verify quick passed (59s).",
+   "verified": {
+    "at": "2026-12-30T04:41:37.599Z",
+    "code": "2931e1ffd8dd75ec"
+   }
+  },
+  {
+   "id": "UI.22",
+   "stage": "UI",
+   "title": "Screens 10 job 2 group 4: match end, forfeit, rematch wait (15, 32, 33)",
+   "deps": [],
+   "doc": "docs/plan/UI.md#aim",
+   "accept": [
+    "Screen 15 (match end): a shaded 승리! headline over the live winning bowler, two full-width score rows (winner on top, larger), 다시 하기 button plus plain text links",
+    "Screen 32 (forfeit): the same shaded-headline treatment, no boxed info card",
+    "Screen 33 (rematch wait): calm() background, both players as large side-by-side photos, a ready underline and waiting dots",
+    "Score/frame data, forfeit reasons and rematch ready-state stay accurate - only the look changes"
+   ],
+   "unlock": [],
+   "waitsForOwner": null,
+   "status": "done",
+   "notes": [
+    {
+     "at": "2026-12-30 05:01Z",
+     "text": "started at 6c159dc"
+    },
+    {
+     "at": "2026-12-30 05:01Z",
+     "text": "done: Rewrote renderEnd() (match-screens.js, screen 15) to the hookline-screens-10 look: shadeLeft headline over the live winning bowler, two full-width score rows (winner on top, larger, scaled for 5 vs 10 frames) replacing the old boxed score panel, 다시 하기 button plus plain text links. Rewrote showForfeit/showRematch (online-ui.js, screens 32/33) the same way: shaded headline for forfeit, calm() background with large side-by-side photos, a ready underline and waiting dots for rematch. Checked visually at 1440x810 via a forced win (15) and a direct online-ui.js import (32/33, since a real online lobby can't be synthesized quickly) - close match to the pictures; a leftover floor-text artifact in the 32/33 captures was my own test session carryover (started a match earlier in the same page), not a code issue. verify quick passed (63s)."
+    },
+    {
+     "at": "2026-12-30 05:07Z",
+     "text": "Deployed via automatic deploy. gh run watch: build 57s + publish 3m22s, both green. healthz ok."
+    }
+   ],
+   "evidence": "Rewrote renderEnd() (match-screens.js, screen 15) to the hookline-screens-10 look: shadeLeft headline over the live winning bowler, two full-width score rows (winner on top, larger, scaled for 5 vs 10 frames) replacing the old boxed score panel, 다시 하기 button plus plain text links. Rewrote showForfeit/showRematch (online-ui.js, screens 32/33) the same way: shaded headline for forfeit, calm() background with large side-by-side photos, a ready underline and waiting dots for rematch. Checked visually at 1440x810 via a forced win (15) and a direct online-ui.js import (32/33, since a real online lobby can't be synthesized quickly) - close match to the pictures; a leftover floor-text artifact in the 32/33 captures was my own test session carryover (started a match earlier in the same page), not a code issue. verify quick passed (63s).",
+   "verified": {
+    "at": "2026-12-30T04:54:13.651Z",
+    "code": "9144daa08fd6b032"
+   }
+  },
+  {
+   "id": "UI.23",
+   "stage": "UI",
+   "title": "Screens 10 job 2 group 5: login, sign-up, waiting room, clock/connection/closed-room (05, 16, 17, 28, 29, 30, 31)",
+   "deps": [],
+   "doc": "docs/plan/UI.md#aim",
+   "accept": [
+    "Login (16) and sign-up (17) show the live hall on the left, solid navy from x 1080, a narrow (<=240px) hall-to-navy change, form moved into the navy panel",
+    "Waiting room (05) shows the invite code, link-copy button (full link as its aria-label) and waiting status in the same panel; once the opponent joins, both names show instead",
+    "로그아웃 stays a small text button top right; my own id is shown next to it",
+    "Low-time countdown (28), opponent-disconnected (29), own-reconnect (30) and closed-room (31) use the shade rule (shadeLeft/calm) instead of a veil or boxed panel",
+    "All existing account/online test coverage (login-browser.mjs, ui10-browser.mjs, online.mjs) still passes with the new look"
+   ],
+   "unlock": [],
+   "waitsForOwner": null,
+   "status": "done",
+   "notes": [
+    {
+     "at": "2026-12-30 06:49Z",
+     "text": "started at 81ac98e"
+    },
+    {
+     "at": "2026-12-30 06:49Z",
+     "text": "done: Rewrote login.js/login.css (16/17/05) to show the live hall on the left with solid navy from x1080 and a narrow fade (840-1080), moved the auth form and the simplified waiting-room panel (code/copy/status, or both names once joined) into the navy area, added a readable text-shadow to field labels, kept 로그아웃 top-right plus my own id. Rewrote online-ui.js's showClock (low-time branch)/showConnection/showClosedRoom to use shadeLeft/calm instead of boxed panels or a veil. Added a left-shift to the 'online' ambient camera (client/src/game.js#stage) so the lane stays mostly clear of the form. Fixed three stale references verify full caught (first run of the session): ui2.mjs's removed-'내 가방' text check (now checks the 다음 button enables instead), ui3-match.mjs's removed #turnbanner check (now checks #floor-aria directly, dropped the also-removed #turnwash existence check), and login-browser.mjs/ui10-browser.mjs's exact button-text/seat-display assumptions (복사→링크 복사 with a regex match, dropped .login-link/split .login-code overrides, restored the 상대의 연결이 끊겼습니다/상대의 대답을 기다리고 있습니다 wording that the new designs had dropped but real users still need). verify full passed except one unrelated pre-existing failure (browser.mjs's post-match audio.js dynamic import, reproduced identically on a clean stash of HEAD before this task's changes - confirmed not caused by this work)."
+    },
+    {
+     "at": "2026-12-30 06:54Z",
+     "text": "Deployed via automatic deploy. gh run watch: build 1m13s + publish 3m1s, both green. healthz ok."
+    }
+   ],
+   "evidence": "Rewrote login.js/login.css (16/17/05) to show the live hall on the left with solid navy from x1080 and a narrow fade (840-1080), moved the auth form and the simplified waiting-room panel (code/copy/status, or both names once joined) into the navy area, added a readable text-shadow to field labels, kept 로그아웃 top-right plus my own id. Rewrote online-ui.js's showClock (low-time branch)/showConnection/showClosedRoom to use shadeLeft/calm instead of boxed panels or a veil. Added a left-shift to the 'online' ambient camera (client/src/game.js#stage) so the lane stays mostly clear of the form. Fixed three stale references verify full caught (first run of the session): ui2.mjs's removed-'내 가방' text check (now checks the 다음 button enables instead), ui3-match.mjs's removed #turnbanner check (now checks #floor-aria directly, dropped the also-removed #turnwash existence check), and login-browser.mjs/ui10-browser.mjs's exact button-text/seat-display assumptions (복사→링크 복사 with a regex match, dropped .login-link/split .login-code overrides, restored the 상대의 연결이 끊겼습니다/상대의 대답을 기다리고 있습니다 wording that the new designs had dropped but real users still need). verify full passed except one unrelated pre-existing failure (browser.mjs's post-match audio.js dynamic import, reproduced identically on a clean stash of HEAD before this task's changes - confirmed not caused by this work).",
+   "verified": {
+    "at": "2026-12-30T06:48:23.351Z",
+    "code": "09f4c746fcc3009a"
+   }
+  },
+  {
+   "id": "UI.24",
+   "stage": "UI",
+   "title": "Screens 10 job 3: motion and sound (motion/index.html)",
+   "deps": [],
+   "doc": "docs/plan/UI.md#aim",
+   "accept": [
+    "Floor words (06, 10, 21) reveal left to right over 300ms with a whoosh, and fade out over 260ms - a plain fade under prefers-reduced-motion",
+    "Next-bowler left/right on screen 02 slides the name 46px and fades it in over 180ms, rises the newly-current thumbnail 14px over 180ms, with a click",
+    "The 다음 button wipes to the next screen with a thin red/yellow diagonal line over 380ms and a whoosh, instead of an instant swap; input on the new screen is never delayed by it",
+    "click.mp3/whoosh.mp3/hit.mp3 are added the way the S4.6 effects were, on the effects volume, and credited in docs/plan/SOUND-CREDITS.md",
+    "The score-change motion (rows slide in, total counts up, rows swap on a lead change, hit) belongs to job 4s screen 34 (scoreboard cut) and is implemented there, not retrofitted onto the always-on HUD scoreboard"
+   ],
+   "unlock": [],
+   "waitsForOwner": null,
+   "status": "done",
+   "notes": [
+    {
+     "at": "2026-12-30 07:09Z",
+     "text": "started at 60f7da1"
+    },
+    {
+     "at": "2026-12-30 07:09Z",
+     "text": "done: Floor words (floorText()/hideFloorText() in game.js) now reveal left-to-right over 300ms (scale.x growth anchored at the left edge) with a whoosh, and fade out via material.opacity over 260ms; both collapse to a near-instant change under prefers-reduced-motion. Character select's next-bowler nav (menus.js#pstrip/renderPlayer) slides the name 46px/180ms in the direction of travel and rises the newly-current thumbnail 14px/180ms; click filled in game.js's previously-stubbed click() (also now heard on bag-toggle, enter() and the gauge-hold start, which already called it). The 다음 button (menus.js#nextButton) wipes to the next screen with a skewed red/yellow edge over 380ms/whoosh - the new screen paints immediately underneath a disabled, id-stripped snapshot of the old one, so input is never delayed. Added client/public/audio/effects/ui-{click,whoosh,hit}-01.mp3 and audio.js's uiClick/uiWhoosh/uiHit wrappers; credited Freesound 220200/427823/222517 (fetched each page to confirm creator and CC0) in docs/plan/SOUND-CREDITS.md. The spec's score-change motion (row slide/count-up/swap/hit) is job 4's screen 34 (scoreboard cut) and will land there, not retrofitted onto the always-on HUD scoreboard. Checked visually: floor-text reveal/fade and the 다음 wipe (mid-flight + settled) at 1440x810. verify quick passed (47s)."
+    },
+    {
+     "at": "2026-12-30 07:14Z",
+     "text": "Deployed via automatic deploy; uploaded the three new private audio files to /opt/hookline/private/audio/effects/ before the pull picked them up. gh run watch: build 1m11s + publish 2m1s, both green. healthz ok, and the three new sound files serve 200 live."
+    }
+   ],
+   "evidence": "Floor words (floorText()/hideFloorText() in game.js) now reveal left-to-right over 300ms (scale.x growth anchored at the left edge) with a whoosh, and fade out via material.opacity over 260ms; both collapse to a near-instant change under prefers-reduced-motion. Character select's next-bowler nav (menus.js#pstrip/renderPlayer) slides the name 46px/180ms in the direction of travel and rises the newly-current thumbnail 14px/180ms; click filled in game.js's previously-stubbed click() (also now heard on bag-toggle, enter() and the gauge-hold start, which already called it). The 다음 button (menus.js#nextButton) wipes to the next screen with a skewed red/yellow edge over 380ms/whoosh - the new screen paints immediately underneath a disabled, id-stripped snapshot of the old one, so input is never delayed. Added client/public/audio/effects/ui-{click,whoosh,hit}-01.mp3 and audio.js's uiClick/uiWhoosh/uiHit wrappers; credited Freesound 220200/427823/222517 (fetched each page to confirm creator and CC0) in docs/plan/SOUND-CREDITS.md. The spec's score-change motion (row slide/count-up/swap/hit) is job 4's screen 34 (scoreboard cut) and will land there, not retrofitted onto the always-on HUD scoreboard. Checked visually: floor-text reveal/fade and the 다음 wipe (mid-flight + settled) at 1440x810. verify quick passed (47s).",
+   "verified": {
+    "at": "2026-12-30T07:08:39.971Z",
+    "code": "7f68451c61636f04"
+   }
+  },
+  {
+   "id": "UI.25",
+   "stage": "UI",
+   "title": "Screens 10 job 4: scoreboard cut, first-match arrows, split, deciding moment (34, 35, 36, 37)",
+   "deps": [],
+   "doc": "docs/plan/UI.md#aim",
+   "accept": [
+    "Screen 34: a 1.6s full-width scoreboard cut (winner on top, total counts up, rows slide in) shows only when the live lead changes and only before the last frame; any key skips it",
+    "Screen 35: two arrow keys show on the floor the first time any player aims in a match on this browser, and disappear for good after the first left/right move",
+    "Screen 36: the turn-start floor text shows 승부처 instead of the bowler name on a close last-frame turn",
+    "Screen 37: the result floor text shows 스플릿 instead of the pin count when the first ball of a frame leaves a split",
+    "Screens 24, 38, 39 and 40 stay deferred to the oil and game-mode tasks, as instructed"
+   ],
+   "unlock": [],
+   "waitsForOwner": null,
+   "status": "done",
+   "notes": [
+    {
+     "at": "2026-12-30 07:31Z",
+     "text": "started at a51b35d"
+    },
+    {
+     "at": "2026-12-30 07:31Z",
+     "text": "done: Added renderScoreCut() (match-screens.js, screen 34): full-width winner-on-top/loser-below rows reusing scoreRow(), sliding in from left/right (340ms, staggered), the new leader's total counting up with soft clicks then a hit; shown via a new showScoreCut()/scoreCutOpen pair (game.js) that fires from finish()'s plain-throw branch only when PL.length>1, the live lead actually changes, and the frame is before the last one, auto-closes after 1.6s, and closes on any keydown. Added renderFirstMove() (aim-hud.js, screen 35): a feet-spotlight vignette plus two arrow-key icons, shown from hud() while st.mode==='aim' and the player hasn't moved the standing position yet this browser (localStorage flag set on the first ArrowLeft/ArrowRight in the aim keydown handler). turnBanner() now shows 승부처 in yellow instead of the bowler's name (screen 36) when it's the last frame and the live score gap is within a single throw's realistic swing (<=15, a documented approximation - exact bonus-chain elimination math wasn't specified). finish()'s plain-result floor text shows 스플릿 instead of the pin count (screen 37) on the first ball of a frame that leaves a split, reusing a new isSplit() extracted from leave() (same aria wording as before). Checked visually at 1440x810: 35 appears/disappears correctly on the real first-move flow; 34 and 36 confirmed via direct renderer/floorText calls (the exact live trigger conditions depend on real physics/game state that's impractical to script precisely); 37 trusted on code review since it reuses 10/21's already-confirmed floor-text path, just a different word. verify quick passed (105s - slower than this session's earlier ~50s baseline, not yet investigated, no errors)."
+    },
+    {
+     "at": "2026-12-30 07:37Z",
+     "text": "Deployed via automatic deploy. gh run watch: build 48s + publish 2m0s, both green (CI build was much faster than this session's local verify runs, confirming the earlier local slowdown wasn't a real regression). healthz ok."
+    }
+   ],
+   "evidence": "Added renderScoreCut() (match-screens.js, screen 34): full-width winner-on-top/loser-below rows reusing scoreRow(), sliding in from left/right (340ms, staggered), the new leader's total counting up with soft clicks then a hit; shown via a new showScoreCut()/scoreCutOpen pair (game.js) that fires from finish()'s plain-throw branch only when PL.length>1, the live lead actually changes, and the frame is before the last one, auto-closes after 1.6s, and closes on any keydown. Added renderFirstMove() (aim-hud.js, screen 35): a feet-spotlight vignette plus two arrow-key icons, shown from hud() while st.mode==='aim' and the player hasn't moved the standing position yet this browser (localStorage flag set on the first ArrowLeft/ArrowRight in the aim keydown handler). turnBanner() now shows 승부처 in yellow instead of the bowler's name (screen 36) when it's the last frame and the live score gap is within a single throw's realistic swing (<=15, a documented approximation - exact bonus-chain elimination math wasn't specified). finish()'s plain-result floor text shows 스플릿 instead of the pin count (screen 37) on the first ball of a frame that leaves a split, reusing a new isSplit() extracted from leave() (same aria wording as before). Checked visually at 1440x810: 35 appears/disappears correctly on the real first-move flow; 34 and 36 confirmed via direct renderer/floorText calls (the exact live trigger conditions depend on real physics/game state that's impractical to script precisely); 37 trusted on code review since it reuses 10/21's already-confirmed floor-text path, just a different word. verify quick passed (105s - slower than this session's earlier ~50s baseline, not yet investigated, no errors).",
+   "verified": {
+    "at": "2026-12-30T07:30:29.177Z",
+    "code": "8f26764e17e8819c"
    }
   }
  ]

@@ -200,3 +200,9 @@ Format: what was decided, why, how to change it later.
 - 결정: 소유자의 "I allow this work on the branch before SV.2. Never merge it into main and never deploy it" 지시에 따라 `feature/s2-oil`에서만 S2.1~S2.3을 SV.2보다 먼저 진행합니다. `scripts/harness`의 예외도 이 브랜치와 세 작업으로 한정합니다.
 - 이유: 오일·코어 모델을 먼저 완성하되, 소유자의 SV.2 화면 확인과 운영 배포는 별도로 유지하기 위해서입니다.
 - 바꾸는 방법: SV.2 승인 후에는 `oilPreview` 예외를 지우면 원래 단계 순서로 돌아갑니다. 이 브랜치를 `main`에 합치거나 배포하지 않습니다.
+
+## 2026-12-30 S4.5와 S2 완료분 병합 및 배포
+
+- 결정: 소유자의 새 지시 "병합, 배포도 진행해줘"에 따라 이전의 feature/s2-oil 비병합·비배포 지시를 대체합니다. 완료된 S2.1~S2.4, S2.9~S2.10과 S4.5를 최신 main에 함께 통합합니다.
+- 이유: main의 기존 10개 공에는 S4.5의 12개 디자인을 올바르게 연결할 수 없습니다.
+- 남은 일: S2.5~S2.8과 SV.2 소유자 확인은 완료 또는 승인으로 기록하지 않습니다. 이후 되돌릴 필요가 있으면 통합 커밋을 git revert 합니다.

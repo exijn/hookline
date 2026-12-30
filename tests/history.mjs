@@ -28,6 +28,8 @@ await page.goForward(); await screen('setup');
 await page.keyboard.press('Enter');
 await page.waitForFunction(() => __g.st.mode === 'aim', null, {timeout: 30000});
 if ((await state()).step !== 4) throw Error('Match entry missing');
+// S2 shows the oil-pattern notice at match start; dismiss it before checking match Back.
+if (await page.locator('#fxstage').evaluate(el => el.style.display === 'block')) await page.keyboard.press('Escape');
 await page.goBack(); await screen('pause');
 await page.goBack(); await page.waitForFunction(() => __g.st.mode === 'aim');
 await page.keyboard.press('Escape'); await screen('pause');

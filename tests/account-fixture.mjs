@@ -33,22 +33,29 @@ export async function fixture(mode = 'auto') {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'hookline-account-test-'));
   let child, endpoint, log = '';
   async function start() {
-    child = spawn(process.execPath, ['server/index.js'], {
-      env: {...process.env, NODE_ENV: 'test', HOST: '127.0.0.1', PORT: '0', HOOKLINE_DATA_DIR: dir, HOOKLINE_STORE: mode},
-      stdio: ['ignore', 'pipe', 'pipe']
-    });
-    child.stderr.on('data', chunk => { log += chunk; });
-    const startAt = log.length;
-    endpoint = await withTimeout(new Promise((resolve, reject) => {
-      child.stdout.on('data', chunk => {
-        log += chunk;
-        const match = /hookline server listening on 127\.0\.0\.1:(\d+)/.exec(log.slice(startAt));
-        if (match) resolve('http://127.0.0.1:' + match[1]);
+    for (let attempt = 0; attempt < 12; attempt++) {
+      child = spawn(process.execPath, ['server/index.js'], {
+        env: {...process.env, NODE_ENV: 'test', HOST: '127.0.0.1', PORT: '0', HOOKLINE_DATA_DIR: dir, HOOKLINE_STORE: mode},
+        stdio: ['ignore', 'pipe', 'pipe']
       });
-      child.once('error', () => reject(Error('Test server could not start')));
-      child.once('exit', () => reject(Error('Test server exited')));
-    }));
-    return endpoint;
+      child.stderr.on('data', chunk => { log += chunk; });
+      const startAt = log.length;
+      endpoint = await withTimeout(new Promise((resolve, reject) => {
+        child.stdout.on('data', chunk => {
+          log += chunk;
+          const match = /hookline server listening on 127\.0\.0\.1:(\d+)/.exec(log.slice(startAt));
+          if (match) resolve('http://127.0.0.1:' + match[1]);
+        });
+        child.once('error', () => reject(Error('Test server could not start')));
+        child.once('exit', () => reject(Error('Test server exited')));
+      }));
+      try { const response = await fetch(endpoint + '/healthz'); await response.arrayBuffer(); return endpoint; }
+      catch (error) {
+        await stop();
+        if (!/bad port/i.test(String(error.cause?.message || error.message))) throw error;
+      }
+    }
+    throw Error('Could not find a fetch-safe test port');
   }
   async function stop() {
     if (!child || child.exitCode !== null || child.signalCode !== null) return;

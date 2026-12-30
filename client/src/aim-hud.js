@@ -52,6 +52,17 @@ const keyc = (g, x, y, q) => { const w = q.length > 1 ? 68 : 36; K.svg(g, S(w, 3
 
 const RIGHT_EDGE = 1416; // aim.js#44: score2 at x=1070 width 346 -> right edge 1416; ball2 always ends there too.
 
+// 35 (screens-10 job 4): two arrow keys on the floor until the player moves once, never again on
+// this browser (game.js owns the one-time localStorage flag and the hud() gating).
+export function renderFirstMove(stage) {
+  const g = K.g(stage, '첫 판 안내', 0, 0, 1440, 810);
+  g.style.pointerEvents = 'none';
+  K.svg(g, S(1440, 810, `<defs><radialGradient id="fmv" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="translate(800 625) scale(300 170)"><stop offset="0" stop-color="#050a26" stop-opacity=".58"/><stop offset="1" stop-color="#050a26" stop-opacity="0"/></radialGradient></defs><rect width="1440" height="810" fill="url(#fmv)"/>`), 0, 0, '글자 뒤만 어둡게');
+  K.t(g, '설 자리를 정해요', 800, 600, 46, 3, WH, 1);
+  let x = 802;
+  for (const q of ['←', '→']) { keyc(g, x, 644, q); x += 46; }
+}
+
 // 44/45/46 score2: 346x98 at 5 frames, widens to the right (516x98) at 10 - never past the 1440
 // reference width, and the ball plate (ballPlate2) keeps its own fixed position directly under it.
 export function scoreboard2(stage, rows, N) {

@@ -19,9 +19,9 @@ import {renderSettings} from './settings.js';
 import * as Sound from './audio.js';
 import * as Nav from './history.js';
 import {drawOpponent} from './cpu-draw.js';
-import {renderPracticeBand, renderResultBand, renderCelebration, renderKeyList, renderPause, renderEnd, renderLaneState} from './match-screens.js';
+import {renderPracticeBand, renderResultBand, renderCelebration, renderKeyList, renderPause, renderEnd, renderLaneState, renderScoreCut} from './match-screens.js';
 import {roomReasons, showClock, showConnection, showClosedRoom, showForfeit, showRematch} from './online-ui.js';
-import {scoreboard2, ballPlate2, pinsPanel2, gauge2} from './aim-hud.js';
+import {scoreboard2, ballPlate2, pinsPanel2, gauge2, renderFirstMove} from './aim-hud.js';
 
 const $ = i => document.getElementById(i), test = location.hash === '#test', reduced = matchMedia('(prefers-reduced-motion:reduce)').matches, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const loading = window.__loading;
@@ -43,7 +43,7 @@ const cut = () => { cp.copy(tp); cl.copy(tl); cam.fov = fov; };
 
 // -- recorded sound (all loading and mixing lives in audio.js)
 const audio = Sound.unlock;
-const click = () => {};
+const click = () => Sound.uiClick();
 
 // -- on-screen text
 // Screens 10/12 (design.js#10/#12): painted on #fxstage, the always-on overlay above the live 3D
@@ -57,6 +57,14 @@ function sayCelebrate(spare, ms) {
   clearTimeout(say.t);
   const token = fxShow(fx => renderCelebration(fx, {spare, ballIndex: me() ? me().bag[me().b] : 4}));
   say.t = setTimeout(() => { if (token === fxToken) closeFx(); }, ms);
+}
+// Screen 34 (screens-10 job 4, S3.2): only on a lead change, before the last frame; 1.6s, any key
+// skips it (see the keydown handler's scoreCutOpen check).
+function showScoreCut(rows, fromTotal) {
+  clearTimeout(say.t);
+  const token = fxShow(fx => renderScoreCut(fx, {rows, fromTotal}));
+  scoreCutOpen = true;
+  say.t = setTimeout(() => { if (token === fxToken) { scoreCutOpen = false; closeFx(); } }, 1600);
 }
 const ARW = 15 * FT; // aim-spot distance (arrows): the line is only ever shown this far before the throw
 const side = v => v > 0 ? '오른쪽' : '왼쪽', pk = p => Math.sign(C(p).rot) * C(p).hand;
@@ -75,6 +83,10 @@ function statHTML(h) {
 // one 1440x810 stage (client/src/ui.js#mountStage), not hand-tuned per-breakpoint CSS. No board
 // number, power box or earlier aim/path is ever shown - see analyse()/finish() for the post-throw
 // stats, which are the real thrown result, not a pre-throw forecast.
+// Screen 35 (screens-10 job 4): two arrow keys shown on the floor until the player moves the
+// standing position once, then never again on this browser.
+const movedOnce = () => { try { return localStorage.getItem('hookline-moved-once') === '1'; } catch { return true; } };
+const markMovedOnce = () => { try { localStorage.setItem('hookline-moved-once', '1'); } catch {} };
 let matchhudStage, gaugeRef;
 const getMatchHud = () => matchhudStage ??= mountStage($('matchhud'));
 function topHudHTML() {
@@ -96,6 +108,7 @@ function hud() {
   pinsPanel2(stage, now.map((v, i) => v ? null : i + 1).filter(Boolean));
   const filled = st.holding ? boxFromHold(st.holdT) + 1 : 0;
   gaugeRef = gauge2(stage, filled, st.holding, e => { e.preventDefault(); if (!strayPress()) startHold(); }, releaseHold, () => { if (st.holding) cancelHold(); });
+  if (m === 'aim' && p.human && !movedOnce()) renderFirstMove(stage);
   const h = st.shot;
   $('stat').innerHTML = h && m === 'clear' && st.tabHeld ? statHTML(h) : '';
   $('tophud').innerHTML = topHudHTML();
@@ -168,37 +181,59 @@ function drawOil() {
 // time; the full text also goes to #floor-aria for screen readers, since the glow-word alone has
 // no equivalent spoken content (the visual is intentionally simplified - GAME.md/UI.md - but the
 // information behind it, same as before, is not supposed to disappear for a reader).
-let floorCanvas, floorTex, floorMesh, floorHideT;
+let floorCanvas, floorTex, floorMesh, floorHideT, floorRevealId = 0;
 const FLOOR_CW = 1400, FLOOR_CH = 380; // fixed size: resizing the backing canvas left stale GPU texture content around the edges
 function floorTextInit() {
   floorCanvas = document.createElement('canvas');
   floorCanvas.width = FLOOR_CW; floorCanvas.height = FLOOR_CH;
   floorTex = new T.CanvasTexture(floorCanvas);
-  floorMesh = new T.Mesh(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({map: floorTex, transparent: true, depthWrite: false}));
+  floorTex.colorSpace = T.SRGBColorSpace; floorTex.anisotropy = 16; // read at a flat angle
+  floorMesh = new T.Mesh(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({map: floorTex, transparent: true, depthWrite: false, toneMapped: false}));
   floorMesh.visible = false; floorMesh.renderOrder = 2; A.S.add(floorMesh);
 }
-function floorText(text, {x = 0, z, height = .55, aria} = {}) {
+function floorText(text, {x = 0, z, height = .55, stretch = 1.5, color = '#ffffff', aria} = {}) {
   if (!floorMesh) floorTextInit();
   clearTimeout(floorHideT);
   const ctx = floorCanvas.getContext('2d');
   ctx.clearRect(0, 0, FLOOR_CW, FLOOR_CH);
   ctx.font = '900 300px "Black Han Sans"'; ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
-  ctx.shadowColor = '#ffffff'; ctx.shadowBlur = 60; ctx.fillStyle = 'rgba(255,255,255,.65)';
-  ctx.fillText(text, FLOOR_CW / 2, FLOOR_CH / 2); // soft wide halo
-  ctx.shadowBlur = 16; ctx.fillStyle = 'rgba(255,255,255,.92)';
-  ctx.fillText(text, FLOOR_CW / 2, FLOOR_CH / 2); ctx.fillText(text, FLOOR_CW / 2, FLOOR_CH / 2); // crisp core, twice to solidify the ink
+  // Pale wood and its glare swallow light letters, so they stand on a dark soft edge, not on a glow.
+  ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(8,12,40,.9)'; ctx.lineWidth = 20; ctx.shadowColor = 'rgba(8,12,40,.7)'; ctx.shadowBlur = 22;
+  ctx.strokeText(text, FLOOR_CW / 2, FLOOR_CH / 2);
+  ctx.shadowBlur = 0; ctx.fillStyle = color;
+  ctx.fillText(text, FLOOR_CW / 2, FLOOR_CH / 2);
   floorTex.needsUpdate = true;
   // mesh keeps the full canvas's aspect so the 300px font maps to a constant world size regardless of text length - the unused margin is transparent
-  floorMesh.scale.set(height * (FLOOR_CW / FLOOR_CH), height, 1);
+  const w = height * (FLOOR_CW / FLOOR_CH), leftX = x - w / 2;
+  floorMesh.material.opacity = 1;
   floorMesh.position.set(x, .015, z);
   floorMesh.visible = true;
   const el = $('floor-aria'); if (el) el.textContent = aria ?? text;
+  Sound.uiWhoosh();
+  // motion/index.html#lane,turn: floor words reveal left to right in 300ms (plain fade if reduced).
+  const rid = ++floorRevealId, t0 = performance.now(), dur = reduced ? 1 : 300;
+  (function step(now) {
+    if (rid !== floorRevealId) return;
+    const k = Math.min(1, (now - t0) / dur);
+    floorMesh.scale.set(w * k, 1, height * stretch);
+    floorMesh.position.set(leftX + w * k / 2, .015, z);
+    if (k < 1) requestAnimationFrame(step);
+  })(t0);
 }
 function hideFloorText(ms) {
   if (!floorMesh) return;
   clearTimeout(floorHideT);
-  if (ms) floorHideT = setTimeout(() => { floorMesh.visible = false; }, ms);
-  else floorMesh.visible = false;
+  // motion/index.html's off(): a plain 260ms fade (1ms if reduced motion is on).
+  const fade = () => {
+    const rid = ++floorRevealId, t0 = performance.now(), dur = reduced ? 1 : 260;
+    (function step(now) {
+      if (rid !== floorRevealId) return;
+      const k = Math.min(1, (now - t0) / dur);
+      floorMesh.material.opacity = 1 - k;
+      if (k < 1) requestAnimationFrame(step); else floorMesh.visible = false;
+    })(t0);
+  };
+  if (ms) floorHideT = setTimeout(fade, ms); else fade();
 }
 // Screen 25 (design2.js#25): the same real oil grid as drawOil(), as an opaque picture for the
 // 2D lane-state panel instead of a translucent 3D overlay - no line, spot or advice, Tab only.
@@ -289,13 +324,18 @@ function analyse(p, L) {
   else if (u > -.03) r.tip = `두껍게 맞음. 다음엔 조금 ${side(s)}으로`;
   else { r.crossed = true; r.tip = `${side(-s)}으로 ${u < -.12 ? '크게 ' : ''}벗어남`; }
 }
+// UI.25 (screens-10 job 4, screen 37): the raw split check, also used by leave()'s own wording.
+function isSplit(stand) {
+  const u = stand.map((q, i) => q ? i : -1).filter(i => i >= 0);
+  if (!u.length || u.includes(0) || u.length < 2) return false;
+  const seen = new Set([u[0]]), go = [u[0]];
+  while (go.length) { const a = go.pop(); for (const b of u) if (!seen.has(b) && Math.hypot(SPOTS[a][0] - SPOTS[b][0], SPOTS[a][1] - SPOTS[b][1]) < .32) { seen.add(b); go.push(b); } }
+  return seen.size < u.length;
+}
 function leave(stand) {
   const u = stand.map((q, i) => q ? i : -1).filter(i => i >= 0); if (!u.length) return '';
   const label = u.length <= 4 ? `${u.map(i => i + 1).join('-')}번 핀` : `${u.length}개 핀`;
-  if (u.includes(0) || u.length < 2) return `${label} 남음`;
-  const seen = new Set([u[0]]), go = [u[0]];
-  while (go.length) { const a = go.pop(); for (const b of u) if (!seen.has(b) && Math.hypot(SPOTS[a][0] - SPOTS[b][0], SPOTS[a][1] - SPOTS[b][1]) < .32) { seen.add(b); go.push(b); } }
-  return seen.size < u.length ? `${label} 스플릿` : `${label} 남음`;
+  return `${label} ${isSplit(stand) ? '스플릿' : '남음'}`;
 }
 function finish(stand) {
   const p = me();
@@ -320,6 +360,8 @@ function finish(stand) {
     const clean = left === 0;
     const fr = frameNowOf(p), f = score([...p.rolls, down], N), done = f[N - 1].s != null;
     const fd = fr < N - 1 ? (p.fresh ? down === 10 : true) : done;
+    // UI.25 (screens-10 job 4, screen 34): who's ahead right now, before this roll counts.
+    const prevLive = PL.length > 1 ? PL.map(liveOf) : null, prevLead = prevLive && prevLive[0] !== prevLive[1] ? (prevLive[0] > prevLive[1] ? 0 : 1) : -1;
     p.rolls.push(down);
     if (fr >= N - 1 && !done) Sound.finalFrame();
     if (clean && p.fresh) {
@@ -329,8 +371,17 @@ function finish(stand) {
       if (n > 1 && st.rec.length > 30) st.rep = 1.9;
       Sound.celebrate(true);
     } else if (clean) { sayCelebrate(true, 2100); st.shot.tip = '스페어 처리'; A.drawLED('스페어'); st.win = .8; Sound.celebrate(false); }
-    else if (!down && st.lane.gutter) { floorText('거터', {z: -(LANE - 1), height: .85, aria: '거터, 옆 홈으로 빠졌어요'}); hideFloorText(1700); }
-    else { floorText(down ? String(down) : '0', {z: -(LANE - 1), height: .85, aria: `${down}핀${p.fresh ? ', ' + leave(stand) : ''}`}); hideFloorText(1700); }
+    else {
+      if (!down && st.lane.gutter) { floorText('거터', {z: -(LANE - .95), height: .42, color: '#ff5a3c', aria: '거터, 옆 홈으로 빠졌어요'}); hideFloorText(1700); }
+      // Screen 37: the split word stands in for the pin count on the first ball of a frame that
+      // leaves one (behaviour/aria unchanged - leave() already said so, just not on the floor).
+      else if (p.fresh && isSplit(stand)) { floorText('스플릿', {z: -(LANE - .95), height: .5, aria: `${down}핀, ${leave(stand)}`}); hideFloorText(1700); }
+      else { floorText(down ? String(down) : '0', {z: -(LANE - .95), height: .5, aria: `${down}핀${p.fresh ? ', ' + leave(stand) : ''}`}); hideFloorText(1700); }
+      if (PL.length > 1 && fr < N - 1) {
+        const live = PL.map(liveOf), lead = live[0] !== live[1] ? (live[0] > live[1] ? 0 : 1) : -1;
+        if (lead >= 0 && lead !== prevLead) showScoreCut(PL.map((q, k) => ({player: q.c, marks: score(q.rolls, N).map(x => x.m.join('') || ''), perFrame: score(q.rolls, N).map(x => x.s), final: live[k], side: k, lead: k === lead})), prevLive[lead]);
+      }
+    }
     const nr = fd || clean; st.next = nr ? RACK() : stand; p.fresh = nr;
     st.after = () => {
       const all = PL.every(q => score(q.rolls, N)[N - 1].s != null);
@@ -347,9 +398,12 @@ function finish(stand) {
 // his approach - 1.2s, never delays input.
 function turnBanner(p) {
   const f = frameNowOf(p) + 1, h = C(p).hand;
-  $('turnwash').style.opacity = 1;
-  floorText(p.name, {x: -h * 2.4, z: 1.2, height: 1.5, aria: `${p.name}, ${f}프레임, ${p.fresh ? '첫' : '두'} 번째 공`});
-  clearTimeout(turnBanner.t); turnBanner.t = setTimeout(() => { $('turnwash').style.opacity = 0; hideFloorText(); }, 1200);
+  // Screen 36 (screens-10 job 4): the deciding moment replaces the name with 승부처 - last frame,
+  // and the live point gap is still within a single throw's realistic swing either way.
+  const clutch = PL.length > 1 && f === game.N && Math.abs(liveOf(PL[0]) - liveOf(PL[1])) <= 15;
+  if (clutch) floorText('승부처', {x: -h * 1.95, z: 1.3, height: .95, stretch: 1.9, color: '#ffc629', aria: `승부처, ${p.name}, ${f}프레임, ${p.fresh ? '첫' : '두'} 번째 공`});
+  else floorText(p.name, {x: -h * 1.95, z: 1.3, height: .95, stretch: 1.9, aria: `${p.name}, ${f}프레임, ${p.fresh ? '첫' : '두'} 번째 공`});
+  clearTimeout(turnBanner.t); turnBanner.t = setTimeout(() => { hideFloorText(); }, 1200);
 }
 function turn(i) { st.cur = i; toAim(); const p = me(); if (PL.length > 1) turnBanner(p); }
 function announcePattern(key) {
@@ -595,7 +649,7 @@ const s2err = msg => { const e = $('s2msg'); if (e) e.textContent = msg; };
 // (screens 10/12/13 - result band, strike/spare, key list) that have to sit over gameplay rather
 // than replace it, the way #stage2 does for menus. fxToken guards against a delayed say()/
 // sayCelebrate() timeout clearing an overlay that showKeys() has since replaced.
-let fxstageEl, fxToken = 0, keysOpen = false;
+let fxstageEl, fxToken = 0, keysOpen = false, scoreCutOpen = false;
 const getFxStage = () => fxstageEl ??= mountStage($('fxstage'));
 function fxShow(render) {
   oilM.visible = false;
@@ -604,7 +658,7 @@ function fxShow(render) {
   $('fxstage').style.display = 'block';
   return token;
 }
-function closeFx() { clearTimeout(say.t); fxToken++; keysOpen = false; oilM.visible = false; if (fxstageEl) { fxstageEl.replaceChildren(); $('fxstage').style.display = 'none'; } }
+function closeFx() { clearTimeout(say.t); fxToken++; keysOpen = false; scoreCutOpen = false; oilM.visible = false; if (fxstageEl) { fxstageEl.replaceChildren(); $('fxstage').style.display = 'none'; } }
 function showKeys() { cancelHold(); st.held_ = 0; clearTimeout(say.t); keysOpen = true; fxShow(fx => renderKeyList(fx, {close: hideKeys, online: game.kind === 'online'})); hideHandles(); }
 function hideKeys() { closeFx(); }
 function saveSetup(key, index) {
@@ -619,7 +673,7 @@ function view() {
   const s = ui.s;
   const st2 = getStage2(); $('stage2').style.display = 'block';
   // Only full-art screens fill the whole window. Player, ball, pause and end show the live 3D scene.
-  $('stage2').style.background = !['title', 'setup', 'online', 'settings'].includes(s) ? '' : 'linear-gradient(#1537b4 50%, #0a1036 50%)';
+  $('stage2').style.background = !['title', 'setup', 'settings'].includes(s) ? '' : 'linear-gradient(#1537b4 50%, #0a1036 50%)';
   if (s === 'settings') {
     renderSettings(st2, {quality: Q, setQuality: q => { auto = false; setQ(q); },
       close: back, logout: () => { if (game.kind === 'online') leaveOnline(); }});
@@ -1070,10 +1124,14 @@ function stage(dt) {
     else { tp.set(-.12, 1.28, 5.7); tl.set(-.12, 1.0, 1.5); fov = 40; }
     A.follow.position.set(1.3, 2.7, 4.4); A.follow.target.position.set(0, 1.15, 1.5);
   }
+  // UI.23: 'online' (login/sign-up/waiting) shows the live hall behind a right-side navy panel
+  // (clear-14's shade rule) - shifted left so the lane stays clear of the form/invite text.
+  else if (s === 'online') { tp.set(-1.6 + Math.sin(t * .12) * .25, 1.2, 4.2); tl.set(-1.6, .75, -10); fov = 32; }
   else { tp.set(Math.sin(t * .12) * 1.1, 1.15 + Math.sin(t * .09) * .2, 3.4); tl.set(0, .5, -10); fov = 34; }
 }
 // -- keyboard: reads key position (event.code), not the character, so it works regardless of 한/영 state
 addEventListener('keydown', e => {
+  if (scoreCutOpen) { if (!e.repeat) closeFx(); return; }
   if (keysOpen) { if (e.code === 'Escape' && !e.repeat) back(); return; }
   if (st.mode === 'menu' && ui.s === 'online') { if (e.code === 'Escape') back(); return; }
   if (st.mode === 'menu' && ui.s === 'settings') { if (e.code === 'Escape') back(); return; }
@@ -1106,7 +1164,7 @@ addEventListener('keydown', e => {
   if (c === 'Space' && !e.repeat && strayPress()) return;
   if (!p.human || st.mode !== 'aim' || inputLocked()) return;
   if (st.holding) return; // ignore any aim/ball change and key repeat while the gauge is filling
-  if (c === 'ArrowLeft' || c === 'ArrowRight') { if (!e.repeat) { st.held_ = c; st.shift = e.shiftKey; st.ht = 0; move(c === 'ArrowRight' ? 1 : -1, e.shiftKey); } return; }
+  if (c === 'ArrowLeft' || c === 'ArrowRight') { if (!e.repeat) { st.held_ = c; st.shift = e.shiftKey; st.ht = 0; move(c === 'ArrowRight' ? 1 : -1, e.shiftKey); if (!movedOnce()) { markMovedOnce(); hud(); } } return; }
   if (e.repeat) return;
   if (c === 'KeyQ') { p.b = (p.b + 1) % 3; A.ball.material = mat(p.bag[p.b]); }
   else if (c === 'Space') { startHold(); return; }
@@ -1257,7 +1315,7 @@ loading?.complete();
 if (test) window.__g = {
   st, tick, draw, R, cam, cut, setQ, hud, A, game, get PL() { return PL; }, get ui() { return ui; }, pick, show, start, enter, launch, view, aimOf,
   opponentDraw: (player, opponent) => renderOpponentDraw(getStage2(), {player, opponent, back}),
-  total: totalOf, model, Net, get onl() { return onl; }, enterOnline, hashOilOf: p => hashOil(p.oil), T,
+  total: totalOf, model, Net, Sound, get onl() { return onl; }, enterOnline, hashOilOf: p => hashOil(p.oil), T,
   say, sayCelebrate, showKeys, hideKeys,
   project, hand: p => C(p).hand, // UI.14: lets tests find the on-screen handle position for a board
   floorText, hideFloorText
