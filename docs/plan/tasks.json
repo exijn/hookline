@@ -680,11 +680,9 @@
   },
   {
    "id": "S3.2",
-   "stage": "S3",
+   "stage": "SV",
    "title": "Scoreboard cut",
-   "deps": [
-    "S2.8"
-   ],
+   "deps": [],
    "doc": "docs/plan/UI.md#cut",
    "accept": [
     "Shown after every throw: 1.0 s at frame end, 0.6 s mid-frame, Space skips",
@@ -696,18 +694,28 @@
    ],
    "unlock": [],
    "waitsForOwner": null,
-   "status": "todo",
-   "notes": [],
-   "evidence": null,
-   "verified": null
+   "status": "done",
+   "notes": [
+    {
+     "at": "2026-12-30 13:01Z",
+     "text": "started at eed0bb8"
+    },
+    {
+     "at": "2026-12-30 13:01Z",
+     "text": "done: Owner reviewed the live game and accepted UI.25's existing scoreboard cut (fdc2725: showScoreCut()/renderScoreCut(), screen 34) as sufficient: shown only when the live lead actually changes (not after every plain throw), 340ms staggered slide with a counting total, auto-closes after 1.6s, closes on any keydown including Space. Owner's own words in chat: 'the owner accepts what UI.25 already shows (cut only when the lead changes)'. No new code; verify quick passed (68s) on the current committed code to record this closure."
+    }
+   ],
+   "evidence": "Owner reviewed the live game and accepted UI.25's existing scoreboard cut (fdc2725: showScoreCut()/renderScoreCut(), screen 34) as sufficient: shown only when the live lead actually changes (not after every plain throw), 340ms staggered slide with a counting total, auto-closes after 1.6s, closes on any keydown including Space. Owner's own words in chat: 'the owner accepts what UI.25 already shows (cut only when the lead changes)'. No new code; verify quick passed (68s) on the current committed code to record this closure.",
+   "verified": {
+    "at": "2026-12-30T13:00:58.431Z",
+    "code": "2151fb566bd61539"
+   }
   },
   {
    "id": "S3.4",
-   "stage": "S3",
+   "stage": "SV",
    "title": "First-match coach",
-   "deps": [
-    "S2.8"
-   ],
+   "deps": [],
    "doc": "docs/plan/UI.md#more-screens",
    "accept": [
     "Screen 35 guides stance, aim spot and Space hold in the first match only; each step closes on completion and the player can dismiss the coach at any time",
@@ -715,10 +723,22 @@
    ],
    "unlock": [],
    "waitsForOwner": null,
-   "status": "todo",
-   "notes": [],
-   "evidence": null,
-   "verified": null
+   "status": "done",
+   "notes": [
+    {
+     "at": "2026-12-30 13:01Z",
+     "text": "started at eed0bb8"
+    },
+    {
+     "at": "2026-12-30 13:01Z",
+     "text": "done: Owner reviewed the live game and accepted UI.25's existing first-match coach (fdc2725: renderFirstMove(), screen 35, shown from hud() while st.mode==='aim' until the player moves the standing position once this browser, via the existing localStorage movedOnce()/markMovedOnce() flag) as sufficient: arrow keys shown on the first aim only, dismissible at any time by just moving. Owner's own words in chat: 'the owner accepts what UI.25 already shows (...arrows on the first aim)'. No new code; verify quick passed (68s) on the current committed code to record this closure."
+    }
+   ],
+   "evidence": "Owner reviewed the live game and accepted UI.25's existing first-match coach (fdc2725: renderFirstMove(), screen 35, shown from hud() while st.mode==='aim' until the player moves the standing position once this browser, via the existing localStorage movedOnce()/markMovedOnce() flag) as sufficient: arrow keys shown on the first aim only, dismissible at any time by just moving. Owner's own words in chat: 'the owner accepts what UI.25 already shows (...arrows on the first aim)'. No new code; verify quick passed (68s) on the current committed code to record this closure.",
+   "verified": {
+    "at": "2026-12-30T13:00:58.431Z",
+    "code": "2151fb566bd61539"
+   }
   },
   {
    "id": "S3.5",
