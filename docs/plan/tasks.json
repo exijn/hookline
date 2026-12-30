@@ -2157,6 +2157,10 @@
     {
      "at": "2026-12-30 05:01Z",
      "text": "done: Rewrote renderEnd() (match-screens.js, screen 15) to the hookline-screens-10 look: shadeLeft headline over the live winning bowler, two full-width score rows (winner on top, larger, scaled for 5 vs 10 frames) replacing the old boxed score panel, 다시 하기 button plus plain text links. Rewrote showForfeit/showRematch (online-ui.js, screens 32/33) the same way: shaded headline for forfeit, calm() background with large side-by-side photos, a ready underline and waiting dots for rematch. Checked visually at 1440x810 via a forced win (15) and a direct online-ui.js import (32/33, since a real online lobby can't be synthesized quickly) - close match to the pictures; a leftover floor-text artifact in the 32/33 captures was my own test session carryover (started a match earlier in the same page), not a code issue. verify quick passed (63s)."
+    },
+    {
+     "at": "2026-12-30 05:07Z",
+     "text": "Deployed via automatic deploy. gh run watch: build 57s + publish 3m22s, both green. healthz ok."
     }
    ],
    "evidence": "Rewrote renderEnd() (match-screens.js, screen 15) to the hookline-screens-10 look: shadeLeft headline over the live winning bowler, two full-width score rows (winner on top, larger, scaled for 5 vs 10 frames) replacing the old boxed score panel, 다시 하기 button plus plain text links. Rewrote showForfeit/showRematch (online-ui.js, screens 32/33) the same way: shaded headline for forfeit, calm() background with large side-by-side photos, a ready underline and waiting dots for rematch. Checked visually at 1440x810 via a forced win (15) and a direct online-ui.js import (32/33, since a real online lobby can't be synthesized quickly) - close match to the pictures; a leftover floor-text artifact in the 32/33 captures was my own test session carryover (started a match earlier in the same page), not a code issue. verify quick passed (63s).",
