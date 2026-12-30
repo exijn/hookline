@@ -768,11 +768,15 @@
    ],
    "unlock": [],
    "waitsForOwner": null,
-   "status": "todo",
+   "status": "doing",
    "notes": [
     {
      "at": "2026-12-30 12:58Z",
      "text": "Owner authorized before SV.2: The owner allows S2.5 to S2.8 before SV.2"
+    },
+    {
+     "at": "2026-12-30 16:47Z",
+     "text": "started at 73f242c"
     }
    ],
    "evidence": null,
