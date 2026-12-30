@@ -2,7 +2,7 @@
 // docs/plan/tasks.json is the only source of truth for progress. docs/STATE.md is generated from it.
 import fs from 'node:fs';
 import path from 'node:path';
-import {ROOT, LOCKS, VERIFY, load, save, git, readJSON, codeHash, lockState, active, ready, onOwner, stageOpen} from './lib.mjs';
+import {ROOT, LOCKS, VERIFY, load, save, git, readJSON, codeHash, lockState, active, ready, onOwner, stageOpen, oilPreview} from './lib.mjs';
 
 const [cmd = 'next', id, ...rest] = process.argv.slice(2), text = rest.join(' ').trim();
 const d = load(), T = d.tasks.find(t => t.id === id), now = () => new Date().toISOString().slice(0, 16).replace('T', ' ') + 'Z';
@@ -36,8 +36,8 @@ else if (cmd === 'start') {
   need(); if (T.status === 'doing') { console.log('already in progress'); process.exit(); }
   if (T.status !== 'todo') die(`${id} is ${T.status}`);
   if (active(d).length) die(`${active(d)[0].id} is in progress. One task at a time: finish or block it first.`);
-  if (!stageOpen(d, T.stage)) die(`an earlier stage still waits for the owner's approval`);
-  const miss = T.deps.filter(x => d.tasks.find(t => t.id === x)?.status !== 'done'); if (miss.length) die(`needs ${miss.join(', ')} first`);
+  if (!stageOpen(d, T.stage) && !oilPreview(T)) die(`an earlier stage still waits for the owner's approval`);
+  const miss = T.deps.filter(x => d.tasks.find(t => t.id === x)?.status !== 'done' && !(oilPreview(T) && x === 'SV.2')); if (miss.length) die(`needs ${miss.join(', ')} first`);
   T.status = 'doing'; T.notes.push({at: now(), text: 'started at ' + git('rev-parse', '--short', 'HEAD')}); commit(); console.log(`started ${id}. Read ${T.doc}`);
 } else if (cmd === 'note') { need(); if (!text) die('empty note'); T.notes.push({at: now(), text}); commit(); console.log('noted'); }
 else if (cmd === 'done') {

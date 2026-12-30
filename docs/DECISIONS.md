@@ -190,3 +190,8 @@ Format: what was decided, why, how to change it later.
 - 바꾸는 방법: 점수판/공 정보판/남은 핀/게이지는 `client/src/aim-hud.js`, 조준선/손잡이는 `client/src/game.js`의 `initHandles`/`drawHandles`와 `client/index.html`의 `#aimhandles` CSS, 선수 사라짐은 `bowlerInPicture`/`person3d`/`tick()`의 카메라 확정 직후 블록, 배경 덮개는 `client/src/match-screens.js`의 `cover`, `client/src/login.js`의 `coverSvg`, 설정 화면은 `client/src/ui.css`의 `.stage svg` 규칙을 보면 됩니다.
 - 버그로 찾아 같이 고친 것: ① 조준 중 카메라 안전 거리(0.8m) 검사가 이전 프레임의 카메라 위치로 계산되어 실제로는 0.74~0.75m까지 가까워지는 경우가 있었습니다 - 카메라 위치가 이번 프레임 값으로 확정된 직후(`tick()`의 `cam.position.set(...)` 바로 뒤)에 한 번 더 검사하도록 고쳤습니다(`tests/camera-clearance.mjs` 11/11 통과, 가장 가까운 거리 약 1.0m). ② 공 정보판의 `action()`이 원래 div를 통째로 버튼으로 바꾸면서 `id="mh-ball"`이 같이 사라져, 둘이서 대결 모드에서 공 정보판이 통째로 빠졌습니다 - 버튼 자체에 `mh-ball` id를 주는 쪽으로 고쳤습니다. ③ 온라인 시계 겹침 계산이 지운 `#sheet`를 그대로 가리켜 조준 중 시계가 뜰 때마다 죽는 문제 - `#mh-score`로 바꿨습니다.
 - `verify full`에서 `tests/online.mjs`(재접속 후 재개)가 20초 타임아웃으로 계속 실패합니다. UI.16이 손대지 않은 `main@308dc12` 그대로에서도 똑같이 재현돼(별도 워크트리로 직접 확인) UI.16이 만든 문제가 아님을 확인했습니다. 그 외 모든 항목은 통과했습니다(camera-clearance 11/11 포함). 건드리지 않고 그대로 두고, 다음에 손볼 사람을 위해 남겨둡니다.
+## 2026-12-30 S2 오일 작업의 브랜치 선행 허용
+
+- 결정: 소유자의 "I allow this work on the branch before SV.2. Never merge it into main and never deploy it" 지시에 따라 `feature/s2-oil`에서만 S2.1~S2.3을 SV.2보다 먼저 진행합니다. `scripts/harness`의 예외도 이 브랜치와 세 작업으로 한정합니다.
+- 이유: 오일·코어 모델을 먼저 완성하되, 소유자의 SV.2 화면 확인과 운영 배포는 별도로 유지하기 위해서입니다.
+- 바꾸는 방법: SV.2 승인 후에는 `oilPreview` 예외를 지우면 원래 단계 순서로 돌아갑니다. 이 브랜치를 `main`에 합치거나 배포하지 않습니다.
