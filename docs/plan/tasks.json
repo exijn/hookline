@@ -995,10 +995,26 @@
     "client/src/scene.js"
    ],
    "waitsForOwner": null,
-   "status": "todo",
-   "notes": [],
-   "evidence": null,
-   "verified": null
+   "status": "done",
+   "notes": [
+    {
+     "at": "2026-12-30 07:57Z",
+     "text": "started at 13900fe"
+    },
+    {
+     "at": "2026-12-30 08:03Z",
+     "text": "The 12 prepared 1024x512 WebP designs (292672 bytes total) now load at runtime on the actual 3D ball material, with the existing finger holes and plain-colour fallback. Captured all 12 at rest and four rolling angles in Downloads/hookline-balls-check.jpg; next: quick verify and finish."
+    },
+    {
+     "at": "2026-12-30 08:04Z",
+     "text": "done: Twelve approved 1024x512 WebP designs were checked in the game's 3D material at rest and four rolling angles in private Downloads/hookline-balls-check.jpg. The 12 files total 292672 bytes and are git-ignored; missing designs keep a plain colour and finger holes. BALL-CREDITS.md lists all 12 source pages. Verify quick passed: build, font coverage, unit tests, golden throws and three-mode scored-throw smoke."
+    }
+   ],
+   "evidence": "Twelve approved 1024x512 WebP designs were checked in the game's 3D material at rest and four rolling angles in private Downloads/hookline-balls-check.jpg. The 12 files total 292672 bytes and are git-ignored; missing designs keep a plain colour and finger holes. BALL-CREDITS.md lists all 12 source pages. Verify quick passed: build, font coverage, unit tests, golden throws and three-mode scored-throw smoke.",
+   "verified": {
+    "at": "2026-12-30T08:04:09.886Z",
+    "code": "e1046f5f203a6691"
+   }
   },
   {
    "id": "S4.6",

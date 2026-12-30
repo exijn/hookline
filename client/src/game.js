@@ -30,7 +30,7 @@ const R = new T.WebGLRenderer({canvas: $('c'), antialias: false, powerPreference
 R.shadowMap.enabled = true; R.shadowMap.type = T.PCFShadowMap; R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.02;
 const cam = new T.PerspectiveCamera(34, 1, .05, 60); cam.layers.enable(1);
 let A, comp, bloom, Q = 1;
-const mats = [], mat = i => mats[i] ??= A.ballMat(BALLS[i].c, BALLS[i].p);
+const mats = [], mat = i => mats[i] ??= A.ballMat(BALLS[i].c, BALLS[i].p, i);
 const RACK = freshRack;
 const st = {mode: 'load', pins: RACK(), slow: 1, shake: 0, acc: 0, stop: 0, t: 0, cur: 0, clock: 0, power: CPU_POWER, holding: false, holdT: 0};
 let game = {kind: 'cpu', N: 5, lv: 0}, PL = [];

@@ -1,6 +1,6 @@
 # Ball image sources
 
-The owner reported permission from Brunswick, Hammer and Storm to use the ball names and designs in this hobby project (2026-12-29; see `docs/plan/ROSTER.md`). These product photographs remain local in git-ignored `client/public/balls/` and are not wired into the game.
+The owner reported permission from Brunswick, Hammer and Storm to use the ball names and designs in this hobby project (2026-12-29; see `docs/plan/ROSTER.md`). These product photographs remain local in git-ignored `client/public/balls/`; the game uses them on the 3D balls and falls back to plain colours when they are absent.
 
 | Prepared file | Ball and colour | Product image page |
 | --- | --- | --- |
