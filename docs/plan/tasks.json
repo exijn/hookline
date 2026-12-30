@@ -2027,6 +2027,42 @@
     "at": "2026-12-30T01:29:03.285Z",
     "code": "5eba6f7764da0719"
    }
+  },
+  {
+   "id": "UI.19",
+   "stage": "UI",
+   "title": "Screens 10 job 2 group 2: player/ball/setup/opponent-draw (02, 03, 04, 18)",
+   "deps": [],
+   "doc": "docs/plan/UI.md#aim",
+   "accept": [
+    "Screen 02 (player select): just the back arrow, name and speed/spin bars over the live 3D bowler, roster filmstrip at the bottom - no stats panel or quote",
+    "Screen 03 (ball select): name and slide/hook bars, the current and other bag balls as small icons top-right, all 10 balls in a row at the bottom",
+    "Screen 04 (match setup): the two-colour VS band (or a single red band for solo), plain text difficulty/frame options with an underline on the selected one",
+    "Screen 18 (opponent draw): the same VS band with the revealed opponent, and the roster filmstrip settling on them - no back button, matching the picture",
+    "Behaviour, keys, routes and accessibility stay as they are - only the look changes"
+   ],
+   "unlock": [],
+   "waitsForOwner": null,
+   "status": "done",
+   "notes": [
+    {
+     "at": "2026-12-30 02:01Z",
+     "text": "started at a4de242"
+    },
+    {
+     "at": "2026-12-30 02:01Z",
+     "text": "Replaced renderPlayer/renderBag/renderSetup/renderOpponentDraw in menus.js with hookline-screens-10's new look: top1() (just the back arrow, optional title) replaces the old full-width head() banner for these screens; vs()/vsSolo() replace the old versus() card pair with the two-colour diagonal band; bars()/meter() replace segs() for the 9-tick stat bars; pstrip() is the shared roster filmstrip (02 interactive, 18 passive reveal, no back button there matching the picture - click-anywhere/Space/Enter already skip it); pickRow() replaces choices() with plain underlined text. Added fade()/slash() to docs/plan/design/parts.js (hookline-screens-10/code/kit3.js's gradient scrim and thin diagonal divider) since multiple remaining groups need them too. Dropped the old side info panel/quote on 02 and the description/bag-list panel on 03 (not in the picture); the current and bag balls now show as small icons top-right on 03. Checked visually at 1440x810 against screens/02,03,04,18.jpg (cpu/duo/solo setup variants and the opponent-draw filmstrip) - close match, live 3D bowler confirmed showing correctly on 02/04/18 (my first test round showed it black because the test harness doesn't auto-run the render loop - fixed by stepping tick()/draw() manually, not a real bug). verify quick passed (63s)."
+    },
+    {
+     "at": "2026-12-30 02:01Z",
+     "text": "done: Screens 02/03/04/18 restyled to match hookline-screens-10's pictures: back arrow only (no step banner), live 3D bowler behind 02 with name/stat bars and roster filmstrip, ball select with top-right bag icons and full ball row on 03, two-colour VS band for setup/opponent-draw (plus a single-band solo variant) on 04/18, plain underlined text options on 04. Behaviour/keys unchanged. verify quick passed (63s)."
+    }
+   ],
+   "evidence": "Screens 02/03/04/18 restyled to match hookline-screens-10's pictures: back arrow only (no step banner), live 3D bowler behind 02 with name/stat bars and roster filmstrip, ball select with top-right bag icons and full ball row on 03, two-colour VS band for setup/opponent-draw (plus a single-band solo variant) on 04/18, plain underlined text options on 04. Behaviour/keys unchanged. verify quick passed (63s).",
+   "verified": {
+    "at": "2026-12-30T02:00:29.526Z",
+    "code": "c3b4979929d23893"
+   }
   }
  ]
 }

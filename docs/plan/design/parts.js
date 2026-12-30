@@ -22,6 +22,11 @@ export function designParts(K) {
   const btn=(p,x,y,w,h,s,c=RED,fs=20,tc=WH,ar)=>{const g=K.g(p,'버튼 '+s,x,y,w,h);para(g,4,6,w,h,16,'050a26',.7,0,0,1,'그림자');para(g,0,0,w,h,16,c);if(c===RED)para(g,12,4,w-24,h*.42,8,WH,.14,0,0,1,'윗면 빛');K.t(g,s,w/2-(ar?10:0),h/2,fs,3,tc,1);if(ar)ic(g,'next',w-46,h/2-11,22,tc,3);return g};
   const head=(F,s,st)=>{K.svg(F,S(1440,84,`<path d="M-1104 0H2544V60H560L536 84H-1104Z" fill="#${NV}" fill-opacity=".9"/><path d="M-1104 82H536L560 58H2544" stroke="#${RED}" stroke-width="4"/>`),0,0,'머리띠');const b=K.g(F,'뒤로',24,18,56,46);para(b,0,0,56,46,12,BLU);ic(b,'back',16,12,22,WH,3);K.t(F,s,104,41,30,3,WH);if(st>=0){['선수','공','경기'].forEach((n,i)=>{para(F,1098+i*104,13,104,34,12,i===st?YEL:BLU,i===st?1:i<st?.9:.35);K.t(F,n,1150+i*104,30,15,1,i===st?NV:WH,1)})}};
   const segs=(p,x,y,v,c=YEL)=>{for(let i=0;i<10;i++)para(p,x+i*22,y,24,14,6,i<v?c:WH,i<v?1:.16,0,0,1,'눈금')};
+  // hookline-screens-10/code/kit3.js: a soft gradient scrim and a thin diagonal divider, used in
+  // place of flat panels on the restyled screens (UI.18+).
+  const gid=(()=>{let n=0;return()=>'kg'+(++n)})();
+  const fade=(p,x,y,w,h,c,o0,o1,dir='h',n='빛')=>{const i=gid(),v={h:'x1="0" y1="0" x2="1" y2="0"',l:'x1="1" y1="0" x2="0" y2="0"',v:'x1="0" y1="0" x2="0" y2="1"',u:'x1="0" y1="1" x2="0" y2="0"'}[dir];K.svg(p,S(w,h,`<defs><linearGradient id="${i}" ${v}><stop stop-color="#${c}" stop-opacity="${o0}"/><stop offset=".55" stop-color="#${c}" stop-opacity="${(o0*.62+o1*.38).toFixed(3)}"/><stop offset="1" stop-color="#${c}" stop-opacity="${o1}"/></linearGradient></defs><rect width="${w}" height="${h}" fill="url(#${i})"/>`),x,y,n)};
+  const slash=(p,x,y,h,o=.28,c=WH,w=2,k=.24)=>K.svg(p,S(h*k+w*2,h,`<path d="M${h*k+w} 0L${w} ${h}" stroke="#${c}" stroke-opacity="${o}" stroke-width="${w}"/>`),x-h*k/2,y,'얇은 선');
   const wood=(y)=>`<path d="M-1104 ${y}H2544V810H-1104Z" fill="#0a1036"/><path d="M560 ${y}H880L1230 810H210Z" fill="#d99a4e"/><path d="M640 ${y}H672L466 810H338ZM768 ${y}H800L1102 810H974Z" fill="#c9873b"/><path d="M544 ${y}H560L210 810H150ZM880 ${y}H896L1290 810H1230Z" fill="#05081f"/>`;
   const art=(F,y=470)=>K.svg(F,S(1440,810,`<g transform="translate(-1104 0)">${stripes(3648,810,.5)}</g>`+wood(y)+`<path d="M-1104 ${y}H2544" stroke="#${NV}" stroke-width="14"/><path d="M-1104 ${y+9}H2544" stroke="#${RED}" stroke-width="5"/>`),0,0,'배경 그림');
   // Remaining-pin rack (docs/plan/design/design.js originally fixed this to a 7-pin demo; the real
@@ -31,5 +36,5 @@ export function designParts(K) {
   // parts.js module needs the same two primitives so consumers never fall back to plain CSS boxes.
   const rect=(p,x,y,w,h,c,o=1,r=0,n='네모')=>K.svg(p,S(w,h,`<rect width="${w}" height="${h}" rx="${r}" ${at(c,o)}/>`),x,y,n);
   const dim=(p,o=.5,n='어둡게')=>K.svg(p,S(1440,810,`<rect width="1440" height="810" ${at('000000',o)}/>`),0,0,n);
-  return {NV, BLU, RED, YEL, WH, GR, S, IC, at, sk, para, cut, pin, burst, stripes, LOGO, ic, BL, GC, ball, PP, photo, btn, head, segs, wood, art, rack, rect, dim};
+  return {NV, BLU, RED, YEL, WH, GR, S, IC, at, sk, para, cut, pin, burst, stripes, LOGO, ic, BL, GC, ball, PP, photo, btn, head, segs, wood, art, rack, rect, dim, fade, slash};
 }

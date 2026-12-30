@@ -45,7 +45,7 @@ export const K = {
       pointerEvents: 'none'});
   }
 };
-const {NV, BLU, RED, YEL, WH, GR, S, para, cut, pin, burst, LOGO, ic, GC, ball, photo, btn, head, segs, art} = designParts(K);
+const {NV, BLU, RED, YEL, WH, GR, S, para, pin, burst, LOGO, ic, ball, PP, photo, btn, head, art, stripes, rect, fade, slash} = designParts(K);
 
 export function action(group, label, invoke, {id, index, pressed, disabled} = {}) {
   const button = document.createElement('button');
@@ -63,12 +63,66 @@ export function action(group, label, invoke, {id, index, pressed, disabled} = {}
   group.replaceWith(button);
   return button;
 }
+// hookline-screens-10 job 2 group 1 (UI.19): top1() replaces the old full-width head() banner on
+// the restyled screens - just the back arrow, and a title only where the picture shows one.
+function top1(stage, back, title) {
+  const b = K.g(stage, '뒤로', 24, 18, 56, 46);
+  para(b, 0, 0, 56, 46, 12, BLU);
+  ic(b, 'back', 16, 12, 22, WH, 3);
+  if (title) K.t(stage, title, 104, 41, 30, 3, WH);
+  return action(b, '뒤로', back, {id: 'hdrBack'});
+}
 export function header(stage, title, step, back) {
   head(stage, title, step);
   action(stage.querySelector('[data-part="뒤로"]'), '뒤로', back, {id: 'hdrBack'});
 }
-function next(stage, advance, disabled) {
-  action(btn(stage, 1222, 700, 186, 62, '다음', RED, 25, WH, 1), '다음', advance, {id: 's2next', disabled});
+// A dark navy wash with the same diagonal stripes as the title screen's own background - these
+// restyled screens don't show the live lane (the vs() bands or the bottom panel cover it).
+const calm = (stage, o = .5) => {
+  K.svg(stage, S(1440, 810, stripes(1440, 810, .5)), 0, 0, '줄무늬');
+  rect(stage, 0, 0, 1440, 810, NV, o, 0, '가라앉힘');
+  fade(stage, 0, 300, 1440, 510, NV, 1, .1, 'u');
+};
+const bars = (stage, x, y, v, n = 9, w = 34) => {
+  for (let i = 0; i < n; i++) para(stage, x + i * (w + 2), y, w, 14, 5, i < v ? YEL : WH, i < v ? 1 : .18, 0, 0, 1, '눈금');
+};
+const meter = score => Math.min(9, Math.max(1, Math.round(score * 9)));
+// The two-colour VS band (setup and opponent-draw screens): a == me, b == opponent or null for "?".
+function vs(stage, a, b) {
+  calm(stage, .62);
+  const y = 150, h = 330;
+  K.svg(stage, S(1440, h, `<path d="M0 0H767L688 ${h}H0Z" fill="#${RED}"/><path d="M767 0H1440V${h}H688Z" fill="#${BLU}"/>`), 0, y, '두 색');
+  photo(stage, a, 300, y, 300, h, 79);
+  if (b != null) photo(stage, b, 840, y, 300, h, 79); else K.t(stage, '?', 990, y + h / 2, 150, 3, WH, 1);
+  K.svg(stage, S(120, h, `<path d="M99 0L20 ${h}" stroke="#${YEL}" stroke-width="6"/>`), 668, y, '가운데 선');
+  K.t(stage, 'VS', 727, y + h / 2, 72, 3, YEL, 1);
+  K.t(stage, PP[a][1], 72, y + h / 2, 48, 3, WH);
+  if (b != null) K.t(stage, PP[b][1], 1368, y + h / 2, 48, 3, WH, 2);
+}
+// The roster filmstrip (player select and opponent draw): cur is enlarged to `big` px, the rest
+// share the remaining width evenly. select is omitted for the passive opponent-draw reveal.
+function pstrip(stage, cur, y, h, W, big, dim, select) {
+  const n = (W - big) / (PEOPLE.length - 1);
+  let x = -14;
+  PEOPLE.forEach((player, i) => {
+    const c = i === cur, w = (c ? big : n) + h * .12 - 4, H = c ? h * 1.22 : h;
+    const g = K.g(stage, player.n, x, y + h - H, w, H);
+    para(g, 0, 0, w, H, H * .12, NV, 1, 0, 0, 1, '바탕');
+    photo(g, i, 0, 0, w, H, H * .12, c ? 1 : dim);
+    if (select) action(g, player.n, () => select(i), {index: i, pressed: c});
+    x += c ? big : n;
+  });
+}
+// The plain-text option row (match setup): bold+underlined when selected, dim otherwise.
+function pickRow(stage, x, y, labels, selected, onChange, fs = 26, gap = 34) {
+  labels.forEach((label, i) => {
+    const w = Math.ceil(label.length * fs * .9), on = i === selected;
+    const item = K.g(stage, label, x, y - fs * .5, w, fs * 1.15);
+    K.t(item, label, w / 2, fs * .42, fs, 3, WH, 1, on ? 1 : .38);
+    if (on) rect(item, 0, fs * .82, w, 5, YEL);
+    action(item, label, () => onChange(i), {pressed: on});
+    x += w + gap;
+  });
 }
 export function renderTitle(stage, current, select, settings) {
   art(stage, 520);
@@ -97,170 +151,64 @@ export function renderTitle(stage, current, select, settings) {
   action(gear, '설정', settings, {id: 's2set'});
 }
 
-function strip(stage) {
-  K.svg(stage, S(1440, 170, `<path d="M-1104 34H200L224 10H1216L1240 34H2544V170H-1104Z" fill="#${NV}" fill-opacity=".95"/><path d="M-1104 34H200L224 10H1216L1240 34H2544" stroke="#${RED}" stroke-width="4"/>`), 0, 640, '아래 판');
-}
-function tag(panel, label, x, width, fill, ink = WH) {
-  para(panel, x, 26, width, 32, 10, fill);
-  K.t(panel, label, x + width / 2, 42, 14, 1, ink, 1);
-}
-const meter = score => Math.min(10, Math.max(1, Math.round(score * 10)));
-
-export function renderPlayer(stage, {current, quote, select, back, advance}) {
+export function renderPlayer(stage, {current, select, back, advance}) {
   const player = PEOPLE[current];
-  header(stage, '선수 선택', 0, back);
-  const panel = K.g(stage, '선수 정보', 48, 150, 400, 400);
-  cut(panel, 0, 0, 400, 400);
-  tag(panel, player.st, 20, 138, RED);
-  tag(panel, player.hand > 0 ? '오른손' : '왼손', 152, 84, BLU);
-  K.t(panel, player.n, 24, 108, 68, 3, WH);
-  K.t(panel, quote, 26, 178, 16, 0, 'dbe2ff');
-  const stats = [['speed', '속도', `${player.v} km/h`, (player.v - 22) / 9],
-    ['spin', '회전', `${player.rpm} rpm`, player.rpm / 560]];
-  stats.forEach(([key, label, value, ratio], index) => {
-    const y = 242 + index * 70;
-    ic(panel, key, 26, y - 10, 20, YEL, 2.6);
-    K.t(panel, label, 54, y, 16, 1, WH);
-    K.t(panel, value, 372, y, 20, 3, YEL, 2);
-    segs(panel, 26, y + 18, meter(ratio));
+  fade(stage, 0, 0, 760, 810, NV, .96, 0);
+  fade(stage, 0, 430, 1440, 380, NV, 1, 0, 'u');
+  top1(stage, back);
+  K.t(stage, player.n, 68, 212, 124, 3, WH);
+  [['속도', (player.v - 22) / 9], ['회전', player.rpm / 560]].forEach(([label, ratio], i) => {
+    K.t(stage, label, 72, 328 + i * 52, 20, 1, GR);
+    bars(stage, 132, 322 + i * 52, meter(ratio));
   });
-  strip(stage);
-  const roster = K.g(stage, '선수 목록', 0, 0, 1440, 810);
-  roster.style.pointerEvents = 'none';
-  let selected;
-  PEOPLE.forEach(({n}, index) => {
-    const active = index === current;
-    const x = 250 + index * 88;
-    const tile = K.g(roster, n, active ? x - 20 : x, active ? 656 : 682, active ? 138 : 98, active ? 138 : 100);
-    photo(tile, index, 0, 0, active ? 138 : 98, active ? 138 : 100, active ? 26 : 18, active ? 1 : .9);
-    if (active) {
-      K.svg(tile, S(142, 142, `<path d="M28 3H139L114 139H3Z" stroke="#${YEL}" stroke-width="6" stroke-linejoin="round"/>`), -2, -2, '고른 표시');
-      para(tile, 14, 106, 104, 28, 8, YEL);
-      K.t(tile, n, 66, 120, 16, 3, NV, 1);
-    }
-    const button = action(tile, n, () => select(index), {index, pressed: active});
-    if (active) selected = button;
-  });
-  // Paint the selected portrait above its neighbours, keeping roster order for Tab.
-  selected.style.zIndex = '1';
-  next(stage, advance);
+  pstrip(stage, current, 650, 160, 1080, 220, .55, select);
+  action(btn(stage, 1130, 700, 250, 72, '다음', RED, 28, WH, 1), '다음', advance, {id: 's2next'});
 }
 
-const tier = b => GC[b.g.split(' ')[0]];
-export function renderBag(stage, {current, chosen, slots, valid, select, back, advance}) {
+export function renderBag(stage, {current, chosen, valid, select, back, advance}) {
   const item = BALLS[current];
-  header(stage, '공 선택', 1, back);
-  const panel = K.g(stage, '공 정보', 48, 170, 380, 360);
-  cut(panel, 0, 0, 380, 360);
-  tag(panel, item.g, 20, 128, tier(item), NV);
-  K.t(panel, item.n, 24, 106, 64, 3, WH);
-  const description = item.n === '캔디팝' ? '곧게 가다가 핀 앞에서\n산뜻하게 꺾입니다.' : item.d.replace(/^(.{18,23}) (.+)$/u, '$1\n$2');
-  K.t(panel, description, 26, 172, 16, 0, 'dbe2ff');
-  const forces = [['오일에서 잡는 힘', (item.muO - .02) / .032, '35c9f5'],
-    ['핀 앞에서 꺾이는 힘', item.muD * item.lat / .31, YEL]];
-  forces.forEach(([label, ratio, color], index) => {
-    const y = 232 + index * 58;
-    K.t(panel, label, 26, y, 15, 1, WH);
-    segs(panel, 26, y + 16, meter(ratio), color);
+  fade(stage, 0, 0, 640, 810, NV, .96, 0);
+  fade(stage, 1010, 0, 430, 810, NV, .05, .9);
+  fade(stage, 0, 470, 1440, 340, NV, 1, 0, 'u');
+  top1(stage, back);
+  K.t(stage, item.n, 68, 212, 124, 3, WH);
+  [['미끄러짐', (item.muO - .02) / .032], ['휘는 힘', item.muD * item.lat / .31]].forEach(([label, ratio], i) => {
+    K.t(stage, label, 72, 328 + i * 52, 20, 1, GR);
+    bars(stage, 162, 322 + i * 52, meter(ratio));
   });
-  const height = 88 + slots * 106;
-  const bag = K.g(stage, '내 가방', 1130, 170, 262, height);
-  cut(bag, 0, 0, 262, height);
-  K.t(bag, '내 가방', 24, 38, 24, 3, WH);
-  K.t(bag, `${chosen.length} / ${slots}`, 236, 38, 18, 3, YEL, 2);
-  const ordered = [...chosen.filter(index => !BALLS[index].hard), ...chosen.filter(index => BALLS[index].hard)];
-  ordered.forEach((index, row) => {
-    const y = 70 + row * 106;
-    para(bag, 16, y, 230, 92, 16, BLU, .55, '3f63e0', 2);
-    ball(bag, index, 34, y + 14, 64);
-    K.t(bag, BALLS[index].n, 112, y + 36, 21, 3, WH);
-    K.t(bag, BALLS[index].hard ? '스페어 처리용' : ['첫 번째 공', '두 번째 공'][row], 110, y + 62, 14, 1, GR);
-  });
-  strip(stage);
+  ball(stage, current, 1262, 150, 110, 1);
+  chosen.filter(i => i !== current).forEach((i, k) => ball(stage, i, 1278, 284 + k * 92, 78));
   BALLS.forEach((entry, index) => {
-    const on = index === current, picked = chosen.includes(index);
-    const tile = K.g(stage, entry.n, 282 + index * 88, 662, 88, 112);
-    ball(tile, index, on ? 0 : 10, on ? 4 : 14, on ? 84 : 64, on);
-    para(tile, 14, on ? 100 : 90, 56, 8, 4, tier(entry));
-    if (picked) {
-      K.svg(tile, S(28, 28, `<circle cx="14" cy="14" r="13" fill="#${YEL}" stroke="#${NV}" stroke-width="2"/><path d="M8 14.5L12.5 19L20 10" stroke="#${NV}" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>`),
-        on ? 62 : 54, on ? 0 : 6, '담음');
-    }
-    action(tile, entry.n, () => select(index), {index, pressed: picked});
+    const on = index === current, x = 70 + index * 102 + (index > current ? 34 : 0), s = on ? 116 : 78;
+    const tile = K.g(stage, entry.n, x, on ? 666 : 684, s, s);
+    ball(tile, index, 0, 0, s, on);
+    action(tile, entry.n, () => select(index), {index, pressed: chosen.includes(index)});
   });
-  next(stage, advance, !valid);
+  action(btn(stage, 1150, 700, 230, 72, '다음', RED, 28, WH, 1), '다음', advance, {id: 's2next', disabled: !valid});
 }
 
-function versus(stage, player, opponent, kind) {
-  const sides = kind === 'solo' ? [[player, 495, RED, '나']] :
-    [[player, 180, RED, '나'], [opponent, 810, BLU, kind === 'cpu' ? 'CPU' : '상대']];
-  sides.forEach(([index, x, color, mark], side) => {
-    const name = index == null ? '랜덤 상대' : PEOPLE[index].n;
-    const card = K.g(stage, '대진 ' + name, x, 124, 450, 320);
-    para(card, 8, 10, 450, 320, 56, '050a26', .7);
-    para(card, 0, 0, 450, 320, 56, color, 1, WH, 5);
-    if (index == null) {
-      para(card, 3, 3, 444, 314, 55, '10298c');
-      K.t(card, '?', 225, 140, 190, 3, YEL, 1);
-    } else photo(card, index, 3, 3, 444, 314, 55);
-    const px = side ? -24 : 170;
-    para(card, px, 226, 290, 76, 18, NV);
-    para(card, px, 226, 72, 76, 18, color);
-    K.t(card, mark, px + 36, 264, 17, 3, WH, 1);
-    K.t(card, name, px + 88, 264, index == null ? 32 : 38, 3, WH);
-  });
-  if (sides.length === 2) {
-    K.svg(stage, S(220, 200, burst(110, 100, 108, 96, 14, .72, NV) + burst(110, 100, 94, 82, 14, .72, YEL)), 610, 186, '폭죽');
-    K.t(stage, 'VS', 720, 286, 58, 3, NV, 1);
-  }
+function vsSolo(stage, player) {
+  calm(stage, .62);
+  const y = 150, h = 330;
+  rect(stage, 0, y, 1440, h, RED);
+  photo(stage, player, 570, y, 300, h, 79);
+  K.t(stage, PP[player][1], 72, y + h / 2, 48, 3, WH);
 }
 
-function settingPanel(stage, x, y, width, height) {
-  const panel = K.g(stage, '설정 판', x, y, width, height);
-  K.svg(panel, S(width, height, `<path d="M30 0H${width}L${width - 30} ${height}H0Z" fill="#${NV}" fill-opacity=".96"/><path d="M30 2H${width}" stroke="#${RED}" stroke-width="5"/>`), 0, 0, '판');
-  return panel;
-}
-function choices(panel, x, width, title, labels, selected, currentRow, change) {
-  const row = K.g(panel, title, x, 40, width, 88);
-  K.t(row, title, 14, 12, 17, 3, YEL);
-  const size = (width + 14 * (labels.length - 1)) / labels.length;
-  labels.forEach((label, index) => {
-    const on = index === selected;
-    const option = K.g(row, label, index * (size - 14), 32, size, 54);
-    para(option, 0, 0, size, 54, 14, on ? WH : BLU, on ? 1 : .5, on ? YEL : '3f63e0', on ? 4 : 2);
-    K.t(option, label, size / 2, 27, 19, 3, on ? NV : WH, 1);
-    const button = action(option, label, () => change(index), {pressed: on});
-    // Match the slanted shared edge so adjacent controls have distinct targets.
-    button.style.clipPath = `polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%)`;
-    if (currentRow && on) button.dataset.keyboardCurrent = '';
-  });
-}
-
-export function renderSetup(stage, {kind, player, opponent, level, frames, current, busy, back, start, change}) {
-  art(stage, 480);
-  header(stage, '경기 설정', 2, back);
-  versus(stage, player, kind === 'cpu' ? null : opponent, kind);
-  const panel = settingPanel(stage, 220, 488, 1000, 172);
-  if (kind === 'cpu') choices(panel, 70, 460, 'CPU 실력', ['쉬움', '보통', '어려움'], level, current === 0, index => change('lv', index));
-  choices(panel, kind === 'cpu' ? 570 : 320, 360, '프레임 수', ['5프레임', '10프레임'], frames === 10 ? 1 : 0,
-    current === (kind === 'cpu' ? 1 : 0), index => change('N', index));
+export function renderSetup(stage, {kind, player, opponent, level, frames, busy, back, start, change}) {
+  if (kind === 'solo') vsSolo(stage, player); else vs(stage, player, kind === 'cpu' ? null : opponent);
+  top1(stage, back);
+  if (kind === 'cpu') pickRow(stage, 72, 620, ['쉬움', '보통', '어려움'], level, index => change('lv', index));
+  slash(stage, 400, 596, 50, .35);
+  pickRow(stage, 440, 620, ['5프레임', '10프레임'], frames === 10 ? 1 : 0, index => change('N', index));
   const label = busy ? '불러오는 중' : '경기 시작';
-  action(btn(stage, 570, 692, 300, 78, label, RED, 32, WH, 1), label, start, {id: 's2start', disabled: busy});
+  action(btn(stage, 1130, 586, 250, 68, label, RED, 28, WH, 1), label, start, {id: 's2start', disabled: busy});
 }
 
-// UI.5 owns the draw. Pass its chosen opponent here to paint screen 18.
-export function renderOpponentDraw(stage, {player, opponent, back}) {
+// UI.5 owns the draw. Pass its chosen opponent here to paint screen 18 - ~1.2s reveal, Space/click
+// skip it (wired by the caller); no back button here, matching the picture (clicking anywhere already skips).
+export function renderOpponentDraw(stage, {player, opponent}) {
   stage.replaceChildren();
-  art(stage, 480);
-  header(stage, '상대 뽑기', 2, back);
-  versus(stage, player, opponent, 'cpu');
-  const panel = settingPanel(stage, 180, 500, 1080, 226);
-  K.t(panel, `오늘의 상대는 ${PEOPLE[opponent].n}!`, 540, 44, 30, 3, YEL, 1);
-  PEOPLE.forEach((entry, index) => {
-    if (index === player) return;
-    const on = index === opponent;
-    const x = 92 + (index > player ? index - 1 : index) * 98;
-    photo(panel, index, x, on ? 80 : 94, on ? 118 : 104, on ? 122 : 104, 18, on ? 1 : .45);
-    if (on) K.svg(panel, S(122, 126, `<path d="M20 3H119L102 123H3Z" stroke="#${YEL}" stroke-width="6" stroke-linejoin="round"/>`), x - 2, 78, '고른 표시');
-  });
+  vs(stage, player, opponent);
+  pstrip(stage, opponent, 590, 120, 1100, 150, .3);
 }
