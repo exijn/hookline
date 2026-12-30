@@ -37,11 +37,11 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .ah-foot{position:absolute;width:6px;height:4px;border-radius:99px;background:#ffb52e;opacity:.55;pointer-events:none}
 .ah-foot-tri{position:absolute;width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-top:9px solid #ffb52e;opacity:.6;transform:translate(-50%,-100%);pointer-events:none}
 /* Turn banner (screen 06, design.js#06) - a slanted red/navy band, not plain text. */
-#turnbanner{left:50%;top:15%;transform:translateX(-50%);display:flex;height:96px;opacity:0;pointer-events:none}
-#turnbanner .num{width:130px;background:#0b1440;clip-path:polygon(0 0,100% 0,calc(100% - 34px) 100%,0 100%);display:grid;place-items:center;font:900 44px/1 'Black Han Sans';color:#ffc629}
-#turnbanner .info{background:var(--red);clip-path:polygon(0 0,430px 0,396px 100%,0 100%);width:430px;display:flex;flex-direction:column;justify-content:center;padding-left:28px;margin-left:-2px}
-#turnbanner .info b{font-size:36px;font-weight:900;color:#fff;font-family:'Black Han Sans'}
-#turnbanner .info span{font-size:15px;color:#fff}
+/* UI.18 (screens-10 job 2): screen 06's player name is a 3D floor word now (game.js#floorText),
+   not HTML - this wash is only the red light behind it, screen-space since it isn't tied to a
+   single world position the way the word itself is. */
+#turnwash{left:0;top:0;width:100%;height:100%;opacity:0;pointer-events:none;background:linear-gradient(90deg,rgba(143,20,16,.92) 0,rgba(143,20,16,.57) 37.4%,rgba(143,20,16,0) 68.1%)}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .menu .hud{visibility:hidden}
 #boot{position:fixed;inset:0;z-index:100;overflow:hidden;display:grid;place-items:center;background:repeating-linear-gradient(118deg,#1537b4 0 46px,#1b45d0 46px 92px,#10298c 92px 138px,#d8382b 138px 151px)}
 #boot[hidden]{display:none}
@@ -60,7 +60,7 @@ body.loading .hud,body.loading-match .hud{visibility:hidden!important}
 #stage2,#online-layer{display:none}
 #online-layer{pointer-events:none}
 #online-layer[data-modal]{pointer-events:auto}
-body:has(#online-layer[data-modal]) :is(#matchhud,#turnbanner,#aimhandles){visibility:hidden}
+body:has(#online-layer[data-modal]) :is(#matchhud,#turnwash,#aimhandles){visibility:hidden}
 .online-shade{position:fixed;inset:0}
 /* #fxstage (UI.4): a second always-mounted stage, above the live 3D scene (later in the DOM than
    #stage2 and #online-layer, so it also sits over an open pause panel or online modal), for the
@@ -78,7 +78,8 @@ body:has(#online-layer[data-modal]) :is(#matchhud,#turnbanner,#aimhandles){visib
 <div class="hud" id="matchhud"></div>
 <div class="hud" id="tophud"></div>
 <div class="hud panel" id="stat"></div>
-<div class="hud" id="turnbanner"><div class="num"></div><div class="info"><b></b><span></span></div></div>
+<div class="hud" id="turnwash"></div>
+<div id="floor-aria" class="sr-only" role="status" aria-live="polite"></div>
 <div id="aimhandles"></div>
 <div id="online-layer"><div class="online-shade"></div></div><div id="stage2"><p id="s2msg"></p></div><div id="fxstage"></div>
 <div id="boot" data-mode="first" role="status" aria-live="polite"><div id="boot-stage">
