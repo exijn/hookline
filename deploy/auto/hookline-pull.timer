@@ -1,0 +1,10 @@
+[Unit]
+Description=Look for a new hookline build every minute
+
+[Timer]
+OnBootSec=2min
+OnUnitInactiveSec=60s
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target

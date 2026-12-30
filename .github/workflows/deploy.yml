@@ -1,0 +1,70 @@
+name: deploy
+
+# Push to main -> quick check -> build -> publish the build as the "live" release.
+# The server fetches it by itself (deploy/auto). No server address, key or secret is stored here.
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['docs/**', '**/*.md', 'handoff/**']
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22, cache: npm}
+      - run: npm ci
+      - name: verify quick (includes the build)
+        env: {CHROME: /usr/bin/google-chrome}
+        run: node scripts/harness/verify.mjs quick
+      - name: package
+        run: |
+          rm -rf dist/audio dist/balls
+          name="hookline-${GITHUB_RUN_NUMBER}.tar.gz"
+          printf '{"commit":"%s","run":%s}\n' "$GITHUB_SHA" "$GITHUB_RUN_NUMBER" > dist/version.json
+          mkdir -p out/release/scripts
+          cp -r dist server shared package.json package-lock.json out/release/
+          cp scripts/account.mjs out/release/scripts/
+          tar -C out -czf "out/$name" release && rm -rf out/release
+          sum="$(sha256sum "out/$name" | cut -d' ' -f1)"
+          printf '{"commit":"%s","run":%s,"file":"%s","sha256":"%s"}\n' "$GITHUB_SHA" "$GITHUB_RUN_NUMBER" "$name" "$sum" > out/live.json
+      - uses: actions/upload-artifact@v4
+        with: {name: release, path: out, retention-days: 3}
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {name: release, path: out}
+      - name: publish (live.json last, so the server never sees half a release)
+        run: |
+          gh release view live >/dev/null 2>&1 || gh release create live --prerelease --title "Live build" --notes "Made by the deploy workflow. The server fetches it from here."
+          gh release upload live out/hookline-*.tar.gz --clobber
+          gh release upload live out/live.json --clobber
+          gh release view live --json assets --jq '.assets[].name' | grep '^hookline-' | sort -t- -k2 -n | head -n -5 | while read -r old; do gh release delete-asset live "$old" --yes; done
+      - name: wait until the site runs this version
+        run: |
+          for i in $(seq 1 80); do
+            got="$(curl -fsS --max-time 10 "https://hookline.exijn.com/version.json?$i" | jq -r .run 2>/dev/null || echo 0)"
+            if [ "${got:-0}" -ge "$GITHUB_RUN_NUMBER" ] 2>/dev/null; then echo "live: run $got"; exit 0; fi
+            sleep 15
+          done
+          echo "::error::Not live after 20 minutes. An online match may be running, or the server refused the version: see journalctl -u hookline-pull"
+          exit 1

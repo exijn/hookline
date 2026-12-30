@@ -1,0 +1,10 @@
+[Unit]
+Description=Fetch the newest hookline build
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+ExecStart=/opt/hookline/auto/pull.sh
+TimeoutStartSec=10min
+Nice=10
