@@ -730,6 +730,10 @@
     {
      "at": "2026-12-30 15:19Z",
      "text": "Exact-angle CPU table now passes a 100/100 fresh-strike unit test; five-game parallel ten-pattern sweep is running. First four complete bowlers: easy 113.5-132.5, normal 147.1-170.0, hard 173.9-211.1 (partial). Tom hard remains below 190. Next: finish sweep, tune by bowler if needed, then 30-game validation."
+    },
+    {
+     "at": "2026-12-30 15:38Z",
+     "text": "Completed 5-game-per-bowler-pattern baseline (50 games per level per pattern, 50 per bowler across patterns): easy 117.0, normal 152.8, hard 185.6 overall. Weak hard bowlers: Tom 173.9, Otto 159.2, Chloe 175.6, Max 165.6, Tyler pending. Trial hard error .15 brought Tom/Otto to 193.1/195.1 but overshoots Chloe; trial normal .65 brought Tom/Otto to 166.1/160.5. Next: finish trials, tune bowler-level error and rerun."
     }
    ],
    "evidence": null,
