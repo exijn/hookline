@@ -185,6 +185,33 @@ export function renderLaneState(stage, {oilUrl, left = false}) {
   });
 }
 
+// -- 24: oil notice (design2.js#24) - the drawn pattern's real name and length class, shown once at
+// match start; "the numbers are samples" (UI.md#more-screens) so the oil graphic is the player's
+// own actual fresh grid (same renderer as screen 25), never an invented picture.
+export function renderOilNotice(stage, {label, lengthClass, oilUrl}) {
+  cover(stage, .35);
+  const g = K.g(stage, '레인 안내', 330, 236, 780, 250);
+  para(g, 10, 12, 780, 250, 60, '050a26', .7);
+  para(g, 0, 0, 780, 250, 60, NV, .97, YEL, 5);
+  para(g, 0, 0, 250, 250, 60, BLU);
+  const img = document.createElement('img');
+  img.setAttribute('aria-hidden', 'true');
+  Object.assign(img.style, {position: 'absolute', left: '83px', top: '31px', width: '90px', height: '188px', pointerEvents: 'none'});
+  img.src = oilUrl;
+  g.append(img);
+  K.svg(g, S(92, 190, '<rect x="1" y="1" width="90" height="188" fill="none" stroke="#ffffff" stroke-width="3"/>'), 82, 30, '테두리');
+  K.t(g, '오늘의 레인', 290, 52, 18, 3, YEL);
+  // Real pattern names vary a lot in length ("Kegel Route 66" to "USBC Women's Open Championships
+  // 2026") - shrink to fit the card instead of running off its edge.
+  K.t(g, label, 286, 102, Math.max(22, Math.min(48, Math.floor(900 / label.length))), 3, WH);
+  K.t(g, '기름 길이', 280, 162, 16, 1, GR);
+  ['짧음', '보통', '긺'].forEach((s, i) => {
+    para(g, 366 + i * 106, 142, 112, 40, 11, i === lengthClass ? YEL : WH, i === lengthClass ? 1 : .13);
+    K.t(g, s, 422 + i * 106, 163, 17, 3, i === lengthClass ? NV : WH, 1, i === lengthClass ? 1 : .6);
+  });
+  K.t(g, '던질 때마다 기름이 조금씩 바뀝니다', 268, 212, 14, 1, GR);
+}
+
 // -- 14: pause (design.js#14) - a striped-header navy panel, 4 slanted buttons.
 export function renderPause(stage, {resume, keys, settings, quit}) {
   calm(stage, .5);

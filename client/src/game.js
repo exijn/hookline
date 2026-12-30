@@ -19,7 +19,7 @@ import {renderSettings} from './settings.js';
 import * as Sound from './audio.js';
 import * as Nav from './history.js';
 import {drawOpponent} from './cpu-draw.js';
-import {renderPracticeBand, renderResultBand, renderCelebration, renderKeyList, renderPause, renderEnd, renderLaneState, renderScoreCut} from './match-screens.js';
+import {renderPracticeBand, renderResultBand, renderCelebration, renderKeyList, renderPause, renderEnd, renderLaneState, renderScoreCut, renderOilNotice} from './match-screens.js';
 import {roomReasons, showClock, showConnection, showClosedRoom, showForfeit, showRematch} from './online-ui.js';
 import {scoreboard2, ballPlate2, pinsPanel2, gauge2, renderFirstMove} from './aim-hud.js';
 
@@ -129,7 +129,7 @@ function drawGauge() {
 // stance/spot/ball are all ignored; Esc, losing focus, opening the key list, or
 // (online) the ball change button all cancel without throwing.
 // While the key list or the lane panel is open, nothing behind it can be aimed, switched or thrown.
-const inputLocked = () => keysOpen || oilM.visible || networkBlocksAim();
+const inputLocked = () => keysOpen || oilM.visible || patternNoticeOpen || networkBlocksAim();
 // Space tapped while the ball rolls or the machine works must not leak into the next throw: it only
 // counts again after a pause of SPACE_REST ms without a tap.
 const SPACE_REST = 600; let strayTap = -Infinity;
@@ -427,9 +427,15 @@ function turnBanner(p) {
   clearTimeout(turnBanner.t); turnBanner.t = setTimeout(() => { hideFloorText(); }, 1200);
 }
 function turn(i) { st.cur = i; toAim(); const p = me(); if (PL.length > 1) turnBanner(p); }
+// UI.12 (screen 24): the real drawn pattern's name and length class, ~2s, Space or a click skips.
 function announcePattern(key) {
-  const p = PATTERNS.find(item => item.key === key);
-  if (p) say('오일 패턴', `${p.label} · ${p.lengthFt}피트`, 3000);
+  const p = PATTERNS.find(item => item.key === key); if (!p) return;
+  const lengthClass = p.lengthFt <= 37 ? 0 : p.lengthFt <= 42 ? 1 : 2;
+  clearTimeout(say.t);
+  const token = fxShow(fx => renderOilNotice(fx, {label: p.label, lengthClass, oilUrl: laneStateDataUrl(PL[0])}));
+  patternNoticeOpen = true;
+  skipPatternNotice = () => { patternNoticeOpen = false; if (token === fxToken) closeFx(); };
+  say.t = setTimeout(skipPatternNotice, 2000);
 }
 function end(w) { st.mode = 'menu'; st.winner = w; show('end'); }
 
@@ -670,7 +676,7 @@ const s2err = msg => { const e = $('s2msg'); if (e) e.textContent = msg; };
 // (screens 10/12/13 - result band, strike/spare, key list) that have to sit over gameplay rather
 // than replace it, the way #stage2 does for menus. fxToken guards against a delayed say()/
 // sayCelebrate() timeout clearing an overlay that showKeys() has since replaced.
-let fxstageEl, fxToken = 0, keysOpen = false, scoreCutOpen = false;
+let fxstageEl, fxToken = 0, keysOpen = false, scoreCutOpen = false, patternNoticeOpen = false, skipPatternNotice = null;
 const getFxStage = () => fxstageEl ??= mountStage($('fxstage'));
 function fxShow(render) {
   oilM.visible = false;
@@ -679,7 +685,7 @@ function fxShow(render) {
   $('fxstage').style.display = 'block';
   return token;
 }
-function closeFx() { clearTimeout(say.t); fxToken++; keysOpen = false; scoreCutOpen = false; oilM.visible = false; if (fxstageEl) { fxstageEl.replaceChildren(); $('fxstage').style.display = 'none'; } }
+function closeFx() { clearTimeout(say.t); fxToken++; keysOpen = false; scoreCutOpen = false; patternNoticeOpen = false; skipPatternNotice = null; oilM.visible = false; if (fxstageEl) { fxstageEl.replaceChildren(); $('fxstage').style.display = 'none'; } }
 function showKeys() { cancelHold(); st.held_ = 0; clearTimeout(say.t); keysOpen = true; fxShow(fx => renderKeyList(fx, {close: hideKeys, online: game.kind === 'online'})); hideHandles(); }
 function hideKeys() { closeFx(); }
 function saveSetup(key, index) {
@@ -1176,6 +1182,7 @@ function stage(dt) {
 }
 // -- keyboard: reads key position (event.code), not the character, so it works regardless of 한/영 state
 addEventListener('keydown', e => {
+  if (patternNoticeOpen) { if (e.code === 'Space' && !e.repeat) { e.preventDefault(); skipPatternNotice?.(); } return; }
   if (scoreCutOpen) { if (!e.repeat) closeFx(); return; }
   if (keysOpen) { if (e.code === 'Escape' && !e.repeat) back(); return; }
   if (st.mode === 'menu' && ui.s === 'online') { if (e.code === 'Escape') back(); return; }
@@ -1333,6 +1340,8 @@ function drawHandles(p) {
   const triPt = project(p.standX ?? h * (20 - a.board) * BOARD, .01, standZ); place(tri, triPt);
 }
 addEventListener('keyup', e => { if (e.code === st.held_) st.held_ = 0; if (e.code === 'Space') releaseHold(); if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') st.shiftHeld = false; if (e.code === 'Tab') { st.tabHeld = false; hideLaneState(); if (st.mode === 'clear') hud(); } });
+// UI.12 (screen 24): a click anywhere skips the oil notice, same as Space.
+addEventListener('pointerdown', () => { if (patternNoticeOpen) skipPatternNotice?.(); });
 addEventListener('blur', () => { st.held_ = 0; if (st.holding) cancelHold(); });
 // Safety net: any mouse-up that isn't on the throw button itself cancels a hold (releasing outside
 // the button must never throw - UI.md#match).

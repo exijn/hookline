@@ -1828,8 +1828,22 @@
    ],
    "unlock": [],
    "waitsForOwner": null,
-   "status": "todo",
-   "notes": []
+   "status": "done",
+   "notes": [
+    {
+     "at": "2026-12-30 10:34Z",
+     "text": "started at f09aa07"
+    },
+    {
+     "at": "2026-12-30 11:32Z",
+     "text": "done: renderOilNotice (match-screens.js) shows the real drawn pattern's name and length class for 2000ms via announcePattern(), replacing the old generic 3s say() placeholder; Space or a click (patternNoticeOpen gate + skipPatternNotice) dismisses it early, blocking aim input meanwhile same as scoreCutOpen already does. Oil graphic reuses the real laneStateDataUrl renderer (screen 25), never an invented picture. Captured docs/shots/ui12/ui12-1440x810.jpg showing the real pattern name, oil grid and highlighted length class matching design2.js#24/screens-more.jpg; a forced longest-name pattern (USBC Women's Open Championships 2026, 37 chars) confirmed the new length-based font scaling keeps it inside the card after an initial overflow bug was caught and fixed. verify quick passed (64s): build, unit, golden (100 throws unchanged, no physics touched), smoke all PASS - smoke.mjs/browser.mjs/online.mjs/ui3.mjs updated to dismiss the new notice (Space) before their first throw."
+    }
+   ],
+   "evidence": "renderOilNotice (match-screens.js) shows the real drawn pattern's name and length class for 2000ms via announcePattern(), replacing the old generic 3s say() placeholder; Space or a click (patternNoticeOpen gate + skipPatternNotice) dismisses it early, blocking aim input meanwhile same as scoreCutOpen already does. Oil graphic reuses the real laneStateDataUrl renderer (screen 25), never an invented picture. Captured docs/shots/ui12/ui12-1440x810.jpg showing the real pattern name, oil grid and highlighted length class matching design2.js#24/screens-more.jpg; a forced longest-name pattern (USBC Women's Open Championships 2026, 37 chars) confirmed the new length-based font scaling keeps it inside the card after an initial overflow bug was caught and fixed. verify quick passed (64s): build, unit, golden (100 throws unchanged, no physics touched), smoke all PASS - smoke.mjs/browser.mjs/online.mjs/ui3.mjs updated to dismiss the new notice (Space) before their first throw.",
+   "verified": {
+    "at": "2026-12-30T11:32:08.379Z",
+    "code": "6ee0a8b6679024f5"
+   }
   },
   {
    "id": "UI.13",

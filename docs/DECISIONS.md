@@ -225,3 +225,9 @@ Format: what was decided, why, how to change it later.
 - 무엇: UI.12(기름 안내), S3.7(각자 레인에 서기), S5.1(승부처 한 줄)을 SV 단계로 옮기고 S2.8/S4.7 의존을 없앴습니다. 셋 다 SV.2의 새 의존으로 추가해 SV.2보다 먼저 끝나게 했습니다. S2 단계의 S2.5-S2.8(가방, 공 패널 포함)은 Codex가 그대로 진행합니다 - shared/, 가방 화면, 공 패널은 손대지 않습니다.
 - 이유: 소유자가 "보이는 것부터, 시스템은 나중"이라는 지시를 UI.12/S3.7/S5.1까지 넓혔습니다.
 - 바꾸는 방법: 되돌리려면 세 작업의 stage를 원래 단계로, deps를 S2.8/S4.7로, SV.2의 deps에서 세 id를 빼면 됩니다.
+
+## 2026-12-30 UI.12 — Oil notice (screen 24)
+
+- 무엇: 경기 시작 시 실제로 뽑힌 오일 패턴 이름과 길이 구간(37ft 이하 짧음, 38-42 보통, 43 이상 긺)을 약 2초간 보여주고 Space나 클릭으로 건너뜁니다. 왼쪽 그림은 design2.js의 장식용 오일 그림 대신 화면 25(레인 상태)와 같은 실제 오일 그리드 렌더러를 재사용했습니다(이제 막 뽑힌 새 패턴이라 양 선수가 같음). 배경 어둡기는 `calm()`(일시정지 등에서 쓰는 줄무늬+완전 차단) 대신 `cover()`(옅은 단색, screen 21/25에 이미 쓰임)로 바꿨습니다 - design2.js의 `K.shade(F,'all',.35)`가 승인된 그림에서 레인이 옅게 비치는 모습과 더 가깝습니다. 패턴 이름 길이가 12자(PBA Shark 48)부터 37자(USBC Women's Open Championships 2026)까지 크게 달라 글자 크기를 폭에 맞춰 줄였습니다(900/글자수, 22~48px).
+- 이유: UI.12 완료 조건과 UI.md#more-screens의 "24 oil notice ... never show an invented name"을 그대로 따랐습니다. calm()을 쓰지 않은 것과 글자 크기 조정은 실제로 화면을 찍어보고 레인이 안 보이고 긴 이름이 카드 밖으로 넘치는 걸 발견해 고쳤습니다.
+- 바꾸는 방법: `client/src/match-screens.js`의 `renderOilNotice`, 연결은 `client/src/game.js`의 `announcePattern`/`patternNoticeOpen`/`skipPatternNotice`를 보면 됩니다. 테스트에서 Space로 건너뛰는 법은 각 테스트 파일의 `dismissMatchNotice`를 참고하세요.

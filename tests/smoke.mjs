@@ -29,6 +29,12 @@ try {
     await page.locator('#s2start').click();
     await page.waitForFunction(() => window.__g.st.mode === 'aim');
     await page.waitForTimeout(300);
+    // UI.12: the oil notice at match start blocks aim/throw input until Space, a click, or its own
+    // ~2s timer dismisses it.
+    if (await page.evaluate(() => document.querySelector('#fxstage').style.display === 'block')) {
+      await page.keyboard.press('Space');
+      await page.waitForFunction(() => document.querySelector('#fxstage').style.display === 'none');
+    }
     // No menu may cover the match: what the player clicks at the throw button must be the throw button.
     const top = await page.evaluate(() => {
       const r = document.querySelector('#throwBtn').getBoundingClientRect();
