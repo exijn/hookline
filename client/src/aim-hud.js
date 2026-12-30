@@ -108,7 +108,7 @@ export function ballPlate2(stage, aIdx, bIdx, onSwitch) {
   ball(g, aIdx, 34, 10, 84, 1);
   const longName = BL[aIdx][0].length > 8;
   const name = K.t(g, BL[aIdx][0], 130, longName ? 31 : 38, longName ? 17 : 27, 3, WH);
-  Object.assign(name.style, {width: '112px', whiteSpace: longName ? 'normal' : 'nowrap', lineHeight: '20px', maxHeight: longName ? '40px' : '34px', overflow: 'hidden'});
+  Object.assign(name.style, {width: '112px', textAlign: 'left', whiteSpace: longName ? 'normal' : 'nowrap', lineHeight: '20px', maxHeight: longName ? '40px' : '34px', overflow: 'hidden'});
   K.t(g, BL[aIdx][1], 128, 68, 14, 1, GR);
   K.svg(g, S(2, 70, '<path d="M1 0V70" stroke="#ffffff" stroke-opacity=".2" stroke-width="2"/>'), 246, 19, '선');
   ball(g, bIdx, 257, 10, 46);

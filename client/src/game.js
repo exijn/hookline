@@ -748,7 +748,7 @@ const s2err = msg => { const e = $('s2msg'); if (e) e.textContent = msg; };
 let fxstageEl, fxToken = 0, keysOpen = false, scoreCutOpen = false, patternNoticeOpen = false, skipPatternNotice = null;
 const getFxStage = () => fxstageEl ??= mountStage($('fxstage'));
 function fxShow(render) {
-  oilM.visible = false;
+  oilM.visible = false; patternNoticeOpen = false; skipPatternNotice = null; // whatever opens next replaces the oil notice
   const token = ++fxToken, fx = getFxStage(); fx.replaceChildren();
   render(fx);
   $('fxstage').style.display = 'block';
@@ -805,6 +805,7 @@ function view() {
     renderChallenge(st2, {current: ui.i, back, busy, start});
   } else if (s === 'records') {
     renderRecords(st2, {back, records: Progress.loadRecords(), challenge: Progress.loadChallenge()});
+    want(pick[0]);
   } else if (s === 'char') {
     renderPlayer(st2, {current: ui.i, back, advance: enter,
       select: index => { ui.i = index; audio(); view(); }});
@@ -848,7 +849,7 @@ async function warmBowlers(first = 0) {
   }
 }
 const ring = (a, b) => Math.min(Math.abs(a - b), PEOPLE.length - Math.abs(a - b));
-function want(i, alt) { const id = i + (alt ? 'b' : ''), was = parseInt(want.id ?? i); want.dir = i === was ? 1 : Math.sign(i - was) * (Math.abs(i - was) > PEOPLE.length / 2 ? -1 : 1); want.id = id; if (ui.s !== 'char') { show3d = null; slide = null; } getModel(i, alt).then(m => { if (want.id === id && ui.s === 'char') placeBowler(m); warmBowlers(i); }, () => { if (want.id === id) s2err('이 캐릭터 모형을 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 다시 골라 주세요.'); }); }
+function want(i, alt) { const id = i + (alt ? 'b' : ''), was = parseInt(want.id ?? i); want.dir = i === was ? 1 : Math.sign(i - was) * (Math.abs(i - was) > PEOPLE.length / 2 ? -1 : 1); want.id = id; if (ui.s !== 'char' && ui.s !== 'records') { show3d = null; slide = null; } getModel(i, alt).then(m => { if (want.id === id && (ui.s === 'char' || ui.s === 'records')) placeBowler(m); warmBowlers(i); }, () => { if (want.id === id) s2err('이 캐릭터 모형을 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 다시 골라 주세요.'); }); }
 function toggle() { const i = ui.i, k = ui.sel.indexOf(i); if (k < 0) { if (ui.sel.length >= BAG_SLOTS) ui.sel.shift(); ui.sel.push(i); } }
 function change(d) {
   const key = rows()[ui.i][1];
@@ -1253,10 +1254,10 @@ async function onNetResync(m) {
 let shown = null;
 function stage(dt) {
   const s = ui.s, t = st.clock; A.aim.visible = false; if (s === 'pause') return;
-  const m = s === 'char' ? show3d : s === 'end' ? PL[st.winner].m : null; if (shown && shown !== m && shown !== slide?.out) shown.G.visible = false; if (s !== 'end') PL.forEach(p => p.m.G.visible = false); else PL.forEach(p => { if (p.m !== m) p.m.G.visible = false; }); shown = m; A.ball.visible = A.blob.visible = false;
+  const m = s === 'char' || s === 'records' ? show3d : s === 'end' ? PL[st.winner].m : null; if (shown && shown !== m && shown !== slide?.out) shown.G.visible = false; if (s !== 'end') PL.forEach(p => p.m.G.visible = false); else PL.forEach(p => { if (p.m !== m) p.m.G.visible = false; }); shown = m; A.ball.visible = A.blob.visible = false;
   if (s === 'bag') { A.ball.visible = true; A.ball.material = mat(ui.i); A.ball.position.set(.0, 1.12, 3.0); A.ball.rotation.set(.5, t * .7, 0); tp.set(.0, 1.2, 3.95); tl.set(.0, 1.12, 0); fov = 34; A.follow.position.set(1.2, 2.4, 4.2); A.follow.target.position.copy(A.ball.position); }
   else if (m) {
-    m.G.visible = true; m.G.position.set(s === 'end' ? .55 : -.12, 0, 1.5); m.G.rotation.y = s === 'end' ? -.2 : Math.sin((t - (m.turn0 ?? 0)) * .45) * .55; const bl = s === 'char'; pose(m.R, 0, {idle: 1, t, ball: bl, win: s === 'end' ? 1 : 0, yaw: bl ? -m.G.rotation.y * .55 : 0});
+    m.G.visible = true; m.G.position.set(s === 'end' ? .55 : s === 'records' ? .75 : -.12, 0, 1.5); m.G.rotation.y = s === 'end' ? -.2 : Math.sin((t - (m.turn0 ?? 0)) * .45) * .55; const bl = s === 'char' || s === 'records'; pose(m.R, 0, {idle: 1, t, ball: bl, win: s === 'end' ? 1 : 0, yaw: bl ? -m.G.rotation.y * .55 : 0});
     if (bl && slide) {
       slide.t += dt; const u = Math.min(1, slide.t / SLIDE_S), e = 1 - (1 - u) ** 3, far = 3.4 * slide.dir;
       m.G.position.x += far * (1 - e); slide.out.G.position.x = -.12 - far * e; slide.out.G.visible = u < 1;
@@ -1276,7 +1277,7 @@ function stage(dt) {
 }
 // -- keyboard: reads key position (event.code), not the character, so it works regardless of 한/영 state
 addEventListener('keydown', e => {
-  if (patternNoticeOpen) { if (e.code === 'Space' && !e.repeat) { e.preventDefault(); skipPatternNotice?.(); } return; }
+  if (patternNoticeOpen) { if (['Space', 'Escape'].includes(e.code) && !e.repeat) { e.preventDefault(); skipPatternNotice?.(); } return; }
   if (scoreCutOpen) { if (!e.repeat) closeFx(); return; }
   if (keysOpen) { if (e.code === 'Escape' && !e.repeat) back(); return; }
   if (st.mode === 'menu' && ui.s === 'online') { if (e.code === 'Escape') back(); return; }
