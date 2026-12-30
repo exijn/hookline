@@ -2056,6 +2056,10 @@
     {
      "at": "2026-12-30 02:01Z",
      "text": "done: Screens 02/03/04/18 restyled to match hookline-screens-10's pictures: back arrow only (no step banner), live 3D bowler behind 02 with name/stat bars and roster filmstrip, ball select with top-right bag icons and full ball row on 03, two-colour VS band for setup/opponent-draw (plus a single-band solo variant) on 04/18, plain underlined text options on 04. Behaviour/keys unchanged. verify quick passed (63s)."
+    },
+    {
+     "at": "2026-12-30 02:07Z",
+     "text": "Deployed via automatic deploy (push a4de242..d35d7bc). gh run watch: build 1m24s + publish 2m51s, both green. healthz ok, rooms:0."
     }
    ],
    "evidence": "Screens 02/03/04/18 restyled to match hookline-screens-10's pictures: back arrow only (no step banner), live 3D bowler behind 02 with name/stat bars and roster filmstrip, ball select with top-right bag icons and full ball row on 03, two-colour VS band for setup/opponent-draw (plus a single-band solo variant) on 04/18, plain underlined text options on 04. Behaviour/keys unchanged. verify quick passed (63s).",
