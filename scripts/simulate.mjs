@@ -5,7 +5,7 @@
 import {ready, LaneBall, Deck, LANE} from '../shared/physics.js';
 import {newOil, wear, PATTERNS} from '../shared/oil.js';
 import {PEOPLE, BALLS, LEVEL} from '../shared/data.js';
-import {bestBag, par, cpuThink, frameAdvance, freshRack, total, CPU_AIM_ERROR_DEG} from '../shared/rules.js';
+import {bestBag, par, cpuThink, frameAdvance, freshRack, total} from '../shared/rules.js';
 import {makeRng} from '../shared/rng.js';
 
 await ready;
@@ -18,7 +18,7 @@ function playGame(charIdx, level, rng, pattern, N = 10) {
   let fresh = true;
   let pins = freshRack();
   for (;;) {
-    const gen = cpuThink({charIdx, bag, fresh, pins, oil, level, rng});
+    const gen = cpuThink({charIdx, bag, fresh, pins, oil, level, rng, aimError: process.env.CPU_ERR == null ? undefined : Number(process.env.CPU_ERR)});
     let r = gen.next();
     while (!r.done) r = gen.next();
     const aim = r.value;
@@ -50,10 +50,9 @@ function playGame(charIdx, level, rng, pattern, N = 10) {
 }
 
 const GAMES = +(process.argv[2] || 30);
-const CHARS = process.argv[3] === 'all' ? PEOPLE.map((_, i) => i) : [PEOPLE.findIndex(c => c.id === (process.argv[3] || 'james'))];
+const CHARS = process.argv[3] === 'all' ? PEOPLE.map((_, i) => i) : (process.argv[3] || 'james').split(',').map(id => PEOPLE.findIndex(c => c.id === id));
 const PATTERN = process.argv[4] || 'mainstreet';
 const LEVELS = process.argv[5] == null ? [0, 1, 2] : [Number(process.argv[5])];
-if (process.env.CPU_ERR != null) for (const level of LEVELS) CPU_AIM_ERROR_DEG[level] = Number(process.env.CPU_ERR);
 if (CHARS.some(i => i < 0) || !PATTERNS.some(p => p.key === PATTERN) || LEVELS.some(level => ![0, 1, 2].includes(level))) throw Error('usage: node scripts/simulate.mjs [games] [bowler|all] [pattern] [level]');
 const t0 = Date.now();
 for (const CHAR of CHARS) for (const level of LEVELS) {

@@ -133,9 +133,9 @@ export function bestBag(charIdx) {
 // CPU shot planner: same physics every player uses, searched ahead to pick a line.
 // level: 0 (easy) .. 2 (hard) controls search breadth and how accurately the aim is executed.
 // Returns {board, ang, ballSlot} where 0 is the strike ball and 1 the straighter spare ball.
-export function* cpuThink({charIdx, bag, fresh, pins, oil, level, rng}) {
+export function* cpuThink({charIdx, bag, fresh, pins, oil, level, rng, aimError}) {
   const c = PEOPLE[charIdx];
-  const errDeg = CPU_AIM_ERROR_DEG[level] ?? CPU_AIM_ERROR_DEG[0];
+  const errDeg = aimError ?? CPU_AIM_ERROR_DEG[level] ?? CPU_AIM_ERROR_DEG[0];
   if (fresh) {
     const line = CPU_LINES[oil?.patternKey]?.[charIdx];
     const [slot, b, a, x] = line || [0, ...lineFor(charIdx, bag[0])];
