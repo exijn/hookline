@@ -47,7 +47,7 @@ export function record(screen) {
 }
 export function back() {
   const old = entry();
-  if (hooks?.matchContext() && !old?.index) { hooks.matchBack(); return true; }
+  if (hooks?.matchContext()) { hooks.matchBack(); return true; }
   if (old?.index || hooks?.currentScreen() === 'title') { save(); history.back(); return true; }
   return false;
 }

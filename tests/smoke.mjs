@@ -44,6 +44,11 @@ try {
     // Pause and come back by button and by Esc: the match must be free again both times.
     for (const back of ['button', 'Escape']) {
       await page.evaluate(() => { for (let i = 0; i < 4000 && !(window.__g.st.mode === 'aim' && window.__g.PL[window.__g.st.cur].human); i++) window.__g.tick(1 / 60); });
+      // Back first closes a visible match overlay; the next Back pauses.
+      if (await page.locator('#fxstage').evaluate(el => el.style.display === 'block')) {
+        await page.keyboard.press('Escape');
+        await page.waitForFunction(() => document.querySelector('#fxstage').style.display === 'none');
+      }
       await page.keyboard.press('Escape');
       await page.waitForFunction(() => window.__g.st.mode === 'menu');
       if (back === 'button') await page.getByRole('button', {name: '계속하기'}).click(); else await page.keyboard.press('Escape');

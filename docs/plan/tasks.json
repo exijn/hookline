@@ -1840,6 +1840,10 @@
     {
      "at": "2026-12-30 00:08Z",
      "text": "History navigation implementation and dedicated Chrome test pass, including Alt+Left, three rapid Backs, Forward, reload and match pause. Next: quick verify, finish, rebase and deploy."
+    },
+    {
+     "at": "2026-12-30 00:21Z",
+     "text": "Fixed match Back after resume: stale pause screen no longer absorbs Escape; smoke now closes overlays before pausing. CPU, two-player and solo smoke pass. Next: quick verify and integrate."
     }
    ],
    "evidence": null,
