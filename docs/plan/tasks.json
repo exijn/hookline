@@ -1028,6 +1028,10 @@
     {
      "at": "2026-12-30 09:19Z",
      "text": "Merged the latest main additions (PEOPLE.19, S5.2 and S3.5); resolved the online result and split-celebration code together. Verify quick passed in 68 seconds after this merge. Next: push feature and main, then watch deploy."
+    },
+    {
+     "at": "2026-12-30 09:29Z",
+     "text": "Deployed game commit dd18e19 through deploy run 52720020858 (green); live version run 19 and healthz ok with 0 rooms. All 12 private WebP URLs returned 200 and all 12 loaded as 3D ball materials in the live browser with 0 page errors. Damapan returned 200 before and after; Shuttle DNS was unresolved both before and after this deploy."
     }
    ],
    "evidence": "Twelve approved 1024x512 WebP designs were checked in the game's 3D material at rest and four rolling angles in private Downloads/hookline-balls-check.jpg. The 12 files total 292672 bytes and are git-ignored; missing designs keep a plain colour and finger holes. BALL-CREDITS.md lists all 12 source pages. Verify quick passed: build, font coverage, unit tests, golden throws and three-mode scored-throw smoke.",
