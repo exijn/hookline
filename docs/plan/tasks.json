@@ -1831,7 +1831,7 @@
    ],
    "unlock": [],
    "waitsForOwner": null,
-   "status": "doing",
+   "status": "done",
    "notes": [
     {
      "at": "2026-12-29 23:55Z",
@@ -1844,10 +1844,17 @@
     {
      "at": "2026-12-30 00:21Z",
      "text": "Fixed match Back after resume: stale pause screen no longer absorbs Escape; smoke now closes overlays before pausing. CPU, two-player and solo smoke pass. Next: quick verify and integrate."
+    },
+    {
+     "at": "2026-12-30 00:23Z",
+     "text": "done: Chrome history test: title to setup made 3 same-URL entries; 3 Back and 3 Forward, Alt+Left, Escape and reload passed. Match Back paused and resumed twice; CPU/two-player/solo smoke scored one throw each and passed pause/resume. verify quick passed 8 checks in 55 s; /r/CODE path unchanged."
     }
    ],
-   "evidence": null,
-   "verified": null
+   "evidence": "Chrome history test: title to setup made 3 same-URL entries; 3 Back and 3 Forward, Alt+Left, Escape and reload passed. Match Back paused and resumed twice; CPU/two-player/solo smoke scored one throw each and passed pause/resume. verify quick passed 8 checks in 55 s; /r/CODE path unchanged.",
+   "verified": {
+    "at": "2026-12-30T00:22:53.537Z",
+    "code": "dc8d8f5420fc4fe6"
+   }
   },
   {
    "id": "FIX.8C",
