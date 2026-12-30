@@ -21,15 +21,15 @@ const SLIDE_END = .985;
 // One body language per bowler. Angles are degrees; ball offsets and finish reach are metres.
 // The approach adjustments taper to zero at u=1, preserving the exact release point and timing.
 const BODY = {
-  tom:    {s:{ballY:-.05,ballX:0,lean:5,yaw:0,side:0,feet:.09}, a:{top:0,late:-3,yaw:0,side:0,cup:0,turn:0}, f:{angle:3,across:0,turn:1,length:.68,lean:0,yaw:0,side:0,wrist:0}},
-  james:  {s:{ballY:.03,ballX:0,lean:10,yaw:0,side:0,feet:.11}, a:{top:2,late:0,yaw:0,side:0,cup:5,turn:0}, f:{angle:-7,across:.025,turn:-6,length:.78,lean:2,yaw:0,side:0,wrist:0}},
+  tom:    {s:{ballY:-.05,ballX:0,lean:5,yaw:0,side:0,feet:.09}, a:{top:0,late:-3,yaw:0,side:0,cup:0,turn:0}, f:{angle:-70,across:-.08,turn:1,length:.55,lean:0,yaw:0,side:0,wrist:0}},
+  james:  {s:{ballY:.03,ballX:0,lean:10,yaw:0,side:0,feet:.11}, a:{top:2,late:0,yaw:0,side:0,cup:5,turn:0}, f:{angle:-40,across:0,turn:-6,length:.73,lean:2,yaw:0,side:0,wrist:0}},
   victor: {s:{ballY:.13,ballX:.03,lean:12,yaw:-8,side:2,feet:.12}, a:{top:5,late:5,yaw:25,side:4,cup:12,turn:15}, f:{angle:16,across:-.09,turn:10,length:.82,lean:4,yaw:12,side:4,wrist:8}},
-  emma:   {s:{ballY:.11,ballX:.02,lean:12,yaw:-4,side:2,feet:.10}, a:{top:3,late:1,yaw:15,side:5,cup:10,turn:12}, f:{angle:8,across:.095,turn:13,length:.72,lean:0,yaw:8,side:5,wrist:14}},
-  grace:  {s:{ballY:.04,ballX:.12,lean:8,yaw:7,side:3,feet:.12}, a:{top:-1,late:-3,yaw:-8,side:2,cup:4,turn:-26}, f:{angle:6,across:-.14,turn:-28,length:.69,lean:0,yaw:-12,side:7,wrist:-18}},
-  otto:   {s:{ballY:-.12,ballX:-.02,lean:2,yaw:0,side:0,feet:.07}, a:{top:-5,late:-8,yaw:3,side:0,cup:2,turn:35}, f:{angle:-23,across:.055,turn:35,length:.62,lean:-8,yaw:0,side:0,wrist:25}},
+  emma:   {s:{ballY:.11,ballX:.02,lean:12,yaw:-4,side:2,feet:.10}, a:{top:3,late:1,yaw:15,side:5,cup:10,turn:12}, f:{angle:-30,across:.095,turn:13,length:.68,lean:0,yaw:8,side:5,wrist:14}},
+  grace:  {s:{ballY:.04,ballX:.12,lean:8,yaw:7,side:3,feet:.12}, a:{top:-1,late:-3,yaw:-8,side:2,cup:4,turn:-26}, f:{angle:-35,across:-.18,turn:-28,length:.68,lean:0,yaw:-12,side:7,wrist:-18}},
+  otto:   {s:{ballY:-.12,ballX:-.02,lean:2,yaw:0,side:0,feet:.07}, a:{top:-5,late:-8,yaw:3,side:0,cup:2,turn:35}, f:{angle:-130,across:-.16,turn:35,length:.50,lean:-8,yaw:0,side:0,wrist:25}},
   ryan:   {s:{ballY:-.09,ballX:.06,lean:25,yaw:-15,side:9,feet:.14}, a:{top:16,late:25,yaw:28,side:16,cup:22,turn:20,support:.84}, f:{angle:20,across:.105,turn:15,length:.82,lean:7,yaw:18,side:12,wrist:8}},
-  chloe:  {s:{ballY:-.02,ballX:-.04,lean:20,yaw:-20,side:12,feet:.13}, a:{top:13,late:20,yaw:33,side:22,cup:18,turn:27,support:.88}, f:{angle:15,across:.17,turn:21,length:.76,lean:4,yaw:25,side:18,wrist:18}},
-  max:    {s:{ballY:.23,ballX:.05,lean:12,yaw:-10,side:2,feet:.12}, a:{top:7,late:5,yaw:40,side:8,cup:30,turn:30}, f:{angle:25,across:.17,turn:26,length:.83,lean:-15,yaw:20,side:5,wrist:20}},
+  chloe:  {s:{ballY:-.02,ballX:-.04,lean:20,yaw:-20,side:12,feet:.13}, a:{top:13,late:20,yaw:33,side:22,cup:18,turn:27,support:.88}, f:{angle:10,across:.17,turn:21,length:.76,lean:4,yaw:25,side:18,wrist:18}},
+  max:    {s:{ballY:.23,ballX:.05,lean:12,yaw:-10,side:2,feet:.12}, a:{top:7,late:5,yaw:40,side:8,cup:30,turn:30}, f:{angle:30,across:.17,turn:26,length:.83,lean:-15,yaw:20,side:5,wrist:20}},
   tyler:  {s:{ballY:.09,ballX:.02,lean:12,yaw:-5,side:3,feet:.11}, a:{top:6,late:9,yaw:18,side:6,cup:42,turn:20}, f:{angle:10,across:.04,turn:8,length:.78,lean:-4,yaw:9,side:4,wrist:27}}
 };
 const footprint = (R,s) => s === (R.c.hand > 0 ? 'R' : 'L') ? 'throw' : 'slide';

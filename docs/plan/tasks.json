@@ -1887,6 +1887,10 @@
     {
      "at": "2026-12-30 00:53Z",
      "text": "BODY table now drives ten stances, approaches and finishes. motion-check at 120 fps passes all ten: four/five step contacts, no collision proxy frames, grip <=0.70 cm, unchanged release/T. Next: real-camera aim overview and four-pose strips, inspect and verify quick."
+    },
+    {
+     "at": "2026-12-30 00:59Z",
+     "text": "Real aiming-camera overview and ten four-pose side strips captured in docs/shots/fix8c. Inspected stance and finish differences; adjusted low/high finishes. Extra 120 fps finish sweep to u=1.4 found zero arm/body intersections for all ten; motion-check --check passes. Next: quick verify, finish and push main for automatic deploy."
     }
    ],
    "evidence": null,
