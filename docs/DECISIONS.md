@@ -2,6 +2,11 @@
 
 Format: what was decided, why, how to change it later.
 
+## 2026-12-31 — S6.2 노트북 측정과 오류 기록
+- 결정: 소유자가 S6.2를 S5.6보다 먼저 허용해 `feature/s6-laptop`에서 시작했습니다. 오류는 서버에서 정해진 유형과 코드 위치만 남기고, 버전은 빌드 해시로 제한합니다. 로그는 64KiB로 자르고 분당 30건으로 제한합니다.
+- 이유: 오류 원문과 스택의 이름, 주소, 계정 정보가 로그에 남을 수 있기 때문입니다. 저장된 낮음 화질은 첫 렌더 대상을 만들기 전에 적용해 불필요한 재할당을 줄입니다. 장면 파일은 S6.2의 잠금 해제 대상이 아니므로 수정하지 않습니다.
+- 변경 방법: `server/client-errors.js`의 크기와 분류, `client/src/error-report.js`의 전송, `client/src/game.js`의 초기 화질 순서를 조정한 뒤 실제 노트북에서 다시 측정합니다.
+
 ## 2026-12-31 — 야간 작업: S5.3/4/5, S2.6/7/8, S6.1을 각 배포 게이트 전에 허용
 - 결정: 소유자가 채팅에서 "S5.3, S5.4, S5.5, S2.6, S2.7, S2.8 and S6.1 now, before SV.2, S3.6, S4.7 and S5.6"를 허용함. `scripts/harness/lib.mjs`의 `ready`/`start` 검사를 `GATE_DEPS`(SV.2, S3.6, S4.7, S5.6) 집합으로 일반화하고, `task.mjs authorize-early`를 임의의 작업 목록과 브랜치를 받도록 일반화함. S5.3/S5.4/S5.5는 `feature/s5-challenges`에서, S6.1은 `feature/s6-later`에서 각 작업이 `earlyBranch`로 기록되어 해당 브랜치에 있을 때만 시작 가능.
 - 이유: 소유자가 아침까지 자리를 비우며 이 7개 작업을 깨어있는 동안 승인 대기 없이 진행하라고 지시함.

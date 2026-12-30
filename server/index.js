@@ -13,6 +13,7 @@ import {newOil, drawPattern} from '../shared/oil.js';
 import {makeRng} from '../shared/rng.js';
 import {freshRack, PROTOCOL, CPU_POWER} from '../shared/rules.js';
 import {createAccounts, clientIp} from './accounts.js';
+import {handleClientError} from './client-errors.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const DIST = path.resolve(here, '..', 'dist');
@@ -25,6 +26,7 @@ async function serveStatic(req, res) {
   try {
     const url = new URL(req.url, 'http://x');
     if (url.pathname === '/healthz') { res.writeHead(200, {'content-type': 'application/json'}); res.end(JSON.stringify({ok: true, rooms: roomCount()})); return; }
+    if (url.pathname === '/api/client-error') { handleClientError(req, res); return; }
     if (await accounts.handle(req, res, url.pathname)) return;
     let p;
     try { p = decodeURIComponent(url.pathname); } catch { res.writeHead(400); res.end('bad url'); return; }

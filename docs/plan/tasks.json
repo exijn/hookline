@@ -1539,6 +1539,10 @@
     {
      "at": "2026-12-30 22:49Z",
      "text": "started at 1ead1f2"
+    },
+    {
+     "at": "2026-12-30 23:04Z",
+     "text": "Measured Intel Arc at 1440x810: focused baseline normal 60.0 fps / 6761 ms boot, low 59.8 fps / 5745 ms boot; cold first frame has up to 4.9 s shader work. Error endpoint and privacy/bounds test pass. Testing renderer precompile without visual change; full verify remains."
     }
    ],
    "evidence": null,

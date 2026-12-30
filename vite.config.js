@@ -5,6 +5,7 @@ import {fileURLToPath} from 'node:url';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig({
+  define: {__HOOKLINE_VERSION__: JSON.stringify(process.env.GITHUB_SHA?.slice(0, 12) || 'dev')},
   root: 'client',
   publicDir: 'public',
   build: {

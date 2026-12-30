@@ -1,4 +1,5 @@
 import * as T from 'three';
+import './error-report.js';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -1450,8 +1451,12 @@ function draw() { A.reflect(cam); comp.render(); }
 function loop(t) { requestAnimationFrame(loop); const dt = Math.min(.05, (t - lastT) / 1000 || .016); if (auto && lastT && t - lastT < 500 && !document.hidden) { fr.push(t - lastT); if (fr.length > 90) { fr.sort((a, b) => a - b); if (fr[45] > 24 && Q > 0) setQ(Q - 1); fr = []; } } lastT = t; tick(dt); draw(); }
 await ready; loading?.progress(70); A = build(R); loading?.progress(95); A.ball.material = mat(7); guideInit(); ownLaneInit(); resetPins();
 { const rt = new T.WebGLRenderTarget(8, 8, {type: T.HalfFloatType, samples: 4}); comp = new EffectComposer(R, rt); comp.addPass(new RenderPass(A.S, cam)); bloom = new UnrealBloomPass(new T.Vector2(512, 256), .26, .5, 1.15); comp.addPass(bloom); comp.addPass(new OutputPass()); }
+// Apply a saved quality before allocating the first full-size render targets.
+try { const saved = localStorage.getItem('hookline-quality'), savedQ = Number(saved); if (saved !== null && Number.isInteger(savedQ) && savedQ >= 0 && savedQ <= 2) {
+  auto = false; Q = savedQ; bloom.enabled = Q > 0;
+  if (Q === 0) { comp.renderTarget1.samples = comp.renderTarget2.samples = 2; comp.renderTarget1.dispose(); comp.renderTarget2.dispose(); }
+} } catch {}
 size(); addEventListener('resize', size);
-try { const saved = localStorage.getItem('hookline-quality'), savedQ = Number(saved); if (saved !== null && Number.isInteger(savedQ) && savedQ >= 0 && savedQ <= 2) { auto = false; setQ(savedQ); } } catch {}
 addEventListener('resize', () => {
   if (!overlayKey.startsWith('clock:')) return;
   overlayKey = '';
