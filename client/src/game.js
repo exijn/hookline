@@ -756,7 +756,7 @@ function fxShow(render) {
   return token;
 }
 function closeFx() { clearTimeout(say.t); fxToken++; keysOpen = false; scoreCutOpen = false; patternNoticeOpen = false; skipPatternNotice = null; oilM.visible = false; if (fxstageEl) { fxstageEl.replaceChildren(); $('fxstage').style.display = 'none'; } }
-function showKeys() { cancelHold(); st.held_ = 0; clearTimeout(say.t); keysOpen = true; fxShow(fx => renderKeyList(fx, {close: hideKeys, online: game.kind === 'online'})); hideHandles(); }
+function showKeys() { cancelHold(); st.held_ = 0; closeFx(); keysOpen = true; fxShow(fx => renderKeyList(fx, {close: hideKeys, online: game.kind === 'online'})); hideHandles(); }
 function hideKeys() { closeFx(); }
 function saveSetup(key, index) {
   if (key === 'lv') game.lv = index;
@@ -1279,7 +1279,7 @@ function stage(dt) {
 addEventListener('keydown', e => {
   if (patternNoticeOpen) { if (e.code === 'Space' && !e.repeat) { e.preventDefault(); skipPatternNotice?.(); } return; }
   if (scoreCutOpen) { if (!e.repeat) closeFx(); return; }
-  if (keysOpen) { if (e.code === 'Escape' && !e.repeat) back(); return; }
+  if (keysOpen) { if (e.code === 'Escape' && !e.repeat) hideKeys(); return; }
   if (st.mode === 'menu' && ui.s === 'online') { if (e.code === 'Escape') back(); return; }
   if (st.mode === 'menu' && ui.s === 'settings') { if (e.code === 'Escape') back(); return; }
   const c = e.code;

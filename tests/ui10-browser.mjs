@@ -67,6 +67,9 @@ try {
   }
   await a.waitForFunction(() => __g.st.mode === 'aim' && __g.onl.clock);
   await b.waitForFunction(() => __g.st.mode === 'aim' && __g.onl.clock);
+  for (const page of [a, b]) {
+    if (await page.locator('#fxstage').evaluate(el => el.style.display === 'block')) await page.keyboard.press('Space');
+  }
   await a.keyboard.press('ArrowRight');
   if (shotDir) {
     const actualDeadline = await a.evaluate(() => {
@@ -82,7 +85,7 @@ try {
     await a.evaluate(deadline => { __g.onl.clock.deadline = deadline; }, actualDeadline);
   }
   await a.keyboard.down('Space');
-  assert.equal(await a.evaluate(() => __g.st.holding), true);
+  assert.equal(await a.evaluate(() => __g.st.holding), true, JSON.stringify(await a.evaluate(() => ({mode: __g.st.mode, cur: __g.st.cur, you: __g.onl.you, clock: __g.onl.clock, now: performance.now()}))));
   await a.waitForFunction(() => Math.ceil((__g.onl.clock?.deadline - performance.now()) / 1000) <= 5);
   await a.evaluate(() => __g.tick(.016));
   await a.getByText('곧 자동으로 던집니다').waitFor();

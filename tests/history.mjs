@@ -19,7 +19,7 @@ if (s.step !== 3 || s.url !== url) throw Error('Forward menu entries wrong: ' + 
 for (const name of ['bag', 'char', 'title']) { await page.goBack(); await screen(name); }
 for (const name of ['char', 'bag', 'setup']) { await page.goForward(); await screen(name); }
 await page.reload(); await screen('setup');
-await page.keyboard.press('Alt+ArrowLeft'); await page.waitForTimeout(500); console.log('ALT', await state()); await screen('bag');
+await page.keyboard.press('Alt+ArrowLeft'); await screen('bag');
 await page.reload(); await screen('bag');
 await page.keyboard.press('Escape'); await screen('char');
 await page.reload(); await screen('char');
@@ -28,8 +28,8 @@ await page.goForward(); await screen('setup');
 await page.keyboard.press('Enter');
 await page.waitForFunction(() => __g.st.mode === 'aim', null, {timeout: 30000});
 if ((await state()).step !== 4) throw Error('Match entry missing');
-// S2 shows the oil-pattern notice at match start; dismiss it before checking match Back.
-if (await page.locator('#fxstage').evaluate(el => el.style.display === 'block')) await page.keyboard.press('Escape');
+// The oil-pattern notice consumes Space; dismiss it before checking match Back.
+if (await page.locator('#fxstage').evaluate(el => el.style.display === 'block')) await page.keyboard.press('Space');
 await page.goBack(); await screen('pause');
 await page.goBack(); await page.waitForFunction(() => __g.st.mode === 'aim');
 await page.keyboard.press('Escape'); await screen('pause');
