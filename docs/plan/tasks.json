@@ -751,11 +751,9 @@
   },
   {
    "id": "S3.7",
-   "stage": "S3",
+   "stage": "SV",
    "title": "Players stand on their own lanes",
-   "deps": [
-    "S2.8"
-   ],
+   "deps": [],
    "doc": "docs/plan/UI.md#own-lanes",
    "accept": [
     "In two-player and online matches, two separate lanes are visible, each showing its own player's oil wear",
@@ -976,7 +974,10 @@
     "S4.4",
     "UI.8",
     "S3.5",
-    "S5.2"
+    "S5.2",
+    "UI.12",
+    "S3.7",
+    "S5.1"
    ],
    "doc": "docs/plan/STAGES.md#sv",
    "accept": [
@@ -1144,11 +1145,9 @@
   },
   {
    "id": "S5.1",
-   "stage": "S5",
+   "stage": "SV",
    "title": "Deciding moments",
-   "deps": [
-    "S4.7"
-   ],
+   "deps": [],
    "doc": "docs/plan/MODES.md#moments",
    "accept": [
     "In the last two frames one line says what is needed, computed from real scoring and covered by unit tests",
