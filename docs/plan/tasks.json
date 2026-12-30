@@ -781,6 +781,10 @@
     {
      "at": "2026-12-30 16:48Z",
      "text": "Merged latest origin/main S5.3-S5.5 changes; kept the generic early-authorization command and S2.6 two-ball alignment command. Next: resolve generated STATE.md, verify full, deploy."
+    },
+    {
+     "at": "2026-12-30 22:48Z",
+     "text": "Owner redirected work to S6.2 before S2 deploy. Merge origin/main is saved at 8adbd1f; full verify after merge failed browser history (Back/Forward bag step timeout) and UI.4 (Escape closes key list) with S5 screen changes; S2.8 remains open and nothing was pushed to main. Resume after those failures are resolved and full verify passes."
     }
    ],
    "evidence": null,
