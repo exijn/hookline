@@ -1,5 +1,6 @@
 import {designParts} from '../../docs/plan/design/parts.js';
 import {PEOPLE, BALLS} from '../../shared/data.js';
+import * as Sound from './audio.js';
 
 function place(parent, tag, x, y, width, height) {
   const item = document.createElement(tag);
@@ -110,19 +111,60 @@ function vs(stage, a, b) {
   K.t(stage, PP[a][1], 72, y + h / 2, 48, 3, WH);
   if (b != null) K.t(stage, PP[b][1], 1368, y + h / 2, 48, 3, WH, 2);
 }
+// motion/index.html#pick: next-bowler nav - 46px slide + fade (180ms) on the name, 14px rise
+// (180ms) on the newly-current thumbnail; plain reduced-motion fallback via slideIn/riseIn below.
+const motionOk = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+function slideIn(el, dx) {
+  if (!motionOk || !el) return;
+  const base = el.style.transform;
+  el.animate([{transform: `${base} translateX(${dx}px)`, opacity: 0}, {transform: base, opacity: 1}], {duration: 180, easing: 'cubic-bezier(.2,.8,.2,1)'});
+}
+function riseIn(el) {
+  if (!motionOk || !el) return;
+  const base = el.style.transform;
+  el.animate([{transform: `${base} translateY(14px)`}, {transform: base}], {duration: 180, easing: 'cubic-bezier(.2,.8,.2,1)'});
+}
+// motion/index.html#pick nx(): the 다음 button wipes to the next screen with a thin red/yellow
+// diagonal line (380ms, whoosh) instead of the old screen just vanishing. The new screen paints
+// immediately underneath (advance() runs at once); the wipe only peels the snapshot of the old one
+// away, left to right, so input on the new screen is never delayed by the animation.
+function nextButton(stage, x, y, w, h, label, advance, extraProps) {
+  const run = () => {
+    if (!motionOk) { advance(); return; }
+    const old = stage.cloneNode(true);
+    old.style.pointerEvents = 'none'; // keep the clone's own width/height/transform (same .stage class) - just disable it
+    old.removeAttribute('id'); old.querySelectorAll('[id]').forEach(el => el.removeAttribute('id')); // a decoration only - no duplicate ids while the new screen is live underneath
+    const edge = document.createElement('div');
+    edge.style.cssText = 'position:absolute;top:-10%;bottom:-10%;width:18px;transform:skewX(-12deg);background:linear-gradient(90deg,#e8352b,#ffc629)';
+    old.appendChild(edge);
+    stage.parentElement.appendChild(old);
+    Sound.uiWhoosh();
+    advance();
+    const t0 = performance.now(), dur = 380;
+    (function step(now) {
+      const k = Math.min(1, (now - t0) / dur), e = 1 - (1 - k) ** 2, pct = e * 100;
+      old.style.clipPath = `inset(0 0 0 ${pct}%)`;
+      edge.style.left = `calc(${pct}% - 9px)`;
+      if (k < 1) requestAnimationFrame(step); else old.remove();
+    })(t0);
+  };
+  return action(btn(stage, x, y, w, h, label, RED, 28, WH, 1), label, run, extraProps);
+}
 // The roster filmstrip (player select and opponent draw): cur is enlarged to `big` px, the rest
 // share the remaining width evenly. select is omitted for the passive opponent-draw reveal.
 function pstrip(stage, cur, y, h, W, big, dim, select) {
   const n = (W - big) / (PEOPLE.length - 1);
-  let x = 0;
+  let x = 0, currentTile;
   PEOPLE.forEach((player, i) => {
     const c = i === cur, w = (c ? big : n) + h * .12 - 4, H = c ? h * 1.22 : h;
     const g = K.g(stage, player.n, x, y + h - H, w, H);
     para(g, 0, 0, w, H, H * .12, NV, 1, 0, 0, 1, '바탕');
     photo(g, i, 0, 0, w, H, H * .12, c ? 1 : dim);
-    if (select) action(g, player.n, () => select(i), {index: i, pressed: c});
+    const tile = select ? action(g, player.n, () => select(i), {index: i, pressed: c}) : g;
+    if (c) currentTile = tile;
     x += c ? big : n;
   });
+  riseIn(currentTile);
 }
 // The plain-text option row (match setup): bold+underlined when selected, dim otherwise.
 function pickRow(stage, x, y, labels, selected, onChange, fs = 26, gap = 34) {
@@ -162,18 +204,22 @@ export function renderTitle(stage, current, select, settings) {
   action(gear, '설정', settings, {id: 's2set'});
 }
 
+let lastPlayerIndex = null;
 export function renderPlayer(stage, {current, select, back, advance}) {
   const player = PEOPLE[current];
   shadeLeft(stage, 560, .72);
   shadeUp(stage, 600, .85, 0);
   top1(stage, back);
+  const dir = lastPlayerIndex == null ? 0 : Math.sign(current - lastPlayerIndex) || 1;
+  lastPlayerIndex = current;
   K.t(stage, player.n, 68, 212, 124, 3, WH);
+  if (dir) slideIn(stage.lastElementChild, dir * 46);
   [['속도', (player.v - 22) / 9], ['회전', player.rpm / 560]].forEach(([label, ratio], i) => {
     K.t(stage, label, 72, 328 + i * 52, 20, 1, GR);
     bars(stage, 132, 322 + i * 52, meter(ratio));
   });
   pstrip(stage, current, 650, 160, 1080, 220, .55, select);
-  action(btn(stage, 1130, 700, 250, 72, '다음', RED, 28, WH, 1), '다음', advance, {id: 's2next'});
+  nextButton(stage, 1130, 700, 250, 72, '다음', advance, {id: 's2next'});
 }
 
 export function renderBag(stage, {current, chosen, valid, select, back, advance}) {
@@ -194,7 +240,7 @@ export function renderBag(stage, {current, chosen, valid, select, back, advance}
     ball(tile, index, 0, 0, s, on);
     action(tile, entry.n, () => select(index), {index, pressed: chosen.includes(index)});
   });
-  action(btn(stage, 1150, 700, 230, 72, '다음', RED, 28, WH, 1), '다음', advance, {id: 's2next', disabled: !valid});
+  nextButton(stage, 1150, 700, 230, 72, '다음', advance, {id: 's2next', disabled: !valid});
 }
 
 function vsSolo(stage, player) {

@@ -42,7 +42,7 @@ const cut = () => { cp.copy(tp); cl.copy(tl); cam.fov = fov; };
 
 // -- recorded sound (all loading and mixing lives in audio.js)
 const audio = Sound.unlock;
-const click = () => {};
+const click = () => Sound.uiClick();
 
 // -- on-screen text
 // Screens 10/12 (design.js#10/#12): painted on #fxstage, the always-on overlay above the live 3D
@@ -165,7 +165,7 @@ function drawOil() {
 // time; the full text also goes to #floor-aria for screen readers, since the glow-word alone has
 // no equivalent spoken content (the visual is intentionally simplified - GAME.md/UI.md - but the
 // information behind it, same as before, is not supposed to disappear for a reader).
-let floorCanvas, floorTex, floorMesh, floorHideT;
+let floorCanvas, floorTex, floorMesh, floorHideT, floorRevealId = 0;
 const FLOOR_CW = 1400, FLOOR_CH = 380; // fixed size: resizing the backing canvas left stale GPU texture content around the edges
 function floorTextInit() {
   floorCanvas = document.createElement('canvas');
@@ -188,16 +188,36 @@ function floorText(text, {x = 0, z, height = .55, stretch = 1.5, color = '#fffff
   ctx.fillText(text, FLOOR_CW / 2, FLOOR_CH / 2);
   floorTex.needsUpdate = true;
   // mesh keeps the full canvas's aspect so the 300px font maps to a constant world size regardless of text length - the unused margin is transparent
-  floorMesh.scale.set(height * (FLOOR_CW / FLOOR_CH), 1, height * stretch);
+  const w = height * (FLOOR_CW / FLOOR_CH), leftX = x - w / 2;
+  floorMesh.material.opacity = 1;
   floorMesh.position.set(x, .015, z);
   floorMesh.visible = true;
   const el = $('floor-aria'); if (el) el.textContent = aria ?? text;
+  Sound.uiWhoosh();
+  // motion/index.html#lane,turn: floor words reveal left to right in 300ms (plain fade if reduced).
+  const rid = ++floorRevealId, t0 = performance.now(), dur = reduced ? 1 : 300;
+  (function step(now) {
+    if (rid !== floorRevealId) return;
+    const k = Math.min(1, (now - t0) / dur);
+    floorMesh.scale.set(w * k, 1, height * stretch);
+    floorMesh.position.set(leftX + w * k / 2, .015, z);
+    if (k < 1) requestAnimationFrame(step);
+  })(t0);
 }
 function hideFloorText(ms) {
   if (!floorMesh) return;
   clearTimeout(floorHideT);
-  if (ms) floorHideT = setTimeout(() => { floorMesh.visible = false; }, ms);
-  else floorMesh.visible = false;
+  // motion/index.html's off(): a plain 260ms fade (1ms if reduced motion is on).
+  const fade = () => {
+    const rid = ++floorRevealId, t0 = performance.now(), dur = reduced ? 1 : 260;
+    (function step(now) {
+      if (rid !== floorRevealId) return;
+      const k = Math.min(1, (now - t0) / dur);
+      floorMesh.material.opacity = 1 - k;
+      if (k < 1) requestAnimationFrame(step); else floorMesh.visible = false;
+    })(t0);
+  };
+  if (ms) floorHideT = setTimeout(fade, ms); else fade();
 }
 // Screen 25 (design2.js#25): the same real oil grid as drawOil(), as an opaque picture for the
 // 2D lane-state panel instead of a translucent 3D overlay - no line, spot or advice, Tab only.

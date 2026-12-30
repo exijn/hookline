@@ -2204,6 +2204,38 @@
     "at": "2026-12-30T06:48:23.351Z",
     "code": "09f4c746fcc3009a"
    }
+  },
+  {
+   "id": "UI.24",
+   "stage": "UI",
+   "title": "Screens 10 job 3: motion and sound (motion/index.html)",
+   "deps": [],
+   "doc": "docs/plan/UI.md#aim",
+   "accept": [
+    "Floor words (06, 10, 21) reveal left to right over 300ms with a whoosh, and fade out over 260ms - a plain fade under prefers-reduced-motion",
+    "Next-bowler left/right on screen 02 slides the name 46px and fades it in over 180ms, rises the newly-current thumbnail 14px over 180ms, with a click",
+    "The 다음 button wipes to the next screen with a thin red/yellow diagonal line over 380ms and a whoosh, instead of an instant swap; input on the new screen is never delayed by it",
+    "click.mp3/whoosh.mp3/hit.mp3 are added the way the S4.6 effects were, on the effects volume, and credited in docs/plan/SOUND-CREDITS.md",
+    "The score-change motion (rows slide in, total counts up, rows swap on a lead change, hit) belongs to job 4s screen 34 (scoreboard cut) and is implemented there, not retrofitted onto the always-on HUD scoreboard"
+   ],
+   "unlock": [],
+   "waitsForOwner": null,
+   "status": "done",
+   "notes": [
+    {
+     "at": "2026-12-30 07:09Z",
+     "text": "started at 60f7da1"
+    },
+    {
+     "at": "2026-12-30 07:09Z",
+     "text": "done: Floor words (floorText()/hideFloorText() in game.js) now reveal left-to-right over 300ms (scale.x growth anchored at the left edge) with a whoosh, and fade out via material.opacity over 260ms; both collapse to a near-instant change under prefers-reduced-motion. Character select's next-bowler nav (menus.js#pstrip/renderPlayer) slides the name 46px/180ms in the direction of travel and rises the newly-current thumbnail 14px/180ms; click filled in game.js's previously-stubbed click() (also now heard on bag-toggle, enter() and the gauge-hold start, which already called it). The 다음 button (menus.js#nextButton) wipes to the next screen with a skewed red/yellow edge over 380ms/whoosh - the new screen paints immediately underneath a disabled, id-stripped snapshot of the old one, so input is never delayed. Added client/public/audio/effects/ui-{click,whoosh,hit}-01.mp3 and audio.js's uiClick/uiWhoosh/uiHit wrappers; credited Freesound 220200/427823/222517 (fetched each page to confirm creator and CC0) in docs/plan/SOUND-CREDITS.md. The spec's score-change motion (row slide/count-up/swap/hit) is job 4's screen 34 (scoreboard cut) and will land there, not retrofitted onto the always-on HUD scoreboard. Checked visually: floor-text reveal/fade and the 다음 wipe (mid-flight + settled) at 1440x810. verify quick passed (47s)."
+    }
+   ],
+   "evidence": "Floor words (floorText()/hideFloorText() in game.js) now reveal left-to-right over 300ms (scale.x growth anchored at the left edge) with a whoosh, and fade out via material.opacity over 260ms; both collapse to a near-instant change under prefers-reduced-motion. Character select's next-bowler nav (menus.js#pstrip/renderPlayer) slides the name 46px/180ms in the direction of travel and rises the newly-current thumbnail 14px/180ms; click filled in game.js's previously-stubbed click() (also now heard on bag-toggle, enter() and the gauge-hold start, which already called it). The 다음 button (menus.js#nextButton) wipes to the next screen with a skewed red/yellow edge over 380ms/whoosh - the new screen paints immediately underneath a disabled, id-stripped snapshot of the old one, so input is never delayed. Added client/public/audio/effects/ui-{click,whoosh,hit}-01.mp3 and audio.js's uiClick/uiWhoosh/uiHit wrappers; credited Freesound 220200/427823/222517 (fetched each page to confirm creator and CC0) in docs/plan/SOUND-CREDITS.md. The spec's score-change motion (row slide/count-up/swap/hit) is job 4's screen 34 (scoreboard cut) and will land there, not retrofitted onto the always-on HUD scoreboard. Checked visually: floor-text reveal/fade and the 다음 wipe (mid-flight + settled) at 1440x810. verify quick passed (47s).",
+   "verified": {
+    "at": "2026-12-30T07:08:39.971Z",
+    "code": "7f68451c61636f04"
+   }
   }
  ]
 }

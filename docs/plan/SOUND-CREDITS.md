@@ -15,5 +15,8 @@ Freesound source pages checked on 2026-12-29. Each lists [CC0 1.0](https://creat
 | [462362](https://freesound.org/people/Breviceps/sounds/462362/) | Breviceps | Applause |
 | [264377](https://freesound.org/people/HowardV/sounds/264377/) | HowardV | Two cheers |
 | [675332](https://freesound.org/people/craigsmith/sounds/675332/) | craigsmith | Two pin-machine clips |
+| [220200](https://freesound.org/people/GameAudio/sounds/220200/) | GameAudio | UI click |
+| [427823](https://freesound.org/people/Kinoton/sounds/427823/) | Kinoton | UI whoosh |
+| [222517](https://freesound.org/people/qubodup/sounds/222517/) | qubodup | UI hit (score change) |
 
 The five supplied music tracks are private production assets. The preview and the audio copies are stored locally.
