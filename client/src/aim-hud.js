@@ -67,17 +67,6 @@ export function renderFirstMove(stage) {
   for (const q of ['←', '→']) { keyc(g, x, 650, q); x += 46; }
 }
 
-// S5.1 (screen 36): a deciding-moment band, top left, while aiming in the last two frames - only
-// when it is actually true this throw (game.js#decidingLine tries every result with the real
-// scoring code, never a score-gap guess). No background dim - it must not cover the lane/bowler.
-export function renderClutchBand(stage, text) {
-  const g = K.g(stage, '승부처 띠', 0, 136, 700, 104);
-  g.style.pointerEvents = 'none';
-  K.svg(g, S(724, 104, `<path d="M0 0H700L664 104H0Z" fill="#${YEL}"/><path d="M0 0H190L154 104H0Z" fill="#${RED}"/><path d="M700 0H724L688 104H664Z" fill="#${RED}"/>`), 0, 0, '띠');
-  K.t(g, '승부처', 84, 53, 34, 3, WH, 1);
-  K.t(g, text, 206, 53, 40, 3, NV);
-}
-
 // 44/45/46 score2: 346x98 at 5 frames, widens to the right (516x98) at 10 - never past the 1440
 // reference width, and the ball plate (ballPlate2) keeps its own fixed position directly under it.
 // turn: the row whose player is throwing gets the yellow frame.

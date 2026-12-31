@@ -10,7 +10,7 @@ import {build, PITCH, MIRROR_LAYER} from './scene.js';
 import {PEOPLE, BALLS} from '../../shared/data.js';
 import {person, NAME} from './people.js';
 import {rig, pose, footPhase} from './motion.js';
-import {frameNow as frameNowRaw, total as totalRaw, live as liveRaw, clutchLine, lineFor, par as rulesPar, bestBag, cpuThink, freshRack, hashOil, powerOf, boxFromHold, GAUGE_BOXES, GAUGE_STEP_S, CPU_POWER, PROTOCOL} from '../../shared/rules.js';
+import {frameNow as frameNowRaw, total as totalRaw, live as liveRaw, lineFor, par as rulesPar, bestBag, cpuThink, freshRack, hashOil, powerOf, boxFromHold, GAUGE_BOXES, GAUGE_STEP_S, CPU_POWER, PROTOCOL} from '../../shared/rules.js';
 import {makeRng} from '../../shared/rng.js';
 import * as Net from './net.js';
 import {onlineAccount, renderOnline} from './login.js';
@@ -26,7 +26,7 @@ import {matchStats} from './stats.js';
 import * as Progress from './progress.js';
 import {SPARE_STAGES, SPARE_TRIES, SPARE_PATTERN, spareRack} from '../../shared/spares.js';
 import {roomReasons, showClock, showConnection, showClosedRoom, showForfeit, showRematch} from './online-ui.js';
-import {scoreboard2, ballPlate2, pinsPanel2, gauge2, renderFirstMove, renderClutchBand} from './aim-hud.js';
+import {scoreboard2, ballPlate2, pinsPanel2, gauge2, renderFirstMove} from './aim-hud.js';
 
 const $ = i => document.getElementById(i), test = location.hash === '#test', reduced = matchMedia('(prefers-reduced-motion:reduce)').matches, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const loading = window.__loading;
@@ -123,7 +123,6 @@ function hud() {
   const filled = st.holding ? boxFromHold(st.holdT) + 1 : 0;
   gaugeRef = gauge2(stage, filled, st.holding, e => { e.preventDefault(); if (!strayPress()) startHold(); }, releaseHold, () => { if (st.holding) cancelHold(); });
   if (m === 'aim' && p.human && !movedOnce() && !patternNoticeOpen) renderFirstMove(stage);
-  if (m === 'aim' && PL.length > 1) { const line = decidingLine(p); if (line) renderClutchBand(stage, line); }
   const h = st.shot;
   $('stat').innerHTML = h && m === 'clear' && st.tabHeld ? statHTML(h) : '';
   $('tophud').innerHTML = topHudHTML();
@@ -520,12 +519,6 @@ function finish(stand) {
 }
 // Screen 06 (screens-10 job 2): a red light wash plus the player's name on the floor to the left of
 // his approach - 1.2s, never delays input.
-// S5.1 (screen 36): only in the last two frames - shared/rules.js#clutchLine does the actual work.
-function decidingLine(p) {
-  if (PL.length < 2 || frameNowOf(p) < game.N - 2) return null;
-  const opp = PL[PL.indexOf(p) === 0 ? 1 : 0];
-  return clutchLine(p.rolls, opp.rolls, p.fresh, st.pins.filter(Boolean).length, game.N);
-}
 // QA fix 2: p.name is always set (Korean, "CPU " + Korean, or an online nickname) - the old
 // `p.name === C(p).name` check compared it against a field that does not exist (PEOPLE rows use
 // `n`, not `name`) and so always fell through to showing p.name verbatim. The floor banner should
@@ -783,6 +776,26 @@ function tick(dt) {
   if (m === 'roll' || m === 'deck') { A.follow.position.set(A.ball.position.x + .5, 2.2, A.ball.position.z + .9); A.follow.target.position.copy(A.ball.position); }
   else if (m !== 'menu') { const g = me().m; A.follow.position.set(g.G.position.x + 1.4, 3.1, st.win ? 3.4 : 5.2); A.follow.target.position.set(g.G.position.x, 1.1, st.win ? .9 : Math.max(.6, g.G.position.z - (m === 'swing' ? 2 : 0))); }
   A.follow.intensity = m === 'roll' || m === 'deck' ? 7 : m === 'menu' ? (ui.s === 'bag' ? 14 : 11) : st.win ? 12 : 20; A.follow.distance = m === 'roll' || m === 'deck' ? 6 : 9;
+  bagLight(m === 'menu' && ui.s === 'bag');
+}
+// Ball screen: the hall goes dark and only the follow light stays, as one narrow pool on the floor. Everything is
+// put back the moment another screen opens. No floor reflection there either (nothing to mirror, one pass less).
+let hallLights = null;
+function bagLight(on) {
+  if (!on && !hallLights) return;
+  const F = A.follow;
+  if (on && !hallLights) {
+    hallLights = {env: A.S.environmentIntensity, angle: F.angle, penumbra: F.penumbra, list: []};
+    A.S.traverse(o => { if (o.isLight && o !== F) hallLights.list.push([o, o.intensity]); });
+    cp.copy(tp); cl.copy(tl); cam.fov = fov; // a cut, not a flight through the hall
+  }
+  if (on) {
+    for (const [o, i] of hallLights.list) o.intensity = i * .02;
+    A.S.environmentIntensity = .3; F.angle = .125; F.penumbra = 1; F.intensity = 17; A.setReflection(0);
+  } else {
+    for (const [o, i] of hallLights.list) o.intensity = i;
+    A.S.environmentIntensity = hallLights.env; F.angle = hallLights.angle; F.penumbra = hallLights.penumbra; hallLights = null;
+  }
 }
 // The pins still standing are quite still and the fallen ones only creep: the rest of the wait is the same
 // simulation at 7x, so every pin ends exactly where it would have (golden results unchanged).
@@ -1056,7 +1069,7 @@ let loadAttempt = 0, lastOpponent = null, lastPatternKey = null;
 // straight to the landed, named result.
 function revealOpponent(player, opponent) {
   const st2 = getStage2(); $('stage2').style.display = 'block'; // renderOpponentDraw clears st2 itself
-  if (reduced) { renderOpponentDraw(st2, {player, opponent}); return Promise.resolve(); }
+  if (reduced) { renderOpponentDraw(st2, {player, opponent}); return new Promise(resolve => setTimeout(resolve, 1000)); }
   return new Promise(resolve => {
     let done = false, stepTimer = null, nameTimer = null;
     const land = () => renderOpponentDraw(st2, {player, opponent});
@@ -1072,7 +1085,7 @@ function revealOpponent(player, opponent) {
       renderOpponentDraw(st2, {player, opponent: last ? opponent : others[Math.floor(Math.random() * others.length)], spinning: !last});
       Sound.uiClick();
       step++;
-      if (last) { nameTimer = setTimeout(finish, 450); return; }
+      if (last) { nameTimer = setTimeout(finish, 1000); return; }
       const u = (step / STEPS) ** 2; // quadratic ease: ticks slow down toward the stop
       stepTimer = setTimeout(tick, MIN_MS + (MAX_MS - MIN_MS) * u);
     })();
@@ -1408,10 +1421,13 @@ function stage(dt) {
   // 'menu' body class shows a ball, pause included.
   if (s === 'pause') { A.ball.visible = A.blob.visible = false; return; }
   const m = s === 'char' || s === 'records' ? show3d : s === 'end' ? PL[st.winner].m : null; if (shown && shown !== m && shown !== slide?.out) shown.G.visible = false; if (s !== 'end') PL.forEach(p => p.m.G.visible = false); else PL.forEach(p => { if (p.m !== m) p.m.G.visible = false; }); shown = m; A.ball.visible = A.blob.visible = false;
-  // QA fix 1: pulled back and raised from the original (0,1.12,3.0)/(0,1.2,3.95) framing, which put
-  // the ball's lower half (and any maker photo texture there) behind the ball-icon row below it at
-  // 1600x900/1440x731/1280x720 - verified by projecting the ball's own top/bottom world points.
-  if (s === 'bag') { A.ball.visible = true; A.ball.material = mat(ui.i); A.ball.position.set(.0, 1.2, 3.0); A.ball.rotation.set(.5, t * .7, 0); tp.set(.0, 1.3, 5.15); tl.set(.0, 1.2, 0); fov = 34; A.follow.position.set(1.2, 2.4, 4.2); A.follow.target.position.copy(A.ball.position); }
+  // The ball lies on the dark approach floor in one pool of light, seen from above: no lane lines,
+  // signs or strips run behind the words of the ball screen (renderBag).
+  if (s === 'bag') {
+    A.ball.visible = A.blob.visible = true; A.ball.material = mat(ui.i); A.ball.position.set(.42, .108, 2.2); A.ball.rotation.set(-.15, 2 + (reduced ? 0 : t * .35), 0); A.blob.position.set(.42, .004, 2.2);
+    tp.set(.345, .72, 3.15); tl.set(.345, .005, 2.2); fov = 26;
+    A.follow.position.set(-.08, 2.2, 2.8); A.follow.target.position.set(.42, 0, 2.15);
+  }
   else if (m) {
     m.G.visible = true; m.G.position.set(s === 'end' ? .55 : s === 'records' ? .75 : -.12, 0, 1.5); m.G.rotation.y = s === 'end' ? -.2 : Math.sin((t - (m.turn0 ?? 0)) * .45) * .55; const bl = s === 'char' || s === 'records'; pose(m.R, 0, {idle: 1, t, ball: bl, win: s === 'end' ? 1 : 0, yaw: bl ? -m.G.rotation.y * .55 : 0});
     if (bl && slide) {
