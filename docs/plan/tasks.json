@@ -2917,6 +2917,43 @@
     "at": "2026-12-31T11:51:58.568Z",
     "code": "00551b99b09d10ed"
    }
+  },
+  {
+   "waitsForOwner": null,
+   "id": "UI.30",
+   "evidence": "Patch applied cleanly to aim-hud.js, game.js and menus.js; 10 opponent faces centered and named reveal held 1000 ms; longest pattern label shown on 2 readable lines at 1440x731 and 1920x1080; hall light intensities restored after bag exit at both sizes; verify quick passed build, glyphs, units, 100 golden throws and 3-mode smoke.",
+   "accept": [
+    "Apply supplied ball-screen patch without changing its design",
+    "Centre ten faces in opponent draw and keep opponent name readable for about one second",
+    "Make lane-state pattern name readable on one or two lines",
+    "Restore hall lights after leaving ball screen and check both requested window sizes"
+   ],
+   "status": "done",
+   "doc": "docs/plan/UI.md",
+   "unlock": [],
+   "deps": [
+    "UI.28"
+   ],
+   "verified": {
+    "at": "2026-12-31T16:43:02.685Z",
+    "code": "3d16662c8f885f6d"
+   },
+   "title": "Ball screen redesign, key names, no deciding-moment band",
+   "stage": "UI",
+   "notes": [
+    {
+     "at": "2026-12-31 16:37Z",
+     "text": "started at 86fcf5e"
+    },
+    {
+     "at": "2026-12-31 16:38Z",
+     "text": "Patch applied to 3 files; draw strip centered, name reveal held 1000 ms, lane pattern split across up to two lines. Next: build, visual captures, light restore check, verify and deploy."
+    },
+    {
+     "at": "2026-12-31 16:45Z",
+     "text": "done: Patch applied cleanly to aim-hud.js, game.js and menus.js; 10 opponent faces centered and named reveal held 1000 ms; longest pattern label shown on 2 readable lines at 1440x731 and 1920x1080; hall light intensities restored after bag exit at both sizes; verify quick passed build, glyphs, units, 100 golden throws and 3-mode smoke."
+    }
+   ]
   }
  ]
 }

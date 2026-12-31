@@ -178,8 +178,19 @@ export function renderLaneState(stage, {oilUrl, patternLabel}) {
   cut(g, 0, 0, 262, 610, NV, .97, 30);
   K.svg(g, S(230, 58, `<path d="M0 0H230L200 58H0Z" fill="#${RED}"/>`), 0, 0, '제목 띠');
   K.t(g, '레인 상태', 26, 30, 26, 3, WH);
-  if (patternLabel) K.t(g, patternLabel, 26, 76, fitLabelSize(patternLabel, 220, 22, 9), 1, GR, 0, .85);
-  const lane = K.g(g, '레인 그림', 36, 96, 190, 470);
+  if (patternLabel) {
+    const words = patternLabel.split(' ');
+    let lines = [patternLabel];
+    if (fitLabelSize(patternLabel, 220, 21, 18) === 18 && words.length > 1) {
+      const breaks = words.slice(1).map((_, i) => i + 1);
+      const at = breaks.reduce((best, n) =>
+        Math.max(words.slice(0, n).join(' ').length, words.slice(n).join(' ').length) <
+        Math.max(words.slice(0, best).join(' ').length, words.slice(best).join(' ').length) ? n : best, 1);
+      lines = [words.slice(0, at).join(' '), words.slice(at).join(' ')];
+    }
+    lines.forEach((line, i) => K.t(g, line, 26, 72 + i * 25, fitLabelSize(line, 220, 21, 16), 1, WH, 0, 1));
+  }
+  const lane = K.g(g, '레인 그림', 36, 118, 190, 470);
   K.svg(lane, S(190, 470, `<path d="M0 0H14V470H0ZM176 0H190V470H176Z" fill="#05081f"/>`), 0, 0, '테두리');
   const img = document.createElement('img');
   img.setAttribute('aria-hidden', 'true');
