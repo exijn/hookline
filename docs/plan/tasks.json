@@ -2924,6 +2924,10 @@
     {
      "at": "2026-12-31 13:54Z",
      "text": "Item 6 acceptance data so far (final spec-correct constants, n=200 games/bowler/skill over all 10 patterns): tom(steady) beg=150.9 avg=180.1 skilled=204.8; james(steady) beg=153.1 avg=182.7 skilled=259.2. All well above targets (steady 110-120/175-185). Background sim runs keep getting killed unpredictably past ~5-7min regardless of what else happens (environment issue, not something in my control) - working around it by keeping each node scripts/player-sim.mjs call's real runtime under its timeout (foreground, no background fallback), using the new PATTERNS_SLICE env var to split a bowler's 200-game/skill run into two 100-game halves over disjoint pattern sets when 'all 3 skills in one call' risks the timeout. victor running now. Remaining after victor: emma, grace, otto, ryan, chloe, max, tyler. Per owner's standing instruction (chat, not yet in docs): this is the last tuning pass - report closest result, do not iterate constants further regardless of gap to target."
+    },
+    {
+     "at": "2026-12-31 14:42Z",
+     "text": "Acceptance data (n=200 each): tom beg150.9/avg180.1/sk204.8; james beg153.1/avg182.7/sk259.2; victor(middle) beg153.15/avg186.2/sk270.5. Continuing emma, grace, otto, ryan, chloe, max, tyler."
     }
    ],
    "evidence": null,
