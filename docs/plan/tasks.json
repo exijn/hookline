@@ -3266,6 +3266,10 @@
     {
      "at": "2026-12-31 20:59Z",
      "text": "started at b275c94"
+    },
+    {
+     "at": "2026-12-31 21:10Z",
+     "text": "Implemented: sayTie overlay (renderTieNotice in match-screens.js, cover()+centred Black Han Sans 100 yellow + Gothic A1 24 white, 1.5s/Space/click-skip via skipTieNotice), scoreboard2 yellow-cell gated on k===turn, best-shot/results-per-ball removed (bestShotLine/ballResultsLine/shotLog/ballLog/renderEnd recap all deleted), celebration hides other bowlers (person3d visibility gated on !(st.win && !active)), roll camera move-to-ball threshold .42->.32. Found and fixed a real bug while verifying live: the clear-mode rake-completion check (st.after consumption) had no re-entry guard - previously harmless since turn()/toAim() always fired synchronously in the same tick, but sayTie's deferred turn() left st.mode='clear' for up to 1.5s, during which every subsequent tick re-read st.after (already null) and crashed; fixed by gating on '&& st.after'. Verified live via a scripted two-player tied game (screenshot docs/shots/UI.29/../UI.34/tie-notice.png) plus full regression: unit 42/42, golden 120/120, camera-clearance 11/11, ui3-match 14/14, ui4 pass. Not done: Prompt 7's body-opacity fade (0.15s fade before the hard hide) - judged too risky to improvise against the camera-clearance 0.8m floor without proper look-ahead; only the earlier camera-move half of that item was done. docs/DECISIONS.md and docs/plan/MODES.md updated for both owner decisions."
     }
    ]
   }
