@@ -2908,6 +2908,10 @@
     {
      "at": "2026-12-31 09:34Z",
      "text": "Sweet-box/steady/expert/material physics wired into Deck+rules+game.js+server; CPU lines (bag+all-balls, all 10 patterns) recomputed, physics.test.mjs 15/15 green, spares.mjs 10/10 (spare ball is plastic for all bowlers). Pushed 6c94d4a. Next: tune STEADY_BONUS_K/EXPERT_CARRY/per-bowler GAUGE_PULL_DEG against scripts/player-sim.mjs targets (first smoke: tom/beginner avg 148.2, target 110-120 - needs real tuning pass)."
+    },
+    {
+     "at": "2026-12-31 10:00Z",
+     "text": "Physics/lines done and pushed (ed99404, then player-sim perf fix). Tuning item 6: player-sim.mjs built, but cpuThink's spare-targeting path (used on every miss) runs full Deck sims per candidate regardless of level, so games run far slower than the old CPU simulate.mjs (~5s/game). Switched fresh-ball lookup to level 1 (cheap solve(), no Deck sim) to cut cost; spare cost is unavoidable by design. Plan: small-sample tuning (1 bowler/group x reduced games) to converge STEADY_BONUS_K/EXPERT_CARRY/per-expert GAUGE_PULL_DEG, then one full 200-game x10-pattern x10-bowler x3-skill acceptance run as a long background job. Watching a smoke run (background task) now."
     }
    ],
    "evidence": null,
