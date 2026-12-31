@@ -2917,6 +2917,28 @@
     "at": "2026-12-31T11:51:58.568Z",
     "code": "00551b99b09d10ed"
    }
+  },
+  {
+   "id": "UI.31",
+   "stage": "UI",
+   "title": "Online, settings and loading screens look finished",
+   "deps": [],
+   "doc": "docs/plan/UI.md",
+   "accept": [
+    "Online login, sign-up, waiting, joined, rematch, refused and server-off screens show the alley and have no overlapping text at 1440x731 and 1920x1080, with a local server and local accounts only",
+    "Waiting dots start 14 stage units after the measured label edge; rematch dots, status and opponent-left buttons align with the supplied coordinates",
+    "Disconnect error has a clear retry action in the specified small red button style; missing-room screens keep their existing flow; invalid-input border, error spacing and wording are clear",
+    "Account-deletion dialog title fits; settings panel is vertically centred, has one close action, hides account controls for guests, uses Gothic A1 700 volume numbers and calm-screen stripes; Escape still closes it",
+    "Reopened first-load screen restarts its progress bar from zero rather than appearing full",
+    "Inspect before and after captures for every changed screen at both sizes, with server on and off; measure and report login frame time without slowing it",
+    "Run full verification once and keep unrelated prompts and locked files unchanged"
+   ],
+   "unlock": [],
+   "waitsForOwner": null,
+   "status": "todo",
+   "notes": [],
+   "evidence": null,
+   "verified": null
   }
  ]
 }
