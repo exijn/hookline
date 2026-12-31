@@ -1338,6 +1338,15 @@ async function onNetResync(m) {
     else { onl.status = 'created-waiting'; show('online'); }
     return;
   }
+  // A snapshot requested by a returning tab can arrive while an already received throw is
+  // still animating. Its result has the authoritative rolls, so let that animation finish.
+  // Rebuild only when the snapshot contains a result this client has not received.
+  if (m.phase !== 'over' && ['swing', 'roll', 'deck', 'wait-result', 'clear'].includes(st.mode)
+    && onl.lastResult && m.players.every((player, i) =>
+      JSON.stringify(player.rolls) === JSON.stringify(onl.lastResult.rolls[i]))) {
+    updateOnlineLayer();
+    return;
+  }
   const ms = await Promise.all(m.players.map((pl, i) => getModel(pl.charIdx, m.players[0].charIdx === m.players[1].charIdx && i === 1)));
   await Promise.all(ms.map(warmModel));
   if (onl !== session) return;
