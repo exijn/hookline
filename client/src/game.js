@@ -631,7 +631,7 @@ function gripBall(m, c) {
   const s = c.hand > 0 ? 'R' : 'L', at = n => m.P.bones[n + s].getWorldPosition(new T.Vector3()).sub(A.ball.position).normalize();
   m.G.updateMatrixWorld(true);
   const frame = (a, b) => { const z = a.clone(), x = new T.Vector3().crossVectors(b, a).normalize(), y = new T.Vector3().crossVectors(z, x); return new T.Matrix4().makeBasis(x, y, z); };
-  const to = frame(at('f3'), at('thumb')), from = frame(HOLE_F, HOLE_T);
+  const mid = at('f2').add(at('r2')).normalize(), to = frame(mid, at('thumb3')), from = frame(HOLE_F, HOLE_T);
   A.ball.quaternion.setFromRotationMatrix(to.multiply(from.transpose()));
 }
 // UI.14 (docs/plan/UI.md#aim): one fixed camera spot over the throwing shoulder - it never follows

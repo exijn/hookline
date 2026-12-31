@@ -16,20 +16,20 @@ const FIVE = {
   throw: [[.15,.31,.66], [.47,.66,1.75]],
   slide: [[.015,.145,.30], [.315,.46,1.14], [.67,.845,2.31]]
 };
-const TRAIL = [.85,1.23,2.28];
+const TRAIL = [.85, 1.23, 1.80];
 const SLIDE_END = .985;
 // One body language per bowler. Angles are degrees; ball offsets and finish reach are metres.
 // The approach adjustments taper to zero at u=1, preserving the exact release point and timing.
 const BODY = {
   tom:    {s:{ballY:-.05,ballX:0,lean:5,yaw:0,side:0,feet:.09}, a:{top:0,late:-3,yaw:0,side:0,cup:0,turn:0}, f:{angle:-70,across:-.08,turn:1,length:.55,lean:0,yaw:0,side:0,wrist:0}},
   james:  {s:{ballY:.03,ballX:0,lean:10,yaw:0,side:0,feet:.11}, a:{top:2,late:0,yaw:0,side:0,cup:5,turn:0}, f:{angle:-40,across:0,turn:-6,length:.73,lean:2,yaw:0,side:0,wrist:0}},
-  victor: {s:{ballY:.13,ballX:.03,lean:12,yaw:-8,side:2,feet:.12}, a:{top:5,late:5,yaw:25,side:4,cup:12,turn:15}, f:{angle:16,across:-.09,turn:10,length:.82,lean:4,yaw:12,side:4,wrist:8}},
+  victor: {s:{ballY:.13,ballX:.03,lean:12,yaw:-8,side:2,feet:.12}, a:{top:5,late:5,yaw:25,side:4,cup:12,turn:15}, f:{angle:-8,across:-.09,turn:10,length:.82,lean:4,yaw:12,side:4,wrist:8}},
   emma:   {s:{ballY:.11,ballX:.02,lean:12,yaw:-4,side:2,feet:.10}, a:{top:3,late:1,yaw:15,side:5,cup:10,turn:12}, f:{angle:-30,across:.095,turn:13,length:.68,lean:0,yaw:8,side:5,wrist:14}},
   grace:  {s:{ballY:.04,ballX:.12,lean:8,yaw:7,side:3,feet:.12}, a:{top:-1,late:-3,yaw:-8,side:2,cup:4,turn:-26}, f:{angle:-35,across:-.18,turn:-28,length:.68,lean:0,yaw:-12,side:7,wrist:-18}},
   otto:   {s:{ballY:-.12,ballX:-.02,lean:2,yaw:0,side:0,feet:.07}, a:{top:-5,late:-8,yaw:3,side:0,cup:2,turn:35}, f:{angle:-130,across:-.16,turn:35,length:.50,lean:-8,yaw:0,side:0,wrist:25}},
-  ryan:   {s:{ballY:-.09,ballX:.06,lean:25,yaw:-15,side:9,feet:.14}, a:{top:16,late:25,yaw:68,side:16,cup:22,turn:20,support:.66}, f:{angle:20,across:.105,turn:15,length:.82,lean:7,yaw:18,side:12,wrist:8}},
+  ryan:   {s:{ballY:-.09,ballX:.06,lean:25,yaw:-15,side:9,feet:.14}, a:{top:16,late:25,yaw:68,side:16,cup:22,turn:20,support:.66}, f:{angle:-8,across:.105,turn:15,length:.82,lean:7,yaw:18,side:12,wrist:8}},
   chloe:  {s:{ballY:-.02,ballX:-.04,lean:20,yaw:-20,side:12,feet:.13}, a:{top:13,late:20,yaw:66,side:22,cup:18,turn:27,support:.66}, f:{angle:10,across:.17,turn:21,length:.76,lean:4,yaw:25,side:18,wrist:18}},
-  max:    {s:{ballY:.14,ballX:.05,lean:12,yaw:-10,side:2,feet:.12}, a:{top:7,late:5,yaw:40,side:8,cup:30,turn:30}, f:{angle:30,across:.17,turn:26,length:.83,lean:-15,yaw:20,side:5,wrist:20}},
+  max:    {s:{ballY:.14,ballX:.05,lean:12,yaw:-10,side:2,feet:.12}, a:{top:7,late:5,yaw:40,side:8,cup:30,turn:30}, f:{angle:-6,across:.17,turn:26,length:.83,lean:-15,yaw:20,side:5,wrist:20}},
   tyler:  {s:{ballY:.09,ballX:.02,lean:12,yaw:-5,side:3,feet:.11}, a:{top:6,late:9,yaw:18,side:6,cup:42,turn:20}, f:{angle:10,across:.04,turn:8,length:.78,lean:-4,yaw:9,side:4,wrist:27}}
 };
 // One celebration per bowler. arms: [out, up, forward, curl, palm direction] from the shoulder, throwing hand
@@ -50,6 +50,7 @@ const CHEER={
   tyler: {arms:t=>[[.18+.12*osc(t,8),.32,.20,.1,[-.1,0,1]],[.13,-.42,.14,.3,[-1,0,0]]],body:t=>({dip:.018*beat(t,4),lean:-.02,head:.04,tilt:.08*osc(t,4),sway:.020*osc(t,4),turn:.10*osc(t,4)})}
 };
 // Face while celebrating; open and wide breathe with the cheer.
+const DEEP={tom:.75,otto:.45,grace:.85};
 const GLAD={tom:{smile:1.15,open:.55,wide:.6},james:{smile:1.2,open:.12,wide:.6},victor:{focus:.5,open:.85,wide:.2,smile:.3},emma:{smile:1.2,open:.5,wide:.5},grace:{smile:1.2,open:.25,wide:.35},otto:{smile:1.2,open:.18,wide:.5},ryan:{smile:1.1,open:.7,wide:.5},chloe:{smile:1.1,open:.3,wide:.4},max:{focus:.4,smile:.9,open:.4,wide:.2},tyler:{smile:1.2,open:.3,wide:.5}};
 const HOLD={tom:.45,james:.35,victor:.12,emma:.5,grace:.5,otto:.5,ryan:.5,chloe:.4,max:.2,tyler:.45};
 // Blinks follow the clock, a little different for each bowler, and never fall into the swing.
@@ -90,7 +91,7 @@ function approachFoot(R,s,u,ankleY) {
     const t = clamp((u-TRAIL[0])/(TRAIL[1]-TRAIL[0])), f = ease(t);
     z += (TRAIL[2]-z)*f;
     x -= .26*f;
-    lift = .18*16*t**2*(1-t)**2;
+    lift = .08*16*t**2*(1-t)**2;
     pitch = .95*16*t**2*(1-t)**2;
     yaw = -h*.36*f;
   } else if (!trailing) {
@@ -119,14 +120,16 @@ export function pose(R,u,o){const B=R.P.bones,c=R.c,h=c.hand,A=h>0?'R':'L',O=h>0
   const late=walk?key([[0,0],[.7,0],[.9,1],[1,0]],u):0,finish=walk?ease((u-1)/.22):0;
   const cheer=win&&idle?(CHEER[c.id]||CHEER.tom).body(t):null,cw=ease(win);
   const gt=walk?gait(R,u):{rise:0,side:0},sad=walk?clamp(o.sad||0)*ease((u-1.4)/.3):0,calm=stance*(walk?1:0);
+  // At the line the knee bends deep and the throwing shoulder drops, so the ball leaves the hand just above the lane.
+  const deep=walk?(DEEP[c.id]??1)*key([[0,0],[.62,0],[.9,.72],[1,1],[1.25,1],[1.7,.55]],u):0;
   const br=Math.sin(t*1.7)*(.004+.002*calm)+.013*gt.rise*k,low=walk?key([[0,.985],[.22,.975],[.45,.96],[.7,.92],[1,.735],[1.25,.73],[1.7,.80]],u):.988;
-  const ankH=R.L.ank.y,hy=ankH+R.leg*low+(R.hipH-R.L.hip.y)+br-(cheer?cheer.dip*cw*k:0);
+  const ankH=R.L.ank.y,hy=ankH+R.leg*(low-.185*deep)+(R.hipH-R.L.hip.y)+br-(cheer?cheer.dip*cw*k:0);
   const lean=(walk?key([[0,.10],[.25,.16],[.7,.48],[1,.80],[1.2,.66],[1.7,.4]],u):.03+(cheer?cheer.lean*cw:0))
-    +(rad(body.s.lean)-.10)*stance+rad(body.a.top)*top+rad(body.a.late)*late+rad(body.f.lean)*finish;
+    +(rad(body.s.lean)-.10)*stance+rad(body.a.top)*top+rad(body.a.late)*late+rad(body.f.lean)*finish+.20*deep;
   const yaw=lat(1)*(walk?key([[0,0],[.45,.04],[.72,-.30*Math.min(1.3,c.back/75)],[1,.03],[1.3,.22]],u):0)
     +lat(1)*rad(body.s.yaw)*stance+lat(1)*rad(body.a.yaw)*top+(two&&walk?lat(1)*key([[0,0],[.18,0],[.46,.42],[.72,0],[1,0]],u):0)+lat(1)*rad(body.f.yaw)*finish+lat(1)*.045*gt.side+(cheer?(cheer.turn||0)*cw:0);
   const side=(walk?key([[0,0],[.7,.04],[1,.20],[1.3,.13],[1.7,.06]],u)*lat(-1)*-1:0)-h*.030*gt.side
-    +h*rad(body.s.side)*stance+h*rad(body.a.side)*top+h*rad(body.f.side)*finish;
+    +h*rad(body.s.side)*stance+h*rad(body.a.side)*top+h*rad(body.f.side)*finish+h*.22*deep;
   const hips=V(walk?lat(key([[0,0],[.45,.02],[1,-.07],[1.5,-.08]],u)-.016*gt.side*k):Math.sin(t*.8)*.008+(cheer?(cheer.sway||0)*cw*k:0),hy,hz);
   const setW=(n,q)=>{const b=B[n],pn=b.parent.isBone?b.parent.name:null;wq[n]=q;b.quaternion.copy(pn?wq[pn].clone().invert().multiply(q):q);wp[n]=pn?wp[pn].clone().add(b.position.clone().applyQuaternion(wq[pn])):b.position};
   const Q=(p,y,r)=>qa(Y,y).multiply(qa(X,p)).multiply(qa(Z,r));
@@ -161,28 +164,40 @@ export function pose(R,u,o){const B=R.P.bones,c=R.c,h=c.hand,A=h>0?'R':'L',O=h>0
   for(const s of'LR'){const L=legs[s],r=R[s],l1=r.hip.distanceTo(r.knee),l2=r.knee.distanceTo(r.ank);setW('thigh'+s,wq.hips.clone());const a=wp['thigh'+s];const pole=V(Math.sin(L.y)*.6+(s==='L'?.12:-.12),0,1);const K=ik(a,L.p,l1,l2,pole);
     setW('thigh'+s,aimQ(r.knee.clone().sub(r.hip),Z,K.j.clone().sub(a),pole));setW('shin'+s,aimQ(r.ank.clone().sub(r.knee),Z,K.e.clone().sub(K.j),pole));setW('foot'+s,qa(Y,L.y).multiply(qa(X,L.f)));setW('toe'+s,qa(Y,L.y).multiply(qa(X,L.f*.35)))}
   // 팔
-  const arm=(s,target,pole,twist,curl,thumb=.3,bendW=0,grip=0,face=null,faceW=1)=>{const r=R[s],l1=r.sh.distanceTo(r.el),l2=r.el.distanceTo(r.wr);setW('uarm'+s,wq['clav'+s].clone());const a=wp['uarm'+s],K=ik(a,target,l1,l2,pole);
+  const arm=(s,target,pole,twist,curl,thumb=.3,bendW=0,grip=0,face=null,faceW=1,wrap=null,wrapW=1)=>{const r=R[s],l1=r.sh.distanceTo(r.el),l2=r.el.distanceTo(r.wr);setW('uarm'+s,wq['clav'+s].clone());const a=wp['uarm'+s],K=ik(a,target,l1,l2,pole);
     setW('uarm'+s,aimQ(r.el.clone().sub(r.sh),V(0,0,-1),K.j.clone().sub(a),pole));if(B['uarm0'+s]){ // share the turn of the arm between shoulder, sleeve and elbow instead of wringing one of them
       const c0=wq['clav'+s],b0=r.el.clone().sub(r.sh).normalize(),aim=K.j.clone().sub(a).normalize().applyQuaternion(c0.clone().invert()),dn=V(0,-1,0),sw=walk?new T.Quaternion().setFromUnitVectors(dn,aim).multiply(new T.Quaternion().setFromUnitVectors(b0,dn)):new T.Quaternion().setFromUnitVectors(b0,aim),tw=sw.clone().invert().multiply(c0.clone().invert().multiply(wq['uarm'+s]));
       let e=2*Math.atan2(tw.x*b0.x+tw.y*b0.y+tw.z*b0.z,tw.w);e=Math.atan2(Math.sin(e),Math.cos(e));R.twist??={};const w0=R.twist[s];if(walk&&u>.03&&w0!=null&&Math.abs(e-w0)>Math.PI&&Math.abs(w0)<4.4)e+=2*Math.PI*Math.sign(w0-e);R.twist[s]=e;const part=q=>c0.clone().multiply(sw).multiply(qa(b0,e*q));setW('uarm0'+s,part(.33));setW('uarm'+s,part(.70))}const d=K.e.clone().sub(K.j).normalize();const fq=aimQ(r.wr.clone().sub(r.el),V(0,0,-1),d,pole);
     // Turn the forearm until the palm looks where it should, however high or low the hand is.
     if(face&&faceW>0){const h0=r.f.clone().sub(r.wr).normalize(),p0=V().crossVectors(h0,r.th.clone().sub(r.wr)).normalize().multiplyScalar(s==='L'?-1:1).applyQuaternion(fq),a0=p0.addScaledVector(d,-p0.dot(d)),b0=face.clone().addScaledVector(d,-face.dot(d));
-      if(a0.lengthSq()>1e-5&&b0.lengthSq()>1e-5){const want=Math.atan2(d.dot(V().crossVectors(a0,b0)),a0.dot(b0));let e=want-twist;e=Math.atan2(Math.sin(e),Math.cos(e));twist+=e*faceW;
+      if(a0.lengthSq()>1e-5&&b0.lengthSq()>1e-5){const want=Math.atan2(d.dot(V().crossVectors(a0,b0)),a0.dot(b0));let e=want-twist;e=Math.atan2(Math.sin(e),Math.cos(e));R.faceE??={};const e0=R.faceE[s];if(walk&&u>.012&&e0!=null&&Math.abs(e-e0)>Math.PI&&Math.abs(e0)<4.6)e+=2*Math.PI*Math.sign(e0-e);R.faceE[s]=e;twist+=e*faceW;
       // Where the forearm rises towards the palm's target, the wrist bends back for the rest (at most 63 degrees).
       const t0=Math.atan2(d.dot(face),b0.length());bendW-=Math.max(-.5,Math.min(1.1,t0))*faceW*(grip||bendW===0?1:0)}}setW('farm'+s,qa(d,twist*.55).multiply(fq));
     const hd=r.f.clone().sub(r.wr).normalize(),w=V().crossVectors(hd,r.th.clone().sub(r.wr)).normalize(),ax=V().crossVectors(w,hd).normalize();const hq=qa(d,twist).multiply(fq).multiply(qa(ax,bendW*(s==='L'?1:-1)));setW('hand'+s,hq);
     // Each finger bends on its own joints; fingers close together as they curl.
     const sg=s==='L'?1:-1,shut=clamp((curl-.6)/.7),side=(s==='L'?-1:1);
     const bendOne=(g,v)=>{const near=new T.Quaternion().setFromUnitVectors(g.dir,g.dir.clone().lerp(hd,.45+.5*clamp(v/.8)).normalize());for(const[i,m]of[[1,1],[2,1.9],[3,2.6]])setW(g.n+i+s,hq.clone().multiply(qa(ax,v*m*sg)).multiply(near))};
-    const bc=grip?K.e.clone().addScaledVector(hd.clone().applyQuaternion(hq),.085).addScaledVector(w.clone().applyQuaternion(hq).multiplyScalar(side),.1085*.98):null;
+    const bc=grip?K.e.clone().addScaledVector(hd.clone().applyQuaternion(hq),.085).addScaledVector(w.clone().applyQuaternion(hq).multiplyScalar(side),.1085*.98):wrap;
+    const RBs=.1085,seat=n=>{setW(n,hq.clone());return wp[n]},point=(n,bind,want)=>setW(n,new T.Quaternion().setFromUnitVectors(bind.clone().applyQuaternion(hq),want).multiply(hq)),hdW=hd.clone().applyQuaternion(hq),axW=ax.clone().applyQuaternion(hq);
+    const shutOn=(g,joint,gap)=>{let lo=.0,hi=1.05;for(let i=0;i<11;i++){const v=(lo+hi)/2;bendOne(g,v);if(wp[g.n+joint+s].distanceTo(bc)>RBs+gap)lo=v;else hi=v}if(!grip&&wrapW<1)lo=lo*wrapW+curl*(1-wrapW);bendOne(g,lo)};
     for(const g of r.fingers){
-      // Holding the ball: close this finger until its last joint rests on the surface.
-      if(grip){let lo=.02,hi=1;for(let i=0;i<11;i++){const v=(lo+hi)/2;bendOne(g,v);if(wp[g.n+'3'+s].distanceTo(bc)>.1085+.007)lo=v;else hi=v}bendOne(g,lo)}
-      else bendOne(g,curl*(g.n==='i'&&!shut?.8:g.n==='p'&&!shut?1.12:1));
+      if(!bc)bendOne(g,curl*(g.n==='i'&&!shut?.8:g.n==='p'&&!shut?1.12:1));
+      else if(grip&&(g.n==='f'||g.n==='r')){ // middle and ring finger go into their holes
+        shutOn(g,'2',.006);const n2=wp[g.n+'2'+s].clone().sub(bc).normalize(),tn=hdW.clone().addScaledVector(n2,-hdW.dot(n2)).normalize();
+        point(g.n+'2'+s,g.dir,tn.clone().multiplyScalar(.30).addScaledVector(n2,-.95).normalize());point(g.n+'3'+s,g.dir,n2.clone().negate())}
+      else{shutOn(g,'3',.006);const n3=wp[g.n+'3'+s].clone().sub(bc).normalize(),t3=hdW.clone().addScaledVector(n3,-hdW.dot(n3)).normalize();if(grip||wrapW>=1)point(g.n+'3'+s,g.dir,t3.addScaledVector(n3,-.38).normalize())} // the others lie along the surface
     }
-    // Thumb: beside the hand when open, folded over the fingers in a fist.
+    // Thumb: in its hole while gripping, along the ball without a thumb hole, beside an open hand, folded over a fist.
     const tq=hq.clone().multiply(qa(hd,thumb*(s==='L'?-1:1)));
-    if(shut&&r.tdir){const pl=w.clone().multiplyScalar(side),t1=hd.clone().multiplyScalar(.55).addScaledVector(pl,.75).addScaledVector(ax,-.15).normalize(),t2=hd.clone().multiplyScalar(.1).addScaledVector(pl,.35).addScaledVector(ax,-1).normalize();
+    if(bc&&r.tdir&&(grip?grip!==2:true)){
+      const nF=(grip?wp['f2'+s].clone().add(wp['r2'+s]).multiplyScalar(.5):wp['f3'+s].clone()).sub(bc).normalize();
+      if(grip===1||grip>0&&grip<1){const t0=hdW.clone().multiplyScalar(-.8).addScaledVector(axW,.6);t0.addScaledVector(nF,-t0.dot(nF)).normalize();const nT=nF.clone().multiplyScalar(Math.cos(.646)).addScaledVector(t0,Math.sin(.646)),H=bc.clone().addScaledVector(nT,RBs);
+        const free=hdW.clone().multiplyScalar(.75).addScaledVector(axW,.6).normalize(),mix=v=>free.clone().lerp(v,grip).normalize();
+        point('thumb'+s,r.tdir,mix(H.clone().addScaledVector(nT,.016).sub(seat('thumb'+s)).normalize()));point('thumb2'+s,r.tdir,mix(H.clone().addScaledVector(nT,.002).sub(seat('thumb2'+s)).normalize()));point('thumb3'+s,r.tdir,mix(nT.clone().negate()))}
+      else for(const n of['thumb','thumb2','thumb3']){const q=seat(n+s).clone().sub(bc),d0=q.length(),o1=q.normalize(),t1=hdW.clone().multiplyScalar(.55).addScaledVector(axW,.8);t1.addScaledVector(o1,-t1.dot(o1)).normalize().addScaledVector(o1,-clamp((d0-RBs-.010)/.05)*.9).normalize();const f0=r.tdir.clone().applyQuaternion(hq);point(n+s,r.tdir,grip?t1:f0.lerp(t1,wrapW).normalize())}
+    }
+    else if(grip===2&&r.tdir)for(const n of['thumb','thumb2','thumb3']){const q=seat(n+s).clone().sub(bc),d0=q.length(),o1=q.normalize(),t1=hdW.clone().multiplyScalar(.6).addScaledVector(axW,.7);t1.addScaledVector(o1,-t1.dot(o1)).normalize().addScaledVector(o1,-clamp((d0-RBs-.010)/.05)*.9).normalize();point(n+s,r.tdir,t1)}
+    else if(shut&&r.tdir){const pl=w.clone().multiplyScalar(side),t1=hd.clone().multiplyScalar(.55).addScaledVector(pl,.75).addScaledVector(ax,-.15).normalize(),t2=hd.clone().multiplyScalar(.1).addScaledVector(pl,.35).addScaledVector(ax,-1).normalize();
       const to=(d,k)=>hq.clone().multiply(new T.Quaternion().setFromUnitVectors(r.tdir,r.tdir.clone().lerp(d,k).normalize()));
       setW('thumb'+s,to(t1,shut));setW('thumb2'+s,to(t2,shut*.8));setW('thumb3'+s,to(t2,shut))}
     else{setW('thumb'+s,tq);if(r.tdir)for(const i of[2,3])setW('thumb'+i+s,tq.clone().multiply(qa(ax,.10*i*sg)))}
@@ -190,12 +205,15 @@ export function pose(R,u,o){const B=R.P.bones,c=R.c,h=c.hand,A=h>0?'R':'L',O=h>0
   const sh=wp['clav'+A].clone().add(B['uarm'+A].position.clone().applyQuaternion(wq['clav'+A])),so=wp['clav'+O].clone().add(B['uarm'+O].position.clone().applyQuaternion(wq['clav'+O]));
   let main,off;const RBm=.1085,al=R.arm;
   // Put a hand on the ball: the palm looks at the ball's middle and the ball rests against it.
-  const cup=(s,bc,from,pole,curl,w=1,rest0=null,tw=0)=>{let at=bc.clone().addScaledVector(from,RBm).add(V(0,-.03,-.06)),o;for(let i=0;i<4;i++){const f=from.clone().negate();o=arm(s,rest0?rest0.clone().lerp(at,w):at,pole,tw,curl,.2,0,0,f,w);if(i<3)at=bc.clone().addScaledVector(o.dir,-.085).addScaledVector(o.palm,-RBm*1.02)}return o};
+  const cup=(s,bc,from,pole,curl,w=1,rest0=null,tw=0)=>{let at=bc.clone().addScaledVector(from,RBm).add(V(0,-.03,-.06)),o;const f=from.clone().negate(),go=()=>arm(s,rest0?rest0.clone().lerp(at,w):at,pole,tw,curl,.2,0,0,f,w,w>.35?bc:null,clamp((w-.35)/.4));
+    for(let i=0;i<4;i++){o=go();if(i<3)at=bc.clone().addScaledVector(o.dir,-.085).addScaledVector(o.palm,-RBm*1.02)}
+    // The hand glides on the ball; two equally good places must not swap from one frame to the next.
+    const M=R.cup??={},du=walk&&M.s===s&&M.off?Math.abs(u-M.u):9;if(du<.08){const n=at.clone().sub(bc);at=bc.clone().add(M.off.lerp(n,1-Math.exp(-du/.045)));o=go()}else M.off=at.clone().sub(bc);M.s=s;M.u=u;return o};
   const UP=V(lat(-.10),1,-.22).normalize();
   const holdShape=walk?1-ease(u/.16):1;
   const hold=V(lat(.13+body.s.ballX*holdShape),sh.y-(.25-body.s.ballY*holdShape)*k,wp.chest.z+.30*k);
   if(idle){const rest=(s,i)=>{const b=s===A?sh:so;return V(b.x+(s==='L'?1:-1)*(.10+(o.fold||0)*.05),b.y-al*.965,b.z+.05+Math.sin(t*.9+i)*.006)};
-    if(o.ball){hold.y+=br;main=arm(A,V(lat(.10),hold.y-.05,hold.z-.03),V(lat(.55),-.5,-.7),(A==='R'?-1:1)*1.5,.28,.3,0,1,UP,1);
+    if(o.ball){hold.y+=br;main=arm(A,V(lat(.10),hold.y-.05,hold.z-.03),V(lat(.45),-1.1,-.25),(A==='R'?-1:1)*1.5,.28,.3,0,two||c.id==='tyler'?2:1,UP,1);
       off=cup(O,center(main,RBm),V(lat(-.80),-.58,-.12).normalize(),V(lat(-.8),-.5,-.35),.3)}
     else{const f=ease(win),g=CHEER[c.id]||CHEER.tom,pose1=(s,b,q)=>{const[x,y,z,cu,pf]=q,v=V(b.x+(s===A?lat(x):lat(-x)),b.y+y*k,b.z+z);const pl=V(s===A?lat(pf[0]):lat(-pf[0]),pf[1],pf[2]);
         return arm(s,rest(s,s===A?0:2).lerp(v,f),V(s===A?lat(.6):lat(-.6),-.55,-.55+.2*f),0,.3+(cu-.3)*f,.3+(cu>.7?.9:0)*f,0,0,pl.normalize(),f)};
@@ -219,7 +237,8 @@ export function pose(R,u,o){const B=R.P.bones,c=R.c,h=c.hand,A=h>0?'R':'L',O=h>0
     const thumbCurl=(c.two||c.id==='tyler')?.05:(u<.85?.3:u<.98?.3-(u-.85)/.13*.25:.05);
     // The elbow turns up as the arm goes back; without this it points along the arm there and the sleeve flips over.
     const eb=key([[0,0],[.32,0],[.5,1],[.88,1],[.985,0],[1,0]],u)*(th<0?1:0),back=V(lat(.35),Math.sin(-th),-Math.cos(th));
-    main=arm(A,tg,V(lat(.35+.3*m),-.15,-1+(u>1?clamp((u-1)*4)*.55:0)).add(V(0,u>1?-clamp((u-1)*4)*.8:0,0)).lerp(back,eb),tw,u<1.02?.36:.5,thumbCurl,rad(body.a.cup)*top+rad(body.f.wrist)*finish,u<1.02,UP,m);
+    const pm=two?1-ease((u-.30)/.20):m; // elbow down while the ball is in front
+    main=arm(A,tg,V(lat(.35+.1*pm),-.15-.95*pm,-1+.75*pm+(u>1?clamp((u-1)*4)*.55:0)).add(V(0,u>1?-clamp((u-1)*4)*.8:0,0)).lerp(back,eb),tw,u<1.02?.36:.5,thumbCurl,rad(body.a.cup)*top+rad(body.f.wrist)*finish,u<1.02?(two||c.id==='tyler'?2:Math.max(.001,1-ease((u-.90)/.08))):0,UP,m); // the thumb leaves its hole before the fingers
     const bc=center(main,RBm);
     const releaseSupport=ease((u-(body.a.support??.15))/(two?.17:.24));
     const reach=key([[0,.21],[.43,.43],[.74,.58],[1,.55],[1.5,.47]],u)*k;
@@ -227,7 +246,8 @@ export function pose(R,u,o){const B=R.P.bones,c=R.c,h=c.hand,A=h>0?'R':'L',O=h>0
     const sup=bc.clone().add(two?V(lat(-.045*k),.035*k,.125*k):V(lat(-.108*k),-.055*k,.015*k)); // two hands: the other hand lies on the front of the ball
     const cur=sup.lerp(bal,releaseSupport);
     if(two) cur.z+=(.34*Math.sin(Math.PI*releaseSupport)+.10*Math.max(top,key([[0,0],[.2,0],[.45,1],[.7,1],[1,0]],u))*(1-releaseSupport))*k; // the support hand clears the chest on its way out
-    off=arm(O,cur,two?V(lat(-1.2),-.1,1.2):V(lat(-.88),-.45,-.5),(O==='R'?-1:1)*(1-releaseSupport)*.85,.25,.3,0,0,bc.clone().sub(cur),(1-releaseSupport)*(two?1:.9))}
+    if(!two&&releaseSupport<.999)off=cup(O,bc,V(lat(-.80),-.58,.12).normalize(),V(lat(-.88),-.5,-.35),.25,1-releaseSupport,bal);
+    else off=arm(O,cur,two?V(lat(-1.0),-.9,.55):V(lat(-.88),-.45,-.5),(O==='R'?-1:1)*(1-releaseSupport)*.85,.25,.3,0,0,bc.clone().sub(cur),(1-releaseSupport)*(two?1:.9),two&&releaseSupport<.6?bc:null,1-clamp((releaseSupport-.1)/.5))}
   if(R.P.shade)R.P.shade(wp,ankH);express(R,u,o,win);R.ball.copy(center(main,RBm));return R.ball}
 const center=(m,r)=>m.w.clone().addScaledVector(m.dir,.085).addScaledVector(m.palm,r*.98);
 function ik(a,t,l1,l2,pole){const d=t.clone().sub(a);let L=d.length();const m=(l1+l2)*.999;const e=L>m?a.clone().addScaledVector(d,m/L):t.clone();L=Math.min(L,m);L=Math.max(L,Math.abs(l1-l2)+.02);const n=e.clone().sub(a).normalize(),x=(l1*l1-l2*l2+L*L)/(2*L),y=Math.sqrt(Math.max(0,l1*l1-x*x)),p=pole.clone().addScaledVector(n,-pole.dot(n)).normalize();return{j:a.clone().addScaledVector(n,x).addScaledVector(p,y),e}}
