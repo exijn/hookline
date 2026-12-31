@@ -14,16 +14,16 @@ export const CPU_AIM_ERROR_DEG = [1.5, 1.0, 0.34];
 // Each release reacts differently to a degree of aim error. These measured widths keep the
 // three difficulty levels comparable without changing lane physics or adding score rules.
 export const CPU_AIM_ERROR_BY_BOWLER = [
-  [1.5, .65, .15], // Tom
-  [1.5, 1.0, .34], // James
-  [1.55, 1.0, .34], // Victor
+  [1.5, .85, .15], // Tom
+  [1.55, 1.0, .34], // James
+  [1.75, 1.15, .34], // Victor
   [1.55, 1.0, .34], // Emma
   [1.5, 1.0, .34], // Grace
-  [1.1, .65, .15], // Otto
-  [1.5, 1.0, .34], // Ryan
-  [1.1, .65, .25], // Chloe
-  [1.1, .65, .15], // Max
-  [1.1, .65, .25]  // Tyler
+  [1.5, .85, .15], // Otto
+  [1.5, .9, .34], // Ryan
+  [1.5, .35, .25], // Chloe
+  [1.55, .65, .15], // Max
+  [1.55, .65, .25]  // Tyler
 ];
 export const CPU_SPARE_BREADTH = [2, 5, 7]; // how many extra candidate lines the CPU tries on a spare
 
