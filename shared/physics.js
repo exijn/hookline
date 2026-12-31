@@ -41,13 +41,13 @@ export const DRIVE_DEG=4,DRIVE_MIN=.33;
 export const GAUGE_SWEET_BOX=4;
 export const GAUGE_GROUP=[0,0,1,1,1,0,2,2,2,2];
 export const GAUGE_FREE_BOXES=[1,0,0]; // free (no-pull) boxes either side of the sweet box, by group
-export const GAUGE_PULL_DEG=[.05,.05,.2,.2,.2,.05,.4,.4,.4,.4]; // degrees per box beyond the free zone, by bowler
+export const GAUGE_PULL_DEG=[.05,.05,.3,.3,.3,.05,.45,.45,.45,.45]; // degrees per box beyond the free zone, by bowler
 // Steady bowlers lose too much drive on a sub-DRIVE_DEG (straight) hit - recover about half the gap
 // at the worst angle, vanishing at DRIVE_DEG so a perfect steady hit never beats a perfect middle one.
-export const STEADY_BONUS_K=.75;
+export const STEADY_BONUS_K=1.1;
 // Expert bowlers carry a touch more exactly on the sweet box - not a blanket bonus, so holding to the
 // end (always a non-sweet box, since the sweet box is the middle one) is never their best choice.
-export const EXPERT_CARRY=1.1;
+export const EXPERT_CARRY=1.04;
 // Reactive is the reference; urethane gives slightly less pin action, plastic the least - same
 // multiplier on drive and restitution, from the ball's own g/hard fields (shared/data.js).
 export const MATERIAL_DRIVE=ball=>ball.hard?.88:ball.g==='우레탄'?.96:1;
