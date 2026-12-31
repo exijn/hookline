@@ -9,7 +9,7 @@ import {newOil, wear, drawPattern, practicePattern, PATTERNS} from '../../shared
 import {build, PITCH} from './scene.js';
 import {PEOPLE, BALLS} from '../../shared/data.js';
 import {person, NAME} from './people.js';
-import {rig, pose} from './motion.js';
+import {rig, pose, footPhase} from './motion.js';
 import {frameNow as frameNowRaw, total as totalRaw, live as liveRaw, clutchLine, lineFor, par as rulesPar, bestBag, cpuThink, freshRack, hashOil, powerOf, boxFromHold, GAUGE_BOXES, GAUGE_STEP_S, CPU_POWER, PROTOCOL} from '../../shared/rules.js';
 import {makeRng} from '../../shared/rng.js';
 import * as Net from './net.js';
@@ -168,7 +168,7 @@ function releaseHold() {
     onl.submitting = Net.send({t: 'throw', turn: onl.turnId, board, ang, power, ballSlot: p.b});
     return;
   }
-  st.power = power; st.mode = 'swing'; st.t = 0; Sound.effect('step', .3); throwView(p, 0); cut(); hud();
+  st.power = power; st.mode = 'swing'; st.t = 0; throwView(p, 0); cut(); hud();
 }
 
 // -- lane-state overlay (Tab): the only thing left in the 3D aim group (UI.14 replaced the aim
@@ -189,9 +189,14 @@ function guideInit() {
 // full lane - no more fixed 40ft cutoff, every pattern's own real length shows through here.
 function paintWear(ctx, mesh, oil, sheen = false) { // sheen: wet shine only, no colour map on the wood
   const im = ctx.createImageData(39, 60);
+  if (sheen) { // soft wet shine: melt the 39 x 60 grid so no blocks show on the wood
+    let k = Float32Array.from({length: 2340}, (_, i) => clamp(oil[i] ?? 0, 0, 1));
+    for (let n = 0; n < 5; n++) { const o = k; k = o.map((v, i) => { const b = i % 39; return (2 * v + (o[i - 39] ?? v) + (o[i + 39] ?? v) + (b ? o[i - 1] : v) + (b < 38 ? o[i + 1] : v)) / 6; }); }
+    oil = k;
+  }
   for (let r = 0; r < 60; r++) for (let b = 0; b < 39; b++) {
     const d = 59 - r, k = clamp(oil[d * 39 + b], 0, 1), i = (r * 39 + (38 - b)) * 4;
-    if (sheen) { im.data[i] = im.data[i + 1] = im.data[i + 2] = 255; im.data[i + 3] = 46 * k; continue; }
+    if (sheen) { im.data[i] = im.data[i + 1] = im.data[i + 2] = 255; im.data[i + 3] = 26 * k * Math.min(1, r / 5, (59 - r) / 5 + .2); continue; }
     im.data[i] = k > 0 ? 40 + 200 * (1 - k) : 120; im.data[i + 1] = 120 + 30 * k; im.data[i + 2] = 60 + 195 * k; im.data[i + 3] = 170;
   }
   ctx.putImageData(im, 0, 0); mesh.material.map.needsUpdate = true;
@@ -233,7 +238,7 @@ function floorTextInit() {
   floorMesh = new T.Mesh(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({map: floorTex, transparent: true, depthWrite: false, toneMapped: false}));
   floorMesh.visible = false; floorMesh.renderOrder = 2; A.S.add(floorMesh);
 }
-function floorText(text, {x = 0, z, height = .55, stretch = 1.5, color = '#ffffff', aria} = {}) {
+function floorText(text, {x = 0, right, z, height = .55, stretch = 1.5, color = '#ffffff', aria} = {}) {
   if (!floorMesh) floorTextInit();
   clearTimeout(floorHideT);
   const ctx = floorCanvas.getContext('2d');
@@ -246,7 +251,9 @@ function floorText(text, {x = 0, z, height = .55, stretch = 1.5, color = '#fffff
   ctx.fillText(text, FLOOR_CW / 2, FLOOR_CH / 2);
   floorTex.needsUpdate = true;
   // mesh keeps the full canvas's aspect so the 300px font maps to a constant world size regardless of text length - the unused margin is transparent
-  const w = height * (FLOOR_CW / FLOOR_CH), leftX = x - w / 2;
+  const w = height * (FLOOR_CW / FLOOR_CH);
+  if (right != null) x = right - ctx.measureText(text).width / FLOOR_CW * w / 2; // the last letter ends here
+  const leftX = x - w / 2;
   floorMesh.material.opacity = 1;
   floorMesh.position.set(x, .015, z);
   floorMesh.visible = true;
@@ -336,7 +343,7 @@ function toAim() {
   p.b = p.fresh ? 0 : 1;
   p.aim = p.human || p.net ? {board: 20, ang: 0} : {board: lineFor(p.c, p.bag[p.b])[0], ang: lineFor(p.c, p.bag[p.b])[1]};
   st.zoomT = 0; st.aimZoomUntil = -1; st.holding = false; st.holdT = 0; stanceView(p); cut();
-  A.drawLED(); A.ball.visible = A.blob.visible = true; A.ball.material = mat(p.bag[p.b]); A.ball.quaternion.set(0, 0, 0, 1);
+  A.drawLED(); signBlanked = false; A.ball.visible = A.blob.visible = true; A.ball.material = mat(p.bag[p.b]); A.ball.quaternion.set(0, 0, 0, 1);
   if (!p.human && !p.net) p.job = think(p);
   if (game.kind === 'online') {
     if (!playQueuedThrow() && p.human) Net.send({t: 'aimReady'});
@@ -420,10 +427,6 @@ function trailingStrikes(rolls) { let n = 0; for (let i = rolls.length - 1; i >=
 const streakFill = n => n < 2 ? 0 : Math.min(1, (n - 1) / 4);
 function finish(stand) {
   const p = me();
-  // QA fix 6: guarantee the lane-number sign is never left blanked (see the close-pin-view toggle
-  // above) once we leave roll/deck - finish()'s own clean-strike/spare branches below call
-  // A.drawLED('STRIKE'/'SPARE') right after this anyway, overriding it right back for celebrations.
-  if (signBlanked) { A.drawLED(); signBlanked = false; }
   // S5.4 (MODES.md#spares, screen 39): no frames, no score - just "did this stage's pins come down".
   // Fresh lane every attempt (own oil, never worn), three tries per stage, then move on regardless.
   if (game.kind === 'spare') {
@@ -535,7 +538,7 @@ function turnBanner(p) {
   // before this runs), but the fixed ball-return rack always sits further out on the same physical
   // side - mirroring this by hand (the old -h*1.95) put left-handers' banner into that rack and
   // under their own trailing leg. One fixed side, clear for both hands, since the rack never moves.
-  floorText(turnBannerLabel(p), {x: -1.95, z: 1.3, height: .95, stretch: 1.9, aria: `${p.name}, ${f}프레임, ${p.fresh ? '첫' : '두'} 번째 공`});
+  floorText(turnBannerLabel(p), {right: ((p.standX ?? 0) + p.m.R.rel.x) - (C(p).hand > 0 ? 1.05 : .75), z: 1.3, height: .95, stretch: 1.9, aria: `${p.name}, ${f}프레임, ${p.fresh ? '첫' : '두'} 번째 공`});
   clearTimeout(turnBanner.t); turnBanner.t = setTimeout(() => { hideFloorText(); }, 1200);
 }
 function turn(i) { st.cur = i; toAim(); const p = me(); if (PL.length > 1) turnBanner(p); updateOwnLanes(); }
@@ -673,7 +676,7 @@ function tick(dt) {
       if (p.job) { for (let t0 = performance.now(); performance.now() - t0 < 7;) { const r = p.job.next(); if (r.done) { p.plan = r.value; p.job = null; A.ball.material = mat(p.bag[p.b]); hud(); break; } } }
       if (!p.human && p.plan) {
         const a = aimOf(p), k = 1 - Math.exp(-dt * 5); a.board += (p.plan.board - a.board) * k; a.ang += (p.plan.ang - a.ang) * k;
-        if (st.t > 1.5 && Math.abs(a.board - p.plan.board) < .03) { a.board = p.plan.board; a.ang = p.plan.ang; st.power = CPU_POWER; st.mode = 'swing'; st.t = 0; Sound.effect('step', .3); throwView(p, 0); cut(); hud(); }
+        if (st.t > 1.5 && Math.abs(a.board - p.plan.board) < .03) { a.board = p.plan.board; a.ang = p.plan.ang; st.power = CPU_POWER; st.mode = 'swing'; st.t = 0; throwView(p, 0); cut(); hud(); }
       }
       updateAimZoom(p, dt);
       if (p.human) {
@@ -682,10 +685,11 @@ function tick(dt) {
       }
     } else if (st.mode === 'swing') {
       p.u = st.t / c.T;
+      for (const s of 'LR') { const f = footPhase(p.m.R, s, p.u); if (st['foot' + s] === 'swinging' && f !== 'swinging' && p.u < .97) Sound.effect('step', f === 'sliding' ? .35 : .6, s === 'L' ? -.1 : .1); st['foot' + s] = f; }
       throwView(p, p.u); // tracks the bowler from the first step through release (docs/plan/UI.md#cameras)
       if (st.t >= c.T) { person3d(0); launch(); }
     } else if (st.mode === 'roll' || st.mode === 'deck') {
-      p.u += dt / c.T; const slow = st.stop > 0 ? 0 : st.slow; st.stop -= dt; st.acc += dt * slow; let done = false;
+      p.u += dt / c.T; const slow = st.stop > 0 ? 0 : st.slow; st.stop -= dt; st.acc += dt * slow * (st.mode === 'deck' && deckQuiet() ? 7 : 1); let done = false;
       while (st.acc >= 1 / HZ && !done) {
         st.acc -= 1 / HZ;
         if (st.mode === 'roll') {
@@ -716,7 +720,7 @@ function tick(dt) {
         // top edge still runs past the top of the frame here, leaving only a cut, glowing sliver of
         // whichever digit is centred - blank the sign instead of showing that; toAim()'s own
         // A.drawLED() already redraws the numbers for the next throw regardless of this flag.
-        if (close && !signBlanked) { A.drawLED(' '); signBlanked = true; } else if (!close && signBlanked) { A.drawLED(); signBlanked = false; }
+        if (close && !signBlanked && (st.mode === 'roll' || st.mode === 'deck')) { A.drawLED(' '); signBlanked = true; } // ' ' = the same blue sign without numbers; toAim() puts them back
       }
       if (st.mode === 'roll') { A.blob.position.set(b.x, b.y < .09 ? -.07 : .0025, b.z); A.blob.scale.setScalar(1); } else { A.blob.position.set(b.x, .0025, b.z); if (b.z < -END + .1) A.blob.visible = false; }
     } else if (st.mode === 'clear') {
@@ -772,7 +776,20 @@ function tick(dt) {
   else if (m !== 'menu') { const g = me().m; A.follow.position.set(g.G.position.x + 1.4, 3.1, st.win ? 3.4 : 5.2); A.follow.target.position.set(g.G.position.x, 1.1, st.win ? .9 : Math.max(.6, g.G.position.z - (m === 'swing' ? 2 : 0))); }
   A.follow.intensity = m === 'roll' || m === 'deck' ? 7 : m === 'menu' ? (ui.s === 'bag' ? 14 : 11) : st.win ? 12 : 20; A.follow.distance = m === 'roll' || m === 'deck' ? 6 : 9;
 }
-function sync() { st.deck.pins.forEach((p, i) => { if (!p) return; const t = p.translation(), r = p.rotation(); A.pins[i].position.set(t.x, t.y, t.z); A.pins[i].quaternion.set(r.x, r.y, r.z, r.w); }); const t = st.deck.ball.translation(), r = st.deck.ball.rotation(); A.ball.position.set(t.x, t.y, t.z); A.ball.quaternion.set(r.x, r.y, r.z, r.w); }
+// The pins still standing are quite still and the fallen ones only creep: the rest of the wait is the same
+// simulation at 7x, so every pin ends exactly where it would have (golden results unchanged).
+function deckQuiet() {
+  const D = st.deck; if (!D || D.t < 1.1) return false;
+  for (const p of D.pins) {
+    if (!p) continue; const t = p.translation(); if (t.y < -.05 || -t.z > END) continue;
+    const l = p.linvel(), a = p.angvel(), q = p.rotation(), up = 1 - 2 * (q.x * q.x + q.z * q.z);
+    if (Math.hypot(l.x, l.y, l.z) + .1 * Math.hypot(a.x, a.y, a.z) > (up > .5 ? .035 : .16)) return false;
+  }
+  return true;
+}
+// Behind the pin deck everything sinks out of sight into the pit instead of lying at its edge.
+const pit = o => { const d = clamp((-o.position.z - END + .04) / .22, 0, 1); if (d > 0 && o.position.y < .16) o.position.y -= .5 * d * d; };
+function sync() { st.deck.pins.forEach((p, i) => { if (!p) return; const t = p.translation(), r = p.rotation(); A.pins[i].position.set(t.x, t.y, t.z); A.pins[i].quaternion.set(r.x, r.y, r.z, r.w); pit(A.pins[i]); }); const t = st.deck.ball.translation(), r = st.deck.ball.rotation(); A.ball.position.set(t.x, t.y, t.z); A.ball.quaternion.set(r.x, r.y, r.z, r.w); pit(A.ball); if (A.ball.position.y < -.4) A.ball.visible = false; }
 function syncPinsVisual(standing) { from.length = 0; A.pins.forEach((p, i) => { const s = standing[i]; p.visible = !!s; p.quaternion.set(0, 0, 0, 1); if (s) p.position.set(s[0], CG, s[1]); }); A.rake.position.set(0, 1.2, -(LANE - .34)); }
 function resetPins() { st.pins = RACK(); syncPinsVisual(st.pins); A.setStreak(0); updateOwnLanes(); }
 
@@ -1369,7 +1386,7 @@ function stage(dt) {
 }
 // -- keyboard: reads key position (event.code), not the character, so it works regardless of 한/영 state
 addEventListener('keydown', e => {
-  if (patternNoticeOpen) { if (['Space', 'Escape'].includes(e.code) && !e.repeat) { e.preventDefault(); skipPatternNotice?.(); } return; }
+  if (patternNoticeOpen) { if (['Space', 'Escape'].includes(e.code) && !e.repeat) { e.preventDefault(); skipPatternNotice?.(); if (e.code === 'Escape') back(); } return; }
   if (scoreCutOpen) { if (!e.repeat) closeFx(); return; }
   if (keysOpen) { if (e.code === 'Escape' && !e.repeat) hideKeys(); return; }
   if (st.mode === 'menu' && ui.s === 'online') { if (e.code === 'Escape') back(); return; }
@@ -1384,7 +1401,7 @@ addEventListener('keydown', e => {
   if (/^(Space|Arrow|Enter|Tab)/.test(c) && c !== 'Tab') e.preventDefault(); if (st.mode === 'load') return; audio();
   if (c === 'KeyG' && !e.repeat) { nextQ(); return; }
   if (st.mode === 'menu') {
-    const s = ui.s, n = {title: MENU.length, char: 10, bag: 10, setup: rows().length + 1, end: 3, pause: 4}[s];
+    const s = ui.s, n = {title: MENU.length, char: 10, bag: BALLS.length, setup: rows().length + 1, end: 3, pause: 4}[s];
     if (c === 'Enter' || c === 'NumpadEnter' || (c === 'Space' && s !== 'bag')) { if (!e.repeat) enter(); return; }
     if (c === 'Escape') { back(); return; }
     if (s === 'bag' && c === 'Space') { toggle(); click(); view(); return; }
@@ -1567,7 +1584,7 @@ if (test) window.__g = {
   st, tick, draw, R, cam, cut, setQ, hud, A, game, get PL() { return PL; }, get ui() { return ui; }, pick, show, start, enter, launch, view, aimOf,
   opponentDraw: (player, opponent) => renderOpponentDraw(getStage2(), {player, opponent, back}),
   total: totalOf, model, Net, Sound, get onl() { return onl; }, enterOnline, hashOilOf: p => hashOil(p.oil), T,
-  say, sayCelebrate, showKeys, hideKeys,
+  say, sayCelebrate, showKeys, hideKeys, turnBanner,
   project, hand: p => C(p).hand, // UI.14: lets tests find the on-screen handle position for a board
   floorText, hideFloorText
 };

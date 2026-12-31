@@ -23,7 +23,7 @@ function music(name) {
   return songs.get(name);
 }
 const pick = list => list[Math.floor(Math.random() * list.length)];
-const musicGain = () => musicLevel / 10 * (ducked ? .35 : 1);
+const musicGain = () => musicLevel / 10 * (ducked ? .3 : 1) * (['matchA', 'matchB', 'final'].includes(track) ? .7 : 1);
 
 async function buffer(file) {
   if (!context) return null;
@@ -60,21 +60,21 @@ export function hit(force, pan = 0, first = false, speed = 7) {
   if (!first && (performance.now() - lastPin < 55 || pinCount++ >= 12)) return;
   lastPin = performance.now();
   const kind = first ? (force > 5 && speed > 6 ? 'strong' : 'several') : force > 4 ? 'several' : 'single';
-  effect(kind, Math.max(.18, Math.min(1, force / 8)), pan * 1.4);
+  effect(kind, (first ? 1.5 : 1) * Math.max(.25, Math.min(1, force / 8)), pan * 1.4);
 }
 export async function roll(speed = 0, gutter = false, pan = 0) {
   if (!unlocked || !context || !effectsLevel) return;
   if (speed <= 0) { if (rolling) { try { rolling.source.stop(); } catch {} rolling = null; } return; }
   if (!rolling) { const b = await buffer(files.roll[0]); if (!b || rolling) return; rolling = playBuffer(b, 0, pan, true); if (!rolling) return; }
-  rolling.gain.gain.setTargetAtTime(Math.min(.65, (.18 + speed * .025) * (gutter ? .5 : 1)) * effectsLevel / 10, context.currentTime, .08);
+  rolling.gain.gain.setTargetAtTime(Math.min(1.7, (.7 + speed * .12) * (gutter ? .7 : 1)) * effectsLevel / 10, context.currentTime, .08);
 }
 export function duck(value) { ducked = value; if (song && !timer) song.volume = musicGain(); }
-export function settled(gutter = false) { void roll(0); if (gutter) effect('single', .18); effect('machine', .25); duck(false); }
+export function settled(gutter = false) { void roll(0); if (gutter) effect('single', .18); effect('machine', .5); duck(false); }
 export function celebrate(strike) { effect(strike ? 'cheer' : 'applause', strike ? .7 : .5); }
 // UI.24 (motion): next-bowler/다음 clicks and wipes, floor-word reveals, scoreboard changes.
-export function uiClick() { effect('uiClick', .7); }
-export function uiWhoosh() { effect('uiWhoosh', .7); }
-export function uiHit() { effect('uiHit', .6); }
+export function uiClick() { effect('uiClick', .4); }
+export function uiWhoosh() { effect('uiWhoosh', .45); }
+export function uiHit() { effect('uiHit', .28); }
 export function match() { alternate = !alternate; desired = alternate ? 'matchA' : 'matchB'; changeTrack(); }
 export function finalFrame() { desired = 'final'; changeTrack(); }
 export function screen(name) {

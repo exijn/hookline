@@ -107,7 +107,7 @@ function vs(stage, a, b) {
   const y = 150, h = 330;
   K.svg(stage, S(1440, h, `<path d="M-1440 0H767L688 ${h}H-1440Z" fill="#${RED}"/><path d="M767 0H2880V${h}H688Z" fill="#${BLU}"/>`), 0, y, '두 색');
   photo(stage, a, 300, y, 300, h, 79);
-  if (b != null) photo(stage, b, 840, y, 300, h, 79); else K.t(stage, '?', 990, y + h / 2, 150, 3, WH, 1);
+  if (b != null) photo(stage, b, 840, y, 300, h, 79); else { K.t(stage, '?', 990, y + h / 2 - 16, 150, 3, WH, 1); K.t(stage, '랜덤 상대', 990, y + h / 2 + 92, 22, 3, WH, 1, .8); }
   K.svg(stage, S(120, h, `<path d="M99 0L20 ${h}" stroke="#${YEL}" stroke-width="6"/>`), 668, y, '가운데 선');
   K.t(stage, 'VS', 727, y + h / 2, 72, 3, YEL, 1);
   K.t(stage, PP[a][1], 72, y + h / 2, 48, 3, WH);
