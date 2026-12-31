@@ -2870,6 +2870,44 @@
     "at": "2026-12-31T07:12:51.224Z",
     "code": "a9e9f22e635dea37"
    }
+  },
+  {
+   "id": "S2.9b",
+   "stage": "UI",
+   "title": "Bowler character and ball material",
+   "deps": [],
+   "doc": "docs/plan/PHYSICS.md",
+   "accept": [
+    "Deterministic: the same aim and the same gauge box always give the same result (no per-throw randomness)",
+    "Sweet box per bowler (free-box tolerance + per-board pull in degrees, mirrored correctly for left-handers): steady (Tom/Otto/James) ~1 free box, ~0.05 deg; middle (Grace/Emma/Victor) 0 free boxes, ~0.2 deg; expert (Tyler/Max/Chloe/Ryan) 0 free boxes, 0.35-0.45 deg, and holding to the end is never the expert group's best choice",
+    "Steady bonus: ~1.5x drive on imperfect hits for the steady group, capped so a perfect steady hit never beats a perfect middle-group hit",
+    "Expert reward: ~1.1x carry exactly on the sweet box for the expert group",
+    "Ball material: reactive is the reference; urethane ~0.96 drive/restitution, plastic ~0.88; a plastic-ball spare stays reliable",
+    "Nothing shown on screen: no difficulty label, no sweet-box hint",
+    "Player-model tuning (not the CPU table): first ball from cpuThink with aimError 0 plus seeded normal error (beginner 1.05 deg/1.2 boxes, average 0.55/0.7, skilled 0.14/0.25); >=200 ten-frame games per bowler/skill across all ten patterns, script under scripts/; targets beginner/skilled: steady 110-120/175-185, middle 100-110/190-200, expert 85-95/205-215, average within 15 points of each other across all ten bowlers; report the closest result rather than bending physics if a target is unreachable",
+    "CPU retuned back to its old averages (easy 110-130, normal 150-170, hard 190-215, every bowler within 10) with stored lines recomputed",
+    "PROTOCOL raised so old and new online clients cannot meet",
+    "tests/golden.json refreshed once, with the changed throws listed in evidence",
+    "The ball screen's 잘 맞는 공 table corrected so the marked group is among each bowler's two best materials/grades in simulation; mismatches reported",
+    "Online, simulation and golden tests run; verify full passes",
+    "motion.js, people.js, scene.js and the screens are untouched except the 잘 맞는 공 table (step 8)"
+   ],
+   "unlock": [
+    "shared/physics.js",
+    "shared/data.js",
+    "tests/golden.mjs",
+    "tests/golden.json"
+   ],
+   "waitsForOwner": null,
+   "status": "doing",
+   "notes": [
+    {
+     "at": "2026-12-31 09:11Z",
+     "text": "started at efac673"
+    }
+   ],
+   "evidence": null,
+   "verified": null
   }
  ]
 }
