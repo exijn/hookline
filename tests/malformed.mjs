@@ -164,8 +164,9 @@ async function main() {
     await new Promise(r => setTimeout(r, 150));
     check('server alive after playing-phase fuzz', !!(await health())?.ok);
     // functional continuity: a legitimate throw should still work after all that
+    const result = waitFor(a, m => m.t === 'result');
     a.send(JSON.stringify({t: 'throw', board: 20, ang: 0, power: CPU_POWER, ballSlot: 0}));
-    const res = await waitFor(a, m => m.t === 'result');
+    const res = await result;
     check('room still functions after fuzzing (legit throw resolved)', !!res && typeof res.down === 'number');
     a.close(); b.close();
   }

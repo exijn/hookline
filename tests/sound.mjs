@@ -10,8 +10,8 @@ page.on('pageerror', error => errors.push(error.message));
 page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
 page.on('request', request => { if (request.url().includes('/audio/music/')) requests.push(request.url()); });
 await page.addInitScript(() => {
-  const Original = window.Audio; window.__songs = [];
-  window.Audio = function (...args) { const song = new Original(...args); window.__songs.push(song); return song; };
+  const Original = window.Audio; window.__songs = []; window.__songUrls = [];
+  window.Audio = function (...args) { const song = new Original(...args); window.__songs.push(song); window.__songUrls.push(args[0]); return song; };
   localStorage.setItem('hookline-music-volume', '0');
 });
 await page.goto((process.env.URL || 'http://127.0.0.1:5173') + '/#test');
@@ -30,9 +30,11 @@ const check = await page.evaluate(async () => {
   sound.screen('pause');
   const paused = window.__songs.every(song => song.paused);
   sound.resumeMusic();
-  return {playing, paused, state: sound.status()};
+  sound.match(); await new Promise(resolve => setTimeout(resolve, 900));
+  sound.screen('title'); await new Promise(resolve => setTimeout(resolve, 900));
+  return {playing, paused, state: sound.status(), titleCreated: window.__songUrls.filter(url => url?.endsWith('01-title.opus')).length};
 });
-if (!requests.length || check.playing !== 1 || !check.paused || check.state.track !== 'title') throw Error(JSON.stringify({requests, check}));
+if (!requests.length || check.playing !== 1 || !check.paused || check.state.track !== 'title' || check.titleCreated !== 1) throw Error(JSON.stringify({requests, check}));
 if (errors.length) throw Error(errors.join(' | '));
-console.log('PASS music mute, rapid screens, single playback, pause and no console errors');
+console.log(`PASS music mute, rapid screens, single playback, title object ${check.titleCreated}, title requests ${requests.filter(url => url.endsWith('01-title.opus')).length}, pause and no console errors`);
 await browser.close();

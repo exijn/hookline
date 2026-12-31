@@ -4,6 +4,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {randomInt} from 'node:crypto';
+import {createHash} from 'node:crypto';
+import {brotliCompress, constants as zlibConstants, gzip} from 'node:zlib';
+import {promisify} from 'node:util';
 import {WebSocketServer} from 'ws';
 import {
   createRoom, getRoom, sweepIdleRooms, roomCount, validateThrow, validatePick, resolveThrow, matchOver, totals,
@@ -19,7 +22,21 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const DIST = path.resolve(here, '..', 'dist');
 const PORT = +(process.env.PORT || 8787);
 const HOST = process.env.HOST || '0.0.0.0'; // production systemd unit sets HOST=127.0.0.1; nginx reverse-proxies to it
-const MIME = {'.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.css': 'text/css'};
+const MIME = {'.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.css': 'text/css', '.opus': 'audio/ogg', '.mp3': 'audio/mpeg', '.webp': 'image/webp'};
+const compressed = new Map();
+const brotli = promisify(brotliCompress), zip = promisify(gzip);
+const compressible = /\.(?:js|mjs|css|json|svg|html)$/i;
+const hashed = /\/[\w.-]+-[A-Za-z0-9_-]{8,}\.[\w]+$/;
+const etag = data => '"' + createHash('sha256').update(data).digest('hex').slice(0, 24) + '"';
+const cacheControl = p => hashed.test(p) ? 'public, max-age=31536000, immutable' : 'public, no-cache';
+function staticEntry(file) {
+  if (!compressed.has(file)) compressed.set(file, fs.promises.readFile(file).then(async raw => {
+    const [br, gzip] = await Promise.all([brotli(raw, {params: {[zlibConstants.BROTLI_PARAM_QUALITY]: 4}}), zip(raw)]);
+    return {raw, br, gzip, tags: {raw: etag(raw), br: etag(br), gzip: etag(gzip)}};
+  }).catch(e => { compressed.delete(file); throw e; }));
+  return compressed.get(file);
+}
+function notModified(req, tag) { return req.headers['if-none-match']?.split(',').some(value => value.trim() === tag || value.trim() === 'W/' + tag || value.trim() === '*'); }
 const accounts = await createAccounts({isPlaying: hasActiveMatch});
 
 async function serveStatic(req, res) {
@@ -33,14 +50,44 @@ async function serveStatic(req, res) {
     if (p.includes('..')) { res.writeHead(400); res.end('bad path'); return; }
     let file = path.join(DIST, p);
     if (p === '/' || !fs.existsSync(file) || fs.statSync(file).isDirectory()) file = path.join(DIST, 'index.html');
-    fs.readFile(file, (err, data) => {
-      if (err) { res.writeHead(404); res.end('not found'); return; }
-      res.writeHead(200, {'content-type': MIME[path.extname(file)] || 'application/octet-stream'});
-      res.end(data);
-    });
+    const type = MIME[path.extname(file)] || 'application/octet-stream';
+    const headers = {'content-type': type, 'cache-control': cacheControl(p)};
+    if (compressible.test(file)) {
+      const entry = await staticEntry(file);
+      const accept = req.headers['accept-encoding'] || '';
+      const encoding = /\bbr\b/.test(accept) ? 'br' : /\bgzip\b/.test(accept) ? 'gzip' : 'raw';
+      const data = entry[encoding];
+      headers.vary = 'Accept-Encoding';
+      if (encoding !== 'raw') headers['content-encoding'] = encoding;
+      headers.etag = entry.tags[encoding];
+      if (notModified(req, headers.etag)) { res.writeHead(304, headers); res.end(); return; }
+      headers['content-length'] = data.length;
+      res.writeHead(200, headers); res.end(req.method === 'HEAD' ? undefined : data);
+      return;
+    }
+    const stat = await fs.promises.stat(file);
+    const tag = `W/"${stat.size.toString(16)}-${Math.trunc(stat.mtimeMs).toString(16)}"`;
+    headers.etag = tag;
+    if (notModified(req, tag)) { res.writeHead(304, headers); res.end(); return; }
+    const range = /\.(?:opus|mp3)$/i.test(file) && req.headers.range;
+    if (range) {
+      const match = /^bytes=(\d*)-(\d*)$/.exec(range);
+      let start = match?.[1] ? Number(match[1]) : 0;
+      let end = match?.[2] ? Number(match[2]) : stat.size - 1;
+      if (match && !match[1] && match[2]) start = Math.max(0, stat.size - Number(match[2]));
+      if (!match || start > end || start >= stat.size || !Number.isSafeInteger(start) || !Number.isSafeInteger(end)) {
+        res.writeHead(416, {...headers, 'content-range': `bytes */${stat.size}`}); res.end(); return;
+      }
+      end = Math.min(end, stat.size - 1);
+      res.writeHead(206, {...headers, 'accept-ranges': 'bytes', 'content-range': `bytes ${start}-${end}/${stat.size}`, 'content-length': end - start + 1});
+      if (req.method === 'HEAD') res.end(); else fs.createReadStream(file, {start, end}).pipe(res);
+      return;
+    }
+    res.writeHead(200, {...headers, ...(type.startsWith('audio/') ? {'accept-ranges': 'bytes'} : {}), 'content-length': stat.size});
+    if (req.method === 'HEAD') res.end(); else fs.createReadStream(file).pipe(res);
   } catch (e) {
     console.error('request error:', e);
-    try { if (!res.headersSent) res.writeHead(400); res.end('bad request'); } catch {}
+    try { if (!res.headersSent) res.writeHead(e.code === 'ENOENT' ? 404 : 400); res.end(e.code === 'ENOENT' ? 'not found' : 'bad request'); } catch {}
   }
 }
 
