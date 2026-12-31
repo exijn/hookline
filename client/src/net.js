@@ -32,6 +32,16 @@ export function send(msg) {
 export function isOpen() { return !!ws && ws.readyState === 1; }
 export function close(code, reason) { ws?.close(code, reason); }
 
+let hiddenAt = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) hiddenAt = Date.now();
+  else {
+    const elapsed = hiddenAt ? Date.now() - hiddenAt : 0;
+    hiddenAt = 0;
+    if (elapsed > 10000 && isOpen()) send({t: 'snapshot'});
+  }
+});
+
 // room code <-> token are kept in sessionStorage so a page refresh can resume the same match.
 const KEY = 'hookline-room';
 export function saveSession(code, token, id) { try { sessionStorage.setItem(KEY, JSON.stringify({code, token, id})); } catch {} }

@@ -60,11 +60,12 @@
 #login-form-error { top: 328px; left: 300px; }
 .login-code.left { transform: translateY(-50%); }
 .login-code { color: white; font-size: 92px; font-weight: 900; }
+.login-player-name { color: white; font-size: 40px; font-weight: 900; }
 .login-invite-label { color: #aeb9e6; font-size: 20px; font-weight: 700; }
 .login-wait { color: white; font-size: 24px; font-weight: 700; }
 .login-vs { color: #ffc629; font-size: 20px; font-weight: 900; font-family: 'Black Han Sans', 'Gothic A1', sans-serif; }
 .login-copy-status {
-  position: absolute; top: 468px; left: 764px; width: 400px;
+  position: absolute; top: 410px; left: 1016px; width: 200px;
   font: 700 14px/1.25 'Gothic A1', sans-serif; color: #aeb9e6;
 }
 .login-logout {

@@ -238,19 +238,21 @@ function floorTextInit() {
   floorMesh = new T.Mesh(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({map: floorTex, transparent: true, depthWrite: false, toneMapped: false}));
   floorMesh.visible = false; floorMesh.renderOrder = 2; A.S.add(floorMesh);
 }
-function floorText(text, {x = 0, right, z, height = .55, stretch = 1.5, color = '#ffffff', aria} = {}) {
+function floorText(text, {x = 0, right, z, height = .55, stretch = 1.5, color = '#ffffff', aria, maxWidth = FLOOR_CW - 100} = {}) {
   if (!floorMesh) floorTextInit();
   clearTimeout(floorHideT);
   const ctx = floorCanvas.getContext('2d');
   ctx.clearRect(0, 0, FLOOR_CW, FLOOR_CH);
   ctx.font = '900 300px "Black Han Sans"'; ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
+  const width = ctx.measureText(text).width;
+  if (width > maxWidth) ctx.font = `900 ${Math.floor(300 * maxWidth / width)}px "Black Han Sans"`;
   // Pale wood and its glare swallow light letters, so they stand on a dark soft edge, not on a glow.
   ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(8,12,40,.9)'; ctx.lineWidth = 20; ctx.shadowColor = 'rgba(8,12,40,.7)'; ctx.shadowBlur = 22;
   ctx.strokeText(text, FLOOR_CW / 2, FLOOR_CH / 2);
   ctx.shadowBlur = 0; ctx.fillStyle = color;
   ctx.fillText(text, FLOOR_CW / 2, FLOOR_CH / 2);
   floorTex.needsUpdate = true;
-  // mesh keeps the full canvas's aspect so the 300px font maps to a constant world size regardless of text length - the unused margin is transparent
+  // Keep short names at their approved size; shrink long online names to fit the canvas.
   const w = height * (FLOOR_CW / FLOOR_CH);
   if (right != null) x = right - ctx.measureText(text).width / FLOOR_CW * w / 2; // the last letter ends here
   const leftX = x - w / 2;
@@ -541,7 +543,7 @@ function turnBanner(p) {
   // before this runs), but the fixed ball-return rack always sits further out on the same physical
   // side - mirroring this by hand (the old -h*1.95) put left-handers' banner into that rack and
   // under their own trailing leg. One fixed side, clear for both hands, since the rack never moves.
-  floorText(turnBannerLabel(p), {right: ((p.standX ?? 0) + p.m.R.rel.x) - (C(p).hand > 0 ? 1.05 : .75), z: 1.3, height: .95, stretch: 1.9, aria: `${p.name}, ${f}프레임, ${p.fresh ? '첫' : '두'} 번째 공`});
+  floorText(turnBannerLabel(p), {right: ((p.standX ?? 0) + p.m.R.rel.x) - (C(p).hand > 0 ? 1.05 : .75), z: 1.3, height: .95, stretch: 1.9, maxWidth: game.kind === 'online' ? 650 : FLOOR_CW - 100, aria: `${p.name}, ${f}프레임, ${p.fresh ? '첫' : '두'} 번째 공`});
   clearTimeout(turnBanner.t); turnBanner.t = setTimeout(() => { hideFloorText(); }, 1200);
 }
 function turn(i) { st.cur = i; toAim(); const p = me(); if (PL.length > 1) turnBanner(p); updateOwnLanes(); }
@@ -928,7 +930,9 @@ function view() {
     const online = game.kind === 'online';
     const me0 = PL[online ? onl.you : 0];
     const won = online ? st.winner === onl.you : !(['cpu', 'challenge'].includes(game.kind) && st.winner === 1);
-    renderEnd(st2, {rows, won, solo: PL.length === 1, reason: onl.endReason, rechooseLabel: online ? '새 경기' : '선수 고르기',
+    const reason = st.off2 && rows.length === 2 && rows[0].final === rows[1].final
+      ? '정규 점수는 동점이며, 연장 투구로 승부가 결정됐습니다' : onl.endReason;
+    renderEnd(st2, {rows, won, solo: PL.length === 1, reason, rechooseLabel: online ? '새 경기' : '선수 고르기',
       restart: online ? requestRematch : start, rechoose: online ? newOnlineMatch : () => show('char', 0),
       titleScreen: online ? leaveOnline : titleScreen,
       bestShot: bestShotLine(me0), ballResults: ballResultsLine(me0)});
@@ -1366,6 +1370,15 @@ async function onNetResync(m) {
     else { onl.status = 'created-waiting'; show('online'); }
     return;
   }
+  // A snapshot requested by a returning tab can arrive while an already received throw is
+  // still animating. Its result has the authoritative rolls, so let that animation finish.
+  // Rebuild only when the snapshot contains a result this client has not received.
+  if (m.phase !== 'over' && ['swing', 'roll', 'deck', 'wait-result', 'clear'].includes(st.mode)
+    && onl.lastResult && m.players.every((player, i) =>
+      JSON.stringify(player.rolls) === JSON.stringify(onl.lastResult.rolls[i]))) {
+    updateOnlineLayer();
+    return;
+  }
   const ms = await Promise.all(m.players.map((pl, i) => getModel(pl.charIdx, m.players[0].charIdx === m.players[1].charIdx && i === 1)));
   await Promise.all(ms.map(warmModel));
   if (onl !== session) return;
@@ -1375,7 +1388,8 @@ async function onNetResync(m) {
     rolls: pl.rolls, fresh: pl.fresh, oil: new Float32Array(pl.oil), aim: {board: 20, ang: 0}, u: 0, extra: null, throws: pl.rolls.length, ballLog: [], shotLog: []
   }));
   PL.forEach(p => p.bag.forEach(mat));
-  st.off2 = m.phase === 'off2'; st.win = 0; st.cutw = 0; st.after = null; st.deck?.free(); st.deck = null; st.rep = 0; pendingThrows = [];
+  st.off2 = m.phase === 'off2' || !!(m.end && !m.end.forfeit && m.end.totals[0] === m.end.totals[1]);
+  st.win = 0; st.cutw = 0; st.after = null; st.deck?.free(); st.deck = null; st.rep = 0; pendingThrows = [];
   st.pins = m.pins; syncPinsVisual(st.pins); document.body.classList.remove('menu'); $('stage2').style.display = 'none';
   if (m.end) onNetEnd(m.end, true);
   else turn(m.cur);
