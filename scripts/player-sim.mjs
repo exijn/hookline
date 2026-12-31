@@ -69,7 +69,7 @@ export function playGame(charIdx, skill, rng, pattern, N = 10) {
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const GAMES = +(process.argv[2] || 20);
   const CHARS = !process.argv[3] || process.argv[3] === 'all' ? PEOPLE.map((_, i) => i) : process.argv[3].split(',').map(id => PEOPLE.findIndex(c => c.id === id));
-  const SKILL_KEYS = !process.argv[4] || process.argv[4] === 'all' ? Object.keys(SKILLS) : [process.argv[4]];
+  const SKILL_KEYS = !process.argv[4] || process.argv[4] === 'all' ? Object.keys(SKILLS) : process.argv[4].split(',');
   // PATTERNS_SLICE lets a long run be split into several process-friendly chunks ("0-4", "5-9") that
   // each cover a disjoint set of oil patterns - still "over all ten oil patterns" once every slice has
   // run, with no seed collision between slices (the per-pattern seed already varies by pattern index).
