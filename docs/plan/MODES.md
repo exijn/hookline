@@ -2,7 +2,7 @@
 
 <a id="moments"></a>
 ## Moments
-- **Deciding frames.** Screen 36. In the last two frames, one line before the throw when it is true: 스트라이크면 역전, 스페어면 승리, 8핀이면 동점. Computed by trying every result with the shared scoring code. The surrounding lights go down a little.
+- **Deciding frames.** Removed (UI.30/UI.34, owner's decision) - the shared/rules.js#clutchLine line before a throw in the last two frames and the band that dimmed around it are gone from the live game.
 - **Streak.** Screen 37. From the second strike in a row, the lane neon fills towards the pins; it goes out when the streak ends.
 - **Split.** Name the pins left. Converting it gets the strike celebration.
 
@@ -22,7 +22,9 @@ Online, the account ID is the name. The server stores the account holder’s win
 
 <a id="later"></a>
 ## Later
-Best shot of the match, results per ball, four short reactions that can be sent only during the opponent's turn. Nice to have; drop them if time is short.
+Four short reactions that can be sent only during the opponent's turn. Nice to have; drop it if time is short.
+
+Best shot of the match and results per ball were built (S6.1) and then removed completely (UI.34, owner's decision) - nothing replaces the end-screen recap line; 내 기록 (score, wins, strike/spare/pocket rate) is unaffected.
 
 <a id="cpu"></a>
 ## Random CPU opponent (UI.5)

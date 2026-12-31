@@ -103,6 +103,15 @@ export function renderResultBand(stage, {main, label = '', label2, spareHint, st
   if (standing) rack(group, 492, 26, standing);
 }
 
+// UI.34 (owner correction, S6 overtime): a tie between the last pins clearing and aiming starting -
+// not the result band above (that reads as a throw result; this is a pause before the next one).
+// Full-screen dim, centred word, no box: '동점' the first time, '또 동점' on a second tie.
+export function renderTieNotice(stage, {text}) {
+  cover(stage, .62);
+  K.t(stage, text, 720, 340, 100, 3, YEL, 1);
+  K.t(stage, '한 번씩 더 던져 많이 쓰러뜨린 사람이 이깁니다', 720, 452, 24, 1, WH, 1);
+}
+
 // -- 12: strike (design.js#12), red. 20: spare (design2.js#20), blue with the ball.
 export function renderCelebration(stage, {spare, ballIndex = 4}) {
   if (spare) {
@@ -307,7 +316,7 @@ function textLink(stage, label, x, y, run) {
   K.t(g, label, 0, 24, 28, 3, WH);
   return action(g, label, run);
 }
-export function renderEnd(stage, {rows, won = true, solo = false, reason, restart, rechoose, rechooseLabel = '선수 고르기', titleScreen, bestShot, ballResults}) {
+export function renderEnd(stage, {rows, won = true, solo = false, reason, restart, rechoose, rechooseLabel = '선수 고르기', titleScreen}) {
   shadeLeft(stage, 520, .72);
   K.t(stage, solo ? '경기 끝' : won ? '승리!' : '패배', 58, 206, 150, 3, won ? YEL : WH, 0, 1);
   if (reason) K.t(stage, reason, 60, 272, 16, 1, WH);
@@ -316,10 +325,6 @@ export function renderEnd(stage, {rows, won = true, solo = false, reason, restar
   ordered.forEach(({player, marks, perFrame, final, side, lead}, k) => {
     scoreRow(stage, player, side ? BLU : RED, slots[k][0], slots[k][1], marks, perFrame, final, lead);
   });
-  // S6.1 (MODES.md#later): small and calm, this screen only - one quiet line, never louder than
-  // the score rows above it. One line (not two) so it never crowds the narrower two-player gap.
-  const recap = [bestShot && `베스트 샷: ${bestShot}`, ballResults].filter(Boolean).join(' · ');
-  if (recap) K.t(stage, recap, 58, ordered.length > 1 ? 678 : 628, 14, 1, WH, 0, .7);
   const again = K.g(stage, '버튼 다시 하기', 72, 700, 280, 84);
   redButton(again, 280, '다시 하기');
   action(again, '다시 하기', restart, {id: 's2restart'});

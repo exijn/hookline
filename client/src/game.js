@@ -20,7 +20,7 @@ import {renderSettings} from './settings.js';
 import * as Sound from './audio.js';
 import * as Nav from './history.js';
 import {drawOpponent} from './cpu-draw.js';
-import {renderPracticeBand, renderResultBand, renderCelebration, renderKeyList, renderPause, renderEnd, renderLaneState, renderScoreCut, renderOilNotice, renderSpareStage} from './match-screens.js';
+import {renderPracticeBand, renderResultBand, renderTieNotice, renderCelebration, renderKeyList, renderPause, renderEnd, renderLaneState, renderScoreCut, renderOilNotice, renderSpareStage} from './match-screens.js';
 import {CHALLENGE_LEVEL, CHALLENGE_PATTERN} from './challenge.js';
 import {matchStats} from './stats.js';
 import * as Progress from './progress.js';
@@ -57,6 +57,17 @@ function say(main, label = '', ms = 1900, opts = {}) {
   clearTimeout(say.t);
   const token = fxShow(fx => renderResultBand(fx, {main, label, label2: opts.label2, spareHint: !!opts.spareHint, standing: opts.standing, color: opts.color}));
   say.t = setTimeout(() => { if (token === fxToken) closeFx(); }, ms);
+}
+// UI.34 (owner correction): a tie, shown between the last pins clearing and aiming starting - cb
+// (always turn(0)) only runs once this closes, so toAim()'s Net.send({t:'aimReady'}) is delayed by
+// at most this notice's own short, bounded wait, never by anything unbounded. Space or a click
+// skips early; either way the scene dims, the word and rule line show, then it closes.
+function sayTie(main, cb) {
+  clearTimeout(say.t);
+  const token = fxShow(fx => renderTieNotice(fx, {text: main}));
+  const finish = () => { if (token !== fxToken) return; skipTieNotice = null; closeFx(); cb(); };
+  skipTieNotice = finish;
+  say.t = setTimeout(finish, 1500);
 }
 const CHEER_MS = 800;
 function sayCelebrate(spare, ms) {
@@ -413,23 +424,6 @@ function splitLabel(stand) {
   const u = stand.map((q, i) => q ? i : -1).filter(i => i >= 0);
   return u.length === 2 ? `${u[0] + 1}번과 ${u[1] + 1}번` : `${u.map(i => i + 1).join('-')}번`;
 }
-// S6.1 (MODES.md#later): best shot - a converted split beats any strike; among strikes, the
-// steepest entry angle. Returns null when the match had neither, rather than forcing a pick.
-function bestShotLine(p) {
-  if (p.shotLog.some(s => s.split)) return '스플릿 처리';
-  const strikes = p.shotLog.filter(s => s.ea != null);
-  if (!strikes.length) return null;
-  const best = strikes.reduce((a, b) => (b.ea > a.ea ? b : a));
-  return `입사각 ${best.ea.toFixed(1)}°로 스트라이크`;
-}
-// S6.1: a plain per-ball tally, one line per bag ball.
-function ballResultsLine(p) {
-  return p.bag.map((ballIdx, slot) => {
-    const log = p.ballLog.filter(b => b.slot === slot);
-    const strikes = log.filter(b => b.down === 10).length;
-    return `${ballOf({bag: p.bag, b: slot}).n} ${log.length}회${strikes ? ` ${strikes}스트라이크` : ''}`;
-  }).join(' · ');
-}
 // S5.2 (screen 37): strikes in a row, read straight off the roll history so it never drifts from
 // the score shown elsewhere (reconnect/resume included) - no separate counter to keep in sync.
 function trailingStrikes(rolls) { let n = 0; for (let i = rolls.length - 1; i >= 0 && rolls[i] === 10; i--) n++; return n; }
@@ -470,17 +464,12 @@ function finish(stand) {
     p.extra = down; const o = PL[1 - st.cur]; st.next = RACK();
     st.after = () => {
       if (o.extra == null) turn(1 - st.cur);
-      else if (o.extra === p.extra) { PL.forEach(q => q.extra = null); say('또 동점', '한 번 더 던집니다'); turn(0); }
+      else if (o.extra === p.extra) { PL.forEach(q => q.extra = null); sayTie('또 동점', () => turn(0)); }
       else end(PL[0].extra > PL[1].extra ? 0 : 1);
     };
     say(`${down}핀`, '연장 한 번 던지기');
   } else {
     const clean = left === 0;
-    // S6.1 (MODES.md#later): a small per-match recap on the end screen only - best shot (a split
-    // conversion beats a plain strike; among strikes, the steepest entry angle) and a per-ball tally.
-    if (!st.shot.gut) p.ballLog.push({slot: p.b, down});
-    if (clean && p.fresh) p.shotLog.push({ea: st.shot.ea});
-    else if (clean && !p.fresh && isSplit(st.pins)) p.shotLog.push({split: true});
     const fr = frameNowOf(p), f = score([...p.rolls, down], N), done = f[N - 1].s != null;
     const fd = fr < N - 1 ? (p.fresh ? down === 10 : true) : done;
     // UI.25 (screens-10 job 4, screen 34): who's ahead right now, before this roll counts.
@@ -516,7 +505,7 @@ function finish(stand) {
     st.after = () => {
       const all = PL.every(q => score(q.rolls, N)[N - 1].s != null);
       if (all) {
-        if (PL.length > 1 && totalOf(PL[0]) === totalOf(PL[1])) { st.off2 = true; PL.forEach(q => { q.extra = null; q.fresh = true; }); say('동점', '한 번씩 더 던져 많이 쓰러뜨린 쪽이 이깁니다', 3200); turn(0); }
+        if (PL.length > 1 && totalOf(PL[0]) === totalOf(PL[1])) { st.off2 = true; PL.forEach(q => { q.extra = null; q.fresh = true; }); sayTie('동점', () => turn(0)); }
         else end(PL.length < 2 ? 0 : totalOf(PL[0]) > totalOf(PL[1]) ? 0 : 1);
       } else if (fd && PL.length > 1) turn(1 - st.cur);
       else toAim();
@@ -620,7 +609,9 @@ function person3d(dt) {
     // within rollSafeMargin of a sampled bone or he leaves the frustum, never a flicker back to
     // visible (tests/camera-clearance.mjs keeps the hard 0.8m floor honest).
     if (rolling && !p.rollHidden && !bowlerInPicture(m)) p.rollHidden = true;
-    G.visible = (active && st.mode !== 'roll' && st.mode !== 'deck') || (rolling && !p.rollHidden) || (Q > 0 && st.mode === 'clear');
+    // Prompt 7 (hookline-design-qa/FIX-PROMPTS.md): only the thrower celebrates - everyone else
+    // stays hidden for the strike/spare cheer, back once st.win resets to 0 for the next turn.
+    G.visible = (active && st.mode !== 'roll' && st.mode !== 'deck') || (rolling && !p.rollHidden) || (Q > 0 && st.mode === 'clear' && !(st.win && !active));
   });
   if (cur && (st.mode === 'aim' || st.mode === 'swing')) { const g = cur.m.G; A.ball.position.copy(cur.m.R.ball).applyAxisAngle(new T.Vector3(0, 1, 0), Math.PI).add(g.position); A.blob.position.set(A.ball.position.x, .0025, A.ball.position.z); A.blob.scale.setScalar(1.5); gripBall(cur.m, C(cur)); }
 }
@@ -720,7 +711,8 @@ function tick(dt) {
       }
       if (st.mode === 'clear') hud(); if (st.deck) sync(); if (st.slowT > 0) { st.slowT -= dt; if (st.slowT <= 0) st.slow = 1; }
       const b = A.ball.position, z = Math.max(b.z + 2.15, -(LANE - 3.05));
-      if (st.mode === 'roll' && st.lane.t < .42) { tp.set(cp.x, 1.5, 3.9); tl.set(b.x * .5, .2, -9); fov = 33; }
+      // Prompt 7: start the move toward the ball 0.1s earlier than before (.42 -> .32).
+      if (st.mode === 'roll' && st.lane.t < .32) { tp.set(cp.x, 1.5, 3.9); tl.set(b.x * .5, .2, -9); fov = 33; }
       else {
         const close = b.z < -(LANE - 6);
         tp.set(b.z > -(LANE - 4.5) ? b.x * .75 : tp.x * .985, .92 - .16 * Math.min(1, -b.z / 12), z); tl.set(b.x * .4, close ? .13 : .2, Math.max(b.z - 3.4, -(LANE + .5))); fov = close ? 33 : 38;
@@ -752,7 +744,10 @@ function tick(dt) {
           else if (!s && T0 < 1.7) { if (q.position.z > A.rake.position.z - .12 && T0 > .75) q.position.z = A.rake.position.z - .12; if (T0 > 1.45) q.visible = false; }
           if (T0 >= 1.7) { const n = st.next[i]; q.visible = !!n; if (n) { q.quaternion.set(0, 0, 0, 1); q.position.set(n[0], CG + 1.3 * (1 - e(lift(1.75, 2.35))), n[1]); } }
         });
-        if (T0 > 2.6) { from.length = 0; st.pins = st.next; A.rake.position.set(0, 1.2, dz); Sound.effect('machine', .22); st.cutw = 0; st.win = 0; const f = st.after; st.after = null; f(); }
+        // UI.34: st.after may now stay unset for a while (sayTie defers turn() until it closes) -
+        // without this guard st.mode stays 'clear' and T0 stays > 2.6, so every later tick here
+        // would read the already-nulled st.after again and crash calling it.
+        if (T0 > 2.6 && st.after) { from.length = 0; st.pins = st.next; A.rake.position.set(0, 1.2, dz); Sound.effect('machine', .22); st.cutw = 0; st.win = 0; const f = st.after; st.after = null; f(); }
       }
     }
     if (st.mode !== 'menu') person3d(dt);
@@ -867,7 +862,7 @@ const s2err = msg => { const e = $('s2msg'); if (e) e.textContent = msg; };
 // (screens 10/12/13 - result band, strike/spare, key list) that have to sit over gameplay rather
 // than replace it, the way #stage2 does for menus. fxToken guards against a delayed say()/
 // sayCelebrate() timeout clearing an overlay that showKeys() has since replaced.
-let fxstageEl, fxToken = 0, keysOpen = false, scoreCutOpen = false, patternNoticeOpen = false, skipPatternNotice = null;
+let fxstageEl, fxToken = 0, keysOpen = false, scoreCutOpen = false, patternNoticeOpen = false, skipPatternNotice = null, skipTieNotice = null;
 const getFxStage = () => fxstageEl ??= mountStage($('fxstage'));
 function fxShow(render) {
   oilM.visible = false; oilM.material.opacity = 1; if ($('mh-pins')) $('mh-pins').style.opacity = 1; if ($('first-move-hint')) $('first-move-hint').style.opacity = 1; patternNoticeOpen = false; skipPatternNotice = null; // whatever opens next replaces the oil notice
@@ -876,7 +871,7 @@ function fxShow(render) {
   $('fxstage').style.display = 'block';
   return token;
 }
-function closeFx() { clearTimeout(say.t); fxToken++; keysOpen = false; scoreCutOpen = false; patternNoticeOpen = false; skipPatternNotice = null; oilM.visible = false; oilM.material.opacity = 1; if ($('mh-pins')) $('mh-pins').style.opacity = 1; if ($('first-move-hint')) $('first-move-hint').style.opacity = 1; if (fxstageEl) { fxstageEl.replaceChildren(); $('fxstage').style.display = 'none'; } }
+function closeFx() { clearTimeout(say.t); fxToken++; keysOpen = false; scoreCutOpen = false; patternNoticeOpen = false; skipPatternNotice = null; skipTieNotice = null; oilM.visible = false; oilM.material.opacity = 1; if ($('mh-pins')) $('mh-pins').style.opacity = 1; if ($('first-move-hint')) $('first-move-hint').style.opacity = 1; if (fxstageEl) { fxstageEl.replaceChildren(); $('fxstage').style.display = 'none'; } }
 function showKeys() { cancelHold(); st.held_ = 0; closeFx(); keysOpen = true; fxShow(fx => renderKeyList(fx, {close: hideKeys, online: game.kind === 'online'})); hideHandles(); }
 function hideKeys() { closeFx(); }
 function saveSetup(key, index) {
@@ -949,14 +944,12 @@ function view() {
       return {player: p.c, marks: f.map(x => x.m.join('') || ''), perFrame: f.map(x => x.s), final: totalOf(p), side: i, lead: i === st.winner};
     });
     const online = game.kind === 'online';
-    const me0 = PL[online ? onl.you : 0];
     const won = online ? st.winner === onl.you : !(['cpu', 'challenge'].includes(game.kind) && st.winner === 1);
     const reason = st.off2 && rows.length === 2 && rows[0].final === rows[1].final
       ? '정규 점수는 동점이며, 연장 투구로 승부가 결정됐습니다' : onl.endReason;
     renderEnd(st2, {rows, won, solo: PL.length === 1, reason, rechooseLabel: online ? '새 방' : '선수 고르기',
       restart: online ? requestRematch : start, rechoose: online ? newOnlineMatch : () => show('char', 0),
-      titleScreen: online ? leaveOnline : titleScreen,
-      bestShot: bestShotLine(me0), ballResults: ballResultsLine(me0)});
+      titleScreen: online ? leaveOnline : titleScreen});
   }
   if (label) [...st2.querySelectorAll('button')].find(button => button.getAttribute('aria-label') === label)?.focus();
 }
@@ -1130,7 +1123,7 @@ async function start() {
     const cpuSeat = game.kind === 'cpu' || game.kind === 'challenge'; // seat 1 only, never seat 0
     PL = ms.map((m, k) => {
       const c = pick[k], bag = cpuSeat && k === 1 ? bestBag(c) : [...(bags[k] || bestBag(c))], nm = PEOPLE[c].n;
-      return {c, m, bag, b: 0, human: !(cpuSeat && k === 1), name: cpuSeat ? (k ? `CPU ${nm}` : nm) : (pick[0] === pick[1] && n > 1 ? `${nm} ${k + 1}` : nm), rolls: [], fresh: game.kind !== 'spare', oil: newOil(patternKey), aim: {board: 20, ang: 0}, u: 0, extra: null, throws: 0, pocketLog: [], ballLog: [], shotLog: []};
+      return {c, m, bag, b: 0, human: !(cpuSeat && k === 1), name: cpuSeat ? (k ? `CPU ${nm}` : nm) : (pick[0] === pick[1] && n > 1 ? `${nm} ${k + 1}` : nm), rolls: [], fresh: game.kind !== 'spare', oil: newOil(patternKey), aim: {board: 20, ang: 0}, u: 0, extra: null, throws: 0, pocketLog: []};
     });
     PL.forEach(p => p.bag.forEach(mat));
     coachAllowed = false; st.cur = 0; st.off2 = false; st.win = 0; st.cutw = 0; st.after = null; st.waitingStand = null; st.deck?.free(); st.deck = null; st.rep = 0; resetPins(); document.body.classList.remove('menu'); $('stage2').style.display = 'none';
@@ -1345,7 +1338,7 @@ async function onNetStart(m) {
   const patternKey = m.pattern; game.patternKey = patternKey; game.seed = m.seed;
   PL = m.players.map((pl, i) => ({
     c: pl.charIdx, m: ms[i], bag: pl.bag, b: 0, human: i === onl.you, net: i !== onl.you, name: pl.name,
-    rolls: [], fresh: true, oil: newOil(patternKey), aim: {board: 20, ang: 0}, u: 0, extra: null, throws: 0, ballLog: [], shotLog: []
+    rolls: [], fresh: true, oil: newOil(patternKey), aim: {board: 20, ang: 0}, u: 0, extra: null, throws: 0
   }));
   PL.forEach(p => p.bag.forEach(mat));
   coachAllowed = false; game.N = m.N; st.off2 = false; st.win = 0; st.cutw = 0; st.after = null; st.deck?.free(); st.deck = null; st.rep = 0; pendingThrows = [];
@@ -1411,7 +1404,7 @@ async function onNetResync(m) {
   hideAll(); await Promise.resolve();
   PL = m.players.map((pl, i) => ({
     c: pl.charIdx, m: ms[i], bag: pl.bag, b: pl.fresh ? 0 : 1, human: i === onl.you, net: i !== onl.you, name: pl.name,
-    rolls: pl.rolls, fresh: pl.fresh, oil: new Float32Array(pl.oil), aim: {board: 20, ang: 0}, u: 0, extra: null, throws: pl.rolls.length, ballLog: [], shotLog: []
+    rolls: pl.rolls, fresh: pl.fresh, oil: new Float32Array(pl.oil), aim: {board: 20, ang: 0}, u: 0, extra: null, throws: pl.rolls.length
   }));
   PL.forEach(p => p.bag.forEach(mat));
   st.off2 = m.phase === 'off2' || !!(m.end && !m.end.forfeit && m.end.totals[0] === m.end.totals[1]);
@@ -1458,10 +1451,12 @@ function stage(dt) {
   else { tp.set(Math.sin(t * .12) * 1.1, 1.15 + Math.sin(t * .09) * .2, 3.4); tl.set(0, .5, -10); fov = 34; }
 }
 // -- keyboard: reads key position (event.code), not the character, so it works regardless of 한/영 state
+addEventListener('pointerdown', () => { skipTieNotice?.(); });
 addEventListener('keydown', e => {
   // UI.28: only the X button, Enter or Escape close this - Escape also opens pause; every other
   // key (including Space) is swallowed here so nothing throws or aims behind it.
   if (patternNoticeOpen) { if (['Enter', 'NumpadEnter', 'Escape'].includes(e.code) && !e.repeat) { e.preventDefault(); skipPatternNotice?.(); if (e.code === 'Escape') back(); } return; }
+  if (skipTieNotice) { if (e.code === 'Space' && !e.repeat) { e.preventDefault(); skipTieNotice(); } return; }
   if (scoreCutOpen) { if (!e.repeat) closeFx(); return; }
   if (keysOpen) { if (e.code === 'Escape' && !e.repeat) hideKeys(); return; }
   if (st.mode === 'menu' && ui.s === 'online') { if (e.code === 'Escape') back(); return; }

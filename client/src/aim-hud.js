@@ -87,7 +87,7 @@ export function scoreboard2(stage, rows, N, turn = 0) {
     K.t(r, name.replace(/^CPU /, ''), 60, 24, 14, 1, WH);
     Object.assign(r.lastElementChild.style, {maxWidth: '62px', overflow: 'hidden', textOverflow: 'ellipsis'});
     for (let f = 0; f < N; f++) {
-      const on = f === cur;
+      const on = f === cur && k === turn;
       sbox(r, boxX + f * pitch, 5, 36, 37, on ? YEL : 'ffffff', on ? 1 : m[f] ? .14 : .05, on ? WH : '7f92d8', on ? 2 : 1.5);
       K.t(r, m[f] || (on ? '' : String(f + 1)), boxX + 18 + f * pitch, m[f] ? 14 : 24, m[f] ? 12 : 11, m[f] ? 2 : 1, on ? NV : WH, 1, m[f] || on ? 1 : .4);
       if (t[f] != null) K.t(r, String(t[f]), boxX + 17 + f * pitch, 31, 14, 3, on ? NV : WH, 1);

@@ -3245,6 +3245,29 @@
     "at": "2026-12-31T20:34:33.371Z",
     "code": "df3d1f981b59886b"
    }
+  },
+  {
+   "id": "UI.34",
+   "stage": "UI",
+   "title": "Tie, scoreboard and celebration",
+   "deps": [],
+   "doc": "docs/plan/UI.md",
+   "accept": [
+    "Tie notice: after the last pins clear and before aiming starts, dim the scene and show 동점 (Black Han Sans 100, yellow, centre) with the overtime rule (Gothic A1 700 24, white) below for 1.5s, Space or click skips; aiming begins once it closes; second tie shows 또 동점 the same way; online aimReady is only delayed by this bounded wait, never indefinitely",
+    "scoreboard2: the yellow current-frame cell only on the row whose turn it actually is",
+    "Best shot and results per ball (S6.1) removed completely: bestShotLine, ballResultsLine, shotLog, ballLog, the renderEnd recap line and nothing replaces it; 내 기록 (score/wins/strike/spare/pocket rate) unaffected",
+    "Prompt 7: every bowler but the thrower hidden during the strike/spare celebration, shown again next turn; camera move toward the ball starts 0.1s earlier; tests/camera-clearance.mjs stays green",
+    "Both owner decisions (tie notice, best-shot removal) noted in docs/DECISIONS.md; docs/plan/MODES.md marks deciding frames, best shot and results per ball as removed"
+   ],
+   "unlock": [],
+   "waitsForOwner": null,
+   "status": "doing",
+   "notes": [
+    {
+     "at": "2026-12-31 20:59Z",
+     "text": "started at b275c94"
+    }
+   ]
   }
  ]
 }
