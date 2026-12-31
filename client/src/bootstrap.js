@@ -20,7 +20,7 @@ if (hasRoom) {
     window.__earlyAction = {type, index};
     document.body.classList.add('loading');
     const boot = document.getElementById('boot');
-    boot.dataset.mode = 'first'; boot.hidden = false;
+    window.__loading.restartFirst();
     void loadGame().then(() => { boot.hidden = true; document.body.classList.remove('loading'); });
   };
   renderTitle(stage, 0, index => choose('mode', index), () => choose('settings'), () => choose('hub'));

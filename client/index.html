@@ -123,12 +123,12 @@ body:has(#online-layer[data-modal]) :is(#matchhud,#aimhandles){visibility:hidden
   document.getElementById('match-help').textContent = tip();
   const clear = () => { clearTimeout(stall); clearTimeout(reveal); };
   const arm = () => { clearTimeout(stall); stall = setTimeout(() => fail('timeout'), 20000); };
-  const ball = (prefix, amount) => {
+  const ball = (prefix, amount, instant = false) => {
     const x = 315 + 742 * amount / 100, y = prefix === 'boot' ? 644 : 614;
     // The bar ends at the middle of the ball and moves with the same transition, so they never drift apart.
     for (const [part, to] of [['-ball', `translate(${x}px,${y}px)`], ['-fill', `translate(${x + 34}px,0)`]]) {
       const item = document.getElementById(prefix + part);
-      item.style.transition = reduced ? 'none' : 'transform .4s ease';
+      item.style.transition = reduced || instant ? 'none' : 'transform .4s ease';
       item.style.transform = to;
     }
   };
@@ -137,6 +137,11 @@ body:has(#online-layer[data-modal]) :is(#matchhud,#aimhandles){visibility:hidden
     value = Math.max(value, amount);
     ball('boot', value);
     arm();
+  };
+  const restartFirst = () => {
+    clear(); mode = 'first'; value = 0;
+    root.classList.remove('boot-complete'); root.dataset.mode = mode; root.hidden = false;
+    ball('boot', 0, true); arm();
   };
   const complete = () => {
     // The initial load is done either way - if a match already raced ahead of it (mode is no longer
@@ -192,7 +197,7 @@ body:has(#online-layer[data-modal]) :is(#matchhud,#aimhandles){visibility:hidden
   const matchFail = onRetry => { retry = onRetry; fail('load'); };
   document.getElementById('boot-retry').onclick = () => { const again = retry; root.hidden = true; document.body.classList.remove('loading-match'); mode = 'done'; again(); };
   document.getElementById('match-back').onclick = () => { matchDone(); cancel(); };
-  window.__loading = {progress, complete, fail, matchBegin, matchStep, matchDone, matchFail, get mode() { return mode; }};
+  window.__loading = {progress, restartFirst, complete, fail, matchBegin, matchStep, matchDone, matchFail, get mode() { return mode; }};
   addEventListener('error', event => {
     if (mode !== 'first') return;
     if (event.target instanceof HTMLImageElement) return;

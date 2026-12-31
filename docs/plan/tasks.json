@@ -2948,6 +2948,10 @@
     {
      "at": "2026-12-31 16:01Z",
      "text": "Settings: centered guest/account panels, hide account area without login, shared small red close button, corrected delete title width, and wide calm stripes. Local captures reviewed at 1440x731 and 1920x1080."
+    },
+    {
+     "at": "2026-12-31 16:03Z",
+     "text": "Loading: title choice resets completed bar to zero without animation; checked mode, ball/fill transforms and captures at 1440x731 and 1920x1080. Login frame p95 18.4 ms after versus 18.6 ms before at DPR 2."
     }
    ],
    "evidence": null,
