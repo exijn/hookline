@@ -1,5 +1,7 @@
 import './settings.css';
+import './small-red-button.css';
 import {getVolumes, setVolume, unlock} from './audio.js';
+import {calm} from './menus.js';
 
 const qualityNames = ['낮음', '보통', '높음'];
 let serial = 0;
@@ -13,11 +15,10 @@ const button = (text, className, click) => {
 export function renderSettings(stage, {quality, setQuality, close, logout}) {
   const current = ++serial;
   stage.replaceChildren();
-  const shade = document.createElement('div'); shade.className = 'settings-shade'; stage.append(shade);
+  calm(stage, .4);
   const panel = document.createElement('section'); panel.className = 'settings-panel';
   panel.setAttribute('aria-label', '설정'); stage.append(panel);
   const title = document.createElement('h2'); title.textContent = '설정'; panel.append(title);
-  panel.append(button('×', 'settings-x', close));
   const graphics = document.createElement('div'); graphics.className = 'settings-graphics'; panel.append(graphics);
   const label = document.createElement('strong'); label.textContent = '그래픽'; graphics.append(label);
   const choices = document.createElement('div'); choices.className = 'settings-choices'; graphics.append(choices);
@@ -40,14 +41,16 @@ export function renderSettings(stage, {quality, setQuality, close, logout}) {
     slider.oninput = () => { unlock(); setVolume(kind, slider.value); number.textContent = slider.value; };
     row.append(title, slider, number); levels.append(row);
   }
-  const account = document.createElement('div'); account.className = 'settings-account'; panel.append(account);
-  const closeButton = button('닫기', 'settings-close', close); panel.append(closeButton);
+  const account = document.createElement('div'); account.className = 'settings-account'; account.hidden = true; panel.append(account);
+  const closeButton = button('닫기', 'settings-close small-red-button', close);
+  closeButton.innerHTML = '<span>닫기</span>'; panel.append(closeButton);
   fetch('/api/me', {cache: 'no-store'}).then(async response => {
     if (response.status === 401) return null;
     if (!response.ok) throw Error('계정 정보를 불러올 수 없습니다.');
     return response.json();
   }).then(data => {
     if (current !== serial || !panel.isConnected || !data?.ok) return;
+    account.hidden = false;
     account.innerHTML = '<div class="settings-account-title">온라인 아이디</div>';
     const id = document.createElement('strong'); id.textContent = data.id; account.append(id);
     const record = document.createElement('p');
@@ -77,5 +80,5 @@ export function renderSettings(stage, {quality, setQuality, close, logout}) {
       });
       confirm.append(cancel, leave); panel.append(confirm); panel.classList.add('confirming'); cancel.focus();
     }
-  }).catch(() => { if (current === serial) account.textContent = '계정 정보를 불러올 수 없습니다.'; });
+  }).catch(() => {});
 }

@@ -2940,6 +2940,14 @@
     {
      "at": "2026-12-31 15:43Z",
      "text": "started at 093da35"
+    },
+    {
+     "at": "2026-12-31 15:55Z",
+     "text": "Online screens: alley visible on login/waiting/error, measured waiting dots, aligned rematch controls, and shared red retry button. Captured local account and server-off screens at 1440x731 and 1920x1080; settings/loading remain."
+    },
+    {
+     "at": "2026-12-31 16:01Z",
+     "text": "Settings: centered guest/account panels, hide account area without login, shared small red close button, corrected delete title width, and wide calm stripes. Local captures reviewed at 1440x731 and 1920x1080."
     }
    ],
    "evidence": null,
