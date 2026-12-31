@@ -36,7 +36,7 @@ export async function openAccountMatch(browser, base) {
   const password = pA.getByLabel('비밀번호', {exact: true});
   await pA.goto(base + '/#test');
   await pA.getByRole('button', {name: /혼자 연습/}).click();
-  await pA.waitForFunction(() => __g.ui.s === 'char');
+  await pA.waitForFunction(() => window.__g?.ui.s === 'char');
   assert.equal(await pA.getByLabel('비밀번호', {exact: true}).count(), 0);
   await pA.getByRole('button', {name: '뒤로'}).click();
   await title.click();
@@ -63,8 +63,8 @@ export async function openAccountMatch(browser, base) {
     await pB.getByRole('button', {name: '회원가입', exact: true}).click();
     await fill(pB, b);
     await pB.getByLabel('비밀번호', {exact: true}).press('Enter');
-    await pB.waitForFunction(() => __g.ui.s === 'char');
-    await pA.waitForFunction(() => __g.ui.s === 'char');
+    await pB.waitForFunction(() => window.__g?.ui.s === 'char');
+    await pA.waitForFunction(() => window.__g?.ui.s === 'char');
   } finally {
     finishLogout();
   }
@@ -112,7 +112,7 @@ export async function openAccountMatch(browser, base) {
   await fill(pB, b);
   await pB.getByLabel('비밀번호', {exact: true}).press('Enter');
   for (const [p, char] of [[pA, 1], [pB, 6]]) {
-    await p.waitForFunction(() => __g.ui.s === 'char');
+    await p.waitForFunction(() => window.__g?.ui.s === 'char');
     await p.evaluate(c => { __g.ui.i = c; __g.enter(); }, char);
     // UI.28: the bag starts empty - pick two balls before the second enter() can leave it.
     await p.evaluate(() => { __g.ui.sel = [0, 1]; __g.enter(); });
@@ -122,7 +122,7 @@ export async function openAccountMatch(browser, base) {
     }
   }
   for (const p of [pA, pB]) {
-    await p.waitForFunction(() => __g.st.mode === 'aim');
+    await p.waitForFunction(() => window.__g?.st.mode === 'aim');
     assert.equal(await p.locator('.login-screen').isVisible(), false);
     assert.deepEqual(await p.evaluate(() => __g.PL.map(player => player.name)), [a.id, b.id]);
   }

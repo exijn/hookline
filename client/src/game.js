@@ -6,11 +6,11 @@ import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {ready, LaneBall, Deck, score, HZ, LANE, BOARD, RB, CG, END, SPOTS, HALF, FT} from '../../shared/physics.js';
 import {newOil, wear, drawPattern, practicePattern, PATTERNS} from '../../shared/oil.js';
-import {build, PITCH} from './scene.js';
+import {build, PITCH, MIRROR_LAYER} from './scene.js';
 import {PEOPLE, BALLS} from '../../shared/data.js';
 import {person, NAME} from './people.js';
 import {rig, pose, footPhase} from './motion.js';
-import {frameNow as frameNowRaw, total as totalRaw, live as liveRaw, clutchLine, lineFor, par as rulesPar, bestBag, cpuThink, freshRack, hashOil, powerOf, boxFromHold, gaugeAimPull, GAUGE_BOXES, GAUGE_STEP_S, CPU_POWER, PROTOCOL} from '../../shared/rules.js';
+import {frameNow as frameNowRaw, total as totalRaw, live as liveRaw, lineFor, par as rulesPar, bestBag, cpuThink, freshRack, hashOil, powerOf, boxFromHold, gaugeAimPull, GAUGE_BOXES, GAUGE_STEP_S, CPU_POWER, PROTOCOL} from '../../shared/rules.js';
 import {makeRng} from '../../shared/rng.js';
 import * as Net from './net.js';
 import {onlineAccount, renderOnline} from './login.js';
@@ -26,7 +26,7 @@ import {matchStats} from './stats.js';
 import * as Progress from './progress.js';
 import {SPARE_STAGES, SPARE_TRIES, SPARE_PATTERN, spareRack} from '../../shared/spares.js';
 import {roomReasons, showClock, showConnection, showClosedRoom, showForfeit, showRematch} from './online-ui.js';
-import {scoreboard2, ballPlate2, pinsPanel2, gauge2, renderFirstMove, renderClutchBand} from './aim-hud.js';
+import {scoreboard2, ballPlate2, pinsPanel2, gauge2, renderFirstMove} from './aim-hud.js';
 
 const $ = i => document.getElementById(i), test = location.hash === '#test', reduced = matchMedia('(prefers-reduced-motion:reduce)').matches, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const loading = window.__loading;
@@ -99,14 +99,15 @@ function statHTML(h) {
 // one 1440x810 stage (client/src/ui.js#mountStage), not hand-tuned per-breakpoint CSS. No board
 // number, power box or earlier aim/path is ever shown - see analyse()/finish() for the post-throw
 // stats, which are the real thrown result, not a pre-throw forecast.
-// Screen 35 (screens-10 job 4): two arrow keys shown on the floor until the player moves the
-// standing position once, then never again on this browser.
 const movedOnce = () => { try { return localStorage.getItem('hookline-moved-once') === '1'; } catch { return true; } };
 const markMovedOnce = () => { try { localStorage.setItem('hookline-moved-once', '1'); } catch {} };
-let matchhudStage, gaugeRef;
+const coachStep = () => { try { return Number(localStorage.getItem('hookline-coach-step') ?? (movedOnce() ? 3 : 0)); } catch { return 3; } };
+const setCoachStep = step => { try { localStorage.setItem('hookline-coach-step', String(step)); } catch {} };
+let matchhudStage, topHudStage, gaugeRef, coachAllowed = false;
 const getMatchHud = () => matchhudStage ??= mountStage($('matchhud'));
+const getTopHud = () => topHudStage ??= mountStage($('tophud'));
 function topHudHTML() {
-  return `<button id="th-menu" aria-label="메뉴 (Esc)">${icon('menu', 22, WH, 2.6)}</button><button id="th-help" aria-label="조작법 (?)">${icon('help', 22, WH, 2.6)}</button><button id="th-lane" aria-label="레인 상태 (Tab)">${icon('lane', 22, WH, 2.6)}</button>`;
+  return `<button id="th-menu" style="left:24px" aria-label="메뉴 (Esc)">${icon('menu', 24, WH, 1.6)}</button><button id="th-help" style="left:88px" aria-label="조작법 (?)">${icon('help', 24, WH, 1.6)}</button><button id="th-lane" style="left:152px" aria-label="레인 상태 (Tab)">${icon('lane', 24, WH, 1.6)}</button>`;
 }
 function hud() {
   if (!PL.length || st.mode === 'menu') return;
@@ -127,11 +128,10 @@ function hud() {
   pinsPanel2(stage, now.map((v, i) => v ? null : i + 1).filter(Boolean));
   const filled = st.holding ? boxFromHold(st.holdT) + 1 : 0;
   gaugeRef = gauge2(stage, filled, st.holding, e => { e.preventDefault(); if (!strayPress()) startHold(); }, releaseHold, () => { if (st.holding) cancelHold(); });
-  if (m === 'aim' && p.human && !movedOnce() && !patternNoticeOpen) renderFirstMove(stage);
-  if (m === 'aim' && PL.length > 1) { const line = decidingLine(p); if (line) renderClutchBand(stage, line); }
+  if (m === 'aim' && p.human && coachAllowed && !oilM.visible && !patternNoticeOpen && coachStep() < 3) renderFirstMove(stage, coachStep());
   const h = st.shot;
   $('stat').innerHTML = h && m === 'clear' && st.tabHeld ? statHTML(h) : '';
-  $('tophud').innerHTML = topHudHTML();
+  getTopHud().innerHTML = topHudHTML();
   $('th-menu').onclick = () => pause(); $('th-help').onclick = () => openHelp(); $('th-lane').onclick = () => { if (st.mode === 'aim') toggleLaneState(); };
 }
 function openHelp() { showKeys(); }
@@ -160,6 +160,7 @@ function strayPress() {
 }
 function startHold() {
   const p = me(); if (!p || !p.human || st.mode !== 'aim' || st.holding || inputLocked()) return;
+  if (coachAllowed && coachStep() === 2) { setCoachStep(3); $('first-move-hint')?.remove(); }
   st.holding = true; st.holdT = 0; click(); drawGauge();
 }
 function cancelHold() { if (!st.holding) return; st.holding = false; st.holdT = 0; drawGauge(); }
@@ -318,14 +319,14 @@ function showLaneState() {
   const p = me(); if (!p?.human || st.mode !== 'aim' || oilM.visible) return;
   cancelHold(); st.held_ = 0;
   fxShow(fx => renderLaneState(fx, {oilUrl: laneStateDataUrl(p), patternLabel: PATTERNS.find(item => item.key === game.patternKey)?.label}));
-  oilM.visible = true; drawOil(); hideHandles();
+  oilM.visible = true; oilM.material.opacity = 0; $('mh-pins').style.opacity = 0; if ($('first-move-hint')) $('first-move-hint').style.opacity = 0; drawOil(); hideHandles();
 }
 function hideLaneState() { if (oilM.visible) closeFx(); }
 function toggleLaneState() { if (oilM.visible) hideLaneState(); else showLaneState(); }
 
 // -- players
 const model = {};
-async function getModel(c, alt) { const k = c + (alt ? 'b' : ''); return model[k] ??= person(PEOPLE[c].id, alt).then(P => { const G = new T.Group(); G.add(P.root); G.visible = false; A.S.add(G); return {G, P, R: rig(P, PEOPLE[c])}; }).catch(e => { delete model[k]; throw e; }); }
+async function getModel(c, alt) { const k = c + (alt ? 'b' : ''); return model[k] ??= person(PEOPLE[c].id, alt).then(P => { const G = new T.Group(); G.add(P.root); G.traverse(o => o.layers.enable(MIRROR_LAYER)); G.visible = false; A.S.add(G); return {G, P, R: rig(P, PEOPLE[c]), index: c}; }).catch(e => { delete model[k]; throw e; }); }
 const modelWarm = new WeakMap();
 function warmModel(m) {
   if (!modelWarm.has(m)) modelWarm.set(m, R.compileAsync(m.G, cam, A.S).then(() => {
@@ -525,12 +526,6 @@ function finish(stand) {
 }
 // Screen 06 (screens-10 job 2): a red light wash plus the player's name on the floor to the left of
 // his approach - 1.2s, never delays input.
-// S5.1 (screen 36): only in the last two frames - shared/rules.js#clutchLine does the actual work.
-function decidingLine(p) {
-  if (PL.length < 2 || frameNowOf(p) < game.N - 2) return null;
-  const opp = PL[PL.indexOf(p) === 0 ? 1 : 0];
-  return clutchLine(p.rolls, opp.rolls, p.fresh, st.pins.filter(Boolean).length, game.N);
-}
 // QA fix 2: p.name is always set (Korean, "CPU " + Korean, or an online nickname) - the old
 // `p.name === C(p).name` check compared it against a field that does not exist (PEOPLE rows use
 // `n`, not `name`) and so always fell through to showing p.name verbatim. The floor banner should
@@ -562,7 +557,7 @@ function announcePattern(key) {
   clearTimeout(say.t);
   const token = fxShow(fx => renderOilNotice(fx, {label: p.label, lengthClass, oilUrl: laneStateDataUrl(PL[0]), close: () => skipPatternNotice()}));
   patternNoticeOpen = true;
-  skipPatternNotice = () => { patternNoticeOpen = false; if (token === fxToken) closeFx(); };
+  skipPatternNotice = () => { patternNoticeOpen = false; if (token === fxToken) closeFx(); coachAllowed = true; hud(); };
 }
 // S5.3/S5.5: challenge matches only ever earn a stamp (MODES.md#challenge: "no stat rewards");
 // everything else (cpu/duo/online) feeds the offline records page (MODES.md#records). solo/spare
@@ -765,8 +760,8 @@ function tick(dt) {
   const on = (i, v) => { const e = $(i); if (e) e.style.opacity = v ? 1 : 0; }, m = st.mode, hm = m !== 'menu' && me()?.human;
   A.aim.visible = hm && m === 'aim' && !patternNoticeOpen;
   on('tophud', m !== 'menu'); on('mh-score', m !== 'menu'); on('mh-ball', hm && m === 'aim'); on('mh-gauge', hm && m === 'aim');
-  // UI.16 point 3: the remaining pins stay visible the whole time a human aims, on every throw.
-  on('mh-pins', hm && m === 'aim');
+  // The remaining pins stay visible while aiming, except while the lane panel is open.
+  on('mh-pins', hm && m === 'aim' && !oilM.visible);
   on('stat', m === 'clear' && st.tabHeld && !!st.shot && me()?.human && !st.cutw);
   // UI.14 point 10: weaken the player's own lane reflection while aiming - full strength otherwise.
   A.setReflection(hm && m === 'aim' ? .35 : 1);
@@ -788,6 +783,26 @@ function tick(dt) {
   if (m === 'roll' || m === 'deck') { A.follow.position.set(A.ball.position.x + .5, 2.2, A.ball.position.z + .9); A.follow.target.position.copy(A.ball.position); }
   else if (m !== 'menu') { const g = me().m; A.follow.position.set(g.G.position.x + 1.4, 3.1, st.win ? 3.4 : 5.2); A.follow.target.position.set(g.G.position.x, 1.1, st.win ? .9 : Math.max(.6, g.G.position.z - (m === 'swing' ? 2 : 0))); }
   A.follow.intensity = m === 'roll' || m === 'deck' ? 7 : m === 'menu' ? (ui.s === 'bag' ? 14 : 11) : st.win ? 12 : 20; A.follow.distance = m === 'roll' || m === 'deck' ? 6 : 9;
+  bagLight(m === 'menu' && ui.s === 'bag');
+}
+// Ball screen: the hall goes dark and only the follow light stays, as one narrow pool on the floor. Everything is
+// put back the moment another screen opens. No floor reflection there either (nothing to mirror, one pass less).
+let hallLights = null;
+function bagLight(on) {
+  if (!on && !hallLights) return;
+  const F = A.follow;
+  if (on && !hallLights) {
+    hallLights = {env: A.S.environmentIntensity, angle: F.angle, penumbra: F.penumbra, list: []};
+    A.S.traverse(o => { if (o.isLight && o !== F) hallLights.list.push([o, o.intensity]); });
+    cp.copy(tp); cl.copy(tl); cam.fov = fov; // a cut, not a flight through the hall
+  }
+  if (on) {
+    for (const [o, i] of hallLights.list) o.intensity = i * .02;
+    A.S.environmentIntensity = .3; F.angle = .125; F.penumbra = 1; F.intensity = 17; A.setReflection(0);
+  } else {
+    for (const [o, i] of hallLights.list) o.intensity = i;
+    A.S.environmentIntensity = hallLights.env; F.angle = hallLights.angle; F.penumbra = hallLights.penumbra; hallLights = null;
+  }
 }
 // The pins still standing are quite still and the fallen ones only creep: the rest of the wait is the same
 // simulation at 7x, so every pin ends exactly where it would have (golden results unchanged).
@@ -845,7 +860,7 @@ function restoreNav(entry) {
   if (d.sel) ui.sel = [...d.sel];
   view();
 }
-let stage2el;
+let stage2el = window.__earlyStage;
 const getStage2 = () => stage2el ??= mountStage($('stage2'));
 const s2err = msg => { const e = $('s2msg'); if (e) e.textContent = msg; };
 // #fxstage: a second always-mounted stage above the live 3D scene, for the in-match overlays
@@ -855,13 +870,13 @@ const s2err = msg => { const e = $('s2msg'); if (e) e.textContent = msg; };
 let fxstageEl, fxToken = 0, keysOpen = false, scoreCutOpen = false, patternNoticeOpen = false, skipPatternNotice = null;
 const getFxStage = () => fxstageEl ??= mountStage($('fxstage'));
 function fxShow(render) {
-  oilM.visible = false; patternNoticeOpen = false; skipPatternNotice = null; // whatever opens next replaces the oil notice
+  oilM.visible = false; oilM.material.opacity = 1; if ($('mh-pins')) $('mh-pins').style.opacity = 1; if ($('first-move-hint')) $('first-move-hint').style.opacity = 1; patternNoticeOpen = false; skipPatternNotice = null; // whatever opens next replaces the oil notice
   const token = ++fxToken, fx = getFxStage(); fx.replaceChildren();
   render(fx);
   $('fxstage').style.display = 'block';
   return token;
 }
-function closeFx() { clearTimeout(say.t); fxToken++; keysOpen = false; scoreCutOpen = false; patternNoticeOpen = false; skipPatternNotice = null; oilM.visible = false; if (fxstageEl) { fxstageEl.replaceChildren(); $('fxstage').style.display = 'none'; } }
+function closeFx() { clearTimeout(say.t); fxToken++; keysOpen = false; scoreCutOpen = false; patternNoticeOpen = false; skipPatternNotice = null; oilM.visible = false; oilM.material.opacity = 1; if ($('mh-pins')) $('mh-pins').style.opacity = 1; if ($('first-move-hint')) $('first-move-hint').style.opacity = 1; if (fxstageEl) { fxstageEl.replaceChildren(); $('fxstage').style.display = 'none'; } }
 function showKeys() { cancelHold(); st.held_ = 0; closeFx(); keysOpen = true; fxShow(fx => renderKeyList(fx, {close: hideKeys, online: game.kind === 'online'})); hideHandles(); }
 function hideKeys() { closeFx(); }
 function saveSetup(key, index) {
@@ -878,7 +893,7 @@ function view() {
   // Only full-art screens fill the whole window. Player, ball, pause and end show the live 3D scene.
   $('stage2').style.background = !['title', 'setup', 'settings'].includes(s) ? '' : 'linear-gradient(#1537b4 50%, #0a1036 50%)';
   if (s === 'settings') {
-    renderSettings(st2, {quality: Q, setQuality: q => { auto = false; setQ(q); },
+    renderSettings(st2, {quality: Q, setQuality: setQ,
       close: back, logout: () => { if (game.kind === 'online') leaveOnline(); }});
     return;
   }
@@ -905,9 +920,10 @@ function view() {
   const label = st2.contains(active) && active.matches(':focus-visible') ? active.getAttribute('aria-label') : null;
   st2.replaceChildren();
   if (s === 'title') {
-    renderTitle(st2, ui.i, index => { ui.i = index; audio(); enter(); }, () => show('settings'), () => show('hub'));
+    renderTitle(st2, ui.i, index => { ui.i = index; audio(); enter(); }, () => show('settings'), () => show('hub'), index => { if (ui.i !== index) { ui.i = index; view(); } });
   } else if (s === 'hub') {
-    renderHub(st2, {back, go: key => { if (key === 'challenge') enterChallenge(); else if (key === 'spare') enterSpare(); else show('records'); }});
+    renderHub(st2, {current: ui.i, back, go: key => { if (key === 'challenge') enterChallenge(); else if (key === 'spare') enterSpare(); else show('records'); }});
+    want(pick[0]);
   } else if (s === 'challenge') {
     renderChallenge(st2, {current: ui.i, back, busy, start});
   } else if (s === 'records') {
@@ -937,7 +953,7 @@ function view() {
     const won = online ? st.winner === onl.you : !(['cpu', 'challenge'].includes(game.kind) && st.winner === 1);
     const reason = st.off2 && rows.length === 2 && rows[0].final === rows[1].final
       ? '정규 점수는 동점이며, 연장 투구로 승부가 결정됐습니다' : onl.endReason;
-    renderEnd(st2, {rows, won, solo: PL.length === 1, reason, rechooseLabel: online ? '새 경기' : '선수 고르기',
+    renderEnd(st2, {rows, won, solo: PL.length === 1, reason, rechooseLabel: online ? '새 방' : '선수 고르기',
       restart: online ? requestRematch : start, rechoose: online ? newOnlineMatch : () => show('char', 0),
       titleScreen: online ? leaveOnline : titleScreen,
       bestShot: bestShotLine(me0), ballResults: ballResultsLine(me0)});
@@ -945,24 +961,27 @@ function view() {
   if (label) [...st2.querySelectorAll('button')].find(button => button.getAttribute('aria-label') === label)?.focus();
 }
 // Changing the bowler: the one on screen stays until the next one is ready, then they change places
-// in a short slide. Neighbours are fetched first, the rest while the player looks around.
-const SLIDE_S = .26; let slide = null, warmed = false;
+// in a short slide. Nearby bowler files are prefetched while the menu is idle.
+const SLIDE_S = .26; let slide = null, prefetched = false;
 function placeBowler(m) {
   if (m === show3d) return;
   if (slide?.out) slide.out.G.visible = false;
   const dir = want.dir || 1; slide = show3d && !reduced ? {out: show3d, t: 0, dir} : null;
   show3d = m; m.turn0 = st.clock;
 }
-async function warmBowlers(first = 0) {
-  if (warmed) return; warmed = true;
-  const order = [...Array(PEOPLE.length).keys()].sort((a, b) => ring(a, first) - ring(b, first));
+async function prefetchBowlers(first = 0) {
+  if (prefetched) return; prefetched = true;
+  const order = [...Array(PEOPLE.length).keys()].sort((a, b) => ring(a, first) - ring(b, first)).slice(1, 4);
   for (const i of order) {
     await new Promise(r => (window.requestIdleCallback || (cb => setTimeout(cb, 30)))(r));
-    try { await warmModel(await getModel(i, false)); } catch { warmed = false; }
+    if (document.hidden || document.body.classList.contains('loading-match') || st.mode !== 'menu') { prefetched = false; break; }
+    for (const ext of ['json', 'jpg']) {
+      const link = document.createElement('link'); link.rel = 'prefetch'; link.href = `char/${PEOPLE[i].id}.${ext}`; document.head.append(link);
+    }
   }
 }
 const ring = (a, b) => Math.min(Math.abs(a - b), PEOPLE.length - Math.abs(a - b));
-function want(i, alt) { const id = i + (alt ? 'b' : ''), was = parseInt(want.id ?? i); want.dir = i === was ? 1 : Math.sign(i - was) * (Math.abs(i - was) > PEOPLE.length / 2 ? -1 : 1); want.id = id; if (ui.s !== 'char' && ui.s !== 'records') { show3d = null; slide = null; } getModel(i, alt).then(m => { if (want.id === id && (ui.s === 'char' || ui.s === 'records')) placeBowler(m); warmBowlers(i); }, () => { if (want.id === id) s2err('이 캐릭터 모형을 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 다시 골라 주세요.'); }); }
+function want(i, alt) { const id = i + (alt ? 'b' : ''), was = parseInt(want.id ?? i); want.dir = i === was ? 1 : Math.sign(i - was) * (Math.abs(i - was) > PEOPLE.length / 2 ? -1 : 1); want.id = id; if (ui.s !== 'char' && ui.s !== 'records' && ui.s !== 'hub') { show3d = null; slide = null; } getModel(i, alt).then(async m => { await new Promise(r => (window.requestIdleCallback || (cb => setTimeout(cb, 30)))(r)); await warmModel(m); if (want.id === id && (ui.s === 'char' || ui.s === 'records' || ui.s === 'hub')) placeBowler(m); void prefetchBowlers(i); }).catch(() => { if (want.id === id) s2err('이 캐릭터 모형을 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 다시 골라 주세요.'); }); }
 // UI.28: a full bag no longer swaps the oldest ball out on its own - the two slots just nudge, so
 // the player always chooses what leaves. Picking a ball already in the bag takes it back out.
 let bagNudge = false;
@@ -974,6 +993,8 @@ function change(d) {
 function enter() {
   const s = ui.s, i = ui.i, k = ui.k; click();
   if (s === 'title') { game.kind = MENU[i][1]; if (game.kind === 'online') enterOnline(); else show('char', 0); }
+  else if (s === 'hub') { if (i === 0) enterChallenge(); else if (i === 1) enterSpare(); else show('records'); }
+  else if (s === 'challenge') start();
   else if (s === 'char') { if (pick[k] !== i) bags[k] = null; pick[k] = i; if (k + 1 < need()) show('char', k + 1); else show('bag', 0); }
   else if (s === 'bag') {
     if (!validBag(ui.sel)) return;
@@ -1058,7 +1079,7 @@ let loadAttempt = 0, lastOpponent = null, lastPatternKey = null;
 // straight to the landed, named result.
 function revealOpponent(player, opponent) {
   const st2 = getStage2(); $('stage2').style.display = 'block'; // renderOpponentDraw clears st2 itself
-  if (reduced) { renderOpponentDraw(st2, {player, opponent}); return Promise.resolve(); }
+  if (reduced) { renderOpponentDraw(st2, {player, opponent}); return new Promise(resolve => setTimeout(resolve, 1000)); }
   return new Promise(resolve => {
     let done = false, stepTimer = null, nameTimer = null;
     const land = () => renderOpponentDraw(st2, {player, opponent});
@@ -1074,7 +1095,7 @@ function revealOpponent(player, opponent) {
       renderOpponentDraw(st2, {player, opponent: last ? opponent : others[Math.floor(Math.random() * others.length)], spinning: !last});
       Sound.uiClick();
       step++;
-      if (last) { nameTimer = setTimeout(finish, 450); return; }
+      if (last) { nameTimer = setTimeout(finish, 1000); return; }
       const u = (step / STEPS) ** 2; // quadratic ease: ticks slow down toward the stop
       stepTimer = setTimeout(tick, MIN_MS + (MAX_MS - MIN_MS) * u);
     })();
@@ -1112,7 +1133,7 @@ async function start() {
       return {c, m, bag, b: 0, human: !(cpuSeat && k === 1), name: cpuSeat ? (k ? `CPU ${nm}` : nm) : (pick[0] === pick[1] && n > 1 ? `${nm} ${k + 1}` : nm), rolls: [], fresh: game.kind !== 'spare', oil: newOil(patternKey), aim: {board: 20, ang: 0}, u: 0, extra: null, throws: 0, pocketLog: [], ballLog: [], shotLog: []};
     });
     PL.forEach(p => p.bag.forEach(mat));
-    st.cur = 0; st.off2 = false; st.win = 0; st.cutw = 0; st.after = null; st.waitingStand = null; st.deck?.free(); st.deck = null; st.rep = 0; resetPins(); document.body.classList.remove('menu'); $('stage2').style.display = 'none';
+    coachAllowed = false; st.cur = 0; st.off2 = false; st.win = 0; st.cutw = 0; st.after = null; st.waitingStand = null; st.deck?.free(); st.deck = null; st.rep = 0; resetPins(); document.body.classList.remove('menu'); $('stage2').style.display = 'none';
     if (game.kind === 'spare') { st.spareStage = 0; st.spareTries = 0; st.pins = spareRack(SPARE_STAGES[0]); syncPinsVisual(st.pins); }
     turn(0); Sound.match();
     loading?.matchDone();
@@ -1327,7 +1348,7 @@ async function onNetStart(m) {
     rolls: [], fresh: true, oil: newOil(patternKey), aim: {board: 20, ang: 0}, u: 0, extra: null, throws: 0, ballLog: [], shotLog: []
   }));
   PL.forEach(p => p.bag.forEach(mat));
-  game.N = m.N; st.off2 = false; st.win = 0; st.cutw = 0; st.after = null; st.deck?.free(); st.deck = null; st.rep = 0; pendingThrows = [];
+  coachAllowed = false; game.N = m.N; st.off2 = false; st.win = 0; st.cutw = 0; st.after = null; st.deck?.free(); st.deck = null; st.rep = 0; pendingThrows = [];
   resetPins(); document.body.classList.remove('menu'); $('stage2').style.display = 'none';
   turn(m.cur);
   announcePattern(patternKey);
@@ -1409,13 +1430,16 @@ function stage(dt) {
   // foul line during 'aim' - stayed frozen and visible behind the pause panel. No screen under the
   // 'menu' body class shows a ball, pause included.
   if (s === 'pause') { A.ball.visible = A.blob.visible = false; return; }
-  const m = s === 'char' || s === 'records' ? show3d : s === 'end' ? PL[st.winner].m : null; if (shown && shown !== m && shown !== slide?.out) shown.G.visible = false; if (s !== 'end') PL.forEach(p => p.m.G.visible = false); else PL.forEach(p => { if (p.m !== m) p.m.G.visible = false; }); shown = m; A.ball.visible = A.blob.visible = false;
-  // QA fix 1: pulled back and raised from the original (0,1.12,3.0)/(0,1.2,3.95) framing, which put
-  // the ball's lower half (and any maker photo texture there) behind the ball-icon row below it at
-  // 1600x900/1440x731/1280x720 - verified by projecting the ball's own top/bottom world points.
-  if (s === 'bag') { A.ball.visible = true; A.ball.material = mat(ui.i); A.ball.position.set(.0, 1.2, 3.0); A.ball.rotation.set(.5, t * .7, 0); tp.set(.0, 1.3, 5.15); tl.set(.0, 1.2, 0); fov = 34; A.follow.position.set(1.2, 2.4, 4.2); A.follow.target.position.copy(A.ball.position); }
+  const m = s === 'char' || s === 'records' || s === 'hub' ? show3d : s === 'end' ? PL[st.winner].m : null; if (shown && shown !== m && shown !== slide?.out) shown.G.visible = false; if (s !== 'end') PL.forEach(p => p.m.G.visible = false); else PL.forEach(p => { if (p.m !== m) p.m.G.visible = false; }); shown = m; A.ball.visible = A.blob.visible = false;
+  // The ball lies on the dark approach floor in one pool of light, seen from above: no lane lines,
+  // signs or strips run behind the words of the ball screen (renderBag).
+  if (s === 'bag') {
+    A.ball.visible = A.blob.visible = true; A.ball.material = mat(ui.i); A.ball.position.set(.42, .108, 2.2); A.ball.rotation.set(-.15, 2 + (reduced ? 0 : t * .35), 0); A.blob.position.set(.42, .004, 2.2);
+    tp.set(.345, .72, 3.15); tl.set(.345, .005, 2.2); fov = 26;
+    A.follow.position.set(-.08, 2.2, 2.8); A.follow.target.position.set(.42, 0, 2.15);
+  }
   else if (m) {
-    m.G.visible = true; m.G.position.set(s === 'end' ? .55 : s === 'records' ? .75 : -.12, 0, 1.5); m.G.rotation.y = s === 'end' ? -.2 : Math.sin((t - (m.turn0 ?? 0)) * .45) * .55; const bl = s === 'char' || s === 'records'; pose(m.R, 0, {idle: 1, t, ball: bl, win: s === 'end' ? 1 : 0, yaw: bl ? -m.G.rotation.y * .55 : 0});
+    m.G.visible = true; m.G.position.set(s === 'end' ? .55 : s === 'records' || s === 'hub' ? .75 : -.12, 0, 1.5); m.G.rotation.y = s === 'end' ? -.2 : Math.sin((t - (m.turn0 ?? 0)) * .45) * .55; const bl = s === 'char' || s === 'records' || s === 'hub'; pose(m.R, 0, {idle: 1, t, ball: bl, win: s === 'end' ? 1 : 0, yaw: bl ? -m.G.rotation.y * .55 : 0});
     if (bl && slide) {
       slide.t += dt; const u = Math.min(1, slide.t / SLIDE_S), e = 1 - (1 - u) ** 3, far = 3.4 * slide.dir;
       m.G.position.x += far * (1 - e); slide.out.G.position.x = -.12 - far * e; slide.out.G.visible = u < 1;
@@ -1452,7 +1476,7 @@ addEventListener('keydown', e => {
   if (/^(Space|Arrow|Enter|Tab)/.test(c) && c !== 'Tab') e.preventDefault(); if (st.mode === 'load') return; audio();
   if (c === 'KeyG' && !e.repeat) { nextQ(); return; }
   if (st.mode === 'menu') {
-    const s = ui.s, n = {title: MENU.length, char: 10, bag: BALLS.length, setup: rows().length + 1, end: 3, pause: 4}[s];
+    const s = ui.s, n = {title: MENU.length, char: 10, bag: BALLS.length, setup: rows().length + 1, hub: 3, challenge: 1, end: 3, pause: 4}[s];
     if (c === 'Enter' || c === 'NumpadEnter' || (c === 'Space' && s !== 'bag')) { if (!e.repeat) enter(); return; }
     if (c === 'Escape') { back(); return; }
     if (s === 'bag' && c === 'Space') { toggle(); click(); view(); return; }
@@ -1472,7 +1496,7 @@ addEventListener('keydown', e => {
   if (c === 'Space' && !e.repeat && strayPress()) return;
   if (!p.human || st.mode !== 'aim' || inputLocked()) return;
   if (st.holding) return; // ignore any aim/ball change and key repeat while the gauge is filling
-  if (c === 'ArrowLeft' || c === 'ArrowRight') { if (!e.repeat) { st.held_ = c; st.shift = e.shiftKey; st.ht = 0; move(c === 'ArrowRight' ? 1 : -1, e.shiftKey); if (!movedOnce()) { markMovedOnce(); hud(); } } return; }
+  if (c === 'ArrowLeft' || c === 'ArrowRight') { if (!e.repeat) { st.held_ = c; st.shift = e.shiftKey; st.ht = 0; move(c === 'ArrowRight' ? 1 : -1, e.shiftKey); if (!e.shiftKey && coachStep() === 0) { markMovedOnce(); setCoachStep(1); hud(); } else if (e.shiftKey && coachStep() === 1) { setCoachStep(2); hud(); } } return; }
   if (e.repeat) return;
   if (c === 'KeyQ') { p.b = (p.b + 1) % 2; A.ball.material = mat(p.bag[p.b]); }
   else if (c === 'Space') { startHold(); return; }
@@ -1602,9 +1626,10 @@ addEventListener('blur', () => { st.held_ = 0; if (st.holding) cancelHold(); });
 addEventListener('pointerup', e => { if (st.holding && e.target.id !== 'throwBtn') cancelHold(); });
 
 // -- quality
-let auto = true, fr = [], lastT = 0;
-function size() { const w = innerWidth, h = innerHeight, p = Math.min(devicePixelRatio || 1, [.85, 1.25, 2][Q]); R.setPixelRatio(p); R.setSize(w, h, false); comp.setPixelRatio(p); comp.setSize(w, h); cam.aspect = w / h; A.setQuality(Q, w * p, h * p); }
-const nextQ = () => { auto = false; setQ((Q + 1) % 3); };
+let fr = [], lastT = 0;
+const visible3D = () => st.mode !== 'menu' || !['title', 'setup', 'settings'].includes(ui.s);
+function size() { const w = innerWidth, h = innerHeight, p = Math.min(devicePixelRatio || 1, [.85, 1.25, 2][Q], Math.sqrt([.8e6, 1.4e6, 2.2e6][Q] / (w * h))); R.setPixelRatio(p); R.setSize(w, h, false); comp.setPixelRatio(p); comp.setSize(w, h); cam.aspect = w / h; A.setQuality(Q, w * p, h * p); }
+const nextQ = () => setQ((Q + 1) % 3);
 function setQ(q) { Q = q; bloom.enabled = q > 0; comp.renderTarget1.samples = comp.renderTarget2.samples = q > 0 ? 4 : 2; comp.renderTarget1.dispose(); comp.renderTarget2.dispose(); size(); hud(); }
 // QA fix 5: scene.js's reflect() hides the ball shadow for its own mirror-camera pass but always
 // turns it back on afterward (it restores aim.visible to what it actually was, but hardcodes blob
@@ -1612,13 +1637,14 @@ function setQ(q) { Q = q; bloom.enabled = q > 0; comp.renderTarget1.samples = co
 // it silently flipped back on before the frame that mattered ever painted. Re-applying our own
 // intended value here, after reflect() but before the real render, is cheaper than reaching into a
 // locked file for a one-line symmetry fix.
-function draw() { const wantBlob = A.blob.visible; A.reflect(cam); A.blob.visible = wantBlob; comp.render(); }
-function loop(t) { requestAnimationFrame(loop); const dt = Math.min(.05, (t - lastT) / 1000 || .016); if (auto && lastT && t - lastT < 500 && !document.hidden) { fr.push(t - lastT); if (fr.length > 90) { fr.sort((a, b) => a - b); if (fr[45] > 24 && Q > 0) setQ(Q - 1); fr = []; } } lastT = t; tick(dt); draw(); }
-await ready; loading?.progress(70); A = build(R); loading?.progress(95); A.ball.material = mat(7); guideInit(); ownLaneInit(); resetPins();
+function draw() { if (!visible3D() || document.hidden) return; const wantBlob = A.blob.visible; A.reflect(cam); A.blob.visible = wantBlob; comp.render(); }
+function sampleFrame(ms) { if (ms >= 500 || document.hidden || !visible3D()) { fr = []; return; } fr.push(ms); if (fr.length > 90) { fr.sort((a, b) => a - b); if (fr[45] > 24 && Q > 0) setQ(Q - 1); fr = []; } }
+function loop(t) { requestAnimationFrame(loop); const dt = Math.min(.05, (t - lastT) / 1000 || .016); if (lastT) sampleFrame(t - lastT); lastT = t; tick(dt); draw(); }
+await ready; loading?.progress(70); A = build(R); performance.mark('game-scene-built'); loading?.progress(95); guideInit(); ownLaneInit(); resetPins();
 { const rt = new T.WebGLRenderTarget(8, 8, {type: T.HalfFloatType, samples: 4}); comp = new EffectComposer(R, rt); comp.addPass(new RenderPass(A.S, cam)); bloom = new UnrealBloomPass(new T.Vector2(512, 256), .26, .5, 1.15); comp.addPass(bloom); comp.addPass(new OutputPass()); }
 // Apply a saved quality before allocating the first full-size render targets.
 try { const saved = localStorage.getItem('hookline-quality'), savedQ = Number(saved); if (saved !== null && Number.isInteger(savedQ) && savedQ >= 0 && savedQ <= 2) {
-  auto = false; Q = savedQ; bloom.enabled = Q > 0;
+  Q = savedQ; bloom.enabled = Q > 0;
   if (Q === 0) { comp.renderTarget1.samples = comp.renderTarget2.samples = 2; comp.renderTarget1.dispose(); comp.renderTarget2.dispose(); }
 } } catch {}
 size(); addEventListener('resize', size);
@@ -1629,9 +1655,16 @@ addEventListener('resize', () => {
 });
 Nav.init({snapshot: navSnapshot, currentScreen: navScreen, matchContext, matchBack, restore: restoreNav});
 if (Net.loadSession() || Net.roomCodeFromPath()) enterOnline(); else if (!Nav.restoreOnLoad()) show('title');
+const earlyAction = window.__earlyAction;
+if (earlyAction) {
+  window.__earlyAction = null;
+  show('title');
+  if (earlyAction.type === 'mode') { ui.i = earlyAction.index; enter(); }
+  else show(earlyAction.type);
+}
 loading?.complete();
 if (test) window.__g = {
-  st, tick, draw, R, cam, cut, setQ, hud, A, game, get PL() { return PL; }, get ui() { return ui; }, pick, show, start, enter, launch, view, aimOf,
+  st, tick, draw, R, cam, cut, setQ, sampleFrame, get Q() { return Q; }, hud, A, game, get PL() { return PL; }, get ui() { return ui; }, get show3d() { return show3d; }, pick, show, start, enter, launch, view, aimOf,
   opponentDraw: (player, opponent) => renderOpponentDraw(getStage2(), {player, opponent, back}),
   total: totalOf, model, Net, Sound, get onl() { return onl; }, enterOnline, hashOilOf: p => hashOil(p.oil), T,
   say, sayCelebrate, showKeys, hideKeys, turnBanner,

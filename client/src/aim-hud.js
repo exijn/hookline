@@ -4,7 +4,7 @@
 // mounted once at 1440x810 and uniformly scaled like every other screen (client/src/ui.js#mountStage),
 // instead of the old hand-tuned per-breakpoint CSS.
 import {designParts} from '../../docs/plan/design/parts.js';
-import {action} from './menus.js';
+import {action, keyName} from './menus.js';
 import {withPhoto, ballMaker} from './ball-icon.js';
 
 function place(parent, tag, x, y, width, height) {
@@ -52,30 +52,25 @@ const GC = {하드볼: '8b95b8', 우레탄: '35c9a5', 엔트리: '58c13f', 미�
 const HOT = ['ffd84a', 'ffc629', 'ffb020', 'ff9f1c', 'ff8a20', 'fb7428', 'f45c2c', 'ec442c', 'e8352b'];
 // aim.js's own local helpers (not part of designParts - copied verbatim/adapted).
 const sbox = (p, x, y, w, h, c, o, sc, sw) => K.svg(p, S(w, h, `<path d="M7 1H${w - 1}L${w - 7} ${h - 1}H1Z" fill="#${c}" fill-opacity="${o}" stroke="#${sc}" stroke-width="${sw}" stroke-linejoin="round"/>`), x, y, '칸');
-const keyc = (g, x, y, q) => { const w = q.length > 1 ? 68 : 36; K.svg(g, S(w, 33, `<rect y="2" width="${w}" height="30" rx="7" fill="#9aa6d6"/><rect width="${w}" height="28" rx="7" fill="#dfe5fb"/><text x="${w / 2}" y="19" font-family="Gothic A1" font-weight="700" font-size="14" fill="#0b1440" text-anchor="middle">${q}</text>`), x, y, '키'); };
+const keyc = (g, x, y, q) => keyName(g, x, y + 12, q);
 
 const RIGHT_EDGE = 1416; // aim.js#44: score2 at x=1070 width 346 -> right edge 1416; ball2 always ends there too.
 
-// 35 (screens-10 job 4): two arrow keys on the floor until the player moves once, never again on
-// this browser (game.js owns the one-time localStorage flag and the hud() gating).
-export function renderFirstMove(stage) {
-  const g = K.g(stage, '첫 판 안내', 0, 0, 1440, 810);
+// The first match teaches stance, aim spot, then throw with key caps only.
+export function renderFirstMove(stage, step = 0) {
+  const g = K.g(stage, '첫 게임 키', 0, 0, 1440, 810);
+  g.id = 'first-move-hint';
   g.style.pointerEvents = 'none';
-  K.svg(g, S(1440, 810, `<defs><radialGradient id="fmv" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="translate(1090 640) scale(260 130)"><stop offset="0" stop-color="#050a26" stop-opacity=".58"/><stop offset="1" stop-color="#050a26" stop-opacity="0"/></radialGradient></defs><rect width="1440" height="810" fill="url(#fmv)"/>`), 0, 0, '글자 뒤만 어둡게');
-  K.t(g, '설 자리를 정해요', 1090, 618, 34, 3, WH, 1);
-  let x = 1048;
-  for (const q of ['←', '→']) { keyc(g, x, 650, q); x += 46; }
-}
-
-// S5.1 (screen 36): a deciding-moment band, top left, while aiming in the last two frames - only
-// when it is actually true this throw (game.js#decidingLine tries every result with the real
-// scoring code, never a score-gap guess). No background dim - it must not cover the lane/bowler.
-export function renderClutchBand(stage, text) {
-  const g = K.g(stage, '승부처 띠', 0, 136, 700, 104);
-  g.style.pointerEvents = 'none';
-  K.svg(g, S(724, 104, `<path d="M0 0H700L664 104H0Z" fill="#${YEL}"/><path d="M0 0H190L154 104H0Z" fill="#${RED}"/><path d="M700 0H724L688 104H664Z" fill="#${RED}"/>`), 0, 0, '띠');
-  K.t(g, '승부처', 84, 53, 34, 3, WH, 1);
-  K.t(g, text, 206, 53, 40, 3, NV);
+  if (step === 0) {
+    keyc(g, 773, 668, '\u2190');
+    keyc(g, 822, 668, '\u2192');
+  } else if (step === 1) {
+    keyc(g, 725, 668, 'Shift');
+    keyc(g, 801, 668, '\u2190');
+    keyc(g, 850, 668, '\u2192');
+  } else if (step === 2) {
+    keyc(g, 971, 700, 'Space');
+  }
 }
 
 // 44/45/46 score2: 346x98 at 5 frames, widens to the right (516x98) at 10 - never past the 1440

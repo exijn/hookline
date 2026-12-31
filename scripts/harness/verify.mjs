@@ -59,6 +59,7 @@ if (level === 'full') {
     run('browser history: Back, Forward, reload and match pause', ['tests/history.mjs'], {URL});
     run('UI.10: clock, missed turns, disconnect and rematch', ['tests/online-clock.mjs']);
     run('UI.10: online overlay layout and clock interrupts a hold', ['tests/ui10-browser.mjs']);
+    run('S6.4: pixel caps, geometry, automatic quality and title', ['tests/smooth.mjs']);
     run('online: account screens, matching score and oil, reconnect', ['tests/online.mjs'], {URL, MATCHES: process.env.MATCHES || '3'});
     run('character screen: head/feet margins at 3 sizes', ['tests/camera-margins.mjs'], {URL});
     run('aim cameras: unobstructed, coverage, ball visible', ['tests/camera-aim.mjs'], {URL});

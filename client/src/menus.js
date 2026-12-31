@@ -2,6 +2,7 @@ import {designParts} from '../../docs/plan/design/parts.js';
 import {PEOPLE, BALLS} from '../../shared/data.js';
 import * as Sound from './audio.js';
 import {withPhoto, ballMaker} from './ball-icon.js';
+import {redButton as paintRedButton} from './red-button.js';
 
 function place(parent, tag, x, y, width, height) {
   const item = document.createElement(tag);
@@ -53,7 +54,8 @@ const ball = withPhoto(drawnBall);
 export function action(group, label, invoke, {id, index, pressed, disabled} = {}) {
   const button = document.createElement('button');
   button.type = 'button';
-  button.className = 'menu-action';
+  button.className = 'menu-action' + (group.classList.contains('red-button-shape') ? ' red-button-shape' : '');
+  if (group.dataset.redButton) { button.dataset.redButton = group.dataset.redButton; button.dataset.size = group.dataset.size; button.dataset.secondary = group.dataset.secondary; }
   button.style.cssText = group.style.cssText;
   button.dataset.part = group.dataset.part;
   button.setAttribute('aria-label', label);
@@ -131,7 +133,7 @@ function riseIn(el) {
 // diagonal line (380ms, whoosh) instead of the old screen just vanishing. The new screen paints
 // immediately underneath (advance() runs at once); the wipe only peels the snapshot of the old one
 // away, left to right, so input on the new screen is never delayed by the animation.
-function nextButton(stage, x, y, w, h, label, advance, extraProps) {
+function nextButton(stage, x, y, w, h, label, advance, {paint, ...extraProps} = {}) {
   const run = () => {
     if (!motionOk) { advance(); return; }
     const old = stage.cloneNode(true);
@@ -158,6 +160,7 @@ function nextButton(stage, x, y, w, h, label, advance, extraProps) {
       if (k < 1) requestAnimationFrame(step); else old.remove();
     })(t0);
   };
+  if (paint) { const b = K.g(stage, '버튼 ' + label, x, y, w, h); paint(b); const el = action(b, label, run, extraProps); el.style.opacity = 1; return el; }
   return action(btn(stage, x, y, w, h, label, RED, 28, WH, 1), label, run, extraProps);
 }
 // The roster filmstrip (player select and opponent draw): cur is enlarged to `big` px, the rest
@@ -187,13 +190,13 @@ function pickRow(stage, x, y, labels, selected, onChange, fs = 26, gap = 34) {
     x += w + gap;
   });
 }
-export function renderTitle(stage, current, select, settings, more) {
+export function renderTitle(stage, current, select, settings, more, highlight) {
   art(stage, 520);
   K.svg(stage, S(1440, 810,
-    burst(720, 255, 620, 290, 22, .76, NV) + burst(720, 245, 590, 268, 22, .76, YEL) +
+    burst(720, 255, 620 * .94, 290 * .94, 22, .76, NV) + burst(720, 245, 590 * .94, 268 * .94, 22, .76, YEL) +
     burst(720, 245, 520, 226, 22, .8, 'ff9d1c') + pin(196, 330, .36, -38) +
-    pin(1246, 322, .36, 36) + pin(120, 130, .24, 24) + pin(1330, 126, .24, -28) +
-    pin(330, 120, .2, -70) + pin(1118, 96, .2, 64)), 0, 0, '핀과 폭죽');
+    pin(1246, 322, .36, 36) + pin(120, 130, .24, 24) +
+    pin(330, 120, .2, -70)), 0, 0, '핀과 폭죽');
   K.svg(stage, LOGO, 370, 104, '훅라인 로고');
   const modes = [['cpu', 'CPU와 대결', '실력을 골라 한 판'], ['duo', '둘이서 대결', '한 컴퓨터에서 번갈아'],
     ['solo', '혼자 연습', '편하게 몸풀기'], ['net', '온라인 대결', '링크로 친구 초대']];
@@ -206,7 +209,9 @@ export function renderTitle(stage, current, select, settings, more) {
     ic(card, key, 46, 22, 54, on ? WH : YEL, 1.9);
     K.t(card, title, 40, 104, 25, 3, WH);
     K.t(card, detail, 34, 134, 14, 1, WH, 0, .8);
-    action(card, title, () => select(index), {index});
+    const button = action(card, title, () => select(index), {index});
+    button.onpointerenter = () => highlight?.(index);
+    button.onfocus = () => highlight?.(index);
   });
   const gear = K.g(stage, '설정', 1348, 24, 62, 48);
   para(gear, 0, 0, 62, 48, 12, NV, 1, WH, 2);
@@ -223,8 +228,8 @@ export function renderTitle(stage, current, select, settings, more) {
 // S5.3 (screen 38): a small Korean-only hub for the three night-run additions - no approved design
 // of its own, kept deliberately plain (one back arrow, three plain rows) per AGENTS.md's "little
 // text" instruction.
-export function renderHub(stage, {back, go}) {
-  calm(stage, .4);
+export function renderHub(stage, {current = 0, back, go}) {
+  shadeLeft(stage, 860, .75);
   top1(stage, back, '도전과 기록');
   // Plain words on the stripes, no boxes.
   [['10명 도전', 'challenge', '열 명을 차례로 이기기'], ['스페어 연습', 'spare', '남은 핀 처리하기'], ['내 기록', 'records', '최고 점수와 평균']].forEach(([label, key, detail], i) => {
@@ -232,7 +237,7 @@ export function renderHub(stage, {back, go}) {
     K.t(row, label, 0, 44, 68, 3, WH);
     K.t(row, detail, 3, 102, 22, 1, WH, 0, .8);
     if (i < 2) rect(row, 0, 146, 620, 2, WH, .18);
-    action(row, label, () => go(key), {index: i});
+    action(row, label, () => go(key), {index: i, pressed: i === current});
   });
 }
 
@@ -243,9 +248,9 @@ export function renderChallenge(stage, {current, back, start, busy}) {
   top1(stage, back, '10명 도전');
   const left = 190, wide = 1060, big = 226, n = (wide - big) / (PEOPLE.length - 1);
   pstrip(stage, current, 250, 244, wide, big, .3, undefined, left);
-  K.t(stage, PEOPLE[current].n, left + current * n + big / 2 - 14, 556, 72, 3, WH, 1);
+  K.t(stage, PEOPLE[current].n, left + current * n + big / 2 + 10, 556, 72, 3, WH, 1);
   const label = busy ? '불러오는 중' : '도전하기';
-  action(btn(stage, 595, 660, 250, 68, label, RED, 28, WH, 1), label, start, {id: 's2challengeStart', disabled: busy});
+  redAction(stage, 595, 660, 250, 62, label, start, {id: 's2challengeStart', disabled: busy});
 }
 
 // S5.5 (screen 40): best score, average, strike/spare/pocket rate, wins/losses, challenge stamps.
@@ -301,7 +306,7 @@ export function renderPlayer(stage, {current, select, back, advance}) {
   });
   styleCard(stage, player);
   pstrip(stage, current, 650, 160, 1080, 220, .55, select);
-  nextButton(stage, 1130, 700, 250, 72, '다음', advance, {id: 's2next'});
+  nextButton(stage, 1206, 674, 172, 84, '다음', advance, {id: 's2next', paint: b => redButton(b, 172, '다음', true)});
 }
 
 // UI.28: three material groups shown like hero roles in a hero shooter (리액티브/우레탄/하드볼),
@@ -324,84 +329,98 @@ function textWidth(text, size, weight) {
   measureCtx.font = `${[500, 700, 900, 900][weight]} ${size}px "${weight === 3 ? 'Black Han Sans' : 'Gothic A1'}"`;
   return measureCtx.measureText(text).width;
 }
-// Two fixed slots, nothing else on the right - a third ball used to show here because the old
-// code also drew the list's current ball in this same corner.
-function bagSlots(stage, chosen, x, y, size, gap) {
-  K.t(stage, '가방', x, y - 30, 17, 1, GR, 0, .8);
-  const slots = [];
-  for (let i = 0; i < 2; i++) {
-    const slotY = y + i * (size + gap), group = K.g(stage, `${i + 1}번 칸`, x, slotY, size, size);
-    if (chosen[i] != null) ball(group, chosen[i], 0, 0, size, 1);
-    else para(group, 0, 0, size, size, size * .18, DARK, 0, WH, 2, .32, '빈 자리');
-    slots.push(group);
-  }
-  return slots;
+// A key name on a button or beside a word: the same thin outline as Space on the throw button.
+export function keyName(parent, x, y, text, opacity = 1) {
+  const w = Math.ceil(18 + textWidth(text, 14, 1));
+  K.svg(parent, S(w, 24, `<rect x=".6" y=".6" width="${w - 1.2}" height="22.8" rx="4" stroke="#ffffff" stroke-opacity="${.55 * opacity}" stroke-width="1.2"/>`), x, y - 12, text);
+  K.t(parent, text, x + w / 2, y, 14, 1, WH, 1, .9 * opacity);
+  return w;
 }
-export function renderBag(stage, {current, chosen, valid, select, nudge, bowlerId, back, advance}) {
-  const item = BALLS[current];
-  shadeLeft(stage, 560, .72);
-  shadeUp(stage, 600, .85, 0);
-  top1(stage, back);
-  K.t(stage, ballMaker[current], 74, 122, 28, 3, YEL);
-  K.t(stage, item.n, 68, 212, 124, 3, WH);
-  const grade = gradeOf(current), matLine = materialOf(current) + (grade ? ' · ' + grade : '');
-  K.t(stage, matLine, 72, 264, 22, 1, GR, 0, .85);
-  if (fits(bowlerId, current)) {
-    const hx = 72 + textWidth(matLine, 22, 1) + 20;
-    rect(stage, hx, 256, 9, 9, YEL, 1, 4, '적합 점');
-    K.t(stage, '잘 맞는 공', hx + 20, 264, 16, 1, YEL, 0, .9);
+// The throw button's twin: word on top, key below; navy and pale until it can be pressed.
+function redButton(b, w, label, ready) { paintRedButton(b, w, label, ready, {enter: true}); }
+export function redAction(stage, x, y, w, h, label, run, {secondary = false, enter = false, ...props} = {}) {
+  const group = K.g(stage, '버튼 ' + label, x, y, w, h);
+  paintRedButton(group, w, label, !props.disabled, {height: h, secondary, enter});
+  return action(group, label, run, props);
+}
+// The bag is built like the throw gauge: two boxes that fill up, then the red button lights.
+function bagBar(stage, x, y, chosen, valid, nudge, advance) {
+  const g = K.g(stage, '가방', x, y, 348, 84);
+  para(g, 0, 0, 194, 84, 20, NV, .95, valid ? YEL : '3f63e0', valid ? 3 : 2);
+  for (let i = 0; i < 2; i++) {
+    const slot = K.g(g, `${i + 1}번 칸`, 20 + i * 72, 12, 80, 60);
+    para(slot, 0, 0, 80, 60, 14, WH, chosen[i] == null ? .1 : .16, '7f92d8', 1.5);
+    if (chosen[i] != null) ball(slot, chosen[i], 15, 5, 50);
+    if (nudge && motionOk) slot.animate([{transform: 'translateX(0)'}, {transform: 'translateX(-6px)'}, {transform: 'translateX(5px)'}, {transform: 'translateX(0)'}], {duration: 220, easing: 'ease-out'});
   }
-  // QA fix 1: narrower boxes (28px, was 34) so the bar ends before the lane sign behind it, checked
-  // at 1600x900/1440x731/1280x720 by projecting the sign's own left edge into screen pixels.
+  nextButton(stage, x + 178, y, 172, 84, '다음', advance, {id: 's2next', disabled: !valid, paint: b => redButton(b, 172, '다음', valid)});
+}
+// Owner's request (Figma "공 선택 다듬기"): the ball lies on a dark floor in one pool of light (game.js#stage),
+// so nothing runs behind the words; one line at the bottom holds the twelve balls, the bag and the way on.
+export function renderBag(stage, {current, chosen, valid, select, nudge, bowlerId, back, advance}) {
+  const item = BALLS[current], NAME_W = 560;
+  top1(stage, back);
+  K.t(stage, ballMaker[current], 74, 178, 20, 3, YEL);
+  K.t(stage, item.n, 70, 0, 84, 3, WH);
+  const name = stage.lastElementChild, wide = name.offsetWidth;
+  const size = wide > NAME_W ? Math.floor(84 * NAME_W / wide) : 84;
+  name.style.fontSize = size + 'px'; name.style.top = '236px';
+  const grade = gradeOf(current), matLine = materialOf(current) + (grade ? '  ' + grade : '');
+  K.t(stage, matLine, 74, 304, 20, 1, WH, 0, .92);
+  if (fits(bowlerId, current)) {
+    const hx = 74 + textWidth(matLine, 20, 1) + 20;
+    rect(stage, hx, 300, 8, 8, YEL, 1, 4, '적합 점');
+    K.t(stage, '잘 맞는 공', hx + 16, 304, 15, 1, YEL);
+  }
+  K.t(stage, item.d, 74, 336, 16, 0, WH, 0, .66);
   [['미끄러짐', (item.muO - .02) / .032], ['휘는 힘', item.muD * item.lat / .31]].forEach(([label, ratio], i) => {
-    K.t(stage, label, 72, 328 + i * 52, 20, 1, GR);
-    bars(stage, 162, 322 + i * 52, meter(ratio), 9, 28);
+    K.t(stage, label, 74, 394 + i * 36, 17, 1, WH, 0, .8);
+    bars(stage, 160, 387 + i * 36, meter(ratio), 9, 26);
   });
-  K.t(stage, item.d, 72, 466, 17, 1, GR, 0, .72);
-  const slots = bagSlots(stage, chosen, 1262, 160, 110, 36);
-  if (nudge && motionOk) slots.forEach(el => {
-    el.animate([{transform: 'translateX(0)'}, {transform: 'translateX(-6px)'}, {transform: 'translateX(5px)'}, {transform: 'translateX(0)'}], {duration: 220, easing: 'ease-out'});
-  });
-  const currentPos = BALL_ORDER.indexOf(current);
-  // baseX tracks the row's own march (102px per tile, +36 once per group gap) - the +34 that makes
-  // room for the current tile's extra width is a one-time display offset, not folded back in, or it
-  // would compound at every later tile and push the last group off the 1440 edge.
-  let baseX = 70, prevGroup = null;
-  BALL_ORDER.forEach((index, pos) => {
-    const entry = BALLS[index], group = materialOf(index);
-    if (group !== prevGroup) {
-      if (prevGroup !== null) baseX += 36;
-      const count = BALL_ORDER.filter(i => materialOf(i) === group).length;
-      K.t(stage, `${group} (${count})`, baseX, 508, 16, 1, GR, 0, .75);
-      prevGroup = group;
+  // The row: every ball keeps its own place, the current one only grows. A ball already in the bag is dimmed.
+  const mid = 716, group0 = materialOf(current);
+  let x = 112, prev = null;
+  BALL_ORDER.forEach(index => {
+    const entry = BALLS[index], group = materialOf(index), on = index === current, inBag = chosen.includes(index);
+    if (group !== prev) {
+      if (prev !== null) x += 26;
+      K.t(stage, group, x - 38, 654, 15, 1, WH, 0, group === group0 ? 1 : .55);
+      prev = group;
     }
-    const on = index === current, s = on ? 116 : 78;
-    const tx = baseX + (pos > currentPos ? 34 : 0);
-    const tile = K.g(stage, entry.n, tx, on ? 540 : 558, s, s);
+    const s = on ? 82 : 54;
+    const tile = K.g(stage, entry.n, x - s / 2, mid - s / 2, s, s);
     ball(tile, index, 0, 0, s, on);
-    if (fits(bowlerId, index)) rect(tile, s / 2 - 4, s + 6, 8, 8, YEL, 1, 4, '적합 점');
-    action(tile, entry.n, () => select(index), {index, pressed: chosen.includes(index)});
-    baseX += 102;
+    if (inBag && !on) tile.style.opacity = .35;
+    if (fits(bowlerId, index)) rect(tile, s - (on ? 13 : 10), on ? 5 : 2, 9, 9, YEL, 1, 5, '적합 점');
+    action(tile, entry.n, () => select(index), {index, pressed: inBag});
+    if (on && (inBag || !valid)) { // a full bag takes nothing more, so then only 빼기 is offered
+      const word = inBag ? '빼기' : '담기', left = x - 43;
+      const w = keyName(stage, left, 774, 'Space');
+      K.t(stage, word, left + w + 8, 774, 14, 1, WH);
+    }
+    x += 74;
   });
-  nextButton(stage, 1150, 700, 230, 72, '다음', advance, {id: 's2next', disabled: !valid});
+  bagBar(stage, 1028, 674, chosen, valid, nudge, advance);
 }
 
 function vsSolo(stage, player) {
   calm(stage, .35);
   const y = 150, h = 330;
   rect(stage, -1440, y, 4320, h, RED);
-  photo(stage, player, 570, y, 300, h, 79);
-  K.t(stage, PP[player][1], 72, y + h / 2, 48, 3, WH);
+  photo(stage, player, 860, y, 300, h, 79);
+  K.t(stage, PP[player][1], 72, y + h / 2, 96, 3, WH);
 }
 
 export function renderSetup(stage, {kind, player, opponent, level, frames, busy, back, start, change}) {
   if (kind === 'solo') vsSolo(stage, player); else vs(stage, player, kind === 'cpu' ? null : opponent);
   top1(stage, back);
   if (kind === 'cpu') pickRow(stage, 72, 620, ['쉬움', '보통', '어려움'], level, index => change('lv', index));
-  slash(stage, 400, 596, 50, .35);
-  pickRow(stage, 440, 620, ['5프레임', '10프레임'], frames === 10 ? 1 : 0, index => change('N', index));
+  if (kind === 'cpu') slash(stage, 400, 596, 50, .35);
+  pickRow(stage, kind === 'cpu' ? 440 : 72, 620, ['5프레임', '10프레임'], frames === 10 ? 1 : 0, index => change('N', index));
   const label = busy ? '불러오는 중' : '경기 시작';
-  action(btn(stage, 1130, 586, 250, 68, label, RED, 28, WH, 1), label, start, {id: 's2start', disabled: busy});
+  const go = K.g(stage, '버튼 ' + label, 1150, 578, 230, 84);
+  redButton(go, 230, label, !busy);
+  action(go, label, start, {id: 's2start', disabled: busy});
 }
 
 // UI.5 owns the draw. Pass its chosen opponent here to paint screen 18 - ~1.2s reveal, Space/click
@@ -409,5 +428,5 @@ export function renderSetup(stage, {kind, player, opponent, level, frames, busy,
 export function renderOpponentDraw(stage, {player, opponent, spinning}) {
   stage.replaceChildren();
   vs(stage, player, opponent, spinning);
-  pstrip(stage, opponent, 590, 120, 1100, 150, .3);
+  pstrip(stage, opponent, 590, 120, 1100, 150, .3, null, 170);
 }

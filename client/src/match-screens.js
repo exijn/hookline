@@ -2,8 +2,9 @@
 // Same approach as client/src/menus.js (owner's standard, feature/menus): real DOM painted from
 // docs/plan/design/parts.js's exact coordinates/colours, never hand-rolled CSS shapes.
 import {designParts} from '../../docs/plan/design/parts.js';
-import {calm, shadeLeft} from './menus.js';
+import {calm, shadeLeft, keyName} from './menus.js';
 import * as Sound from './audio.js';
+import {redButton} from './red-button.js';
 
 function place(parent, tag, x, y, width, height) {
   const item = document.createElement(tag);
@@ -50,7 +51,8 @@ const cover = (stage, a) => rect(stage, -1440, -810, 4320, 2430, '000', a);
 function action(group, label, invoke, {id, index, pressed, disabled} = {}) {
   const button = document.createElement('button');
   button.type = 'button';
-  button.className = 'menu-action';
+  button.className = 'menu-action' + (group.classList.contains('red-button-shape') ? ' red-button-shape' : '');
+  if (group.dataset.redButton) { button.dataset.redButton = group.dataset.redButton; button.dataset.size = group.dataset.size; button.dataset.secondary = group.dataset.secondary; }
   button.style.cssText = group.style.cssText;
   button.dataset.part = group.dataset.part;
   button.setAttribute('aria-label', label);
@@ -157,36 +159,36 @@ export function renderKeyList(stage, {close, online}) {
     K.t(panel, label, 82, y + 2, 18, 3, WH);
     K.t(panel, how, 230, y + 2, 15, 0, 'dbe2ff');
     let x = 462;
-    keys.forEach(k => {
-      const w = k.length > 1 ? 68 : 36;
-      rect(panel, x, y - 13, w, 33, '9aa6d6', 1, 7, '키 아래');
-      rect(panel, x, y - 15, w, 30, WH, 1, 7, '키');
-      K.t(panel, k, x + w / 2, y, 14, 1, NV, 1);
-      x += w + 7;
-    });
+    keys.forEach(k => { x += keyName(panel, x, y, k) + 7; });
   });
   if (online) K.t(panel, '온라인 경기에서는 잠시 멈춰 있어도 상대의 시간 제한은 계속 흐릅니다.', 30, 498, 13, 1, YEL);
 }
 
-// -- 25: lane state (design2.js#25) - the player's own real oil grid, no line, spot or advice.
-// UI.28: the three dry/oiled/wet explanation rows (arrows and coloured squares) are gone - only the
-// coloured lane itself remains - and today's pattern name sits under the title instead, so the plate
-// narrows to just the lane graphic's own width.
+// -- 25: lane state - the player's oil grid and a readable pattern name beside it.
 export function renderLaneState(stage, {oilUrl, patternLabel}) {
   cover(stage, .45);
-  const g = K.g(stage, '레인 상태', 500, 74, 262, 610);
+  const g = K.g(stage, '레인 상태', 72, 74, 262, 610);
   cut(g, 0, 0, 262, 610, NV, .97, 30);
-  K.svg(g, S(230, 58, `<path d="M0 0H230L200 58H0Z" fill="#${RED}"/>`), 0, 0, '제목 띠');
-  K.t(g, '레인 상태', 26, 30, 26, 3, WH);
-  if (patternLabel) K.t(g, patternLabel, 26, 76, fitLabelSize(patternLabel, 220, 22, 9), 1, GR, 0, .85);
-  const lane = K.g(g, '레인 그림', 36, 96, 190, 470);
+  if (patternLabel) {
+    const words = patternLabel.split(' ');
+    let lines = [patternLabel];
+    if (patternLabel.length > 24 && words.length > 1) {
+      const breaks = words.slice(1).map((_, i) => i + 1);
+      const at = breaks.reduce((best, n) =>
+        Math.max(words.slice(0, n).join(' ').length, words.slice(n).join(' ').length) <
+        Math.max(words.slice(0, best).join(' ').length, words.slice(best).join(' ').length) ? n : best, 1);
+      lines = [words.slice(0, at).join(' '), words.slice(at).join(' ')];
+    }
+    lines.forEach((line, i) => K.t(stage, line, 370, 180 + i * 48, 34, 3, WH));
+  }
+  const lane = K.g(g, '레인 그림', 36, 70, 190, 470);
   K.svg(lane, S(190, 470, `<path d="M0 0H14V470H0ZM176 0H190V470H176Z" fill="#05081f"/>`), 0, 0, '테두리');
   const img = document.createElement('img');
   img.setAttribute('aria-hidden', 'true');
   Object.assign(img.style, {position: 'absolute', left: '14px', top: '0', width: '162px', height: '470px', pointerEvents: 'none'});
   img.src = oilUrl;
   lane.appendChild(img);
-  K.svg(lane, S(162, 470, `<g fill="#ffffff">${[[81, 60], [68, 44], [94, 44], [55, 28], [81, 28], [107, 28], [42, 12], [68, 12], [94, 12], [120, 12]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="6" stroke="#${NV}" stroke-width="1.5"/>`).join('')}</g><g fill="#${NV}"><path d="M81 330L87 350H75ZM60 344L66 364H54ZM102 344L108 364H96ZM39 358L45 378H33ZM123 358L129 378H117Z"/></g>`), 14, 0, '핀과 발자국');
+  K.svg(lane, S(162, 470, `<g fill="#ffffff">${[[81, 60], [68, 44], [94, 44], [55, 28], [81, 28], [107, 28], [42, 12], [68, 12], [94, 12], [120, 12]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="6" stroke="#${NV}" stroke-width="1.5"/>`).join('')}</g>`), 14, 0, '핀');
 }
 
 // -- 24: oil notice (design2.js#24) - the drawn pattern's real name and length class, shown once at
@@ -241,8 +243,12 @@ export function renderPause(stage, {resume, keys, settings, quit}) {
   // overflow visible (bursts/pins/the logo need their bleed), so this one call clips explicitly.
   K.svg(panel, S(440, 100, stripes(440, 100, .5) + `<path d="M0 98H440" stroke="#${RED}" stroke-width="5"/>`), 0, 0, '줄무늬 머리').firstChild.style.overflow = 'hidden';
   K.t(panel, '잠시 멈춤', 220, 51, 38, 3, WH, 1);
-  const items = [['계속하기', resume, RED], ['조작법', keys, BLU], ['설정', settings, BLU], ['처음 화면으로', quit, BLU]];
-  items.forEach(([label, invoke, color], i) => action(btn(panel, 50, 130 + i * 80, 340, 62, label, color, 23), label, invoke, {index: i}));
+  const items = [['계속하기', resume, RED], ['조작법', keys, BLU], ['설정', settings, BLU], ['처음 화면', quit, BLU]];
+  items.forEach(([label, invoke, color], i) => {
+    const group = K.g(panel, '버튼 ' + label, 50, 130 + i * 80, 340, 62);
+    redButton(group, 340, label, true, {height: 62, secondary: color === BLU});
+    action(group, label, invoke, {index: i});
+  });
 }
 
 // -- 15: end (hookline-screens-10/code/design4.js#15) - the live winner's 3D model behind a shaded
@@ -314,7 +320,9 @@ export function renderEnd(stage, {rows, won = true, solo = false, reason, restar
   // the score rows above it. One line (not two) so it never crowds the narrower two-player gap.
   const recap = [bestShot && `베스트 샷: ${bestShot}`, ballResults].filter(Boolean).join(' · ');
   if (recap) K.t(stage, recap, 58, ordered.length > 1 ? 678 : 628, 14, 1, WH, 0, .7);
-  action(btn(stage, 72, 700, 280, 76, '다시 하기', RED, 30, WH, 1), '다시 하기', restart, {id: 's2restart'});
+  const again = K.g(stage, '버튼 다시 하기', 72, 700, 280, 84);
+  redButton(again, 280, '다시 하기');
+  action(again, '다시 하기', restart, {id: 's2restart'});
   textLink(stage, rechooseLabel, 420, 738, rechoose);
   textLink(stage, '처음 화면', 640, 738, titleScreen);
 }

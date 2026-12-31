@@ -18,13 +18,17 @@ const chrome = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const browser = await chromium.launch({executablePath: chrome, headless: process.env.HEADLESS === '1', args: ['--window-size=1440,810', '--disable-extensions', '--no-first-run', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--disable-background-timer-throttling']});
 const results = [];
 try {
-  const order = process.env.LOW_FIRST === '1' ? [['low', 0], ['normal', 1]] : [['normal', 1], ['low', 0]];
+  const choices = {low: 0, normal: 1, high: 2};
+  const order = (process.env.QUALITIES || (process.env.LOW_FIRST === '1' ? 'low,normal' : 'normal,low'))
+    .split(',').map(name => [name, choices[name]]);
+  const width = +(process.env.VIEWPORT_W || 1440), height = +(process.env.VIEWPORT_H || 810);
+  const dpr = +(process.env.DPR || 1.25);
   for (const [name, quality] of order) {
-    const context = await browser.newContext({viewport: {width: 1440, height: 810}, deviceScaleFactor: 1.25});
+    const context = await browser.newContext({viewport: {width, height}, deviceScaleFactor: dpr});
     const page = await context.newPage();
     await page.bringToFront();
     await page.addInitScript(q => {
-      if (q === 0) localStorage.setItem('hookline-quality', '0');
+      localStorage.setItem('hookline-quality', String(q));
       const original = requestAnimationFrame.bind(window);
       window.__frameTimes = [];
       window.__longTasks = [];
@@ -45,18 +49,18 @@ try {
       const ext = gl?.getExtension('WEBGL_debug_renderer_info');
       return ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : 'unavailable';
     });
-    const startup = await page.evaluate(() => performance.getEntriesByType('resource')
-      .filter(e => e.name.includes('/assets/'))
-      .sort((a, b) => b.duration - a.duration).slice(0, 3)
-      .map(e => ({name: e.name.split('/').at(-1), ms: Math.round(e.duration), bytes: e.transferSize})));
-    const longTasks = await page.evaluate(() => window.__longTasks.sort((a, b) => b.ms - a.ms).slice(0, 5));
-    const marks = await page.evaluate(() => performance.getEntriesByType('mark').filter(e => e.name.startsWith('game-')).map(e => ({name: e.name, at: Math.round(e.startTime)})));
     await page.locator('#stage2 [data-i="2"]').first().click();
     for (let i = 0; i < 6 && !(await page.locator('#s2start').count()); i++) await page.locator('#s2next').click();
     const matchStart = Date.now();
     await page.locator('#s2start').click();
     await page.waitForFunction(() => !document.body.classList.contains('loading-match') && getComputedStyle(document.querySelector('#stage2')).display === 'none', null, {timeout: 120000});
     const matchLoadMs = Date.now() - matchStart;
+    const startup = await page.evaluate(() => performance.getEntriesByType('resource')
+      .filter(e => e.name.includes('/assets/'))
+      .sort((a, b) => b.duration - a.duration).slice(0, 5)
+      .map(e => ({name: e.name.split('/').at(-1), ms: Math.round(e.duration), bytes: e.transferSize})));
+    const longTasks = await page.evaluate(() => window.__longTasks.sort((a, b) => b.ms - a.ms).slice(0, 5));
+    const marks = await page.evaluate(() => performance.getEntriesByType('mark').filter(e => e.name.startsWith('game-')).map(e => ({name: e.name, at: Math.round(e.startTime)})));
     await page.bringToFront();
     await page.waitForTimeout(2600);
     const frames = await page.evaluate(async () => {
@@ -73,7 +77,7 @@ try {
       const count = frames.filter(t => t >= frames[0] + start && t < frames[0] + start + 1000).length;
       minSecondFps = Math.min(minSecondFps, count);
     }
-    const result = {quality: name, firstLoadMs, matchLoadMs, fps: +fps.toFixed(1), minSecondFps, p95FrameMs: +sorted[Math.floor(.95 * (sorted.length - 1))].toFixed(1), renderer, startup, longTasks, marks, samples: frames.length, dpr: await page.evaluate(() => devicePixelRatio), hidden: await page.evaluate(() => document.hidden)};
+    const result = {quality: name, firstLoadMs, matchLoadMs, fps: +fps.toFixed(1), minSecondFps, p95FrameMs: +sorted[Math.floor(.95 * (sorted.length - 1))].toFixed(1), renderer, startup, longTasks, marks, samples: frames.length, renderPixels: await page.evaluate(() => { const c = document.querySelector('#c'); return c.width * c.height; }), dpr: await page.evaluate(() => devicePixelRatio), hidden: await page.evaluate(() => document.hidden)};
     results.push(result);
     console.log(JSON.stringify(result));
     await context.close();

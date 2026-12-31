@@ -141,7 +141,7 @@ try {
   await a.getByText('상대의 대답을 기다리고 있습니다').waitFor();
   await stage(a, '33');
   await a.evaluate(() => { __g.onl.rematchRefused = true; __g.view(); });
-  assert.equal(await a.getByRole('button', {name: '새 경기'}).count(), 1);
+  assert.equal(await a.getByRole('button', {name: '새 방'}).count(), 1);
   assert.deepEqual(errors, []);
   console.log('PASS screens 27–33, all reason wording, and control layout at three sizes');
 } finally {

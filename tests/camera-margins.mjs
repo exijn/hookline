@@ -27,11 +27,13 @@ for (const [w, h] of SIZES) {
   for (let i = 0; i < 10; i++) {
     await p.evaluate(i => { __g.pick[0] = i; __g.show('char', 0); }, i);
     await p.waitForFunction(i => __g.model[i], i, {timeout: 20000});
+    await p.waitForFunction(i => __g.show3d?.index === i, i, {timeout: 20000});
     // enough ticks for the camera's lerp-toward-target to fully settle, so the measurement is
     // the actual resting frame, not a mid-transition one.
     await p.evaluate(() => { for (let n = 0; n < 180; n++) __g.tick(1 / 60); });
     const r = await p.evaluate(async () => {
       const g = __g, m = await g.model[g.pick[0]], box = new g.T.Box3().setFromObject(m.G), c = box.getCenter(new g.T.Vector3());
+      g.cam.updateMatrixWorld();
       const topFrac = v => (1 - (v + 1) / 2); // NDC y (-1 bottom..1 top) -> fraction from the top edge
       const headY = topFrac(new g.T.Vector3(c.x, box.max.y, c.z).project(g.cam).y);
       const footY = topFrac(new g.T.Vector3(c.x, box.min.y, c.z).project(g.cam).y);

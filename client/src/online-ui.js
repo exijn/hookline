@@ -1,5 +1,6 @@
 import {designParts} from '../../docs/plan/design/parts.js';
 import {K, action, calm, shadeLeft} from './menus.js';
+import {redButton} from './red-button.js';
 
 const {NV, BLU, RED, YEL, WH, GR, S, para, burst, photo, btn, rect, fade} = designParts(K);
 const CLOCK = 'M12 21A9 9 0 1 0 12 3A9 9 0 0 0 12 21M12 7V12L15 14';
@@ -18,7 +19,10 @@ function symbol(stage, path, x, y, size, color, stroke) {
   K.svg(stage, S(size, size, `<path d="${path}" stroke="#${color}" stroke-width="${stroke}" stroke-linecap="round" stroke-linejoin="round"/>`, '0 0 24 24'), x, y);
 }
 function button(group, x, y, w, h, text, color, size, run) {
-  return action(btn(group, x, y, w, h, text, color, size), text, run);
+  const height = h <= 68 ? 62 : 84;
+  const item = K.g(group, '버튼 ' + text, x, y, w, height);
+  redButton(item, w, text, true, {height, secondary: color === BLU});
+  return action(item, text, run);
 }
 export function showClock(stage, {seconds, mine, scoreboardLeft}) {
   if (seconds > 5) {
@@ -55,7 +59,7 @@ export function showClosedRoom(stage, reason, fresh, exit) {
   K.svg(b, S(22, 22, '<path d="M15 5L8 12L15 19" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'), 16, 12);
   action(b, '뒤로', exit, {id: 'closedBack'});
   K.t(stage, roomReasons[reason], 160, 350, 104, 3, WH);
-  button(stage, 160, 470, 300, 80, '새 방 만들기', RED, 30, fresh);
+  button(stage, 160, 470, 300, 80, '새 방', RED, 30, fresh);
   const link = K.g(stage, '처음 화면', 520, 486, 260, 48);
   K.t(link, '처음 화면', 0, 24, 28, 3, WH);
   action(link, '처음 화면', exit);
@@ -65,7 +69,7 @@ export function showForfeit(stage, {opponent, won, reason, fresh, exit}) {
   K.t(stage, won ? '기권승!' : '기권패', 58, 330, 150, 3, won ? YEL : WH, 0, 1);
   K.t(stage, endReasons[reason][won ? 0 : 1], 72, 430, 24, 3, WH);
   K.t(stage, won ? '내 승리로 경기가 끝났습니다' : '상대의 승리로 경기가 끝났습니다', 72, 466, 16, 1, GR);
-  button(stage, 72, 560, 280, 76, '새 경기', RED, 30, fresh);
+  button(stage, 72, 560, 280, 76, '새 방', RED, 30, fresh);
   const link = K.g(stage, '처음 화면', 420, 574, 260, 48);
   K.t(link, '처음 화면', 0, 24, 28, 3, WH);
   action(link, '처음 화면', exit);
@@ -78,14 +82,14 @@ export function showRematch(stage, {players, me, wanted, refused, fresh, exit}) 
     photo(stage, p.c, x, 300, 300, 280, 60, side ? .55 : 1);
     K.t(stage, p.name, x + 120, 628, 26, 2, WH, 1, side ? .6 : 1);
     if (ready) rect(stage, x + 0, 580, 240, 8, YEL);
-    else if (!refused) { const d = K.g(stage, '기다림', x + 198, 644, 86, 20); [0, 1, 2].forEach(i => rect(d, i * 26, 0, 14, 14, WH, [1, .55, .25][i], 7)); }
+    else if (!refused) { const d = K.g(stage, '기다림', x + 87, 648, 86, 20); [0, 1, 2].forEach(i => rect(d, i * 26, 0, 14, 14, WH, [1, .55, .25][i], 7)); }
   });
   if (refused) {
-    K.t(stage, '상대가 경기를 나갔습니다', 720, 672, 17, 1, GR, 1);
-    button(stage, 568, 706, 260, 62, '새 경기', RED, 23, fresh);
-    button(stage, 850, 706, 260, 62, '처음 화면', BLU, 23, exit);
+    K.t(stage, '상대가 경기를 나갔습니다', 720, 684, 17, 1, GR, 1);
+    button(stage, 449, 706, 260, 62, '새 방', RED, 23, fresh);
+    button(stage, 731, 706, 260, 62, '처음 화면', BLU, 23, exit);
   } else {
-    K.t(stage, '상대의 대답을 기다리고 있습니다', 720, 672, 17, 1, GR, 1);
+    K.t(stage, '상대의 대답을 기다리고 있습니다', 720, 684, 17, 1, GR, 1);
     const link = K.g(stage, '그만하기', 627, 720, 186, 48);
     K.t(link, '그만하기', 93, 24, 26, 3, GR, 1);
     action(link, '그만하기', exit);
