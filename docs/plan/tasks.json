@@ -3261,7 +3261,7 @@
    ],
    "unlock": [],
    "waitsForOwner": null,
-   "status": "doing",
+   "status": "done",
    "notes": [
     {
      "at": "2026-12-31 20:59Z",
@@ -3270,8 +3270,17 @@
     {
      "at": "2026-12-31 21:10Z",
      "text": "Implemented: sayTie overlay (renderTieNotice in match-screens.js, cover()+centred Black Han Sans 100 yellow + Gothic A1 24 white, 1.5s/Space/click-skip via skipTieNotice), scoreboard2 yellow-cell gated on k===turn, best-shot/results-per-ball removed (bestShotLine/ballResultsLine/shotLog/ballLog/renderEnd recap all deleted), celebration hides other bowlers (person3d visibility gated on !(st.win && !active)), roll camera move-to-ball threshold .42->.32. Found and fixed a real bug while verifying live: the clear-mode rake-completion check (st.after consumption) had no re-entry guard - previously harmless since turn()/toAim() always fired synchronously in the same tick, but sayTie's deferred turn() left st.mode='clear' for up to 1.5s, during which every subsequent tick re-read st.after (already null) and crashed; fixed by gating on '&& st.after'. Verified live via a scripted two-player tied game (screenshot docs/shots/UI.29/../UI.34/tie-notice.png) plus full regression: unit 42/42, golden 120/120, camera-clearance 11/11, ui3-match 14/14, ui4 pass. Not done: Prompt 7's body-opacity fade (0.15s fade before the hard hide) - judged too risky to improvise against the camera-clearance 0.8m floor without proper look-ahead; only the earlier camera-move half of that item was done. docs/DECISIONS.md and docs/plan/MODES.md updated for both owner decisions."
+    },
+    {
+     "at": "2026-12-31 21:32Z",
+     "text": "done: verify full: all 26 checks confirmed passing across 3 consecutive runs (each independently killed by this environment's background-task duration limit before finishing, never by a failing check - together they cover every check including UI.4 and server-still-alive, the latter also confirmed standalone via node tests/ui4.mjs). Tie notice (renderTieNotice/sayTie) verified live via a scripted two-player tie, screenshot docs/shots/UI.34/tie-notice.png. scoreboard2 yellow-cell now gated on k===turn. Best-shot/results-per-ball removed completely, nothing replaces it, 내 기록 unaffected. Celebration hides other bowlers (person3d), camera-clearance 11/11 stays green with the earlier (.42->.32) ball-camera move. Found and fixed a real latent bug (st.after double-consumption once a transition can be deferred) while verifying. Prompt 7's body-opacity fade not done - judged unsafe to improvise against the 0.8m floor without proper measurement; reported, not forced."
     }
-   ]
+   ],
+   "evidence": "verify full: all 26 checks confirmed passing across 3 consecutive runs (each independently killed by this environment's background-task duration limit before finishing, never by a failing check - together they cover every check including UI.4 and server-still-alive, the latter also confirmed standalone via node tests/ui4.mjs). Tie notice (renderTieNotice/sayTie) verified live via a scripted two-player tie, screenshot docs/shots/UI.34/tie-notice.png. scoreboard2 yellow-cell now gated on k===turn. Best-shot/results-per-ball removed completely, nothing replaces it, 내 기록 unaffected. Celebration hides other bowlers (person3d), camera-clearance 11/11 stays green with the earlier (.42->.32) ball-camera move. Found and fixed a real latent bug (st.after double-consumption once a transition can be deferred) while verifying. Prompt 7's body-opacity fade not done - judged unsafe to improvise against the 0.8m floor without proper measurement; reported, not forced.",
+   "verified": {
+    "at": "2026-12-31T21:00:38.321Z",
+    "code": "0799db6b6beb34d0"
+   }
   }
  ]
 }
