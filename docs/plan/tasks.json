@@ -2935,8 +2935,13 @@
    ],
    "unlock": [],
    "waitsForOwner": null,
-   "status": "todo",
-   "notes": [],
+   "status": "doing",
+   "notes": [
+    {
+     "at": "2026-12-31 15:43Z",
+     "text": "started at 093da35"
+    }
+   ],
    "evidence": null,
    "verified": null
   }
