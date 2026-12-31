@@ -47,10 +47,11 @@ async function createMatch(N, charA, charB) {
   const pB = await newPage('/r/' + code, 1);
   await pB.waitForFunction(() => __g.ui.s === 'char', null, {timeout: 15000});
   await pA.waitForFunction(() => __g.ui.s === 'char', null, {timeout: 15000});
+  // UI.28: the bag starts empty - pick two balls before the second enter() can leave it.
   await pA.evaluate(c => { __g.ui.i = c; __g.enter(); }, charA);
-  await pA.evaluate(() => __g.enter());
+  await pA.evaluate(() => { __g.ui.sel = [0, 1]; __g.enter(); });
   await pB.evaluate(c => { __g.ui.i = c; __g.enter(); }, charB);
-  await pB.evaluate(() => __g.enter());
+  await pB.evaluate(() => { __g.ui.sel = [0, 1]; __g.enter(); });
   await pA.waitForFunction(() => __g.st.mode === 'aim', null, {timeout: 15000});
   await pB.waitForFunction(() => __g.st.mode === 'aim', null, {timeout: 15000});
   await dismissMatchNotice(pA); await dismissMatchNotice(pB);
