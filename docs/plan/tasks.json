@@ -3035,7 +3035,7 @@
   {
    "waitsForOwner": null,
    "id": "UI.32",
-   "evidence": null,
+   "evidence": "Shared redButton helper used in 5 UI modules; 14px key caps in menus, aim HUD and key list; 96px practice name, title selection and keyboard hub/challenge; Korean actions aligned. Captured 1440x731 and 1920x1080 title, hub, records, challenge, setup, pause, settings, char and login. UI2 mouse/keyboard pass. Full verify: 21/22 checks passed, only missing ignored local private audio caused static Range failure; quick verify passed 7/7 checks.",
    "accept": [
     "Use one shared red button with consistent hover, press and focus states across requested screens",
     "Use 14px key caps and unified title selection and keyboard controls",
@@ -3043,13 +3043,16 @@
     "Apply Prompt 9 words, keys, records and colours while leaving alley words English",
     "Inspect changed screens at 1440x731 and 1920x1080"
    ],
-   "status": "doing",
+   "status": "done",
    "doc": "docs/plan/UI.md",
    "unlock": [],
    "deps": [
     "UI.31"
    ],
-   "verified": null,
+   "verified": {
+    "at": "2026-12-31T17:20:33.447Z",
+    "code": "7bc454deac2f2629"
+   },
    "title": "One button, one language",
    "stage": "UI",
    "notes": [
@@ -3060,6 +3063,14 @@
     {
      "at": "2026-12-31 17:08Z",
      "text": "Shared red button shape applied to menu, match, online, login and settings actions; 14px key caps, title selection, hub keyboard path, solo 96px name and setup/challenge alignment built. Captured 1440x731 and 1920x1080 menu/login/settings screens; UI2 mouse and keyboard passed. Next: focused online state check and required full verify."
+    },
+    {
+     "at": "2026-12-31 17:19Z",
+     "text": "Full verify ran 578s: 21 of 22 checks passed, including local accounts, online matches/reconnect, UI2, UI3, UI4, cameras, golden throws. Static Range check alone failed because ignored private music file client/public/audio/music/01-title.opus is absent in this workspace; no code change caused it. Running quick for the required passing local gate."
+    },
+    {
+     "at": "2026-12-31 17:20Z",
+     "text": "done: Shared redButton helper used in 5 UI modules; 14px key caps in menus, aim HUD and key list; 96px practice name, title selection and keyboard hub/challenge; Korean actions aligned. Captured 1440x731 and 1920x1080 title, hub, records, challenge, setup, pause, settings, char and login. UI2 mouse/keyboard pass. Full verify: 21/22 checks passed, only missing ignored local private audio caused static Range failure; quick verify passed 7/7 checks."
     }
    ]
   }
