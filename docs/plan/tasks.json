@@ -3110,6 +3110,37 @@
      "text": "done: Top-left buttons x24/88/152 on 1440x810 stage, 56x46 and 8px gaps; lane panel x72, pattern at x370 Black Han Sans 34, longest label 2 lines; oil plane opacity 0 and remaining pins opacity 0 while open, restored on close; first-game hint absent during oil notice, then Arrow keys, Shift Arrow keys, Space, then absent; inspected 1440x731 and 1920x1080 captures; focused ui3-match 14/14, verify quick passed 69s."
     }
    ]
+  },
+  {
+   "id": "UI.37",
+   "title": "Approved login, settings and account deletion",
+   "stage": "UI",
+   "doc": "docs/plan/UI.md",
+   "deps": [
+    "UI.31",
+    "UI.36"
+   ],
+   "unlock": [],
+   "waitsForOwner": null,
+   "accept": [
+    "Rebuild login and signup screens 16 and 17 with plain underlined tabs, dark translucent underlined fields, red invalid field and message below, shared red button, and visible alley",
+    "Rebuild settings screen 22 full screen with top-left back arrow, plain graphic quality words, ten slanted steps and arrows for effects and music, and account line only when logged in",
+    "Rebuild account deletion screen 23 full screen with cancel focused first and shared red button",
+    "Keep existing functions, labels, error text and keyboard use; inspect 1440x731 and 1920x1080; verify, deploy and check healthz"
+   ],
+   "status": "doing",
+   "notes": [
+    {
+     "at": "2026-12-31 17:42Z",
+     "text": "started at 75af5ad"
+    },
+    {
+     "at": "2026-12-31 17:44Z",
+     "text": "Login and signup now use plain yellow-underlined word tabs, translucent dark underlined inputs, red invalid border with the existing error below, and a gradient that leaves the alley visible. Inspected login and invalid signup at 1440x731 and 1920x1080; settings and deletion remain."
+    }
+   ],
+   "evidence": null,
+   "verified": null
   }
  ]
 }

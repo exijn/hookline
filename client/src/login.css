@@ -1,4 +1,4 @@
-.login-screen { position: absolute; inset: 0; overflow: visible; color: #0b1440; }
+.login-screen { position: absolute; inset: 0; overflow: visible; color: #fff; }
 .login-screen .hdr { background: none; border: 0; clip-path: none; }
 .login-screen .hdr-back { position: absolute; left: 24px; top: 18px; background: none; clip-path: none; }
 .login-screen .hdr-back svg:not(.login-art) { position: absolute; left: 16px; top: 12px; }
@@ -16,8 +16,9 @@
 .login-tab, .login-button, .login-reveal, .login-logout {
   position: absolute; border: 0; padding: 0; cursor: pointer; background: transparent; box-shadow: none;
 }
-.login-tab { top: 30px; width: 232px; height: 56px; font-size: 23px; color: #5b6796; }
+.login-tab { top: 30px; width: 232px; height: 56px; font-size: 25px; color: #aeb9e6; }
 .login-tab[aria-pressed="true"] { color: white; }
+.login-tab[aria-pressed="true"]::after { content:''; position:absolute; left:49px; right:49px; bottom:1px; height:5px; background:#ffc629; transform:skewX(-14deg); }
 .login-tab span, .login-button span { position: relative; }
 .login-tab span { top: 1px; }
 .login-button { color: white; line-height: 1.25; }
@@ -30,31 +31,31 @@
 .login-hint { transform: translate(-100%, -50%); font-size: 14px; font-weight: 500; color: #aeb9e6; }
 .login-field { left: 292px; width: 452px; height: 106px; }
 .login-field label {
-  position: absolute; left: 8px; top: 0; transform: translateY(-50%); color: white;
+  position: absolute; left: 0; top: 0; transform: translateY(-50%); color: white;
   font: 700 17px/1.25 'Gothic A1', sans-serif; text-shadow: 0 1px 8px rgba(0, 0, 0, .8);
 }
 .login-field input {
-  position: absolute; left: 15px; top: 22px; width: 422px; height: 52px;
-  border: 0; background: transparent; color: #0b1440; padding: 0 17px;
+  position: absolute; left: 0; top: 22px; width: 452px; height: 58px; box-sizing:border-box;
+  border: 0; border-bottom: 3px solid #aeb9e6; border-radius:0;
+  background: rgba(5, 10, 38, .62); color: #fff; padding: 0 17px;
   font: 700 20px/1.25 'Gothic A1', sans-serif;
 }
-.login-field:has(.login-id-format:not([hidden])) input { width: 300px; }
+.login-field:has(.login-id-format:not([hidden])) input { padding-right: 118px; }
 .login-id-format {
-  position: absolute; right: 32px; top: 49px; transform: translateY(-50%);
-  color: #188a4a; font: 700 15px/1.25 'Gothic A1', sans-serif; pointer-events: none;
+  position: absolute; right: 16px; top: 51px; transform: translateY(-50%);
+  color: #67e0a0; font: 700 15px/1.25 'Gothic A1', sans-serif; pointer-events: none;
 }
-.login-password input { width: 350px; font-size: 17px; }
+.login-password input { padding-right: 92px; font-size: 17px; }
 .login-password input[type="password"]:not(:focus) { color: transparent; }
 .login-mask {
-  display: none; position: absolute; left: 32px; top: 49px; width: 320px;
+  display: none; position: absolute; left: 17px; top: 51px; width: 320px;
   transform: translateY(-50%); overflow: hidden; white-space: nowrap;
-  font: 700 17px/1.25 'Gothic A1', sans-serif; pointer-events: none;
+  color: #fff; font: 700 17px/1.25 'Gothic A1', sans-serif; pointer-events: none;
 }
 .login-password input[type="password"]:not(:focus) + .login-mask { display: block; }
-.login-field input:focus-visible { outline: 2px solid #1d46d8; outline-offset: -4px; }
-.login-field input[aria-invalid="true"] { outline: none; }
-.login-field:has(input[aria-invalid="true"]) .login-border path { stroke: #e8352b; }
-.login-reveal { right: 26px; top: 28px; height: 42px; padding: 0 6px; color: #1d46d8; font: 700 15px/1.25 'Gothic A1', sans-serif; }
+.login-field input:focus-visible { outline: 0; border-bottom-color: #ffc629; box-shadow: inset 0 0 0 1px #ffc62966; }
+.login-field input[aria-invalid="true"], .login-field input[aria-invalid="true"]:focus-visible { border-bottom-color:#e8352b; box-shadow:inset 0 0 0 1px #e8352b; }
+.login-reveal { right: 8px; top: 31px; height: 42px; padding: 0 6px; color: #fff; font: 700 15px/1.25 'Gothic A1', sans-serif; }
 .login-note { transform: translate(-50%, -50%); color: #aeb9e6; font-size: 15px; font-weight: 500; }
 .login-error {
   position: absolute; top: 86px; left: 8px; margin: 0; width: 430px;

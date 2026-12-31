@@ -49,14 +49,12 @@ const para = (w, h, s, c, opacity = 1, border = 'none', stroke = 0) =>
 const label = (s, x, y, cls = '') =>
   `<span class="login-text ${cls}" style="${pos(x, y)}">${s}</span>`;
 
-// clear-14's shade rule for login/sign-up/waiting: the live hall keeps its own colours on the left:
-// solid navy from x 700, so the whole form (764 to 1224) stands on it.
+// The live alley remains visible behind the form, with a gradual navy shade for legibility.
 function backdrop() {
   return coverSvg(`<defs><linearGradient id="loginFade" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="${NV}" stop-opacity="0"/><stop offset="1" stop-color="${NV}" stop-opacity="1"/>
+      <stop offset="0" stop-color="${NV}" stop-opacity=".12"/><stop offset=".45" stop-color="${NV}" stop-opacity=".42"/><stop offset="1" stop-color="${NV}" stop-opacity=".86"/>
     </linearGradient></defs>
-    <rect x="440" y="-810" width="260" height="2430" fill="url(#loginFade)"/>
-    <rect x="699" y="-810" width="3621" height="2430" fill="${NV}"/>`);
+    <rect x="-1440" y="-810" width="4320" height="2430" fill="url(#loginFade)"/>`);
 }
 
 function button({id, x, y, w, h, text, color, size, submit = false}) {
@@ -74,7 +72,6 @@ function field(name, text, y, hint, signup) {
   return `<div class="login-field ${pw ? 'login-password' : ''}" style="top:${y}px">
     <label for="login-${name}">${text}</label>
     ${hint ? label(hint, 440, 0, 'login-hint') : ''}
-    ${svg(452, 60, para(452, 60, 12, '#eef2ff', 1, pw ? '#aeb9e6' : BLU, 3), 0, 18).replace('class="login-art"', 'class="login-art login-border"')}
     <input id="login-${name}" name="${name}" type="${pw ? 'password' : 'text'}"
       autocomplete="${pw ? (signup ? 'new-password' : 'current-password') : 'username'}"
       ${pw ? '' : 'autocapitalize="none" spellcheck="false"'} aria-describedby="login-${name}-error">
@@ -100,9 +97,7 @@ function auth(root, actions, signup = false, id = '') {
   root.innerHTML = `<section class="login-card" aria-label="${signup ? '회원가입' : '로그인'}">
     ${['로그인', '회원가입'].map((name, i) => {
       const active = Boolean(i) === signup;
-      return `<button class="login-tab" type="button" data-signup="${i}" aria-pressed="${active}" style="left:${292 + i * 220}px">
-        ${svg(232, 56, para(232, 56, 14, active ? RED : '#dfe5fb'))}<span>${name}</span>
-      </button>`;
+      return `<button class="login-tab" type="button" data-signup="${i}" aria-pressed="${active}" style="left:${292 + i * 220}px"><span>${name}</span></button>`;
     }).join('')}
     <form novalidate>
       ${field('id', '아이디', 126, signup ? '영문 소문자와 숫자 4~12자' : '', signup)}
