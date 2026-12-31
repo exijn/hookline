@@ -2912,6 +2912,10 @@
     {
      "at": "2026-12-31 10:00Z",
      "text": "Physics/lines done and pushed (ed99404, then player-sim perf fix). Tuning item 6: player-sim.mjs built, but cpuThink's spare-targeting path (used on every miss) runs full Deck sims per candidate regardless of level, so games run far slower than the old CPU simulate.mjs (~5s/game). Switched fresh-ball lookup to level 1 (cheap solve(), no Deck sim) to cut cost; spare cost is unavoidable by design. Plan: small-sample tuning (1 bowler/group x reduced games) to converge STEADY_BONUS_K/EXPERT_CARRY/per-expert GAUGE_PULL_DEG, then one full 200-game x10-pattern x10-bowler x3-skill acceptance run as a long background job. Watching a smoke run (background task) now."
+    },
+    {
+     "at": "2026-12-31 11:00Z",
+     "text": "Tuning pass 1 pushed: GAUGE_PULL_DEG middle .2->.3, expert .4->.45; STEADY_BONUS_K .75->1.1; EXPERT_CARRY 1.1->1.04. Rationale: baseline (default constants) via scripts/player-sim.mjs (10 games/pattern, 1 bowler per group x all 3 skills): tom(steady) beg=148.2/avg=181.5/skilled=206.1; grace(middle) beg=158.2/avg=184.5/skilled=214.7; tyler(expert) beg=122.2/avg=158.7/skilled=246.7. Targets: steady 110-120/175-185, middle 100-110/190-200, expert 85-95/205-215 (beginner/skilled). Problems found: steady<middle at beginner (backwards - fixed via higher STEADY_BONUS_K + higher middle pull-deg to separate them); expert skilled badly overshoots (carry too strong at box4-always for skilled - lowered). tests/physics.test.mjs CPU-strike-line test now red as EXPECTED (CPU_LINES stale vs new constants) - will regen via scripts/cpu-lines.mjs once constants are final, not before. Next: rerun tom/grace/tyler x all skills with pass-1 constants (running now), compare to targets, iterate if needed, then run full 10-bowler x3-skill x200-game acceptance, regen CPU lines + golden, retune CPU_AIM_ERROR_BY_BOWLER back to old targets, fix BALL_FIT table, verify full, merge+push once."
     }
    ],
    "evidence": null,
