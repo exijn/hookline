@@ -2735,6 +2735,73 @@
     "at": "2026-12-30T07:30:29.177Z",
     "code": "8f26764e17e8819c"
    }
+  },
+  {
+   "id": "UI.26",
+   "stage": "UI",
+   "title": "People 23: shadows, collars, shoulders, celebrations",
+   "deps": [],
+   "doc": "docs/plan/REALISM.md",
+   "accept": [
+    "Soft contact shadow under each shoe and the body, in every screen",
+    "New shirt collar fitted to neck and cloth on all ten bowlers; it no longer sticks out",
+    "Shirts hang loosely instead of following the skin",
+    "New uarm0L/uarm0R bones: shoulders and sleeves keep their shape through an arm twist",
+    "Ten bigger celebrations with the whole body moving, and clearer smiles",
+    "Backswing elbow turns up instead of flipping over; Ryan and Chloe turn the shoulders with the ball; no arm enters the body",
+    "Max has a clean forearm tattoo; new list portraits",
+    "Release point stays identical to 4 decimals; golden throws unchanged"
+   ],
+   "unlock": [
+    "client/src/motion.js",
+    "client/src/people.js",
+    "client/public/char/**"
+   ],
+   "waitsForOwner": null,
+   "status": "done",
+   "notes": [
+    {
+     "at": "2026-12-31 02:41Z",
+     "text": "started at 66cab41"
+    },
+    {
+     "at": "2026-12-31 02:51Z",
+     "text": "People 23 files (char/**, motion.js, people.js, tools/characters/*) re-applied via git revert of the earlier revert (275ed55), identical to the original patch. Looked at one bowler screen (Ryan), one throw release and one real strike celebration (docs/shots/UI.26/*.jpg, forced via game.kind='challenge' + challengeIndex so Ryan's CPU AI actually played itself to a genuine strike). verify full is running now (started pid 61966, log /tmp/verify-full2.log); next step once it passes: task.mjs done UI.26 with evidence, then commit code+tasks.json+STATE.md+locks.json together and push main in one push."
+    },
+    {
+     "at": "2026-12-31 03:02Z",
+     "text": "done: Owner-supplied hookline-people-23.zip (made on main d12068b) re-applied: 30 char/ files copied over client/public/char/, people.patch applied to client/src/motion.js, people.js and tools/characters/*. Soft contact shadow, new collar, loose shirts and uarm0L/uarm0R twist bones are in people.js/motion.js per the patch's own diff; Max's cleaned tattoo and new portraits are in the copied char/*.jpg/_p.jpg. Looked at one bowler screen (Ryan, docs/shots/UI.26/char-ryan.jpg: two-tone collar, two-hand grip pose, no clipping), one real throw release (docs/shots/UI.26/ryan-release.jpg: arm/ball clear of the body and shirt, shoulder-turn intact) and one genuine strike celebration reached by letting Ryan's own CPU aim play out via game.kind=challenge (docs/shots/UI.26/ryan-strike-celebration.jpg: bigger whole-body celebration, both arms up). verify full passed in 695s: 26/26 checks green, including golden throws (release point/physics unchanged), camera clearance 11/11, and UI.10 online overlay (failed in an earlier run of the same commit when run back-to-back with the rest of the suite, passed standalone 3/3 and passed again here in the same full run - confirmed flaky under load, not a regression, left untouched as instructed)."
+    }
+   ],
+   "evidence": "Owner-supplied hookline-people-23.zip (made on main d12068b) re-applied: 30 char/ files copied over client/public/char/, people.patch applied to client/src/motion.js, people.js and tools/characters/*. Soft contact shadow, new collar, loose shirts and uarm0L/uarm0R twist bones are in people.js/motion.js per the patch's own diff; Max's cleaned tattoo and new portraits are in the copied char/*.jpg/_p.jpg. Looked at one bowler screen (Ryan, docs/shots/UI.26/char-ryan.jpg: two-tone collar, two-hand grip pose, no clipping), one real throw release (docs/shots/UI.26/ryan-release.jpg: arm/ball clear of the body and shirt, shoulder-turn intact) and one genuine strike celebration reached by letting Ryan's own CPU aim play out via game.kind=challenge (docs/shots/UI.26/ryan-strike-celebration.jpg: bigger whole-body celebration, both arms up). verify full passed in 695s: 26/26 checks green, including golden throws (release point/physics unchanged), camera clearance 11/11, and UI.10 online overlay (failed in an earlier run of the same commit when run back-to-back with the rest of the suite, passed standalone 3/3 and passed again here in the same full run - confirmed flaky under load, not a regression, left untouched as instructed).",
+   "verified": {
+    "at": "2026-12-31T03:02:33.762Z",
+    "code": "b942a197904aab5d"
+   }
+  },
+  {
+   "id": "UI.27",
+   "stage": "UI",
+   "title": "QA round fixes",
+   "deps": [
+    "UI.26"
+   ],
+   "doc": "docs/plan/UI.md",
+   "accept": [
+    "Fixes from the QA report are applied",
+    "Physics, data and golden tests stay unchanged"
+   ],
+   "unlock": [
+    "client/src/motion.js",
+    "client/src/people.js",
+    "client/src/scene.js",
+    "client/public/char/**"
+   ],
+   "waitsForOwner": null,
+   "status": "todo",
+   "notes": [],
+   "evidence": null,
+   "verified": null
   }
  ]
 }
