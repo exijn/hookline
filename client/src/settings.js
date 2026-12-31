@@ -2,12 +2,19 @@ import './settings.css';
 import './small-red-button.css';
 import {getVolumes, setVolume, unlock} from './audio.js';
 import {calm} from './menus.js';
+import {redButton} from './red-button.js';
 
 const qualityNames = ['낮음', '보통', '높음'];
 let serial = 0;
 const button = (text, className, click) => {
   const element = document.createElement('button');
   element.type = 'button'; element.className = className; element.textContent = text;
+  const size = className.includes('settings-close') ? 260 : className.includes('settings-logout') ? 170 : 240;
+  if (/(settings-close|settings-logout|settings-cancel|settings-delete)/.test(className)) {
+    redButton(element, size, text, true, {height: 62, secondary: className.includes('settings-cancel')});
+    element.classList.remove('small-red-button');
+    element.style.width = `${size}px`; element.style.height = '62px';
+  }
   element.onclick = click;
   return element;
 };
@@ -43,7 +50,7 @@ export function renderSettings(stage, {quality, setQuality, close, logout}) {
   }
   const account = document.createElement('div'); account.className = 'settings-account'; account.hidden = true; panel.append(account);
   const closeButton = button('닫기', 'settings-close small-red-button', close);
-  closeButton.innerHTML = '<span>닫기</span>'; panel.append(closeButton);
+  panel.append(closeButton);
   fetch('/api/me', {cache: 'no-store'}).then(async response => {
     if (response.status === 401) return null;
     if (!response.ok) throw Error('계정 정보를 불러올 수 없습니다.');

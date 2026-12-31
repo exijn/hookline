@@ -1,6 +1,7 @@
 import './login.css';
 import './small-red-button.css';
 import {headerHTML, icon, BLU, NV, RED, WH} from './ui.js';
+import {redButton} from './red-button.js';
 
 const unavailable = '지금은 온라인 대결을 할 수 없습니다.';
 const roomErrors = {
@@ -84,6 +85,17 @@ function field(name, text, y, hint, signup) {
   </div>`;
 }
 
+function standardizeButtons(root) {
+  root.querySelectorAll('.login-button, .login-retry').forEach(button => {
+    const width = parseInt(button.style.width, 10) || 236;
+    const height = 62;
+    const label = button.querySelector('span')?.textContent || button.textContent.trim();
+    redButton(button, width, label, !button.disabled, {height});
+    button.classList.remove('small-red-button');
+    button.style.height = '62px';
+  });
+}
+
 function auth(root, actions, signup = false, id = '') {
   root.innerHTML = `<section class="login-card" aria-label="${signup ? '회원가입' : '로그인'}">
     ${['로그인', '회원가입'].map((name, i) => {
@@ -100,6 +112,7 @@ function auth(root, actions, signup = false, id = '') {
     </form>
     ${label(signup ? '비밀번호를 잊으면 직접 찾을 수 없으니 꼭 기억해 두세요' : '처음이면 위에서 회원가입을 눌러 주세요', 518, 476, 'login-note')}
   </section>`;
+  standardizeButtons(root);
   const form = root.querySelector('form');
   const username = form.elements.id, password = form.elements.password;
   username.value = id;
@@ -245,4 +258,5 @@ export function renderOnline(stage, state, actions) {
     if (state.status === 'error') root.querySelector('.login-retry').onclick = actions.retry;
     addLogout(root, state, actions);
   }
+  standardizeButtons(root);
 }

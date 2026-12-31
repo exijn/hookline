@@ -296,3 +296,9 @@ Format: what was decided, why, how to change it later.
 - 이유: MODES.md#later는 "베스트 샷"의 정확한 정의를 주지 않았고, 소유자는 "작고 차분하게, 결과 화면에만"이라고만 했습니다. 입사각은 이미 `analyse()`가 매 투구마다 계산하던 값이라 새 무작위나 새 점수 규칙 없이 그대로 쓸 수 있고, 스플릿 처리를 더 쳐주는 것은 실제로도 더 어려운 공이기 때문입니다.
 - 바꾸는 방법: `client/src/game.js`의 `bestShotLine`/`ballResultsLine`과 `p.shotLog`/`p.ballLog` 기록 지점(모두 `finish()` 안, S6.1 주석), 그리는 곳은 `client/src/match-screens.js#renderEnd`의 한 줄(`recap`)입니다. 반응 보내기를 나중에 추가해도 이 둘은 손대지 않아도 됩니다.
 
+
+## 2027-01-01 UI.32 화면 표기
+
+- 결정: 소유자의 밤 계획 추가 지시에 따라 버튼과 도움말의 키 이름을 14px로 하고 테두리를 글자 폭에 맞춥니다. 혼자 연습 설정의 이름은 96px입니다. 온라인의 다시 시작 단추는 '새 방'으로 통일합니다.
+- 이유: 같은 키와 같은 동작을 화면마다 알아보기 쉽게 표시하고, 연습 화면의 이름이 인물 사진을 가리지 않게 하기 위해서입니다.
+- 바꾸는 방법: 키 표시는 client/src/menus.js의 keyName, 버튼 모양은 client/src/red-button.js, 화면 문구는 client/src/online-ui.js와 client/src/match-screens.js에서 조정합니다.

@@ -913,9 +913,10 @@ function view() {
   const label = st2.contains(active) && active.matches(':focus-visible') ? active.getAttribute('aria-label') : null;
   st2.replaceChildren();
   if (s === 'title') {
-    renderTitle(st2, ui.i, index => { ui.i = index; audio(); enter(); }, () => show('settings'), () => show('hub'));
+    renderTitle(st2, ui.i, index => { ui.i = index; audio(); enter(); }, () => show('settings'), () => show('hub'), index => { if (ui.i !== index) { ui.i = index; view(); } });
   } else if (s === 'hub') {
-    renderHub(st2, {back, go: key => { if (key === 'challenge') enterChallenge(); else if (key === 'spare') enterSpare(); else show('records'); }});
+    renderHub(st2, {current: ui.i, back, go: key => { if (key === 'challenge') enterChallenge(); else if (key === 'spare') enterSpare(); else show('records'); }});
+    want(pick[0]);
   } else if (s === 'challenge') {
     renderChallenge(st2, {current: ui.i, back, busy, start});
   } else if (s === 'records') {
@@ -945,7 +946,7 @@ function view() {
     const won = online ? st.winner === onl.you : !(['cpu', 'challenge'].includes(game.kind) && st.winner === 1);
     const reason = st.off2 && rows.length === 2 && rows[0].final === rows[1].final
       ? '정규 점수는 동점이며, 연장 투구로 승부가 결정됐습니다' : onl.endReason;
-    renderEnd(st2, {rows, won, solo: PL.length === 1, reason, rechooseLabel: online ? '새 경기' : '선수 고르기',
+    renderEnd(st2, {rows, won, solo: PL.length === 1, reason, rechooseLabel: online ? '새 방' : '선수 고르기',
       restart: online ? requestRematch : start, rechoose: online ? newOnlineMatch : () => show('char', 0),
       titleScreen: online ? leaveOnline : titleScreen,
       bestShot: bestShotLine(me0), ballResults: ballResultsLine(me0)});
@@ -973,7 +974,7 @@ async function prefetchBowlers(first = 0) {
   }
 }
 const ring = (a, b) => Math.min(Math.abs(a - b), PEOPLE.length - Math.abs(a - b));
-function want(i, alt) { const id = i + (alt ? 'b' : ''), was = parseInt(want.id ?? i); want.dir = i === was ? 1 : Math.sign(i - was) * (Math.abs(i - was) > PEOPLE.length / 2 ? -1 : 1); want.id = id; if (ui.s !== 'char' && ui.s !== 'records') { show3d = null; slide = null; } getModel(i, alt).then(async m => { await new Promise(r => (window.requestIdleCallback || (cb => setTimeout(cb, 30)))(r)); await warmModel(m); if (want.id === id && (ui.s === 'char' || ui.s === 'records')) placeBowler(m); void prefetchBowlers(i); }).catch(() => { if (want.id === id) s2err('이 캐릭터 모형을 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 다시 골라 주세요.'); }); }
+function want(i, alt) { const id = i + (alt ? 'b' : ''), was = parseInt(want.id ?? i); want.dir = i === was ? 1 : Math.sign(i - was) * (Math.abs(i - was) > PEOPLE.length / 2 ? -1 : 1); want.id = id; if (ui.s !== 'char' && ui.s !== 'records' && ui.s !== 'hub') { show3d = null; slide = null; } getModel(i, alt).then(async m => { await new Promise(r => (window.requestIdleCallback || (cb => setTimeout(cb, 30)))(r)); await warmModel(m); if (want.id === id && (ui.s === 'char' || ui.s === 'records' || ui.s === 'hub')) placeBowler(m); void prefetchBowlers(i); }).catch(() => { if (want.id === id) s2err('이 캐릭터 모형을 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 다시 골라 주세요.'); }); }
 // UI.28: a full bag no longer swaps the oldest ball out on its own - the two slots just nudge, so
 // the player always chooses what leaves. Picking a ball already in the bag takes it back out.
 let bagNudge = false;
@@ -985,6 +986,8 @@ function change(d) {
 function enter() {
   const s = ui.s, i = ui.i, k = ui.k; click();
   if (s === 'title') { game.kind = MENU[i][1]; if (game.kind === 'online') enterOnline(); else show('char', 0); }
+  else if (s === 'hub') { if (i === 0) enterChallenge(); else if (i === 1) enterSpare(); else show('records'); }
+  else if (s === 'challenge') start();
   else if (s === 'char') { if (pick[k] !== i) bags[k] = null; pick[k] = i; if (k + 1 < need()) show('char', k + 1); else show('bag', 0); }
   else if (s === 'bag') {
     if (!validBag(ui.sel)) return;
@@ -1420,7 +1423,7 @@ function stage(dt) {
   // foul line during 'aim' - stayed frozen and visible behind the pause panel. No screen under the
   // 'menu' body class shows a ball, pause included.
   if (s === 'pause') { A.ball.visible = A.blob.visible = false; return; }
-  const m = s === 'char' || s === 'records' ? show3d : s === 'end' ? PL[st.winner].m : null; if (shown && shown !== m && shown !== slide?.out) shown.G.visible = false; if (s !== 'end') PL.forEach(p => p.m.G.visible = false); else PL.forEach(p => { if (p.m !== m) p.m.G.visible = false; }); shown = m; A.ball.visible = A.blob.visible = false;
+  const m = s === 'char' || s === 'records' || s === 'hub' ? show3d : s === 'end' ? PL[st.winner].m : null; if (shown && shown !== m && shown !== slide?.out) shown.G.visible = false; if (s !== 'end') PL.forEach(p => p.m.G.visible = false); else PL.forEach(p => { if (p.m !== m) p.m.G.visible = false; }); shown = m; A.ball.visible = A.blob.visible = false;
   // The ball lies on the dark approach floor in one pool of light, seen from above: no lane lines,
   // signs or strips run behind the words of the ball screen (renderBag).
   if (s === 'bag') {
@@ -1429,7 +1432,7 @@ function stage(dt) {
     A.follow.position.set(-.08, 2.2, 2.8); A.follow.target.position.set(.42, 0, 2.15);
   }
   else if (m) {
-    m.G.visible = true; m.G.position.set(s === 'end' ? .55 : s === 'records' ? .75 : -.12, 0, 1.5); m.G.rotation.y = s === 'end' ? -.2 : Math.sin((t - (m.turn0 ?? 0)) * .45) * .55; const bl = s === 'char' || s === 'records'; pose(m.R, 0, {idle: 1, t, ball: bl, win: s === 'end' ? 1 : 0, yaw: bl ? -m.G.rotation.y * .55 : 0});
+    m.G.visible = true; m.G.position.set(s === 'end' ? .55 : s === 'records' || s === 'hub' ? .75 : -.12, 0, 1.5); m.G.rotation.y = s === 'end' ? -.2 : Math.sin((t - (m.turn0 ?? 0)) * .45) * .55; const bl = s === 'char' || s === 'records' || s === 'hub'; pose(m.R, 0, {idle: 1, t, ball: bl, win: s === 'end' ? 1 : 0, yaw: bl ? -m.G.rotation.y * .55 : 0});
     if (bl && slide) {
       slide.t += dt; const u = Math.min(1, slide.t / SLIDE_S), e = 1 - (1 - u) ** 3, far = 3.4 * slide.dir;
       m.G.position.x += far * (1 - e); slide.out.G.position.x = -.12 - far * e; slide.out.G.visible = u < 1;
@@ -1466,7 +1469,7 @@ addEventListener('keydown', e => {
   if (/^(Space|Arrow|Enter|Tab)/.test(c) && c !== 'Tab') e.preventDefault(); if (st.mode === 'load') return; audio();
   if (c === 'KeyG' && !e.repeat) { nextQ(); return; }
   if (st.mode === 'menu') {
-    const s = ui.s, n = {title: MENU.length, char: 10, bag: BALLS.length, setup: rows().length + 1, end: 3, pause: 4}[s];
+    const s = ui.s, n = {title: MENU.length, char: 10, bag: BALLS.length, setup: rows().length + 1, hub: 3, challenge: 1, end: 3, pause: 4}[s];
     if (c === 'Enter' || c === 'NumpadEnter' || (c === 'Space' && s !== 'bag')) { if (!e.repeat) enter(); return; }
     if (c === 'Escape') { back(); return; }
     if (s === 'bag' && c === 'Space') { toggle(); click(); view(); return; }

@@ -4,7 +4,7 @@
 // mounted once at 1440x810 and uniformly scaled like every other screen (client/src/ui.js#mountStage),
 // instead of the old hand-tuned per-breakpoint CSS.
 import {designParts} from '../../docs/plan/design/parts.js';
-import {action} from './menus.js';
+import {action, keyName} from './menus.js';
 import {withPhoto, ballMaker} from './ball-icon.js';
 
 function place(parent, tag, x, y, width, height) {
@@ -52,7 +52,7 @@ const GC = {하드볼: '8b95b8', 우레탄: '35c9a5', 엔트리: '58c13f', 미�
 const HOT = ['ffd84a', 'ffc629', 'ffb020', 'ff9f1c', 'ff8a20', 'fb7428', 'f45c2c', 'ec442c', 'e8352b'];
 // aim.js's own local helpers (not part of designParts - copied verbatim/adapted).
 const sbox = (p, x, y, w, h, c, o, sc, sw) => K.svg(p, S(w, h, `<path d="M7 1H${w - 1}L${w - 7} ${h - 1}H1Z" fill="#${c}" fill-opacity="${o}" stroke="#${sc}" stroke-width="${sw}" stroke-linejoin="round"/>`), x, y, '칸');
-const keyc = (g, x, y, q) => { const w = q.length > 1 ? 68 : 36; K.svg(g, S(w, 33, `<rect y="2" width="${w}" height="30" rx="7" fill="#9aa6d6"/><rect width="${w}" height="28" rx="7" fill="#dfe5fb"/><text x="${w / 2}" y="19" font-family="Gothic A1" font-weight="700" font-size="14" fill="#0b1440" text-anchor="middle">${q}</text>`), x, y, '키'); };
+const keyc = (g, x, y, q) => keyName(g, x, y + 12, q);
 
 const RIGHT_EDGE = 1416; // aim.js#44: score2 at x=1070 width 346 -> right edge 1416; ball2 always ends there too.
 

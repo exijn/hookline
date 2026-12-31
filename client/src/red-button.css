@@ -1,0 +1,13 @@
+.red-button-shape{position:relative;display:block;width:var(--button-width);height:var(--button-height);padding:0;border:0;background:transparent;color:#fff;cursor:pointer;isolation:isolate;clip-path:polygon(20px 0,100% 0,calc(100% - 20px) 100%,0 100%);transition:filter .12s ease-out,transform .12s ease-out}
+.red-button-shape[data-size="small"]{clip-path:polygon(15px 0,100% 0,calc(100% - 15px) 100%,0 100%)}
+.red-button-shape>svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.red-button-shape .red-button-focus{opacity:0}
+.red-button-shape>.red-button-label{position:absolute;left:0;right:0;top:34%;transform:translateY(-50%);text-align:center;font:400 var(--button-size)/1 'Black Han Sans',sans-serif;white-space:nowrap;pointer-events:none}
+.red-button-shape:not(:has(kbd))>.red-button-label{top:50%}
+.red-button-shape>kbd{position:absolute;left:50%;top:72%;transform:translate(-50%,-50%);padding:3px 7px;border:1.2px solid #ffffffa0;border-radius:4px;font:700 14px/1 'Gothic A1',sans-serif;pointer-events:none}
+.red-button-shape:not(:disabled):hover{filter:brightness(1.12);transform:translateY(-2px)}
+.red-button-shape:not(:disabled):active{filter:brightness(.92);transform:translateY(2px)}
+.red-button-shape:focus-visible{outline:none!important}
+.red-button-shape:focus-visible .red-button-focus{opacity:1}
+.red-button-shape:disabled{opacity:.45!important;cursor:default;filter:none;transform:none}
+@media(prefers-reduced-motion:reduce){.red-button-shape{transition:none}.red-button-shape:not(:disabled):hover,.red-button-shape:not(:disabled):active{transform:none}}

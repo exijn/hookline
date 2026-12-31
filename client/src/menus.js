@@ -2,6 +2,7 @@ import {designParts} from '../../docs/plan/design/parts.js';
 import {PEOPLE, BALLS} from '../../shared/data.js';
 import * as Sound from './audio.js';
 import {withPhoto, ballMaker} from './ball-icon.js';
+import {redButton as paintRedButton} from './red-button.js';
 
 function place(parent, tag, x, y, width, height) {
   const item = document.createElement(tag);
@@ -53,7 +54,8 @@ const ball = withPhoto(drawnBall);
 export function action(group, label, invoke, {id, index, pressed, disabled} = {}) {
   const button = document.createElement('button');
   button.type = 'button';
-  button.className = 'menu-action';
+  button.className = 'menu-action' + (group.classList.contains('red-button-shape') ? ' red-button-shape' : '');
+  if (group.dataset.redButton) { button.dataset.redButton = group.dataset.redButton; button.dataset.size = group.dataset.size; button.dataset.secondary = group.dataset.secondary; }
   button.style.cssText = group.style.cssText;
   button.dataset.part = group.dataset.part;
   button.setAttribute('aria-label', label);
@@ -188,13 +190,13 @@ function pickRow(stage, x, y, labels, selected, onChange, fs = 26, gap = 34) {
     x += w + gap;
   });
 }
-export function renderTitle(stage, current, select, settings, more) {
+export function renderTitle(stage, current, select, settings, more, highlight) {
   art(stage, 520);
   K.svg(stage, S(1440, 810,
-    burst(720, 255, 620, 290, 22, .76, NV) + burst(720, 245, 590, 268, 22, .76, YEL) +
+    burst(720, 255, 620 * .94, 290 * .94, 22, .76, NV) + burst(720, 245, 590 * .94, 268 * .94, 22, .76, YEL) +
     burst(720, 245, 520, 226, 22, .8, 'ff9d1c') + pin(196, 330, .36, -38) +
-    pin(1246, 322, .36, 36) + pin(120, 130, .24, 24) + pin(1330, 126, .24, -28) +
-    pin(330, 120, .2, -70) + pin(1118, 96, .2, 64)), 0, 0, '핀과 폭죽');
+    pin(1246, 322, .36, 36) + pin(120, 130, .24, 24) +
+    pin(330, 120, .2, -70)), 0, 0, '핀과 폭죽');
   K.svg(stage, LOGO, 370, 104, '훅라인 로고');
   const modes = [['cpu', 'CPU와 대결', '실력을 골라 한 판'], ['duo', '둘이서 대결', '한 컴퓨터에서 번갈아'],
     ['solo', '혼자 연습', '편하게 몸풀기'], ['net', '온라인 대결', '링크로 친구 초대']];
@@ -207,7 +209,9 @@ export function renderTitle(stage, current, select, settings, more) {
     ic(card, key, 46, 22, 54, on ? WH : YEL, 1.9);
     K.t(card, title, 40, 104, 25, 3, WH);
     K.t(card, detail, 34, 134, 14, 1, WH, 0, .8);
-    action(card, title, () => select(index), {index});
+    const button = action(card, title, () => select(index), {index});
+    button.onpointerenter = () => highlight?.(index);
+    button.onfocus = () => highlight?.(index);
   });
   const gear = K.g(stage, '설정', 1348, 24, 62, 48);
   para(gear, 0, 0, 62, 48, 12, NV, 1, WH, 2);
@@ -224,8 +228,8 @@ export function renderTitle(stage, current, select, settings, more) {
 // S5.3 (screen 38): a small Korean-only hub for the three night-run additions - no approved design
 // of its own, kept deliberately plain (one back arrow, three plain rows) per AGENTS.md's "little
 // text" instruction.
-export function renderHub(stage, {back, go}) {
-  calm(stage, .4);
+export function renderHub(stage, {current = 0, back, go}) {
+  shadeLeft(stage, 860, .75);
   top1(stage, back, '도전과 기록');
   // Plain words on the stripes, no boxes.
   [['10명 도전', 'challenge', '열 명을 차례로 이기기'], ['스페어 연습', 'spare', '남은 핀 처리하기'], ['내 기록', 'records', '최고 점수와 평균']].forEach(([label, key, detail], i) => {
@@ -233,7 +237,7 @@ export function renderHub(stage, {back, go}) {
     K.t(row, label, 0, 44, 68, 3, WH);
     K.t(row, detail, 3, 102, 22, 1, WH, 0, .8);
     if (i < 2) rect(row, 0, 146, 620, 2, WH, .18);
-    action(row, label, () => go(key), {index: i});
+    action(row, label, () => go(key), {index: i, pressed: i === current});
   });
 }
 
@@ -244,9 +248,9 @@ export function renderChallenge(stage, {current, back, start, busy}) {
   top1(stage, back, '10명 도전');
   const left = 190, wide = 1060, big = 226, n = (wide - big) / (PEOPLE.length - 1);
   pstrip(stage, current, 250, 244, wide, big, .3, undefined, left);
-  K.t(stage, PEOPLE[current].n, left + current * n + big / 2 - 14, 556, 72, 3, WH, 1);
+  K.t(stage, PEOPLE[current].n, left + current * n + big / 2 + 10, 556, 72, 3, WH, 1);
   const label = busy ? '불러오는 중' : '도전하기';
-  action(btn(stage, 595, 660, 250, 68, label, RED, 28, WH, 1), label, start, {id: 's2challengeStart', disabled: busy});
+  redAction(stage, 595, 660, 250, 62, label, start, {id: 's2challengeStart', disabled: busy});
 }
 
 // S5.5 (screen 40): best score, average, strike/spare/pocket rate, wins/losses, challenge stamps.
@@ -324,17 +328,18 @@ function textWidth(text, size, weight) {
   return measureCtx.measureText(text).width;
 }
 // A key name on a button or beside a word: the same thin outline as Space on the throw button.
-function keyName(parent, x, y, text, opacity = 1) {
-  const w = 16 + text.length * 7;
-  K.svg(parent, S(w, 18, `<rect x=".6" y=".6" width="${w - 1.2}" height="16.8" rx="4" stroke="#ffffff" stroke-opacity="${.55 * opacity}" stroke-width="1.2"/>`), x, y - 9, text);
-  K.t(parent, text, x + w / 2, y, 11, 1, WH, 1, .9 * opacity);
+export function keyName(parent, x, y, text, opacity = 1) {
+  const w = Math.ceil(18 + textWidth(text, 14, 1));
+  K.svg(parent, S(w, 24, `<rect x=".6" y=".6" width="${w - 1.2}" height="22.8" rx="4" stroke="#ffffff" stroke-opacity="${.55 * opacity}" stroke-width="1.2"/>`), x, y - 12, text);
+  K.t(parent, text, x + w / 2, y, 14, 1, WH, 1, .9 * opacity);
   return w;
 }
 // The throw button's twin: word on top, key below; navy and pale until it can be pressed.
-function redButton(b, w, label, ready) {
-  para(b, 0, 0, w, 84, 20, ready ? RED : '1b2454', 1, ready ? WH : '3f63e0', ready ? 3 : 2);
-  K.t(b, label, w / 2, 32, 26, 3, WH, 1, ready ? 1 : .4);
-  keyName(b, w / 2 - 25.5, 60, 'Enter', ready ? 1 : .4);
+function redButton(b, w, label, ready) { paintRedButton(b, w, label, ready, {enter: true}); }
+export function redAction(stage, x, y, w, h, label, run, {secondary = false, enter = false, ...props} = {}) {
+  const group = K.g(stage, '버튼 ' + label, x, y, w, h);
+  paintRedButton(group, w, label, !props.disabled, {height: h, secondary, enter});
+  return action(group, label, run, props);
 }
 // The bag is built like the throw gauge: two boxes that fill up, then the red button lights.
 function bagBar(stage, x, y, chosen, valid, nudge, advance) {
@@ -400,16 +405,16 @@ function vsSolo(stage, player) {
   calm(stage, .35);
   const y = 150, h = 330;
   rect(stage, -1440, y, 4320, h, RED);
-  photo(stage, player, 570, y, 300, h, 79);
-  K.t(stage, PP[player][1], 72, y + h / 2, 48, 3, WH);
+  photo(stage, player, 860, y, 300, h, 79);
+  K.t(stage, PP[player][1], 72, y + h / 2, 96, 3, WH);
 }
 
 export function renderSetup(stage, {kind, player, opponent, level, frames, busy, back, start, change}) {
   if (kind === 'solo') vsSolo(stage, player); else vs(stage, player, kind === 'cpu' ? null : opponent);
   top1(stage, back);
   if (kind === 'cpu') pickRow(stage, 72, 620, ['쉬움', '보통', '어려움'], level, index => change('lv', index));
-  slash(stage, 400, 596, 50, .35);
-  pickRow(stage, 440, 620, ['5프레임', '10프레임'], frames === 10 ? 1 : 0, index => change('N', index));
+  if (kind === 'cpu') slash(stage, 400, 596, 50, .35);
+  pickRow(stage, kind === 'cpu' ? 440 : 72, 620, ['5프레임', '10프레임'], frames === 10 ? 1 : 0, index => change('N', index));
   const label = busy ? '불러오는 중' : '경기 시작';
   const go = K.g(stage, '버튼 ' + label, 1150, 578, 230, 84);
   redButton(go, 230, label, !busy);

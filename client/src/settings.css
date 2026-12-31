@@ -3,6 +3,7 @@
 .settings-panel h2, .settings-confirm h2 { margin:0; font:400 32px/84px 'Black Han Sans',sans-serif; text-align:center; background:repeating-linear-gradient(110deg,#1b45d0 0 45px,#d8382b 45px 60px,#10298c 60px 95px); border-bottom:5px solid #e8352b; }
 .settings-panel h2 { margin:0 -50px; }
 .settings-panel button { cursor:pointer; color:#fff; border:0; font-family:inherit; font-weight:700; }
+.settings-panel .red-button-shape { background:transparent; }
 .settings-panel button:focus-visible { outline:4px solid #ffc629; outline-offset:3px; }
 .settings-graphics { margin-top:28px; }
 .settings-graphics strong { display:block; margin-bottom:18px; font-size:20px; }

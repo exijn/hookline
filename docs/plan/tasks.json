@@ -3004,6 +3004,64 @@
     "at": "2026-12-31T16:48:54.956Z",
     "code": "5a45382d0743c790"
    }
+  },
+  {
+   "waitsForOwner": null,
+   "id": "UI.33",
+   "evidence": null,
+   "accept": [
+    "Keep opponent draw image through match loading, with thin progress bar after 1 second",
+    "Preload ten faces before opponent draw",
+    "Change bowler name, bars, ball and body together when body is ready, including nearby preloads",
+    "Preload ball photos and show an empty light pool until ready",
+    "Keep title appearance time and inspect both requested window sizes"
+   ],
+   "status": "blocked",
+   "doc": "docs/plan/UI.md",
+   "unlock": [],
+   "deps": [
+    "UI.30"
+   ],
+   "verified": null,
+   "title": "Nothing arrives late",
+   "stage": "UI",
+   "notes": [
+    {
+     "at": "2026-12-31 16:58Z",
+     "text": "Two UI2 focused runs failed at asynchronous bowler selection; code reverted on feature/ui33-loading. Retry only with menu input preserved, then rerun UI2."
+    }
+   ]
+  },
+  {
+   "waitsForOwner": null,
+   "id": "UI.32",
+   "evidence": null,
+   "accept": [
+    "Use one shared red button with consistent hover, press and focus states across requested screens",
+    "Use 14px key caps and unified title selection and keyboard controls",
+    "Apply Prompt 5 items 3 to 6, with practice name 96px",
+    "Apply Prompt 9 words, keys, records and colours while leaving alley words English",
+    "Inspect changed screens at 1440x731 and 1920x1080"
+   ],
+   "status": "doing",
+   "doc": "docs/plan/UI.md",
+   "unlock": [],
+   "deps": [
+    "UI.31"
+   ],
+   "verified": null,
+   "title": "One button, one language",
+   "stage": "UI",
+   "notes": [
+    {
+     "at": "2026-12-31 16:58Z",
+     "text": "started at dd3a250"
+    },
+    {
+     "at": "2026-12-31 17:08Z",
+     "text": "Shared red button shape applied to menu, match, online, login and settings actions; 14px key caps, title selection, hub keyboard path, solo 96px name and setup/challenge alignment built. Captured 1440x731 and 1920x1080 menu/login/settings screens; UI2 mouse and keyboard passed. Next: focused online state check and required full verify."
+    }
+   ]
   }
  ]
 }

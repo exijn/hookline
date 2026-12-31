@@ -23,6 +23,8 @@
 .login-button { color: white; line-height: 1.25; }
 .login-button[type="submit"] span { left: -10px; }
 .login-button > svg:not(.login-art) { position: absolute; right: 24px; top: calc(50% - 11px); }
+.login-button.red-button-shape > svg { inset: 0; width: 100%; height: 100%; }
+.login-button.red-button-shape[type="submit"] .red-button-label { left: 0; }
 .login-button:disabled, .login-tab:disabled, .login-logout:disabled { cursor: wait; }
 .login-screen button:focus-visible { outline: 3px solid #ffc629; outline-offset: 2px; }
 .login-hint { transform: translate(-100%, -50%); font-size: 14px; font-weight: 500; color: #aeb9e6; }
