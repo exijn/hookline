@@ -22,7 +22,7 @@ function strike(ci, bi, aim) {
   const c = PEOPLE[ci], L = new LaneBall(par(c, aim), BALLS[bi], oil);
   while (L.d < LANE - .3 && !L.gutter) L.step();
   if (L.gutter) return false;
-  const D = new Deck(SPOTS, L, c.mass, 4);
+  const D = new Deck(SPOTS, L, c.mass, 4, ci);
   let n = 0; while (!D.step() && n++ < 2000);
   const yes = D.standing().filter(Boolean).length === 0;
   D.free();

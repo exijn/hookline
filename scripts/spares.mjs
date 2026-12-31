@@ -18,7 +18,7 @@ function throwAt(charIdx, bag, pins, oil, aim, ballSlot) {
   const L = new LaneBall(o, BALLS[bag[ballSlot]], oil);
   while (L.d < LANE - .3 && !L.gutter) L.step();
   if (L.gutter) return pins;
-  const D = new Deck(pins, L, c.mass, CPU_POWER);
+  const D = new Deck(pins, L, c.mass, CPU_POWER, charIdx);
   let n = 0; while (!D.step() && n++ < 2000);
   const standing = D.standing(); D.free();
   return standing;

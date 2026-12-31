@@ -10,7 +10,7 @@ import {build, PITCH} from './scene.js';
 import {PEOPLE, BALLS} from '../../shared/data.js';
 import {person, NAME} from './people.js';
 import {rig, pose, footPhase} from './motion.js';
-import {frameNow as frameNowRaw, total as totalRaw, live as liveRaw, clutchLine, lineFor, par as rulesPar, bestBag, cpuThink, freshRack, hashOil, powerOf, boxFromHold, GAUGE_BOXES, GAUGE_STEP_S, CPU_POWER, PROTOCOL} from '../../shared/rules.js';
+import {frameNow as frameNowRaw, total as totalRaw, live as liveRaw, clutchLine, lineFor, par as rulesPar, bestBag, cpuThink, freshRack, hashOil, powerOf, boxFromHold, gaugeAimPull, GAUGE_BOXES, GAUGE_STEP_S, CPU_POWER, PROTOCOL} from '../../shared/rules.js';
 import {makeRng} from '../../shared/rng.js';
 import * as Net from './net.js';
 import {onlineAccount, renderOnline} from './login.js';
@@ -84,7 +84,12 @@ const me = () => PL[st.cur], C = p => PEOPLE[p.c], ballOf = p => BALLS[p.bag[p.b
 const frameNowOf = p => frameNowRaw(p.rolls, game.N);
 const totalOf = p => totalRaw(p.rolls, game.N);
 const liveOf = p => liveRaw(p.rolls, game.N);
-const parFor = (p, a, power = st.power) => { const {pow, rev} = powerOf(power); return rulesPar(C(p), a, pow, rev); };
+// S2.9b: missing a bowler's own gauge tolerance pulls the released aim off by a few degrees. Online,
+// the thrower's own client folds this into the ang it sends (see releaseHold below), and the server
+// just resimulates that already-pulled angle like any other reported aim - so parFor must not pull a
+// second time there, for either side's own rendering of the throw, or it would apply twice.
+const pulledAng = (p, a, power) => a.ang + gaugeAimPull(p.c, power);
+const parFor = (p, a, power = st.power) => { const {pow, rev} = powerOf(power); const ang = game.kind === 'online' ? a.ang : pulledAng(p, a, power); return rulesPar(C(p), {...a, ang}, pow, rev); };
 
 function statHTML(h) {
   return `<b>${h.tip}</b><p>속도<b>${h.v.toFixed(1)}km/h</b></p><p>회전수<b>${h.rpm}rpm</b></p>${h.gut ? '' : `<p>브레이크 포인트<b>${h.noTurn ? '꺾임 없음' : `${h.bp.toFixed(1)}쪽, ${h.bd.toFixed(0)}피트`}</b></p><p>핀에 닿은 자리<b>${h.at.toFixed(1)}쪽</b></p><p>입사각<b>${h.ea.toFixed(1)}°</b></p>`}`;
@@ -164,7 +169,7 @@ function releaseHold() {
   cancelHold(); st.held_ = 0; hideLaneState();
   if (game.kind === 'online' && p.human) {
     if (networkBlocksAim()) return;
-    const {board, ang} = aimOf(p);
+    const {board, ang: rawAng} = aimOf(p), ang = pulledAng(p, {ang: rawAng}, power);
     onl.submitting = Net.send({t: 'throw', turn: onl.turnId, board, ang, power, ballSlot: p.b});
     return;
   }
@@ -704,7 +709,7 @@ function tick(dt) {
           const L = st.lane; L.step(); const w = L.w, a = Math.hypot(w.x, w.y, w.z) / HZ;
           if (a) A.ball.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(w.x, w.y, w.z).normalize(), a));
           const k = Math.exp(-L.t * 13); A.ball.position.set(L.x + st.off.x * k, L.y + Math.max(0, st.off.y) * k, -L.d + st.off.z * k);
-          if (!L.gutter && L.d >= LANE - .3) { analyse(p, L); st.deck = new Deck(st.pins, L, c.mass, st.power); st.mode = 'deck'; st.first = true; st.t = 0; hud(); }
+          if (!L.gutter && L.d >= LANE - .3) { analyse(p, L); st.deck = new Deck(st.pins, L, c.mass, st.power, p.c); st.mode = 'deck'; st.first = true; st.t = 0; hud(); }
           else if (L.d > END + .4) { A.ball.visible = A.blob.visible = false; analyse(p, L); finish(st.pins.map(q => q && [...q])); done = true; }
         } else {
           done = st.deck.step();

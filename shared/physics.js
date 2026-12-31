@@ -36,6 +36,21 @@ export function entry(o,ball,oil){const L=new LaneBall(o,ball,oil);while(L.d<LAN
 export function solve(o,ball,oil,x,a0){let lo=a0-7,hi=a0+7;for(let i=0;i<13;i++){const m=(lo+hi)/2;if(entry({...o,ang:m},ball,oil)>x)hi=m;else lo=m}return(lo+hi)/2}
 // 핀 데크: 공이 1번 핀 30cm 앞에 오면 넘겨받음
 export const DRIVE_DEG=4,DRIVE_MIN=.33;
+// S2.9b (docs/plan/PHYSICS.md#sweet-box): three skill groups by gauge-box tolerance, indexed like
+// PEOPLE (tom,james,victor,emma,grace,otto,ryan,chloe,max,tyler). 0 steady, 1 middle, 2 expert.
+export const GAUGE_SWEET_BOX=4;
+export const GAUGE_GROUP=[0,0,1,1,1,0,2,2,2,2];
+export const GAUGE_FREE_BOXES=[1,0,0]; // free (no-pull) boxes either side of the sweet box, by group
+export const GAUGE_PULL_DEG=[.05,.05,.2,.2,.2,.05,.4,.4,.4,.4]; // degrees per box beyond the free zone, by bowler
+// Steady bowlers lose too much drive on a sub-DRIVE_DEG (straight) hit - recover about half the gap
+// at the worst angle, vanishing at DRIVE_DEG so a perfect steady hit never beats a perfect middle one.
+export const STEADY_BONUS_K=.75;
+// Expert bowlers carry a touch more exactly on the sweet box - not a blanket bonus, so holding to the
+// end (always a non-sweet box, since the sweet box is the middle one) is never their best choice.
+export const EXPERT_CARRY=1.1;
+// Reactive is the reference; urethane gives slightly less pin action, plastic the least - same
+// multiplier on drive and restitution, from the ball's own g/hard fields (shared/data.js).
+export const MATERIAL_DRIVE=ball=>ball.hard?.88:ball.g==='우레탄'?.96:1;
 export function gaugeImpact(i){
   if(!Number.isInteger(i)||i<0||i>8)throw new RangeError('gauge box must be 0..8');
   return {mass:i<4?1-.30*(4-i)/4:1,restitution:i===7?.76:i===8?.84:.70};
@@ -43,7 +58,16 @@ export function gaugeImpact(i){
 export class Deck{
   // Drive: a ball that comes in straight is deflected by the pins, one that hooks in drives through.
   // Drive peaks near four degrees: a straighter or overly steep entry transfers less weight.
-  constructor(pins,b,m=6.8,i=4){const impact=gaugeImpact(i),angle=Math.abs(Math.atan2(b.vx,-b.vz))*180/Math.PI;m*=DRIVE_MIN+(1-DRIVE_MIN)*Math.min(1,angle/DRIVE_DEG);m*=Math.max(.45,1-.29*Math.max(0,angle-DRIVE_DEG));m*=impact.mass;const W=this.W=new R.World({x:0,y:-G,z:0});W.timestep=1/HZ;W.integrationParameters.numSolverIterations=8;this.t=0;this.calm=0;this.hits=[];
+  constructor(pins,b,m=6.8,i=4,charIdx){
+    const impact=gaugeImpact(i),angle=Math.abs(Math.atan2(b.vx,-b.vz))*180/Math.PI,
+      driveFactor=DRIVE_MIN+(1-DRIVE_MIN)*Math.min(1,angle/DRIVE_DEG),group=GAUGE_GROUP[charIdx];
+    m*=driveFactor;
+    if(group===0)m*=1+STEADY_BONUS_K*(1-driveFactor);
+    m*=Math.max(.45,1-.29*Math.max(0,angle-DRIVE_DEG));
+    m*=impact.mass;
+    if(group===2&&i===GAUGE_SWEET_BOX)m*=EXPERT_CARRY;
+    const material=MATERIAL_DRIVE(b.b);m*=material;const restitution=impact.restitution*material;
+    const W=this.W=new R.World({x:0,y:-G,z:0});W.timestep=1/HZ;W.integrationParameters.numSolverIterations=8;this.t=0;this.calm=0;this.hits=[];
     const fix=(hx,hy,hz,x,y,z,f=.35,e=0)=>{const q=R.ColliderDesc.cuboid(hx,hy,hz).setTranslation(x,y,z).setFriction(f).setRestitution(e);if(!e)q.setRestitutionCombineRule(R.CoefficientCombineRule.Min);W.createCollider(q)};
     fix(HALF,.1,1.5,0,-.1,-(END-1.5));const gw=9.3*IN,kx=HALF-2.75*IN+12.0625*IN;
     for(const s of[-1,1]){fix(gw/2,.05,1.5,s*(HALF+gw/2),-.14,-(END-1.5));fix(.05,.6,1.6,s*(kx+.05),.4,-(END-.6),.3,.5)}
@@ -51,7 +75,7 @@ export class Deck{
     this.pins=pins.map(p=>{if(!p)return null;const B=W.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(p[0],CG+.0005,p[1]).setCcdEnabled(true).setAdditionalMassProperties(PM,{x:0,y:0,z:0},{x:IT,y:IA,z:IT},{x:0,y:0,z:0,w:1}));
       for(const h of[null,...HULLS])W.createCollider((h?R.ColliderDesc.convexHull(h):R.ColliderDesc.cylinder(.375*IN,1.015*IN).setTranslation(0,-CG+.375*IN,0)).setDensity(0).setFriction(.3).setRestitution(.6),B);return B});
     const I=.343*m*RB*RB;this.ball=W.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(b.x,RB,-b.d).setLinvel(b.vx,0,b.vz).setAngvel({x:b.w.x,y:b.w.y,z:b.w.z+(b.side??0)*Math.hypot(b.vx,b.vz)/RB}).setCcdEnabled(true).setAdditionalMassProperties(m,{x:0,y:0,z:0},{x:I,y:I,z:I},{x:0,y:0,z:0,w:1}));
-    W.createCollider(R.ColliderDesc.ball(RB).setDensity(0).setFriction(.15).setRestitution(impact.restitution),this.ball);this.v=this.pins.map(()=>[0,0,0])}
+    W.createCollider(R.ColliderDesc.ball(RB).setDensity(0).setFriction(.15).setRestitution(restitution),this.ball);this.v=this.pins.map(()=>[0,0,0])}
   step(){this.W.step();this.t+=1/HZ;let mv=0;
     this.pins.forEach((p,i)=>{if(!p)return;const l=p.linvel(),v=this.v[i],j=Math.hypot(l.x-v[0],l.y-v[1],l.z-v[2]);if(j>.45)this.hits.push([i,j,p.translation()]);v[0]=l.x;v[1]=l.y;v[2]=l.z;
       if(p.translation().y>-.05){const a=p.angvel();mv=Math.max(mv,Math.hypot(l.x,l.y,l.z)+.1*Math.hypot(a.x,a.y,a.z))}});

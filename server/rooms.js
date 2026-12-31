@@ -136,7 +136,7 @@ export function resolveThrow(room, playerIdx, aim) {
   const before = room.pins.filter(Boolean).length;
   let standing;
   if (!L.gutter) {
-    const D = new Deck(room.pins, L, char.mass, aim.power);
+    const D = new Deck(room.pins, L, char.mass, aim.power, p.charIdx);
     let n = 0; while (!D.step() && n++ < 2000);
     standing = D.standing(); D.free();
   } else standing = room.pins;
