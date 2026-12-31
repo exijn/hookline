@@ -5,7 +5,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {randomInt} from 'node:crypto';
 import {createHash} from 'node:crypto';
-import {brotliCompress, gzip} from 'node:zlib';
+import {brotliCompress, constants as zlibConstants, gzip} from 'node:zlib';
 import {promisify} from 'node:util';
 import {WebSocketServer} from 'ws';
 import {
@@ -31,7 +31,7 @@ const etag = data => '"' + createHash('sha256').update(data).digest('hex').slice
 const cacheControl = p => hashed.test(p) ? 'public, max-age=31536000, immutable' : 'public, no-cache';
 function staticEntry(file) {
   if (!compressed.has(file)) compressed.set(file, fs.promises.readFile(file).then(async raw => {
-    const [br, gzip] = await Promise.all([brotli(raw), zip(raw)]);
+    const [br, gzip] = await Promise.all([brotli(raw, {params: {[zlibConstants.BROTLI_PARAM_QUALITY]: 4}}), zip(raw)]);
     return {raw, br, gzip, tags: {raw: etag(raw), br: etag(br), gzip: etag(gzip)}};
   }).catch(e => { compressed.delete(file); throw e; }));
   return compressed.get(file);
