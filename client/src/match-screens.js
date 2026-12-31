@@ -213,7 +213,7 @@ export function renderOilNotice(stage, {label, lengthClass, oilUrl}) {
   // 2026") - shrink to fit the card instead of running off its edge.
   K.t(g, label, 286, 102, Math.max(22, Math.min(48, Math.floor(900 / label.length))), 3, WH);
   K.t(g, '기름 길이', 280, 162, 16, 1, GR);
-  ['짧음', '보통', '긺'].forEach((s, i) => {
+  ['짧게', '보통', '길게'].forEach((s, i) => {
     para(g, 366 + i * 106, 142, 112, 40, 11, i === lengthClass ? YEL : WH, i === lengthClass ? 1 : .13);
     K.t(g, s, 422 + i * 106, 163, 17, 3, i === lengthClass ? NV : WH, 1, i === lengthClass ? 1 : .6);
   });

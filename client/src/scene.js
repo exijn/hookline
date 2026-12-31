@@ -50,6 +50,8 @@ float hh(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
       const cw=(PITCH-2*HALF-2*GUT)/2;box(cw,.05,LANE-.6,capM,x+s*(HALF+GUT+cw/2),.012,-(LANE-.6)/2,world);
       box(.04,.62,1.7,M({color:0x1b2029,roughness:.5}),x+s*(HALF+GUT+.02),.3,-(END-.72),world)}
     box(PITCH,.02,.5,black,x,-.36,-(END+.35),world);box(PITCH,1.3,.05,black,x,.2,-(END+.95),world)}
+  // pit curtain behind the pins: heavy dark folds, so the pin deck does not end in a black hole
+  {const ct=tex(canvas(1024,256,(c,w,h)=>{for(let x=0;x<w;x++){const v=.5+.5*Math.sin(x/w*Math.PI*2*46+Math.sin(x*.021)*1.3),k=14+v*22;c.fillStyle=`rgb(${k*.92|0},${k|0},${k*1.22|0})`;c.fillRect(x,0,1,h)}const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'rgba(0,0,0,.75)');g.addColorStop(.45,'rgba(0,0,0,.1)');g.addColorStop(.8,'rgba(0,0,0,.45)');g.addColorStop(1,'#000');c.fillStyle=g;c.fillRect(0,0,w,h)}));const cu=new T.Mesh(new T.PlaneGeometry(PITCH*5,1.25),new T.MeshBasicMaterial({map:ct}));cu.position.set(0,.3,-(END+.9));world.add(cu)}
   {const a=new T.Mesh(new T.PlaneGeometry(PITCH*5,5.2).rotateX(-Math.PI/2),apprM);a.position.set(0,.0005,2.6);a.receiveShadow=true;world.add(a);ground.push(a);box(PITCH*5,.012,.022,black,0,0,0,world)}
   // 레인 옆 얇은 조명선
   const strip=(c,i)=>new T.MeshBasicMaterial({color:new T.Color(c).multiplyScalar(i)});const redS=strip(0xff3a22,2.6),blueS=strip(0x2a7bff,3),warmS=strip(0xffe2b8,5);
@@ -62,9 +64,9 @@ float hh(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
   // 전광판
   const W=PITCH*5,led=canvas(2048,256,()=>{}),ledT=tex(led);ledT.anisotropy=4;const ledM=new T.MeshBasicMaterial({map:ledT,color:new T.Color(1.35,1.35,1.35)});
   const scr=new T.Mesh(new T.PlaneGeometry(W,1.16),ledM);scr.position.set(0,1.26,-(LANE-.42));world.add(scr);box(W+.2,.05,.14,capM,0,.665,-(LANE-.4),world);box(W+.2,.07,.14,capM,0,1.87,-(LANE-.4),world);box(W+6,4.5,.2,dark,0,4.1,-(LANE-.3),world);
-  const drawLED=(text)=>{const c=led.getContext('2d'),w=2048,h=256;const g=c.createLinearGradient(0,0,w,0);if(text){g.addColorStop(0,'#c81e14');g.addColorStop(.5,'#ff7a1a');g.addColorStop(1,'#c81e14')}else{g.addColorStop(0,'#0b1a4a');g.addColorStop(.5,'#1b3f9e');g.addColorStop(1,'#0b1a4a')}c.fillStyle=g;c.fillRect(0,0,w,h);
+  const drawLED=(text)=>{const blank=text===' ';if(blank)text='';const c=led.getContext('2d'),w=2048,h=256;const g=c.createLinearGradient(0,0,w,0);if(text){g.addColorStop(0,'#c81e14');g.addColorStop(.5,'#ff7a1a');g.addColorStop(1,'#c81e14')}else{g.addColorStop(0,'#0b1a4a');g.addColorStop(.5,'#1b3f9e');g.addColorStop(1,'#0b1a4a')}c.fillStyle=g;c.fillRect(0,0,w,h);
     c.save();c.globalAlpha=text?.35:.55;for(let i=-2;i<26;i++){c.fillStyle=i%3?(text?'#ffd08a':'#0a1230'):(text?'#fff':'#d8382b');c.beginPath();const x=i*92;c.moveTo(x,h);c.lineTo(x+120,0);c.lineTo(x+120+(i%3?46:16),0);c.lineTo(x+(i%3?46:16),h);c.fill()}c.restore();
-    c.textAlign='center';c.fillStyle='#fff';c.textBaseline='middle';if(text){c.font='400 200px "Black Han Sans",Arial,sans-serif';for(const x of[.2,.5,.8])c.fillText(text,w*x,h*.54,w*.27)}else{c.font='800 104px Arial,sans-serif';for(let i=0;i<5;i++){c.fillStyle=i===2?'#fff':'#ffffff90';c.fillText(String(i+7),w*(i+.5)/5,h*.53)}}
+    c.textAlign='center';c.fillStyle='#fff';c.textBaseline='middle';if(text){c.font='400 200px "Black Han Sans",Arial,sans-serif';for(const x of[.2,.5,.8])c.fillText(text,w*x,h*.54,w*.27)}else if(!blank){c.font='800 104px Arial,sans-serif';for(let i=0;i<5;i++){c.fillStyle=i===2?'#fff':'#ffffff90';c.fillText(String(i+7),w*(i+.5)/5,h*.53)}}
     ledT.needsUpdate=true;ledM.color.setScalar(text?.62:1.2)};drawLED();
   // 천장, 벽, 트러스
   const ceil=M({color:0x0b0e15,roughness:.95});box(26,.2,34,ceil,0,5.2,-9,world);
