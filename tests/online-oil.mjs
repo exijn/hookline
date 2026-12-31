@@ -41,6 +41,10 @@ try {
     if (!notice?.includes(pattern.label) || !notice.includes(`${pattern.lengthFt}피트`))
       throw new Error('pattern name and length are missing before the first throw');
   }
+  // UI.28: the oil notice has no timer online either (the server's turn clock closes it on its
+  // own once it starts counting) - close it here by hand (Enter) so the throw loop below isn't
+  // racing that network event.
+  for (const p of [a, b]) await p.keyboard.press('Enter');
   const state = p => p.evaluate(() => ({pattern: __g.game.patternKey,
     rolls: __g.PL.map(q => q.rolls), oil: __g.PL.map(q => __g.hashOilOf(q))}));
   const tick = (p, n) => p.evaluate(n => { for (let i = 0; i < n; i++) __g.tick(1 / 60); }, n);

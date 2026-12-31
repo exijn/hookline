@@ -35,8 +35,8 @@ async function startSolo(p, charIdx = 0, N = 5) {
   await p.evaluate(({charIdx, N}) => { Object.assign(__g.game, {kind: 'solo', N, lv: 1, pattern: 'mainstreet'}); __g.pick[0] = charIdx; __g.start(); }, {charIdx, N});
   await p.waitForFunction(() => __g.st.mode === 'aim', null, {timeout: 30000});
   await p.locator('#boot').waitFor({state: 'hidden'});
-  // UI.12: the oil notice at match start skips on Space (or a click).
-  if (await p.evaluate(() => document.getElementById('fxstage').style.display === 'block')) await p.keyboard.press('Space');
+  // UI.28: the oil notice at match start closes only on its X button or Enter.
+  if (await p.evaluate(() => document.getElementById('fxstage').style.display === 'block')) await p.keyboard.press('Enter');
 }
 // Plays a whole match at a fixed sequence of (absolute board, hold-ticks) pairs, by keyboard -
 // character 0 (톰) is right-handed (hand 1), so ArrowRight always lowers the board by .5.

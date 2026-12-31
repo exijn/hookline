@@ -72,10 +72,11 @@ try {
     if (save) await capture(page, '02');
     await page.locator('#s2next').click();
     await page.waitForFunction(() => window.__g.ui.s === 'bag');
-    await stage.locator('[data-i="4"]').click(); // S2 roster: Tropical Surge
+    // UI.28: the bag starts empty - pick two distinct balls (Tropical Surge, Rhino) before 다음
+    // can be checked enabled.
+    await stage.locator('[data-i="4"]').click();
+    await stage.locator('[data-i="5"]').click();
     await geometry(page, '03 ' + width);
-    // UI.19: the "내 가방" n/3 panel is gone (hookline-screens-10's simpler picture) - the bag
-    // auto-filling to a valid 3/3 set is now checked through the 다음 button staying enabled.
     assert.equal(await page.locator('#s2next').isDisabled(), false);
     if (save) await capture(page, '03');
     await page.locator('#s2next').click();
@@ -99,6 +100,9 @@ try {
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('Enter');
   if (await page.getByRole('button', {name: '맥스'}).count()) await page.keyboard.press('Enter');
+  // UI.28: the bag starts empty - pick two distinct balls before Enter can leave this screen.
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Space');
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('Space');
   await page.keyboard.press('Enter');
