@@ -51,6 +51,7 @@ if (level === 'full') {
   for (let i = 0; i < 60 && !up; i++) { await new Promise(r => setTimeout(r, 250)); up = await fetch(URL + '/healthz').then(r => r.ok, () => false); }
   add('server starts', up);
   if (up) {
+    run('static compression, cache, range and MIME', ['tests/static.mjs']);
     run('accounts: HTTP, WebSocket, storage and restart', ['tests/accounts.mjs']);
     run('UI.11: migrated records, once-only match result and deletion', ['tests/ui11-record.mjs']);
     run('bad input never kills the server', ['tests/malformed.mjs'], {URL});
