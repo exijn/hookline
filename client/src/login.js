@@ -162,9 +162,9 @@ function waiting(root, state, actions) {
   if (state.opponentName) {
     root.innerHTML = `
       ${label('상대가 들어왔습니다', 764, 230, 'login-wait')}
-      ${label(state.id, 764, 306, 'login-code left')}
+      ${label(state.id, 764, 306, 'login-player-name')}
       ${label('VS', 764, 366, 'login-vs')}
-      ${label(state.opponentName, 764, 426, 'login-code left')}`;
+      ${label(state.opponentName, 764, 426, 'login-player-name')}`;
     addLogout(root, state, actions, false);
     return;
   }
