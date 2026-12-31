@@ -173,11 +173,17 @@ function releaseHold() {
 
 // -- lane-state overlay (Tab): the only thing left in the 3D aim group (UI.14 replaced the aim
 // ribbon/marker with the on-screen handles - see drawHandles()).
-let oilM, oilC;
+let oilM, oilC, pinCeilingLight, signBlanked = false;
 function guideInit() {
   A.aim.clear(); A.aim.position.set(0, 0, 0);
   oilC = document.createElement('canvas'); oilC.width = 39; oilC.height = 60; const tx = new T.CanvasTexture(oilC);
   oilM = new T.Mesh(new T.PlaneGeometry(2 * HALF, LANE).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({map: tx, transparent: true, depthWrite: false})); oilM.position.set(0, .003, -LANE / 2); oilM.visible = false; oilM.renderOrder = 1; A.aim.add(oilM);
+  // QA fix 3: the overhead RectAreaLight above the pin deck (scene.js's pinA, colour fff3e2, not
+  // itself exposed on A) throws a long specular streak back up the near boards at the low aim-zoom
+  // pitch, reading as a second, white aim line next to the real yellow one. Found once here by its
+  // fixed colour rather than scene.js unlock, and only dimmed while aiming (tick()); never during
+  // roll/deck where the deck needs its real light.
+  A.S.traverse(o => { if (o.isRectAreaLight && o.color.getHex() === 0xfff3e2) pinCeilingLight = o; });
 }
 // S2.1 (in progress): the grid is now oil AMOUNT directly (1 = oiled, 0 = dry), 39x61 over the
 // full lane - no more fixed 40ft cutoff, every pattern's own real length shows through here.
@@ -414,6 +420,10 @@ function trailingStrikes(rolls) { let n = 0; for (let i = rolls.length - 1; i >=
 const streakFill = n => n < 2 ? 0 : Math.min(1, (n - 1) / 4);
 function finish(stand) {
   const p = me();
+  // QA fix 6: guarantee the lane-number sign is never left blanked (see the close-pin-view toggle
+  // above) once we leave roll/deck - finish()'s own clean-strike/spare branches below call
+  // A.drawLED('STRIKE'/'SPARE') right after this anyway, overriding it right back for celebrations.
+  if (signBlanked) { A.drawLED(); signBlanked = false; }
   // S5.4 (MODES.md#spares, screen 39): no frames, no score - just "did this stage's pins come down".
   // Fresh lane every attempt (own oil, never worn), three tries per stage, then move on regardless.
   if (game.kind === 'spare') {
@@ -508,9 +518,24 @@ function decidingLine(p) {
   const opp = PL[PL.indexOf(p) === 0 ? 1 : 0];
   return clutchLine(p.rolls, opp.rolls, p.fresh, st.pins.filter(Boolean).length, game.N);
 }
+// QA fix 2: p.name is always set (Korean, "CPU " + Korean, or an online nickname) - the old
+// `p.name === C(p).name` check compared it against a field that does not exist (PEOPLE rows use
+// `n`, not `name`) and so always fell through to showing p.name verbatim. The floor banner should
+// show the English bowler name with no "CPU " prefix, except an online nickname the person actually
+// typed, which stays exactly as typed. A local two-up match with the same bowler picked twice keeps
+// its " 1"/" 2" suffix so the two turns stay distinguishable.
+function turnBannerLabel(p) {
+  if (game.kind === 'online') return p.name;
+  const suffix = p.name.match(/ (\d+)$/);
+  return NAME[C(p).id] + (suffix ? ' ' + suffix[1] : '');
+}
 function turnBanner(p) {
-  const f = frameNowOf(p) + 1, h = C(p).hand;
-  floorText(p.name === C(p).name ? NAME[C(p).id] : p.name, {x: -h * 1.95, z: 1.3, height: .95, stretch: 1.9, aria: `${p.name}, ${f}프레임, ${p.fresh ? '첫' : '두'} 번째 공`});
+  const f = frameNowOf(p) + 1;
+  // QA fix 2b: the bowler's own stance x is ~0 here (toAim() resets aim.board to its centre default
+  // before this runs), but the fixed ball-return rack always sits further out on the same physical
+  // side - mirroring this by hand (the old -h*1.95) put left-handers' banner into that rack and
+  // under their own trailing leg. One fixed side, clear for both hands, since the rack never moves.
+  floorText(turnBannerLabel(p), {x: -1.95, z: 1.3, height: .95, stretch: 1.9, aria: `${p.name}, ${f}프레임, ${p.fresh ? '첫' : '두'} 번째 공`});
   clearTimeout(turnBanner.t); turnBanner.t = setTimeout(() => { hideFloorText(); }, 1200);
 }
 function turn(i) { st.cur = i; toAim(); const p = me(); if (PL.length > 1) turnBanner(p); updateOwnLanes(); }
@@ -684,7 +709,15 @@ function tick(dt) {
       if (st.mode === 'clear') hud(); if (st.deck) sync(); if (st.slowT > 0) { st.slowT -= dt; if (st.slowT <= 0) st.slow = 1; }
       const b = A.ball.position, z = Math.max(b.z + 2.15, -(LANE - 3.05));
       if (st.mode === 'roll' && st.lane.t < .42) { tp.set(cp.x, 1.5, 3.9); tl.set(b.x * .5, .2, -9); fov = 33; }
-      else { tp.set(b.z > -(LANE - 4.5) ? b.x * .75 : tp.x * .985, .92 - .16 * Math.min(1, -b.z / 12), z); tl.set(b.x * .4, b.z < -(LANE - 6) ? .13 : .2, Math.max(b.z - 3.4, -(LANE + .5))); fov = b.z < -(LANE - 6) ? 33 : 38; }
+      else {
+        const close = b.z < -(LANE - 6);
+        tp.set(b.z > -(LANE - 4.5) ? b.x * .75 : tp.x * .985, .92 - .16 * Math.min(1, -b.z / 12), z); tl.set(b.x * .4, close ? .13 : .2, Math.max(b.z - 3.4, -(LANE + .5))); fov = close ? 33 : 38;
+        // QA fix 6: this close view already keeps the sign under 15% of frame height (SV.1), but its
+        // top edge still runs past the top of the frame here, leaving only a cut, glowing sliver of
+        // whichever digit is centred - blank the sign instead of showing that; toAim()'s own
+        // A.drawLED() already redraws the numbers for the next throw regardless of this flag.
+        if (close && !signBlanked) { A.drawLED(' '); signBlanked = true; } else if (!close && signBlanked) { A.drawLED(); signBlanked = false; }
+      }
       if (st.mode === 'roll') { A.blob.position.set(b.x, b.y < .09 ? -.07 : .0025, b.z); A.blob.scale.setScalar(1); } else { A.blob.position.set(b.x, .0025, b.z); if (b.z < -END + .1) A.blob.visible = false; }
     } else if (st.mode === 'clear') {
       if (st.rep > 0 && st.t > .7) {
@@ -694,7 +727,10 @@ function tick(dt) {
         st.rep -= dt; st.t = .7001; put(A.ball, F[0]); A.ball.visible = true; F.slice(1).forEach((f, k) => f && put(A.pins[k], f)); tp.x += dt * .09 * pk(p);
         if (st.rep <= 0) { st.rep = 0; A.ball.visible = false; st.keep.forEach((k, j) => { A.pins[j].position.copy(k[0]); A.pins[j].quaternion.copy(k[1]); }); }
       } else {
-        const T0 = (st.t - 1 - (st.win ? 1 : 0)) * 1.25; const dz = -(LANE - .34), lift = (a, b) => clamp((T0 - a) / (b - a), 0, 1), e = u => u * u * (3 - 2 * u);
+        // QA fix 4: pins are already at rest the instant 'clear' starts (Deck.step() only reports
+        // done once settled) - the old flat 1s pause before the rake even began was pure dead time on
+        // top of that, separate from st.win's own celebration pacing (left unchanged). Shortened to .4s.
+        const T0 = (st.t - .4 - (st.win ? 1 : 0)) * 1.25; const dz = -(LANE - .34), lift = (a, b) => clamp((T0 - a) / (b - a), 0, 1), e = u => u * u * (3 - 2 * u);
         if (st.win && st.t > .45) { if (!st.cutw) { st.cutw = 1; st.t2 = 0; const h = c.hand; tp.set(-h * .5, 1.5, 5.1); tl.set(h * .1, 1.28, .6); fov = 30; cut(); } else tp.z -= dt * .12; }
         else { tp.set(0, .84, -(LANE - 3.3)); tl.set(0, .16, -(LANE + .45)); fov = 33; }
         if (T0 > 0 && !from.length) A.pins.forEach((q, i) => from[i] = q.position.clone());
@@ -717,6 +753,9 @@ function tick(dt) {
   on('stat', m === 'clear' && st.tabHeld && !!st.shot && me()?.human && !st.cutw);
   // UI.14 point 10: weaken the player's own lane reflection while aiming - full strength otherwise.
   A.setReflection(hm && m === 'aim' ? .35 : 1);
+  // QA fix 3: the pin-deck ceiling light's own reflection fades to almost nothing while aiming too
+  // (see guideInit()'s pinCeilingLight) - back to its normal 3.6 the moment aim ends.
+  if (pinCeilingLight) pinCeilingLight.intensity = hm && m === 'aim' ? .25 : 3.6;
   if (m === 'roll') void Sound.roll(st.lane.speed, !!st.lane.gutter, st.lane.x);
   A.front.intensity = m === 'menu' && ui.s !== 'title' || m === 'clear' && st.win ? 14 : 42;
   A.sparks(dt * (st.stop > 0 ? .1 : st.slow));
@@ -967,6 +1006,10 @@ function resume() {
   closeFx();
   document.body.classList.remove('menu'); getStage2().replaceChildren(); $('stage2').style.display = 'none';
   st.mode = st.held; st.t = st.heldT; Sound.resumeMusic();
+  // QA fix 5: pause (stage()) now hides the ball/its shadow, same as every other menu screen - undo
+  // that on the way back out. Harmless even for roll/deck/clear, whose own per-frame code re-derives
+  // the real visibility (off the lane edge, mid-sweep, ...) from the ball's actual position anyway.
+  A.ball.visible = A.blob.visible = true;
   if (game.kind === 'online' && st.mode === 'aim' && !playQueuedThrow() && me().human) Net.send({t: 'aimReady'});
   hud();
 }
@@ -1294,9 +1337,17 @@ async function onNetResync(m) {
 // -- background 3D behind the menu
 let shown = null;
 function stage(dt) {
-  const s = ui.s, t = st.clock; A.aim.visible = false; if (s === 'pause') return;
+  const s = ui.s, t = st.clock; A.aim.visible = false;
+  // QA fix 5: pause used to return before the ball/blob reset below, so whatever the held ball's
+  // shadow (A.blob) was doing the instant Escape was pressed - most often sitting mid-air at the
+  // foul line during 'aim' - stayed frozen and visible behind the pause panel. No screen under the
+  // 'menu' body class shows a ball, pause included.
+  if (s === 'pause') { A.ball.visible = A.blob.visible = false; return; }
   const m = s === 'char' || s === 'records' ? show3d : s === 'end' ? PL[st.winner].m : null; if (shown && shown !== m && shown !== slide?.out) shown.G.visible = false; if (s !== 'end') PL.forEach(p => p.m.G.visible = false); else PL.forEach(p => { if (p.m !== m) p.m.G.visible = false; }); shown = m; A.ball.visible = A.blob.visible = false;
-  if (s === 'bag') { A.ball.visible = true; A.ball.material = mat(ui.i); A.ball.position.set(.0, 1.12, 3.0); A.ball.rotation.set(.5, t * .7, 0); tp.set(.0, 1.2, 3.95); tl.set(.0, 1.12, 0); fov = 34; A.follow.position.set(1.2, 2.4, 4.2); A.follow.target.position.copy(A.ball.position); }
+  // QA fix 1: pulled back and raised from the original (0,1.12,3.0)/(0,1.2,3.95) framing, which put
+  // the ball's lower half (and any maker photo texture there) behind the ball-icon row below it at
+  // 1600x900/1440x731/1280x720 - verified by projecting the ball's own top/bottom world points.
+  if (s === 'bag') { A.ball.visible = true; A.ball.material = mat(ui.i); A.ball.position.set(.0, 1.2, 3.0); A.ball.rotation.set(.5, t * .7, 0); tp.set(.0, 1.3, 5.15); tl.set(.0, 1.2, 0); fov = 34; A.follow.position.set(1.2, 2.4, 4.2); A.follow.target.position.copy(A.ball.position); }
   else if (m) {
     m.G.visible = true; m.G.position.set(s === 'end' ? .55 : s === 'records' ? .75 : -.12, 0, 1.5); m.G.rotation.y = s === 'end' ? -.2 : Math.sin((t - (m.turn0 ?? 0)) * .45) * .55; const bl = s === 'char' || s === 'records'; pose(m.R, 0, {idle: 1, t, ball: bl, win: s === 'end' ? 1 : 0, yaw: bl ? -m.G.rotation.y * .55 : 0});
     if (bl && slide) {
@@ -1488,7 +1539,13 @@ let auto = true, fr = [], lastT = 0;
 function size() { const w = innerWidth, h = innerHeight, p = Math.min(devicePixelRatio || 1, [.85, 1.25, 2][Q]); R.setPixelRatio(p); R.setSize(w, h, false); comp.setPixelRatio(p); comp.setSize(w, h); cam.aspect = w / h; A.setQuality(Q, w * p, h * p); }
 const nextQ = () => { auto = false; setQ((Q + 1) % 3); };
 function setQ(q) { Q = q; bloom.enabled = q > 0; comp.renderTarget1.samples = comp.renderTarget2.samples = q > 0 ? 4 : 2; comp.renderTarget1.dispose(); comp.renderTarget2.dispose(); size(); hud(); }
-function draw() { A.reflect(cam); comp.render(); }
+// QA fix 5: scene.js's reflect() hides the ball shadow for its own mirror-camera pass but always
+// turns it back on afterward (it restores aim.visible to what it actually was, but hardcodes blob
+// back to true) - so any screen that just told A.blob.visible = false (pause, title, bag, ...) had
+// it silently flipped back on before the frame that mattered ever painted. Re-applying our own
+// intended value here, after reflect() but before the real render, is cheaper than reaching into a
+// locked file for a one-line symmetry fix.
+function draw() { const wantBlob = A.blob.visible; A.reflect(cam); A.blob.visible = wantBlob; comp.render(); }
 function loop(t) { requestAnimationFrame(loop); const dt = Math.min(.05, (t - lastT) / 1000 || .016); if (auto && lastT && t - lastT < 500 && !document.hidden) { fr.push(t - lastT); if (fr.length > 90) { fr.sort((a, b) => a - b); if (fr[45] > 24 && Q > 0) setQ(Q - 1); fr = []; } } lastT = t; tick(dt); draw(); }
 await ready; loading?.progress(70); A = build(R); loading?.progress(95); A.ball.material = mat(7); guideInit(); ownLaneInit(); resetPins();
 { const rt = new T.WebGLRenderTarget(8, 8, {type: T.HalfFloatType, samples: 4}); comp = new EffectComposer(R, rt); comp.addPass(new RenderPass(A.S, cam)); bloom = new UnrealBloomPass(new T.Vector2(512, 256), .26, .5, 1.15); comp.addPass(bloom); comp.addPass(new OutputPass()); }

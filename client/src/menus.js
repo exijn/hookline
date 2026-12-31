@@ -310,9 +310,11 @@ export function renderBag(stage, {current, chosen, valid, select, back, advance}
   top1(stage, back);
   K.t(stage, ballMaker[current], 74, 122, 28, 3, YEL);
   K.t(stage, item.n, 68, 212, 124, 3, WH);
+  // QA fix 1: narrower boxes (28px, was 34) so the bar ends before the lane sign behind it, checked
+  // at 1600x900/1440x731/1280x720 by projecting the sign's own left edge into screen pixels.
   [['미끄러짐', (item.muO - .02) / .032], ['휘는 힘', item.muD * item.lat / .31]].forEach(([label, ratio], i) => {
     K.t(stage, label, 72, 328 + i * 52, 20, 1, GR);
-    bars(stage, 162, 322 + i * 52, meter(ratio));
+    bars(stage, 162, 322 + i * 52, meter(ratio), 9, 28);
   });
   ball(stage, current, 1262, 150, 110, 1);
   chosen.filter(i => i !== current).forEach((i, k) => ball(stage, i, 1278, 284 + k * 92, 78));
