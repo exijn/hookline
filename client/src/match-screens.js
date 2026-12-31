@@ -164,36 +164,31 @@ export function renderKeyList(stage, {close, online}) {
   if (online) K.t(panel, '온라인 경기에서는 잠시 멈춰 있어도 상대의 시간 제한은 계속 흐릅니다.', 30, 498, 13, 1, YEL);
 }
 
-// -- 25: lane state (design2.js#25) - the player's own real oil grid, no line, spot or advice.
-// UI.28: the three dry/oiled/wet explanation rows (arrows and coloured squares) are gone - only the
-// coloured lane itself remains - and today's pattern name sits under the title instead, so the plate
-// narrows to just the lane graphic's own width.
+// -- 25: lane state - the player's oil grid and a readable pattern name beside it.
 export function renderLaneState(stage, {oilUrl, patternLabel}) {
   cover(stage, .45);
-  const g = K.g(stage, '레인 상태', 500, 74, 262, 610);
+  const g = K.g(stage, '레인 상태', 72, 74, 262, 610);
   cut(g, 0, 0, 262, 610, NV, .97, 30);
-  K.svg(g, S(230, 58, `<path d="M0 0H230L200 58H0Z" fill="#${RED}"/>`), 0, 0, '제목 띠');
-  K.t(g, '레인 상태', 26, 30, 26, 3, WH);
   if (patternLabel) {
     const words = patternLabel.split(' ');
     let lines = [patternLabel];
-    if (fitLabelSize(patternLabel, 220, 21, 18) === 18 && words.length > 1) {
+    if (patternLabel.length > 24 && words.length > 1) {
       const breaks = words.slice(1).map((_, i) => i + 1);
       const at = breaks.reduce((best, n) =>
         Math.max(words.slice(0, n).join(' ').length, words.slice(n).join(' ').length) <
         Math.max(words.slice(0, best).join(' ').length, words.slice(best).join(' ').length) ? n : best, 1);
       lines = [words.slice(0, at).join(' '), words.slice(at).join(' ')];
     }
-    lines.forEach((line, i) => K.t(g, line, 26, 72 + i * 25, fitLabelSize(line, 220, 21, 16), 1, WH, 0, 1));
+    lines.forEach((line, i) => K.t(stage, line, 370, 180 + i * 48, 34, 3, WH));
   }
-  const lane = K.g(g, '레인 그림', 36, 118, 190, 470);
+  const lane = K.g(g, '레인 그림', 36, 70, 190, 470);
   K.svg(lane, S(190, 470, `<path d="M0 0H14V470H0ZM176 0H190V470H176Z" fill="#05081f"/>`), 0, 0, '테두리');
   const img = document.createElement('img');
   img.setAttribute('aria-hidden', 'true');
   Object.assign(img.style, {position: 'absolute', left: '14px', top: '0', width: '162px', height: '470px', pointerEvents: 'none'});
   img.src = oilUrl;
   lane.appendChild(img);
-  K.svg(lane, S(162, 470, `<g fill="#ffffff">${[[81, 60], [68, 44], [94, 44], [55, 28], [81, 28], [107, 28], [42, 12], [68, 12], [94, 12], [120, 12]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="6" stroke="#${NV}" stroke-width="1.5"/>`).join('')}</g><g fill="#${NV}"><path d="M81 330L87 350H75ZM60 344L66 364H54ZM102 344L108 364H96ZM39 358L45 378H33ZM123 358L129 378H117Z"/></g>`), 14, 0, '핀과 발자국');
+  K.svg(lane, S(162, 470, `<g fill="#ffffff">${[[81, 60], [68, 44], [94, 44], [55, 28], [81, 28], [107, 28], [42, 12], [68, 12], [94, 12], [120, 12]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="6" stroke="#${NV}" stroke-width="1.5"/>`).join('')}</g>`), 14, 0, '핀');
 }
 
 // -- 24: oil notice (design2.js#24) - the drawn pattern's real name and length class, shown once at

@@ -302,3 +302,9 @@ Format: what was decided, why, how to change it later.
 - 결정: 소유자의 밤 계획 추가 지시에 따라 버튼과 도움말의 키 이름을 14px로 하고 테두리를 글자 폭에 맞춥니다. 혼자 연습 설정의 이름은 96px입니다. 온라인의 다시 시작 단추는 '새 방'으로 통일합니다.
 - 이유: 같은 키와 같은 동작을 화면마다 알아보기 쉽게 표시하고, 연습 화면의 이름이 인물 사진을 가리지 않게 하기 위해서입니다.
 - 바꾸는 방법: 키 표시는 client/src/menus.js의 keyName, 버튼 모양은 client/src/red-button.js, 화면 문구는 client/src/online-ui.js와 client/src/match-screens.js에서 조정합니다.
+
+## 2027-01-01 UI.36 레인 상태와 첫 게임 키
+
+- 결정: 레인 상태에서는 기름 그림과 패턴 이름만 보이고 남은 핀 판과 바닥의 기름 표시를 숨깁니다. 첫 게임 키 안내는 오일 안내를 닫은 뒤에만 보이며, 자리 이동 → 목표점 이동 → 던지기 순서로 키 그림만 바뀝니다.
+- 이유: 레인 그림에 시선을 모으고, 처음 조작할 때 읽어야 할 문장을 없애기 위해서입니다.
+- 바꾸는 방법: `client/src/match-screens.js`의 `renderLaneState`와 `client/src/game.js`의 `showLaneState`·`coachStep`을 조정합니다. 도움말의 키 위치는 `client/src/aim-hud.js`의 `renderFirstMove`에서 조정합니다.

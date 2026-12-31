@@ -3073,6 +3073,36 @@
      "text": "done: Shared redButton helper used in 5 UI modules; 14px key caps in menus, aim HUD and key list; 96px practice name, title selection and keyboard hub/challenge; Korean actions aligned. Captured 1440x731 and 1920x1080 title, hub, records, challenge, setup, pause, settings, char and login. UI2 mouse/keyboard pass. Full verify: 21/22 checks passed, only missing ignored local private audio caused static Range failure; quick verify passed 7/7 checks."
     }
    ]
+  },
+  {
+   "waitsForOwner": null,
+   "id": "UI.36",
+   "evidence": null,
+   "accept": [
+    "Scale three top-left buttons with stage at x24 y18, 56x46 and gap8",
+    "Lane state shows only lane picture in panel x72 and pattern name at x370 in 34px on up to two lines; hide pale oil sheet and remaining pins",
+    "First-game help shows only key caps beside feet, after oil notice closes, with aria labels kept",
+    "Inspect changed screens at 1440x731 and 1920x1080, verify and deploy"
+   ],
+   "status": "doing",
+   "doc": "docs/plan/UI.md",
+   "unlock": [],
+   "deps": [
+    "UI.32"
+   ],
+   "verified": null,
+   "title": "Top-left buttons and panels",
+   "stage": "UI",
+   "notes": [
+    {
+     "at": "2026-12-31 17:26Z",
+     "text": "started at f191520"
+    },
+    {
+     "at": "2026-12-31 17:34Z",
+     "text": "Top-left controls now use the 1440x810 stage at x24/88/152, 56x46. Lane panel at x72 with pattern at x370; oil plane and remaining pins hide while open. First-game key caps progress only after closing oil notice. UI3 match focused test 14/14 and both requested viewport captures inspected; quick verify remains."
+    }
+   ]
   }
  ]
 }

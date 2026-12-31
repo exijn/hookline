@@ -94,14 +94,15 @@ function statHTML(h) {
 // one 1440x810 stage (client/src/ui.js#mountStage), not hand-tuned per-breakpoint CSS. No board
 // number, power box or earlier aim/path is ever shown - see analyse()/finish() for the post-throw
 // stats, which are the real thrown result, not a pre-throw forecast.
-// Screen 35 (screens-10 job 4): two arrow keys shown on the floor until the player moves the
-// standing position once, then never again on this browser.
 const movedOnce = () => { try { return localStorage.getItem('hookline-moved-once') === '1'; } catch { return true; } };
 const markMovedOnce = () => { try { localStorage.setItem('hookline-moved-once', '1'); } catch {} };
-let matchhudStage, gaugeRef;
+const coachStep = () => { try { return Number(localStorage.getItem('hookline-coach-step') ?? (movedOnce() ? 3 : 0)); } catch { return 3; } };
+const setCoachStep = step => { try { localStorage.setItem('hookline-coach-step', String(step)); } catch {} };
+let matchhudStage, topHudStage, gaugeRef, coachAllowed = false;
 const getMatchHud = () => matchhudStage ??= mountStage($('matchhud'));
+const getTopHud = () => topHudStage ??= mountStage($('tophud'));
 function topHudHTML() {
-  return `<button id="th-menu" aria-label="메뉴 (Esc)">${icon('menu', 22, WH, 2.6)}</button><button id="th-help" aria-label="조작법 (?)">${icon('help', 22, WH, 2.6)}</button><button id="th-lane" aria-label="레인 상태 (Tab)">${icon('lane', 22, WH, 2.6)}</button>`;
+  return `<button id="th-menu" style="left:24px" aria-label="메뉴 (Esc)">${icon('menu', 24, WH, 1.6)}</button><button id="th-help" style="left:88px" aria-label="조작법 (?)">${icon('help', 24, WH, 1.6)}</button><button id="th-lane" style="left:152px" aria-label="레인 상태 (Tab)">${icon('lane', 24, WH, 1.6)}</button>`;
 }
 function hud() {
   if (!PL.length || st.mode === 'menu') return;
@@ -122,10 +123,10 @@ function hud() {
   pinsPanel2(stage, now.map((v, i) => v ? null : i + 1).filter(Boolean));
   const filled = st.holding ? boxFromHold(st.holdT) + 1 : 0;
   gaugeRef = gauge2(stage, filled, st.holding, e => { e.preventDefault(); if (!strayPress()) startHold(); }, releaseHold, () => { if (st.holding) cancelHold(); });
-  if (m === 'aim' && p.human && !movedOnce() && !patternNoticeOpen) renderFirstMove(stage);
+  if (m === 'aim' && p.human && coachAllowed && !oilM.visible && !patternNoticeOpen && coachStep() < 3) renderFirstMove(stage, coachStep());
   const h = st.shot;
   $('stat').innerHTML = h && m === 'clear' && st.tabHeld ? statHTML(h) : '';
-  $('tophud').innerHTML = topHudHTML();
+  getTopHud().innerHTML = topHudHTML();
   $('th-menu').onclick = () => pause(); $('th-help').onclick = () => openHelp(); $('th-lane').onclick = () => { if (st.mode === 'aim') toggleLaneState(); };
 }
 function openHelp() { showKeys(); }
@@ -154,6 +155,7 @@ function strayPress() {
 }
 function startHold() {
   const p = me(); if (!p || !p.human || st.mode !== 'aim' || st.holding || inputLocked()) return;
+  if (coachAllowed && coachStep() === 2) { setCoachStep(3); $('first-move-hint')?.remove(); }
   st.holding = true; st.holdT = 0; click(); drawGauge();
 }
 function cancelHold() { if (!st.holding) return; st.holding = false; st.holdT = 0; drawGauge(); }
@@ -312,7 +314,7 @@ function showLaneState() {
   const p = me(); if (!p?.human || st.mode !== 'aim' || oilM.visible) return;
   cancelHold(); st.held_ = 0;
   fxShow(fx => renderLaneState(fx, {oilUrl: laneStateDataUrl(p), patternLabel: PATTERNS.find(item => item.key === game.patternKey)?.label}));
-  oilM.visible = true; drawOil(); hideHandles();
+  oilM.visible = true; oilM.material.opacity = 0; $('mh-pins').style.opacity = 0; if ($('first-move-hint')) $('first-move-hint').style.opacity = 0; drawOil(); hideHandles();
 }
 function hideLaneState() { if (oilM.visible) closeFx(); }
 function toggleLaneState() { if (oilM.visible) hideLaneState(); else showLaneState(); }
@@ -550,7 +552,7 @@ function announcePattern(key) {
   clearTimeout(say.t);
   const token = fxShow(fx => renderOilNotice(fx, {label: p.label, lengthClass, oilUrl: laneStateDataUrl(PL[0]), close: () => skipPatternNotice()}));
   patternNoticeOpen = true;
-  skipPatternNotice = () => { patternNoticeOpen = false; if (token === fxToken) closeFx(); };
+  skipPatternNotice = () => { patternNoticeOpen = false; if (token === fxToken) closeFx(); coachAllowed = true; hud(); };
 }
 // S5.3/S5.5: challenge matches only ever earn a stamp (MODES.md#challenge: "no stat rewards");
 // everything else (cpu/duo/online) feeds the offline records page (MODES.md#records). solo/spare
@@ -753,8 +755,8 @@ function tick(dt) {
   const on = (i, v) => { const e = $(i); if (e) e.style.opacity = v ? 1 : 0; }, m = st.mode, hm = m !== 'menu' && me()?.human;
   A.aim.visible = hm && m === 'aim' && !patternNoticeOpen;
   on('tophud', m !== 'menu'); on('mh-score', m !== 'menu'); on('mh-ball', hm && m === 'aim'); on('mh-gauge', hm && m === 'aim');
-  // UI.16 point 3: the remaining pins stay visible the whole time a human aims, on every throw.
-  on('mh-pins', hm && m === 'aim');
+  // The remaining pins stay visible while aiming, except while the lane panel is open.
+  on('mh-pins', hm && m === 'aim' && !oilM.visible);
   on('stat', m === 'clear' && st.tabHeld && !!st.shot && me()?.human && !st.cutw);
   // UI.14 point 10: weaken the player's own lane reflection while aiming - full strength otherwise.
   A.setReflection(hm && m === 'aim' ? .35 : 1);
@@ -863,13 +865,13 @@ const s2err = msg => { const e = $('s2msg'); if (e) e.textContent = msg; };
 let fxstageEl, fxToken = 0, keysOpen = false, scoreCutOpen = false, patternNoticeOpen = false, skipPatternNotice = null;
 const getFxStage = () => fxstageEl ??= mountStage($('fxstage'));
 function fxShow(render) {
-  oilM.visible = false; patternNoticeOpen = false; skipPatternNotice = null; // whatever opens next replaces the oil notice
+  oilM.visible = false; oilM.material.opacity = 1; if ($('mh-pins')) $('mh-pins').style.opacity = 1; if ($('first-move-hint')) $('first-move-hint').style.opacity = 1; patternNoticeOpen = false; skipPatternNotice = null; // whatever opens next replaces the oil notice
   const token = ++fxToken, fx = getFxStage(); fx.replaceChildren();
   render(fx);
   $('fxstage').style.display = 'block';
   return token;
 }
-function closeFx() { clearTimeout(say.t); fxToken++; keysOpen = false; scoreCutOpen = false; patternNoticeOpen = false; skipPatternNotice = null; oilM.visible = false; if (fxstageEl) { fxstageEl.replaceChildren(); $('fxstage').style.display = 'none'; } }
+function closeFx() { clearTimeout(say.t); fxToken++; keysOpen = false; scoreCutOpen = false; patternNoticeOpen = false; skipPatternNotice = null; oilM.visible = false; oilM.material.opacity = 1; if ($('mh-pins')) $('mh-pins').style.opacity = 1; if ($('first-move-hint')) $('first-move-hint').style.opacity = 1; if (fxstageEl) { fxstageEl.replaceChildren(); $('fxstage').style.display = 'none'; } }
 function showKeys() { cancelHold(); st.held_ = 0; closeFx(); keysOpen = true; fxShow(fx => renderKeyList(fx, {close: hideKeys, online: game.kind === 'online'})); hideHandles(); }
 function hideKeys() { closeFx(); }
 function saveSetup(key, index) {
@@ -1126,7 +1128,7 @@ async function start() {
       return {c, m, bag, b: 0, human: !(cpuSeat && k === 1), name: cpuSeat ? (k ? `CPU ${nm}` : nm) : (pick[0] === pick[1] && n > 1 ? `${nm} ${k + 1}` : nm), rolls: [], fresh: game.kind !== 'spare', oil: newOil(patternKey), aim: {board: 20, ang: 0}, u: 0, extra: null, throws: 0, pocketLog: [], ballLog: [], shotLog: []};
     });
     PL.forEach(p => p.bag.forEach(mat));
-    st.cur = 0; st.off2 = false; st.win = 0; st.cutw = 0; st.after = null; st.waitingStand = null; st.deck?.free(); st.deck = null; st.rep = 0; resetPins(); document.body.classList.remove('menu'); $('stage2').style.display = 'none';
+    coachAllowed = false; st.cur = 0; st.off2 = false; st.win = 0; st.cutw = 0; st.after = null; st.waitingStand = null; st.deck?.free(); st.deck = null; st.rep = 0; resetPins(); document.body.classList.remove('menu'); $('stage2').style.display = 'none';
     if (game.kind === 'spare') { st.spareStage = 0; st.spareTries = 0; st.pins = spareRack(SPARE_STAGES[0]); syncPinsVisual(st.pins); }
     turn(0); Sound.match();
     loading?.matchDone();
@@ -1341,7 +1343,7 @@ async function onNetStart(m) {
     rolls: [], fresh: true, oil: newOil(patternKey), aim: {board: 20, ang: 0}, u: 0, extra: null, throws: 0, ballLog: [], shotLog: []
   }));
   PL.forEach(p => p.bag.forEach(mat));
-  game.N = m.N; st.off2 = false; st.win = 0; st.cutw = 0; st.after = null; st.deck?.free(); st.deck = null; st.rep = 0; pendingThrows = [];
+  coachAllowed = false; game.N = m.N; st.off2 = false; st.win = 0; st.cutw = 0; st.after = null; st.deck?.free(); st.deck = null; st.rep = 0; pendingThrows = [];
   resetPins(); document.body.classList.remove('menu'); $('stage2').style.display = 'none';
   turn(m.cur);
   announcePattern(patternKey);
@@ -1489,7 +1491,7 @@ addEventListener('keydown', e => {
   if (c === 'Space' && !e.repeat && strayPress()) return;
   if (!p.human || st.mode !== 'aim' || inputLocked()) return;
   if (st.holding) return; // ignore any aim/ball change and key repeat while the gauge is filling
-  if (c === 'ArrowLeft' || c === 'ArrowRight') { if (!e.repeat) { st.held_ = c; st.shift = e.shiftKey; st.ht = 0; move(c === 'ArrowRight' ? 1 : -1, e.shiftKey); if (!movedOnce()) { markMovedOnce(); hud(); } } return; }
+  if (c === 'ArrowLeft' || c === 'ArrowRight') { if (!e.repeat) { st.held_ = c; st.shift = e.shiftKey; st.ht = 0; move(c === 'ArrowRight' ? 1 : -1, e.shiftKey); if (!e.shiftKey && coachStep() === 0) { markMovedOnce(); setCoachStep(1); hud(); } else if (e.shiftKey && coachStep() === 1) { setCoachStep(2); hud(); } } return; }
   if (e.repeat) return;
   if (c === 'KeyQ') { p.b = (p.b + 1) % 2; A.ball.material = mat(p.bag[p.b]); }
   else if (c === 'Space') { startHold(); return; }

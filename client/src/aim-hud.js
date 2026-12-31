@@ -56,15 +56,21 @@ const keyc = (g, x, y, q) => keyName(g, x, y + 12, q);
 
 const RIGHT_EDGE = 1416; // aim.js#44: score2 at x=1070 width 346 -> right edge 1416; ball2 always ends there too.
 
-// 35 (screens-10 job 4): two arrow keys on the floor until the player moves once, never again on
-// this browser (game.js owns the one-time localStorage flag and the hud() gating).
-export function renderFirstMove(stage) {
-  const g = K.g(stage, '첫 판 안내', 0, 0, 1440, 810);
+// The first match teaches stance, aim spot, then throw with key caps only.
+export function renderFirstMove(stage, step = 0) {
+  const g = K.g(stage, '첫 게임 키', 0, 0, 1440, 810);
+  g.id = 'first-move-hint';
   g.style.pointerEvents = 'none';
-  K.svg(g, S(1440, 810, `<defs><radialGradient id="fmv" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="translate(1090 640) scale(260 130)"><stop offset="0" stop-color="#050a26" stop-opacity=".58"/><stop offset="1" stop-color="#050a26" stop-opacity="0"/></radialGradient></defs><rect width="1440" height="810" fill="url(#fmv)"/>`), 0, 0, '글자 뒤만 어둡게');
-  K.t(g, '설 자리를 정해요', 1090, 618, 34, 3, WH, 1);
-  let x = 1048;
-  for (const q of ['←', '→']) { keyc(g, x, 650, q); x += 46; }
+  if (step === 0) {
+    keyc(g, 773, 668, '\u2190');
+    keyc(g, 822, 668, '\u2192');
+  } else if (step === 1) {
+    keyc(g, 725, 668, 'Shift');
+    keyc(g, 801, 668, '\u2190');
+    keyc(g, 850, 668, '\u2192');
+  } else if (step === 2) {
+    keyc(g, 971, 700, 'Space');
+  }
 }
 
 // 44/45/46 score2: 346x98 at 5 frames, widens to the right (516x98) at 10 - never past the 1440

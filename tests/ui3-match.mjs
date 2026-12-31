@@ -37,8 +37,8 @@ check('06: turn start floor text carries frame/ball info for screen readers', aw
 }));
 check('06: scoreboard fits all 10 frames', await p.evaluate(() => document.querySelectorAll('#mh-score [data-part="나"] [data-part$="칸"]').length === 10));
 check('06/07: scoreboard is top-right, not overlapping the top-left buttons', await p.evaluate(() => {
-  const sheet = document.getElementById('mh-score').getBoundingClientRect(), tophud = document.getElementById('tophud').getBoundingClientRect();
-  return sheet.left > tophud.right;
+  const sheet = document.getElementById('mh-score').getBoundingClientRect(), lastButton = document.getElementById('th-lane').getBoundingClientRect();
+  return sheet.left > lastButton.right;
 }));
 check('07: ball in use sits under the scoreboard', await p.evaluate(() => {
   const ball = document.getElementById('mh-ball').getBoundingClientRect(), sheet = document.getElementById('mh-score').getBoundingClientRect();
