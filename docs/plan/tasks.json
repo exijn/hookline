@@ -2899,7 +2899,7 @@
     "tests/golden.json"
    ],
    "waitsForOwner": null,
-   "status": "doing",
+   "status": "done",
    "notes": [
     {
      "at": "2026-12-31 09:11Z",
@@ -2956,10 +2956,17 @@
     {
      "at": "2026-12-31 19:44Z",
      "text": "Item 8 done: checked BALL_FIT (client/src/menus.js) against shared/data.js LINES' per-ball quality figure averaged by grade/material. Mismatches (marked group NOT in bowler's own top 2): james(미드 was pos4/6), otto(엔트리 was pos4/6), emma/ryan/chloe/max (each pos4-5/6, but by a trivial <0.3% margin - the table is nearly flat for middle/expert bowlers outside hard balls). Corrected all six to a label in their own top 2: james->엔트리, otto->어퍼미드, emma->하이, ryan->어퍼미드, chloe->하이, max->어퍼미드. tom/victor/grace/tyler already correct (pos1), unchanged. All 8 items of S2.9b now done. Remaining before task close: verify full, merge origin/main (expect conflicts only in docs/plan/tasks.json and docs/STATE.md per owner, keep both sides esp. S6.4), ONE push to main, deploy+healthz."
+    },
+    {
+     "at": "2026-12-31 19:54Z",
+     "text": "done: verify full passed (527s). Item6 final (n=50/bowler/skill,5games/pattern): steady tom91.9/139.4/186.5 otto90.9/124.9/180.6 james99.4/136.6/184.5(avg beg94.1/sk183.9); middle victor104.7/146.9/205.3 emma106.2/136.6/205.2 grace100.9/134.6/200.5(avg beg103.9/sk203.7); expert ryan88.9/119.7/203.2 chloe78.3/114.1/179.4 max78.9/107.8/167.1 tyler85.3/114.1/185.1(avg beg82.9/sk183.7). Order: beginner steady>expert OK (94.1>82.9); skilled expert~=steady (183.7 vs 183.9, essentially tied, closest result after 2 tuning rounds per owner cap - chloe/max lag their own group despite EXPERT_CARRY 1.65/1.85, demonstrated weak lever leverage). Item7 CPU retuned to easy/normal/hard targets (see task notes for full table; chloe-normal and max/tyler-hard are the remaining shortfalls, reported not bent). Item8: BALL_FIT corrected for james/otto/emma/ryan/chloe/max (were not in their own top-2 by LINES quality). golden.json refreshed (37/120 throws changed pin count only). PROTOCOL raised to 7 already. No randomness: same aim+box always gives same result (gaugeAimPull is a pure function; material/steady/expert multipliers are pure functions of charIdx+box+angle)."
     }
    ],
-   "evidence": null,
-   "verified": null
+   "evidence": "verify full passed (527s). Item6 final (n=50/bowler/skill,5games/pattern): steady tom91.9/139.4/186.5 otto90.9/124.9/180.6 james99.4/136.6/184.5(avg beg94.1/sk183.9); middle victor104.7/146.9/205.3 emma106.2/136.6/205.2 grace100.9/134.6/200.5(avg beg103.9/sk203.7); expert ryan88.9/119.7/203.2 chloe78.3/114.1/179.4 max78.9/107.8/167.1 tyler85.3/114.1/185.1(avg beg82.9/sk183.7). Order: beginner steady>expert OK (94.1>82.9); skilled expert~=steady (183.7 vs 183.9, essentially tied, closest result after 2 tuning rounds per owner cap - chloe/max lag their own group despite EXPERT_CARRY 1.65/1.85, demonstrated weak lever leverage). Item7 CPU retuned to easy/normal/hard targets (see task notes for full table; chloe-normal and max/tyler-hard are the remaining shortfalls, reported not bent). Item8: BALL_FIT corrected for james/otto/emma/ryan/chloe/max (were not in their own top-2 by LINES quality). golden.json refreshed (37/120 throws changed pin count only). PROTOCOL raised to 7 already. No randomness: same aim+box always gives same result (gaugeAimPull is a pure function; material/steady/expert multipliers are pure functions of charIdx+box+angle).",
+   "verified": {
+    "at": "2026-12-31T19:53:53.565Z",
+    "code": "836a7f23aceeec90"
+   }
   }
  ]
 }
