@@ -51,15 +51,16 @@ export const GAUGE_PULL_DEG=[.05,.05,.2,.2,.2,.05,.35,.38,.42,.45]; // degrees p
 export const STEADY_BONUS_K=.75;
 // Expert bowlers carry a touch more exactly on the sweet box - not a blanket bonus, so holding to the
 // end (always a non-sweet box, since the sweet box is the middle one) is never their best choice.
-// Per bowler (docs/plan/PHYSICS.md#sweet-box, player-model tuning round 2): max and tyler measured far
-// under their skilled target with a flat 1.1, while ryan and chloe did not - a bigger exact-box reward
-// only for the two that need it, since it fires only on the sweet box and so does not touch beginners.
-export const EXPERT_CARRY=[1.1,1.1,1.1,1.1,1.1,1.1,1.1,1.1,1.4,1.4];
-// One flat per-bowler drive multiplier (player-model tuning round 2) to settle individual gaps the
+// Per bowler (docs/plan/PHYSICS.md#sweet-box, player-model tuning round 3): round 2's 1.1/1.4 still
+// left the whole expert group's skilled average under the steady group's - raised again, most for
+// chloe/max/tyler, since it fires only on the sweet box and so does not touch beginners.
+export const EXPERT_CARRY=[1.1,1.1,1.1,1.1,1.1,1.1,1.35,1.65,1.85,1.85];
+// One flat per-bowler drive multiplier (player-model tuning, round 3) to settle individual gaps the
 // group mechanics above cannot reach without moving the whole group: tom/otto needed more help on
-// beginner bad hits than the steady group bonus alone gave them; james/victor/emma ran slightly hot
-// at skilled relative to their own group. Default 1 (no change) for everyone else.
-export const BOWLER_DRIVE=[1.12,.95,.95,.95,1,1.12,1,1,1,1];
+// beginner bad hits than round 2's 1.12 gave them (raised further); james ran far hotter than the
+// rest of the steady group at skilled (cut hard, not just trimmed) so the steady-group average drops
+// below the expert group's at skilled as the design requires. Default 1 for everyone else.
+export const BOWLER_DRIVE=[1.3,.65,.95,.95,1,1.3,1,1,1,1];
 // Reactive is the reference; urethane gives slightly less pin action, plastic the least - same
 // multiplier on drive and restitution, from the ball's own g/hard fields (shared/data.js).
 export const MATERIAL_DRIVE=ball=>ball.hard?.88:ball.g==='우레탄'?.96:1;
