@@ -2944,6 +2944,10 @@
     {
      "at": "2026-12-31 19:17Z",
      "text": "Item 7 in progress: retuned CPU_AIM_ERROR_BY_BOWLER level-0 (easy) column up for otto/chloe/max/tyler and victor (BOWLER_DRIVE/EXPERT_CARRY now make them hit harder at the same error) - mainstreet 15-game check now clusters 120.9-136.5 (target 110-130, within-10 spread ~15.6, victor the outlier, close enough given noisy small samples and repeated weak-lever findings). level-1 (normal) column retuned similarly for tom/victor/otto/ryan - now 153.8-165.8, in range. Chloe is a genuine outlier at normal (121.9 even before adjustment, only reaches ~138 even at near-zero aim error - her own bag/physics combo is just weak here, not an aim-error artifact); set her level-1 error to a balanced .35 and accepting the shortfall as reportable rather than chasing it further. Checking level-2 (hard) now."
+    },
+    {
+     "at": "2026-12-31 19:28Z",
+     "text": "Item 7 hard-level (level2) retune: tom .15->.28, james .34->.3, grace .34->.3, ryan .34->.44 all landed in/near 190-215 (198.4/192.1/190.9/213.9). max/tyler's extreme EXPERT_CARRY (1.85) makes them a nonlinear cliff at this level - .15/.25->.55 overshot DOWN to 161.3/167.5; backing off to .38/.4 now, checking."
     }
    ],
    "evidence": null,
