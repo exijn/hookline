@@ -2948,6 +2948,10 @@
     {
      "at": "2026-12-31 19:28Z",
      "text": "Item 7 hard-level (level2) retune: tom .15->.28, james .34->.3, grace .34->.3, ryan .34->.44 all landed in/near 190-215 (198.4/192.1/190.9/213.9). max/tyler's extreme EXPERT_CARRY (1.85) makes them a nonlinear cliff at this level - .15/.25->.55 overshot DOWN to 161.3/167.5; backing off to .38/.4 now, checking."
+    },
+    {
+     "at": "2026-12-31 19:41Z",
+     "text": "Item 7 FINAL CPU retune (mainstreet,15 games/bowler/level; target easy110-130/normal150-170/hard190-215, within10): easy tom124.7 james128.9 victor136.5 emma130.3 grace129.4 otto122.1 ryan130.1 chloe120.9 max124.5 tyler126.7; normal tom165.8 james152.3 victor155.1 emma170.1 grace166.4 otto153.8 ryan161.6 chloe121.9 max154.9 tyler155.7; hard tom198.4 james192.1 victor196.9 emma202.9 grace190.9 otto206.2 ryan213.9 chloe210.3 max187.3 tyler185.5. Accepted as closest result (owner's standing 'do not tune forever'): victor slightly over at easy, chloe well under at normal (her own bag/physics combo, not an aim-error artifact - tested near-zero error, only reaches ~138), max/tyler slightly under at hard (both show a nonlinear cliff around their high EXPERT_CARRY). Stopping CPU tuning here. Next: golden.json refresh, BALL_FIT table check (item 8), verify full, merge+push, deploy+healthz."
     }
    ],
    "evidence": null,
