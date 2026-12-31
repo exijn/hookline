@@ -1,11 +1,13 @@
 // node scripts/player-sim.mjs [gamesPerPattern] [bowler|all] [skill|all]
 // S2.9b item 6 (docs/plan/PHYSICS.md#sweet-box): tunes the gauge-box groups with a PLAYER model, not
 // the CPU table. The first ball (and every spare ball) starts from cpuThink's zero-error best line
-// (level 2, aimError 0 - the actual physics search, not a CPU read-error guess), then a seeded normal
-// execution error is added: a degrees error on the aim and a boxes error on the gauge release, centered
-// on the sweet box (4). gaugeAimPull() then converts whatever box was actually released into the same
-// degrees-of-pull the real game applies. At least 200 ten-frame games per bowler per skill, spread
-// over all ten oil patterns, to land on docs/plan/PHYSICS.md's steady/middle/expert targets.
+// (level 1, aimError 0 - the stored/solved line re-read against the current worn oil, not a CPU
+// read-error guess; level 2's exhaustive per-throw board search is the CPU's own "hard" read and is
+// far too slow to run per throw of a player-model game), then a seeded normal execution error is
+// added: a degrees error on the aim and a boxes error on the gauge release, centered on the sweet box
+// (4). gaugeAimPull() then converts whatever box was actually released into the same degrees-of-pull
+// the real game applies. At least 200 ten-frame games per bowler per skill, spread over all ten oil
+// patterns, to land on docs/plan/PHYSICS.md's steady/middle/expert targets.
 import {ready, LaneBall, Deck, LANE, GAUGE_SWEET_BOX} from '../shared/physics.js';
 import {newOil, wear, PATTERNS} from '../shared/oil.js';
 import {PEOPLE, BALLS} from '../shared/data.js';
@@ -22,7 +24,7 @@ export const SKILLS = {
 };
 
 function playerAim(charIdx, bag, fresh, pins, oil, rng, skill) {
-  const gen = cpuThink({charIdx, bag, fresh, pins, oil, level: 2, rng: () => .5, aimError: 0});
+  const gen = cpuThink({charIdx, bag, fresh, pins, oil, level: 1, rng: () => .5, aimError: 0});
   let r = gen.next();
   while (!r.done) r = gen.next();
   const {board, ang, ballSlot} = r.value;
