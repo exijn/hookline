@@ -28,8 +28,8 @@ async function newPage() {
 const T = (p, n) => p.evaluate(n => { for (let i = 0; i < n; i++) __g.tick(1 / 60); }, n);
 const mode = p => p.evaluate(() => __g.st.mode);
 async function dismissMatchNotice(p) {
-  // UI.12: the oil notice at match start skips on Space (or a click), not Escape.
-  if (await p.evaluate(() => document.getElementById('fxstage').style.display === 'block')) await p.keyboard.press('Space');
+  // UI.28: the oil notice at match start closes only on its X button or Enter, not Space/Escape.
+  if (await p.evaluate(() => document.getElementById('fxstage').style.display === 'block')) await p.keyboard.press('Enter');
 }
 const curHuman = p => p.evaluate(() => __g.PL[__g.st.cur]?.human);
 const ballSlot = p => p.evaluate(() => __g.PL[__g.st.cur]?.b);

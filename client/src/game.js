@@ -15,7 +15,7 @@ import {makeRng} from '../../shared/rng.js';
 import * as Net from './net.js';
 import {onlineAccount, renderOnline} from './login.js';
 import {mountStage, icon, WH} from './ui.js';
-import {renderTitle, renderPlayer, renderBag, renderSetup, renderOpponentDraw, renderHub, renderChallenge, renderRecords} from './menus.js';
+import {renderTitle, renderPlayer, renderBag, renderSetup, renderOpponentDraw, renderHub, renderChallenge, renderRecords, BALL_ORDER, ballOrderStep} from './menus.js';
 import {renderSettings} from './settings.js';
 import * as Sound from './audio.js';
 import * as Nav from './history.js';
@@ -122,7 +122,7 @@ function hud() {
   pinsPanel2(stage, now.map((v, i) => v ? null : i + 1).filter(Boolean));
   const filled = st.holding ? boxFromHold(st.holdT) + 1 : 0;
   gaugeRef = gauge2(stage, filled, st.holding, e => { e.preventDefault(); if (!strayPress()) startHold(); }, releaseHold, () => { if (st.holding) cancelHold(); });
-  if (m === 'aim' && p.human && !movedOnce()) renderFirstMove(stage);
+  if (m === 'aim' && p.human && !movedOnce() && !patternNoticeOpen) renderFirstMove(stage);
   if (m === 'aim' && PL.length > 1) { const line = decidingLine(p); if (line) renderClutchBand(stage, line); }
   const h = st.shot;
   $('stat').innerHTML = h && m === 'clear' && st.tabHeld ? statHTML(h) : '';
@@ -312,7 +312,7 @@ function laneStateDataUrl(p) {
 function showLaneState() {
   const p = me(); if (!p?.human || st.mode !== 'aim' || oilM.visible) return;
   cancelHold(); st.held_ = 0;
-  fxShow(fx => renderLaneState(fx, {oilUrl: laneStateDataUrl(p), left: C(p).hand < 0}));
+  fxShow(fx => renderLaneState(fx, {oilUrl: laneStateDataUrl(p), patternLabel: PATTERNS.find(item => item.key === game.patternKey)?.label}));
   oilM.visible = true; drawOil(); hideHandles();
 }
 function hideLaneState() { if (oilM.visible) closeFx(); }
@@ -342,7 +342,10 @@ function toAim() {
   const p = me();
   if (frameNowOf(p) >= game.N - 1) Sound.finalFrame();
   st.mode = 'aim'; st.t = 0; st.slow = 1; p.u = 0; st.shot = null; hideLaneState(); p.plan = null;
-  p.b = p.fresh ? 0 : 1;
+  // UI.28: the second throw of a frame used to force the bag's hard ball (slot 1) no matter what the
+  // first throw used - now it just keeps whatever ball was already in play; only a fresh frame resets
+  // to the bag's first ball. Q still changes it by hand (keydown KeyQ below).
+  if (p.fresh) p.b = 0;
   p.aim = p.human || p.net ? {board: 20, ang: 0} : {board: lineFor(p.c, p.bag[p.b])[0], ang: lineFor(p.c, p.bag[p.b])[1]};
   st.zoomT = 0; st.aimZoomUntil = -1; st.holding = false; st.holdT = 0; stanceView(p); cut();
   A.drawLED(); signBlanked = false; A.ball.visible = A.blob.visible = true; A.ball.material = mat(p.bag[p.b]); A.ball.quaternion.set(0, 0, 0, 1);
@@ -544,15 +547,17 @@ function turnBanner(p) {
   clearTimeout(turnBanner.t); turnBanner.t = setTimeout(() => { hideFloorText(); }, 1200);
 }
 function turn(i) { st.cur = i; toAim(); const p = me(); if (PL.length > 1) turnBanner(p); updateOwnLanes(); }
-// UI.12 (screen 24): the real drawn pattern's name and length class, ~2s, Space or a click skips.
+// UI.12/UI.28 (screen 24): the real drawn pattern's name and length class. No timer - the player
+// closes it himself (X button or Enter); Esc still opens pause instead of just closing this.
+// Online, the turn clock starting to count also closes it (setClock()), so it never holds up the
+// other player even if the local one leaves it open.
 function announcePattern(key) {
   const p = PATTERNS.find(item => item.key === key); if (!p) return;
   const lengthClass = p.lengthFt <= 37 ? 0 : p.lengthFt <= 42 ? 1 : 2;
   clearTimeout(say.t);
-  const token = fxShow(fx => renderOilNotice(fx, {label: p.label, lengthClass, oilUrl: laneStateDataUrl(PL[0])}));
+  const token = fxShow(fx => renderOilNotice(fx, {label: p.label, lengthClass, oilUrl: laneStateDataUrl(PL[0]), close: () => skipPatternNotice()}));
   patternNoticeOpen = true;
   skipPatternNotice = () => { patternNoticeOpen = false; if (token === fxToken) closeFx(); };
-  say.t = setTimeout(skipPatternNotice, 2000);
 }
 // S5.3/S5.5: challenge matches only ever earn a stamp (MODES.md#challenge: "no stat rewards");
 // everything else (cpu/duo/online) feeds the offline records page (MODES.md#records). solo/spare
@@ -687,7 +692,8 @@ function tick(dt) {
       }
     } else if (st.mode === 'swing') {
       p.u = st.t / c.T;
-      for (const s of 'LR') { const f = footPhase(p.m.R, s, p.u); if (st['foot' + s] === 'swinging' && f !== 'swinging' && p.u < .97) Sound.effect('step', f === 'sliding' ? .35 : .6, s === 'L' ? -.1 : .1); st['foot' + s] = f; }
+      // UI.28: the slide step was still as loud as a plant; halved again on top of UI.27's own pass.
+      for (const s of 'LR') { const f = footPhase(p.m.R, s, p.u); if (st['foot' + s] === 'swinging' && f !== 'swinging' && p.u < .97) Sound.effect('step', f === 'sliding' ? .175 : .6, s === 'L' ? -.1 : .1); st['foot' + s] = f; }
       throwView(p, p.u); // tracks the bowler from the first step through release (docs/plan/UI.md#cameras)
       if (st.t >= c.T) { person3d(0); launch(); }
     } else if (st.mode === 'roll' || st.mode === 'deck') {
@@ -752,7 +758,7 @@ function tick(dt) {
     if (st.mode !== 'menu') person3d(dt);
   }
   const on = (i, v) => { const e = $(i); if (e) e.style.opacity = v ? 1 : 0; }, m = st.mode, hm = m !== 'menu' && me()?.human;
-  A.aim.visible = hm && m === 'aim';
+  A.aim.visible = hm && m === 'aim' && !patternNoticeOpen;
   on('tophud', m !== 'menu'); on('mh-score', m !== 'menu'); on('mh-ball', hm && m === 'aim'); on('mh-gauge', hm && m === 'aim');
   // UI.16 point 3: the remaining pins stay visible the whole time a human aims, on every throw.
   on('mh-pins', hm && m === 'aim');
@@ -773,7 +779,7 @@ function tick(dt) {
   { const p = me(); if ((m === 'roll' || m === 'deck') && p?.m && !p.rollHidden && !bowlerInPicture(p.m)) { p.rollHidden = true; p.m.G.visible = false; } }
   // UI.16 point: the aim markers hide behind any overlay drawn over the lane (lane state, key list;
   // pause/settings/strike/spare already leave 'aim' mode, which already hides them below).
-  if (hm && m === 'aim' && !oilM.visible && !keysOpen) drawHandles(me()); else hideHandles();
+  if (hm && m === 'aim' && !oilM.visible && !keysOpen && !patternNoticeOpen) drawHandles(me()); else hideHandles();
   if (m === 'roll' || m === 'deck') { A.follow.position.set(A.ball.position.x + .5, 2.2, A.ball.position.z + .9); A.follow.target.position.copy(A.ball.position); }
   else if (m !== 'menu') { const g = me().m; A.follow.position.set(g.G.position.x + 1.4, 3.1, st.win ? 3.4 : 5.2); A.follow.target.position.set(g.G.position.x, 1.1, st.win ? .9 : Math.max(.6, g.G.position.z - (m === 'swing' ? 2 : 0))); }
   A.follow.intensity = m === 'roll' || m === 'deck' ? 7 : m === 'menu' ? (ui.s === 'bag' ? 14 : 11) : st.win ? 12 : 20; A.follow.distance = m === 'roll' || m === 'deck' ? 6 : 9;
@@ -800,7 +806,7 @@ let ui = {s: 'title', i: 0}, pick = [0, 8], bags = [], show3d = null, busy = 0;
 const MENU = [['CPU와 대결', 'cpu'], ['한 노트북에서 둘이 대결', 'two'], ['혼자 연습', 'solo'], ['온라인 1:1', 'online']];
 const need = () => (game.kind === 'two') ? 2 : 1; // UI.5: the CPU opponent is drawn, never picked
 const playerCount = () => (game.kind === 'solo' || game.kind === 'spare') ? 1 : 2; // match participants, unlike need()'s pick steps
-function show(s, k = 0) { Nav.save(); Sound.screen(s); s2err(''); ui = {s, i: 0, k, sel: []}; st.mode = 'menu'; document.body.classList.add('menu'); closeFx(); if (s === 'char') ui.i = pick[k]; if (s === 'bag') { ui.sel = [...(bags[k] || bestBag(pick[k]))]; ui.i = ui.sel[0]; } if (s === 'setup') ui.i = rows().length; if (s === 'challenge') ui.i = Progress.nextChallengeIndex(); view(); Nav.record(s); }
+function show(s, k = 0) { Nav.save(); Sound.screen(s); s2err(''); ui = {s, i: 0, k, sel: []}; st.mode = 'menu'; document.body.classList.add('menu'); closeFx(); if (s === 'char') ui.i = pick[k]; if (s === 'bag') { ui.sel = [...(bags[k] || [])]; ui.i = ui.sel[0] ?? BALL_ORDER[0]; } if (s === 'setup') ui.i = rows().length; if (s === 'challenge') ui.i = Progress.nextChallengeIndex(); view(); Nav.record(s); }
 // S5.3: entering the hub's challenge roster fixes the opponent/level/pattern for that stage of the
 // ladder (MODES.md#challenge) - start() reads these three via game.kind === 'challenge'.
 function enterChallenge() { game.kind = 'challenge'; game.challengeIndex = Progress.nextChallengeIndex(); game.lv = CHALLENGE_LEVEL(game.challengeIndex); game.N = 10; show('challenge'); }
@@ -907,8 +913,9 @@ function view() {
       select: index => { ui.i = index; audio(); view(); }});
     want(ui.i, ui.k === 1 && pick[0] === ui.i);
   } else if (s === 'bag') {
-    renderBag(st2, {current: ui.i, chosen: ui.sel, slots: BAG_SLOTS, valid: validBag(ui.sel),
+    renderBag(st2, {current: ui.i, chosen: ui.sel, valid: validBag(ui.sel), bowlerId: PEOPLE[pick[ui.k]].id, nudge: bagNudge,
       back, advance: enter, select: index => { ui.i = index; audio(); toggle(); view(); }});
+    bagNudge = false;
   } else if (s === 'setup') {
     renderSetup(st2, {kind: game.kind, player: pick[0], opponent: pick[1], level: game.lv,
       frames: game.N, current: ui.i, busy, back, start, change: saveSetup});
@@ -954,7 +961,10 @@ async function prefetchBowlers(first = 0) {
 }
 const ring = (a, b) => Math.min(Math.abs(a - b), PEOPLE.length - Math.abs(a - b));
 function want(i, alt) { const id = i + (alt ? 'b' : ''), was = parseInt(want.id ?? i); want.dir = i === was ? 1 : Math.sign(i - was) * (Math.abs(i - was) > PEOPLE.length / 2 ? -1 : 1); want.id = id; if (ui.s !== 'char' && ui.s !== 'records') { show3d = null; slide = null; } getModel(i, alt).then(async m => { await new Promise(r => (window.requestIdleCallback || (cb => setTimeout(cb, 30)))(r)); await warmModel(m); if (want.id === id && (ui.s === 'char' || ui.s === 'records')) placeBowler(m); void prefetchBowlers(i); }).catch(() => { if (want.id === id) s2err('이 캐릭터 모형을 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 다시 골라 주세요.'); }); }
-function toggle() { const i = ui.i, k = ui.sel.indexOf(i); if (k < 0) { if (ui.sel.length >= BAG_SLOTS) ui.sel.shift(); ui.sel.push(i); } }
+// UI.28: a full bag no longer swaps the oldest ball out on its own - the two slots just nudge, so
+// the player always chooses what leaves. Picking a ball already in the bag takes it back out.
+let bagNudge = false;
+function toggle() { const i = ui.i, k = ui.sel.indexOf(i); if (k >= 0) ui.sel.splice(k, 1); else if (ui.sel.length < BAG_SLOTS) ui.sel.push(i); else bagNudge = true; }
 function change(d) {
   const key = rows()[ui.i][1];
   saveSetup(key, key === 'lv' ? (game.lv + d + 3) % 3 : (game.N === 10 ? 0 : 1));
@@ -1041,17 +1051,31 @@ let loadAttempt = 0, lastOpponent = null, lastPatternKey = null;
 // Screen 18 (design.js#18): ~1.2s reveal, Space/click/뒤로 skip it, reduced motion shows the result
 // at once. Model loading itself is the existing matchBegin/boot overlay's job (never an empty lane),
 // not this screen's - by the time it resolves, pick[1] is already final for start()'s own loading.
+// UI.28: the faces run past, slow to a stop on the real opponent (drawOpponent already decided it
+// above - this is cosmetic only, never re-rolled), then the name appears. Space/Enter/a click jumps
+// straight to the landed, named result.
 function revealOpponent(player, opponent) {
   const st2 = getStage2(); $('stage2').style.display = 'block'; // renderOpponentDraw clears st2 itself
-  if (reduced) { renderOpponentDraw(st2, {player, opponent, back: () => {}}); return Promise.resolve(); }
+  if (reduced) { renderOpponentDraw(st2, {player, opponent}); return Promise.resolve(); }
   return new Promise(resolve => {
-    let done = false;
-    const finish = () => { if (done) return; done = true; clearTimeout(timer); removeEventListener('keydown', onKey); resolve(); };
+    let done = false, stepTimer = null, nameTimer = null;
+    const land = () => renderOpponentDraw(st2, {player, opponent});
+    const finish = () => { if (done) return; done = true; clearTimeout(stepTimer); clearTimeout(nameTimer); removeEventListener('keydown', onKey); land(); resolve(); };
     const onKey = e => { if (e.code === 'Space' || e.code === 'Enter' || e.code === 'NumpadEnter') { e.preventDefault(); finish(); } };
-    renderOpponentDraw(st2, {player, opponent, back: finish});
     st2.addEventListener('pointerdown', finish, {once: true});
     addEventListener('keydown', onKey);
-    const timer = setTimeout(finish, 1200);
+    const others = PEOPLE.map((_, i) => i).filter(i => i !== player);
+    const STEPS = 15, MIN_MS = 45, MAX_MS = 230;
+    let step = 0;
+    (function tick() {
+      const last = step === STEPS;
+      renderOpponentDraw(st2, {player, opponent: last ? opponent : others[Math.floor(Math.random() * others.length)], spinning: !last});
+      Sound.uiClick();
+      step++;
+      if (last) { nameTimer = setTimeout(finish, 450); return; }
+      const u = (step / STEPS) ** 2; // quadratic ease: ticks slow down toward the stop
+      stepTimer = setTimeout(tick, MIN_MS + (MAX_MS - MIN_MS) * u);
+    })();
   });
 }
 async function start() {
@@ -1092,7 +1116,9 @@ async function start() {
     loading?.matchDone();
     queueMicrotask(() => announcePattern(patternKey));
     if (game.kind === 'solo') setTimeout(() => {
-      if (st.mode !== 'aim' || PL[0]?.rolls.length) return;
+      // UI.28: the oil notice has no timer of its own now - don't silently replace it (fxShow()
+      // always clears patternNoticeOpen) with this unrelated hint if the player is still reading it.
+      if (st.mode !== 'aim' || PL[0]?.rolls.length || patternNoticeOpen) return;
       clearTimeout(say.t);
       const token = fxShow(renderPracticeBand);
       say.t = setTimeout(() => { if (token === fxToken) closeFx(); }, 3400);
@@ -1177,6 +1203,10 @@ function updateOnlineLayer() {
 }
 function setClock(clock) {
   onl.clock = clock && {...clock, deadline: performance.now() + clock.remainingMs};
+  // UI.28: the oil notice has no timer of its own online either - but once a turn's clock starts
+  // counting, it closes on its own so it never costs the local player time without them noticing,
+  // and never holds up the other side.
+  if (clock && patternNoticeOpen) skipPatternNotice?.();
   updateOnlineLayer();
 }
 function setWaiting(waiting) {
@@ -1403,7 +1433,9 @@ function stage(dt) {
 }
 // -- keyboard: reads key position (event.code), not the character, so it works regardless of 한/영 state
 addEventListener('keydown', e => {
-  if (patternNoticeOpen) { if (['Space', 'Escape'].includes(e.code) && !e.repeat) { e.preventDefault(); skipPatternNotice?.(); if (e.code === 'Escape') back(); } return; }
+  // UI.28: only the X button, Enter or Escape close this - Escape also opens pause; every other
+  // key (including Space) is swallowed here so nothing throws or aims behind it.
+  if (patternNoticeOpen) { if (['Enter', 'NumpadEnter', 'Escape'].includes(e.code) && !e.repeat) { e.preventDefault(); skipPatternNotice?.(); if (e.code === 'Escape') back(); } return; }
   if (scoreCutOpen) { if (!e.repeat) closeFx(); return; }
   if (keysOpen) { if (e.code === 'Escape' && !e.repeat) hideKeys(); return; }
   if (st.mode === 'menu' && ui.s === 'online') { if (e.code === 'Escape') back(); return; }
@@ -1426,7 +1458,8 @@ addEventListener('keydown', e => {
     let d = 0; if (s === 'char') d = {ArrowLeft: -1, ArrowRight: 1, ArrowUp: -5, ArrowDown: 5}[c] || 0; else if (s === 'title' || s === 'bag') d = {ArrowLeft: -1, ArrowRight: 1, ArrowUp: -1, ArrowDown: 1}[c] || 0;
     else d = {ArrowUp: -1, ArrowDown: 1}[c] || 0;
     if (s === 'setup' && (c === 'ArrowLeft' || c === 'ArrowRight') && ui.i < rows().length) { change(c === 'ArrowRight' ? 1 : -1); return; }
-    if (d) { ui.i = (ui.i + d + n) % n; click(); view(); }
+    if (d && s === 'bag') { ui.i = ballOrderStep(ui.i, d); click(); view(); }
+    else if (d) { ui.i = (ui.i + d + n) % n; click(); view(); }
     return;
   }
   if (c === 'Escape') { if (st.holding) cancelHold(); else back(); return; }
@@ -1532,7 +1565,7 @@ function initHandles() {
   };
   dot.onpointerdown = dragOf('dot'); ring.onpointerdown = dragOf('ring');
 }
-function hideHandles() { if (!handlesBuilt) return; const root = $('aimhandles'); root.style.opacity = 0; root.style.visibility = keysOpen || oilM.visible ? 'hidden' : ''; }
+function hideHandles() { if (!handlesBuilt) return; const root = $('aimhandles'); root.style.opacity = 0; root.style.visibility = keysOpen || oilM.visible || patternNoticeOpen ? 'hidden' : ''; }
 function drawHandles(p) {
   initHandles();
   const root = $('aimhandles'); root.style.opacity = 1; root.style.visibility = '';
@@ -1561,8 +1594,6 @@ function drawHandles(p) {
   const triPt = project(p.standX ?? h * (20 - a.board) * BOARD, .01, standZ); place(tri, triPt);
 }
 addEventListener('keyup', e => { if (e.code === st.held_) st.held_ = 0; if (e.code === 'Space') releaseHold(); if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') st.shiftHeld = false; if (e.code === 'Tab') { st.tabHeld = false; hideLaneState(); if (st.mode === 'clear') hud(); } });
-// UI.12 (screen 24): a click anywhere skips the oil notice, same as Space.
-addEventListener('pointerdown', () => { if (patternNoticeOpen) skipPatternNotice?.(); });
 addEventListener('blur', () => { st.held_ = 0; if (st.holding) cancelHold(); });
 // Safety net: any mouse-up that isn't on the throw button itself cancels a hold (releasing outside
 // the button must never throw - UI.md#match).

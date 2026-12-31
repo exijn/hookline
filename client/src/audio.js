@@ -55,7 +55,19 @@ export function effect(kind, volume = 1, pan = 0) {
   if (!unlocked || !effectsLevel || !files[kind]) return;
   void buffer(pick(files[kind])).then(b => playBuffer(b, volume, pan));
 }
-export function release() { pinCount = 0; effect('release', .55); duck(true); }
+// UI.28: this slide clip used to play all the way out at .55 - now barely audible and cut with a
+// quick fade instead of its own full (longer) length.
+export function release() {
+  pinCount = 0; duck(true);
+  if (!unlocked || !effectsLevel || !files.release) return;
+  void buffer(pick(files.release)).then(b => {
+    const h = playBuffer(b, .1, 0); if (!h) return;
+    const t = context.currentTime;
+    h.gain.gain.setValueAtTime(h.gain.gain.value, t);
+    h.gain.gain.linearRampToValueAtTime(0, t + .25);
+    try { h.source.stop(t + .25); } catch {}
+  });
+}
 export function hit(force, pan = 0, first = false, speed = 7) {
   if (!first && (performance.now() - lastPin < 55 || pinCount++ >= 12)) return;
   lastPin = performance.now();

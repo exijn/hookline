@@ -102,7 +102,8 @@ const bars = (stage, x, y, v, n = 9, w = 34) => {
 };
 const meter = score => Math.min(9, Math.max(1, Math.round(score * 9)));
 // The two-colour VS band (setup and opponent-draw screens): a == me, b == opponent or null for "?".
-function vs(stage, a, b) {
+// UI.28: hideName keeps the opponent's name off during the draw's spin, revealed once it lands.
+function vs(stage, a, b, hideName) {
   calm(stage, .35);
   const y = 150, h = 330;
   K.svg(stage, S(1440, h, `<path d="M-1440 0H767L688 ${h}H-1440Z" fill="#${RED}"/><path d="M767 0H2880V${h}H688Z" fill="#${BLU}"/>`), 0, y, '두 색');
@@ -111,7 +112,7 @@ function vs(stage, a, b) {
   K.svg(stage, S(120, h, `<path d="M99 0L20 ${h}" stroke="#${YEL}" stroke-width="6"/>`), 668, y, '가운데 선');
   K.t(stage, 'VS', 727, y + h / 2, 72, 3, YEL, 1);
   K.t(stage, PP[a][1], 72, y + h / 2, 48, 3, WH);
-  if (b != null) K.t(stage, PP[b][1], 1368, y + h / 2, 48, 3, WH, 2);
+  if (b != null && !hideName) K.t(stage, PP[b][1], 1368, y + h / 2, 48, 3, WH, 2);
 }
 // motion/index.html#pick: next-bowler nav - 46px slide + fade (180ms) on the name, 14px rise
 // (180ms) on the newly-current thumbnail; plain reduced-motion fallback via slideIn/riseIn below.
@@ -303,26 +304,82 @@ export function renderPlayer(stage, {current, select, back, advance}) {
   nextButton(stage, 1130, 700, 250, 72, '다음', advance, {id: 's2next'});
 }
 
-export function renderBag(stage, {current, chosen, valid, select, back, advance}) {
+// UI.28: three material groups shown like hero roles in a hero shooter (리액티브/우레탄/하드볼),
+// each a contiguous run so the row can carry a heading and a gap - BALLS' own index order never
+// changes (saves, tests and golden data all reference it), only this display order does.
+const materialOf = i => BALLS[i].hard ? '하드볼' : BALLS[i].g === '우레탄' ? '우레탄' : '리액티브';
+const gradeOf = i => materialOf(i) === '리액티브' ? BALLS[i].g.replace(' 퍼포먼스', '') : null;
+const GROUP_ORDER = ['리액티브', '우레탄', '하드볼'];
+export const BALL_ORDER = BALLS.map((_, i) => i).sort((a, b) => GROUP_ORDER.indexOf(materialOf(a)) - GROUP_ORDER.indexOf(materialOf(b)));
+export const ballOrderStep = (current, d) => { const pos = BALL_ORDER.indexOf(current); return BALL_ORDER[(pos + d + BALL_ORDER.length) % BALL_ORDER.length]; };
+// A quiet nudge toward the grade/material that suits each bowler's style (owner's own table) -
+// matched by grade for reactive balls, by material for urethane; no favourite among the hard balls.
+const BALL_FIT = {tom: '엔트리', otto: '엔트리', james: '미드', victor: '미드', emma: '어퍼 미드', chloe: '어퍼 미드', grace: '우레탄', tyler: '우레탄', max: '우레탄', ryan: '하이'};
+const fits = (bowlerId, i) => BALL_FIT[bowlerId] != null && (gradeOf(i) ?? materialOf(i)) === BALL_FIT[bowlerId];
+let measureCtx;
+function textWidth(text, size, weight) {
+  measureCtx ??= document.createElement('canvas').getContext('2d');
+  measureCtx.font = `${[500, 700, 900, 900][weight]} ${size}px "${weight === 3 ? 'Black Han Sans' : 'Gothic A1'}"`;
+  return measureCtx.measureText(text).width;
+}
+// Two fixed slots, nothing else on the right - a third ball used to show here because the old
+// code also drew the list's current ball in this same corner.
+function bagSlots(stage, chosen, x, y, size, gap) {
+  K.t(stage, '가방', x, y - 30, 17, 1, GR, 0, .8);
+  const slots = [];
+  for (let i = 0; i < 2; i++) {
+    const slotY = y + i * (size + gap), group = K.g(stage, `${i + 1}번 칸`, x, slotY, size, size);
+    if (chosen[i] != null) ball(group, chosen[i], 0, 0, size, 1);
+    else para(group, 0, 0, size, size, size * .18, DARK, 0, WH, 2, .32, '빈 자리');
+    slots.push(group);
+  }
+  return slots;
+}
+export function renderBag(stage, {current, chosen, valid, select, nudge, bowlerId, back, advance}) {
   const item = BALLS[current];
   shadeLeft(stage, 560, .72);
   shadeUp(stage, 600, .85, 0);
   top1(stage, back);
   K.t(stage, ballMaker[current], 74, 122, 28, 3, YEL);
   K.t(stage, item.n, 68, 212, 124, 3, WH);
+  const grade = gradeOf(current), matLine = materialOf(current) + (grade ? ' · ' + grade : '');
+  K.t(stage, matLine, 72, 264, 22, 1, GR, 0, .85);
+  if (fits(bowlerId, current)) {
+    const hx = 72 + textWidth(matLine, 22, 1) + 20;
+    rect(stage, hx, 256, 9, 9, YEL, 1, 4, '적합 점');
+    K.t(stage, '잘 맞는 공', hx + 20, 264, 16, 1, YEL, 0, .9);
+  }
   // QA fix 1: narrower boxes (28px, was 34) so the bar ends before the lane sign behind it, checked
   // at 1600x900/1440x731/1280x720 by projecting the sign's own left edge into screen pixels.
   [['미끄러짐', (item.muO - .02) / .032], ['휘는 힘', item.muD * item.lat / .31]].forEach(([label, ratio], i) => {
     K.t(stage, label, 72, 328 + i * 52, 20, 1, GR);
     bars(stage, 162, 322 + i * 52, meter(ratio), 9, 28);
   });
-  ball(stage, current, 1262, 150, 110, 1);
-  chosen.filter(i => i !== current).forEach((i, k) => ball(stage, i, 1278, 284 + k * 92, 78));
-  BALLS.forEach((entry, index) => {
-    const on = index === current, x = 70 + index * 102 + (index > current ? 34 : 0), s = on ? 116 : 78;
-    const tile = K.g(stage, entry.n, x, on ? 540 : 558, s, s);
+  K.t(stage, item.d, 72, 466, 17, 1, GR, 0, .72);
+  const slots = bagSlots(stage, chosen, 1262, 160, 110, 36);
+  if (nudge && motionOk) slots.forEach(el => {
+    el.animate([{transform: 'translateX(0)'}, {transform: 'translateX(-6px)'}, {transform: 'translateX(5px)'}, {transform: 'translateX(0)'}], {duration: 220, easing: 'ease-out'});
+  });
+  const currentPos = BALL_ORDER.indexOf(current);
+  // baseX tracks the row's own march (102px per tile, +36 once per group gap) - the +34 that makes
+  // room for the current tile's extra width is a one-time display offset, not folded back in, or it
+  // would compound at every later tile and push the last group off the 1440 edge.
+  let baseX = 70, prevGroup = null;
+  BALL_ORDER.forEach((index, pos) => {
+    const entry = BALLS[index], group = materialOf(index);
+    if (group !== prevGroup) {
+      if (prevGroup !== null) baseX += 36;
+      const count = BALL_ORDER.filter(i => materialOf(i) === group).length;
+      K.t(stage, `${group} (${count})`, baseX, 508, 16, 1, GR, 0, .75);
+      prevGroup = group;
+    }
+    const on = index === current, s = on ? 116 : 78;
+    const tx = baseX + (pos > currentPos ? 34 : 0);
+    const tile = K.g(stage, entry.n, tx, on ? 540 : 558, s, s);
     ball(tile, index, 0, 0, s, on);
+    if (fits(bowlerId, index)) rect(tile, s / 2 - 4, s + 6, 8, 8, YEL, 1, 4, '적합 점');
     action(tile, entry.n, () => select(index), {index, pressed: chosen.includes(index)});
+    baseX += 102;
   });
   nextButton(stage, 1150, 700, 230, 72, '다음', advance, {id: 's2next', disabled: !valid});
 }
@@ -347,8 +404,8 @@ export function renderSetup(stage, {kind, player, opponent, level, frames, busy,
 
 // UI.5 owns the draw. Pass its chosen opponent here to paint screen 18 - ~1.2s reveal, Space/click
 // skip it (wired by the caller); no back button here, matching the picture (clicking anywhere already skips).
-export function renderOpponentDraw(stage, {player, opponent}) {
+export function renderOpponentDraw(stage, {player, opponent, spinning}) {
   stage.replaceChildren();
-  vs(stage, player, opponent);
+  vs(stage, player, opponent, spinning);
   pstrip(stage, opponent, 590, 120, 1100, 150, .3);
 }

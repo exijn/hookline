@@ -169,12 +169,16 @@ export function renderKeyList(stage, {close, online}) {
 }
 
 // -- 25: lane state (design2.js#25) - the player's own real oil grid, no line, spot or advice.
-export function renderLaneState(stage, {oilUrl, left = false}) {
+// UI.28: the three dry/oiled/wet explanation rows (arrows and coloured squares) are gone - only the
+// coloured lane itself remains - and today's pattern name sits under the title instead, so the plate
+// narrows to just the lane graphic's own width.
+export function renderLaneState(stage, {oilUrl, patternLabel}) {
   cover(stage, .45);
-  const g = K.g(stage, '레인 상태', 500, 74, 440, 610);
-  cut(g, 0, 0, 440, 610, NV, .97, 30);
+  const g = K.g(stage, '레인 상태', 500, 74, 262, 610);
+  cut(g, 0, 0, 262, 610, NV, .97, 30);
   K.svg(g, S(230, 58, `<path d="M0 0H230L200 58H0Z" fill="#${RED}"/>`), 0, 0, '제목 띠');
   K.t(g, '레인 상태', 26, 30, 26, 3, WH);
+  if (patternLabel) K.t(g, patternLabel, 26, 76, fitLabelSize(patternLabel, 220, 22, 9), 1, GR, 0, .85);
   const lane = K.g(g, '레인 그림', 36, 96, 190, 470);
   K.svg(lane, S(190, 470, `<path d="M0 0H14V470H0ZM176 0H190V470H176Z" fill="#05081f"/>`), 0, 0, '테두리');
   const img = document.createElement('img');
@@ -183,25 +187,31 @@ export function renderLaneState(stage, {oilUrl, left = false}) {
   img.src = oilUrl;
   lane.appendChild(img);
   K.svg(lane, S(162, 470, `<g fill="#ffffff">${[[81, 60], [68, 44], [94, 44], [55, 28], [81, 28], [107, 28], [42, 12], [68, 12], [94, 12], [120, 12]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="6" stroke="#${NV}" stroke-width="1.5"/>`).join('')}</g><g fill="#${NV}"><path d="M81 330L87 350H75ZM60 344L66 364H54ZM102 344L108 364H96ZM39 358L45 378H33ZM123 358L129 378H117Z"/></g>`), 14, 0, '핀과 발자국');
-  // Top to bottom like the lane itself; the arrow shows what the ball does there (mirrored for a left-hander).
-  [['ff7a2f', '마른 바닥', '크게 휨', 118, 'M35 38C36 24 28 15 13 14M21 6L12 14L20 23'],
-    ['ffd23f', '기름 적음', '조금 휨', 262, 'M27 38C28 28 26 20 20 13M18 23L19 12L29 15'],
-    ['2fbf5b', '기름 많음', '곧게 미끄러짐', 420, 'M24 38V12M16 20L24 11L32 20']].forEach(([c, a, b, y, d]) => {
-    K.svg(g, S(48, 48, `<rect width="48" height="48" rx="8" fill="#${c}"/><path d="${d}"${left ? ' transform="matrix(-1 0 0 1 48 0)"' : ''} stroke="#${NV}" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>`), 252, y, '색');
-    K.t(g, a, 314, y + 14, 21, 3, WH);
-    K.t(g, b, 314, y + 38, 14, 1, GR);
-  });
 }
 
 // -- 24: oil notice (design2.js#24) - the drawn pattern's real name and length class, shown once at
 // match start; "the numbers are samples" (UI.md#more-screens) so the oil graphic is the player's
 // own actual fresh grid (same renderer as screen 25), never an invented picture.
-export function renderOilNotice(stage, {label, lengthClass, oilUrl}) {
+let measureCtx;
+function fitLabelSize(text, maxWidth, maxSize = 48, minSize = 16) {
+  measureCtx ??= document.createElement('canvas').getContext('2d');
+  let size = maxSize;
+  for (; size > minSize; size--) {
+    measureCtx.font = `900 ${size}px "Black Han Sans"`;
+    if (measureCtx.measureText(text).width <= maxWidth) break;
+  }
+  return size;
+}
+export function renderOilNotice(stage, {label, lengthClass, oilUrl, close}) {
   cover(stage, .35);
   const g = K.g(stage, '레인 안내', 330, 236, 780, 250);
   para(g, 10, 12, 780, 250, 60, '050a26', .7);
   para(g, 0, 0, 780, 250, 60, NV, .97, YEL, 5);
   para(g, 0, 0, 250, 250, 60, BLU);
+  // UI.28: no timer - the player closes this himself (X or Enter); Esc still opens pause instead.
+  const x = K.g(g, '닫기', 726, 14, 40, 40);
+  ic(x, 'x', 9, 9, 22, WH, 2.6);
+  action(x, '닫기', close, {id: 'oilNoticeClose'});
   const img = document.createElement('img');
   img.setAttribute('aria-hidden', 'true');
   Object.assign(img.style, {position: 'absolute', left: '83px', top: '31px', width: '90px', height: '188px', pointerEvents: 'none'});
@@ -210,8 +220,9 @@ export function renderOilNotice(stage, {label, lengthClass, oilUrl}) {
   K.svg(g, S(92, 190, '<rect x="1" y="1" width="90" height="188" fill="none" stroke="#ffffff" stroke-width="3"/>'), 82, 30, '테두리');
   K.t(g, '오늘의 레인', 290, 52, 18, 3, YEL);
   // Real pattern names vary a lot in length ("Kegel Route 66" to "USBC Women's Open Championships
-  // 2026") - shrink to fit the card instead of running off its edge.
-  K.t(g, label, 286, 102, Math.max(22, Math.min(48, Math.floor(900 / label.length))), 3, WH);
+  // 2026") - measured against the real font (not a char-count guess) so even the longest name
+  // never runs past the plate; all ten checked at 1280x720/1440x731/1600x900/1920x1080.
+  K.t(g, label, 286, 102, fitLabelSize(label, 450), 3, WH);
   K.t(g, '기름 길이', 280, 162, 16, 1, GR);
   ['짧게', '보통', '길게'].forEach((s, i) => {
     para(g, 366 + i * 106, 142, 112, 40, 11, i === lengthClass ? YEL : WH, i === lengthClass ? 1 : .13);

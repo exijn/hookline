@@ -29,18 +29,27 @@ try {
   await b.waitForFunction(() => __g.ui.s === 'char');
   for (const [p, char] of [[a, 1], [b, 6]]) {
     await p.evaluate(c => { __g.ui.i = c; __g.enter(); }, char);
-    await p.evaluate(() => __g.enter());
+    // UI.28: the bag starts empty - pick two balls before the second enter() can leave it.
+    await p.evaluate(() => { __g.ui.sel = [0, 1]; __g.enter(); });
   }
   await a.waitForFunction(() => __g.st.mode === 'aim');
   await b.waitForFunction(() => __g.st.mode === 'aim');
   const chosen = await a.evaluate(() => __g.game.patternKey);
   const pattern = PATTERNS.find(p => p.key === chosen);
   if (!pattern) throw new Error('match has no published pattern');
+  // UI.28: the oil notice can now also auto-close the instant the turn clock starts counting, so
+  // it may already be gone by the time we get here - only check its content while it's still up.
   for (const p of [a, b]) {
+    const visible = await p.evaluate(() => document.getElementById('fxstage').style.display === 'block');
+    if (!visible) continue;
     const notice = await p.locator('#fxstage').textContent();
     if (!notice?.includes(pattern.label) || !notice.includes(`${pattern.lengthFt}피트`))
       throw new Error('pattern name and length are missing before the first throw');
   }
+  // UI.28: the oil notice has no timer online either (the server's turn clock closes it on its
+  // own once it starts counting) - close it here by hand (Enter) so the throw loop below isn't
+  // racing that network event.
+  for (const p of [a, b]) await p.keyboard.press('Enter');
   const state = p => p.evaluate(() => ({pattern: __g.game.patternKey,
     rolls: __g.PL.map(q => q.rolls), oil: __g.PL.map(q => __g.hashOilOf(q))}));
   const tick = (p, n) => p.evaluate(n => { for (let i = 0; i < n; i++) __g.tick(1 / 60); }, n);

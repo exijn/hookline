@@ -114,7 +114,8 @@ export async function openAccountMatch(browser, base) {
   for (const [p, char] of [[pA, 1], [pB, 6]]) {
     await p.waitForFunction(() => window.__g?.ui.s === 'char');
     await p.evaluate(c => { __g.ui.i = c; __g.enter(); }, char);
-    await p.evaluate(() => __g.enter());
+    // UI.28: the bag starts empty - pick two balls before the second enter() can leave it.
+    await p.evaluate(() => { __g.ui.sel = [0, 1]; __g.enter(); });
     if (p === pA) {
       await p.getByText(a.id, {exact: true}).waitFor();
       await p.getByText(b.id, {exact: true}).waitFor();

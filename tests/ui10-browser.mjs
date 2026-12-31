@@ -63,12 +63,15 @@ try {
   const b = await open('/r/' + code);
   for (const [page, index] of [[a, 1], [b, 8]]) {
     await page.waitForFunction(() => __g.ui.s === 'char');
-    await page.evaluate(index => { __g.ui.i = index; __g.enter(); __g.enter(); }, index);
+    // UI.28: the bag starts empty - pick two balls before the second enter() can leave it.
+    await page.evaluate(index => { __g.ui.i = index; __g.enter(); __g.ui.sel = [0, 1]; __g.enter(); }, index);
   }
   await a.waitForFunction(() => __g.st.mode === 'aim' && __g.onl.clock);
   await b.waitForFunction(() => __g.st.mode === 'aim' && __g.onl.clock);
+  // UI.28: the oil notice closes on its own once the turn clock starts counting (already awaited
+  // above), but close it by hand too in case it hasn't yet - only its X button or Enter do that now.
   for (const page of [a, b]) {
-    if (await page.locator('#fxstage').evaluate(el => el.style.display === 'block')) await page.keyboard.press('Space');
+    if (await page.locator('#fxstage').evaluate(el => el.style.display === 'block')) await page.keyboard.press('Enter');
   }
   await a.keyboard.press('ArrowRight');
   if (shotDir) {

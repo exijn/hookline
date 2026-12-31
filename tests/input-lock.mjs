@@ -12,7 +12,11 @@ const rest = () => page.waitForTimeout(700);
 await page.goto((process.env.URL || 'http://127.0.0.1:5173') + '/#test');
 await page.waitForFunction(() => window.__g?.ui.s === 'title', null, {timeout: 60000});
 await page.evaluate(() => { __g.game.N = 5; });
-for (const s of ['char', 'bag', 'setup']) { await page.keyboard.press('Enter'); await page.waitForFunction(s => __g.ui.s === s, s); }
+await page.keyboard.press('Enter'); await page.waitForFunction(() => __g.ui.s === 'char');
+await page.keyboard.press('Enter'); await page.waitForFunction(() => __g.ui.s === 'bag');
+// UI.28: the bag starts empty - pick two balls before Enter can reach setup.
+await page.keyboard.press('Space'); await page.keyboard.press('ArrowRight'); await page.keyboard.press('Space');
+await page.keyboard.press('Enter'); await page.waitForFunction(() => __g.ui.s === 'setup');
 await page.evaluate(() => { __g.game.kind = 'solo'; });
 await page.locator('#s2start').click(); await page.waitForFunction(() => __g.st.mode === 'aim', null, {timeout: 60000}); await T(240);
 const poke = async () => { for (const k of ['ArrowLeft', 'ArrowRight', 'ArrowRight', 'KeyQ', 'Space']) { await page.keyboard.press(k); await T(3); } };

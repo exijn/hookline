@@ -23,6 +23,9 @@ const T = n => p.evaluate(n => { for (let i = 0; i < n; i++) __g.tick(1 / 60); }
 
 await p.evaluate(() => { Object.assign(__g.game, {kind: 'two', N: 10, lv: 1}); __g.pick[0] = 1; __g.pick[1] = 6; __g.start(); });
 await p.waitForFunction(() => __g.st.mode === 'aim', null, {timeout: 30000});
+// UI.28: the oil notice (no timer now) hides the aim line, on-lane handles and first-move hint
+// while it's open - close it (Enter) before checking any of those.
+if (await p.evaluate(() => document.getElementById('fxstage').style.display === 'block')) await p.keyboard.press('Enter');
 await T(3);
 
 // UI.18, then clear-14: the turn banner (and its red wash) is gone entirely - the bowler's name as

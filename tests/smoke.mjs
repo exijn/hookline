@@ -25,14 +25,21 @@ try {
     await page.goto(`http://127.0.0.1:${files.address().port}/#test`);
     await page.waitForFunction(() => window.__g);
     await page.locator(`#stage2 [data-i="${index}"]`).first().click();
-    for (let i = 0; i < 6 && !(await page.locator('#s2start').count()); i++) await page.locator('#s2next').click();
+    for (let i = 0; i < 8 && !(await page.locator('#s2start').count()); i++) {
+      // UI.28: the bag starts empty - pick two distinct balls before 다음 can leave this screen.
+      if (await page.evaluate(() => window.__g.ui.s === 'bag')) {
+        await page.locator('#stage2 [data-i]').nth(0).click();
+        await page.locator('#stage2 [data-i]').nth(1).click();
+      }
+      await page.locator('#s2next').click();
+    }
     await page.locator('#s2start').click();
     await page.waitForFunction(() => window.__g.st.mode === 'aim');
     await page.waitForTimeout(300);
-    // UI.12: the oil notice at match start blocks aim/throw input until Space, a click, or its own
-    // ~2s timer dismisses it.
+    // UI.28: the oil notice at match start blocks aim/throw input until its X button or Enter
+    // closes it - no timer.
     if (await page.evaluate(() => document.querySelector('#fxstage').style.display === 'block')) {
-      await page.keyboard.press('Space');
+      await page.keyboard.press('Enter');
       await page.waitForFunction(() => document.querySelector('#fxstage').style.display === 'none');
     }
     // No menu may cover the match: what the player clicks at the throw button must be the throw button.
