@@ -312,6 +312,13 @@ function toggleLaneState() { if (oilM.visible) hideLaneState(); else showLaneSta
 // -- players
 const model = {};
 async function getModel(c, alt) { const k = c + (alt ? 'b' : ''); return model[k] ??= person(PEOPLE[c].id, alt).then(P => { const G = new T.Group(); G.add(P.root); G.visible = false; A.S.add(G); return {G, P, R: rig(P, PEOPLE[c])}; }).catch(e => { delete model[k]; throw e; }); }
+const modelWarm = new WeakMap();
+function warmModel(m) {
+  if (!modelWarm.has(m)) modelWarm.set(m, R.compileAsync(m.G, cam, A.S).then(() => {
+    for (const q of m.P.mesh.material) for (const k of ['map', 'bumpMap']) if (q[k]) R.initTexture(q[k]);
+  }).catch(e => { modelWarm.delete(m); throw e; }));
+  return modelWarm.get(m);
+}
 const hideAll = () => Object.values(model).forEach(p => p.then(m => m.G.visible = false, () => {}));
 // Humans (local or online) always start a ball at a neutral aim (board 20, aim spot board 20 = ang 0)
 // and never see LINES or a solver result - the aim has to be their own work. CPU keeps using the
@@ -913,8 +920,8 @@ async function warmBowlers(first = 0) {
   if (warmed) return; warmed = true;
   const order = [...Array(PEOPLE.length).keys()].sort((a, b) => ring(a, first) - ring(b, first));
   for (const i of order) {
-    try { const m = await getModel(i, false); await R.compileAsync(m.G, cam, A.S); for (const q of m.P.mesh.material) for (const k of ['map', 'bumpMap']) if (q[k]) R.initTexture(q[k]); } catch { warmed = false; }
-    await new Promise(r => setTimeout(r, 30));
+    await new Promise(r => (window.requestIdleCallback || (cb => setTimeout(cb, 30)))(r));
+    try { await warmModel(await getModel(i, false)); } catch { warmed = false; }
   }
 }
 const ring = (a, b) => Math.min(Math.abs(a - b), PEOPLE.length - Math.abs(a - b));
@@ -1030,12 +1037,10 @@ async function start() {
     role: (game.kind === 'cpu' || game.kind === 'challenge') ? 'CPU' : '상대'}));
   loading?.matchBegin(players, () => { if (attempt === loadAttempt) { loadAttempt++; busy = 0; show('setup'); } }, () => start());
   try {
-    const ms = [];
-    for (let k = 0; k < n; k++) {
-      ms.push(await getModel(pick[k], k === 1 && pick[0] === pick[1]));
-      if (attempt !== loadAttempt) return;
-      loading?.matchStep(ms.length, n);
-    }
+    let ready = 0;
+    const ms = await Promise.all(Array.from({length: n}, (_, k) => getModel(pick[k], k === 1 && pick[0] === pick[1])
+      .then(async m => { await warmModel(m); if (attempt === loadAttempt) loading?.matchStep(++ready, n); return m; })));
+    if (attempt !== loadAttempt) return;
     hideAll(); await Promise.resolve();
     if (attempt !== loadAttempt) return;
     game.seed = (Date.now() ^ (Math.random() * 0xffffffff)) >>> 0; game.rng = makeRng(game.seed);
@@ -1253,12 +1258,13 @@ async function onNetStart(m) {
   onl.submitting = false; onl.rematchOpen = false; onl.rematchRefused = false; onl.rematchWanted = [false, false];
   updateOnlineLayer();
   const ms = await Promise.all(m.players.map((pl, i) => getModel(pl.charIdx, m.players[0].charIdx === m.players[1].charIdx && i === 1)));
+  await Promise.all(ms.map(warmModel));
   if (onl !== session) return;
   hideAll(); await Promise.resolve();
   const patternKey = m.pattern; game.patternKey = patternKey; game.seed = m.seed;
   PL = m.players.map((pl, i) => ({
     c: pl.charIdx, m: ms[i], bag: pl.bag, b: 0, human: i === onl.you, net: i !== onl.you, name: pl.name,
-    rolls: [], fresh: true, oil: newOil(patternKey), aim: {board: 20, ang: 0}, u: 0, extra: null, throws: 0
+    rolls: [], fresh: true, oil: newOil(patternKey), aim: {board: 20, ang: 0}, u: 0, extra: null, throws: 0, ballLog: [], shotLog: []
   }));
   PL.forEach(p => p.bag.forEach(mat));
   game.N = m.N; st.off2 = false; st.win = 0; st.cutw = 0; st.after = null; st.deck?.free(); st.deck = null; st.rep = 0; pendingThrows = [];
@@ -1310,11 +1316,12 @@ async function onNetResync(m) {
     return;
   }
   const ms = await Promise.all(m.players.map((pl, i) => getModel(pl.charIdx, m.players[0].charIdx === m.players[1].charIdx && i === 1)));
+  await Promise.all(ms.map(warmModel));
   if (onl !== session) return;
   hideAll(); await Promise.resolve();
   PL = m.players.map((pl, i) => ({
     c: pl.charIdx, m: ms[i], bag: pl.bag, b: pl.fresh ? 0 : 1, human: i === onl.you, net: i !== onl.you, name: pl.name,
-    rolls: pl.rolls, fresh: pl.fresh, oil: new Float32Array(pl.oil), aim: {board: 20, ang: 0}, u: 0, extra: null, throws: pl.rolls.length
+    rolls: pl.rolls, fresh: pl.fresh, oil: new Float32Array(pl.oil), aim: {board: 20, ang: 0}, u: 0, extra: null, throws: pl.rolls.length, ballLog: [], shotLog: []
   }));
   PL.forEach(p => p.bag.forEach(mat));
   st.off2 = m.phase === 'off2'; st.win = 0; st.cutw = 0; st.after = null; st.deck?.free(); st.deck = null; st.rep = 0; pendingThrows = [];

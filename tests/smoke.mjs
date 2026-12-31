@@ -62,6 +62,19 @@ try {
       assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('#stage2')).display), 'none', `${name}: pause stays open after ${back}`);
     }
     assert.deepEqual(errors, [], name);
+    if (name === 'two') {
+      const timing = await page.evaluate(() => {
+        __g.draw(); // The test disables animation frames; prime the lane before measuring the bowler.
+        const samples = [], programs = __g.R.info.programs.length;
+        for (const seat of [1, 0, 1, 0, 1]) {
+          __g.st.cur = seat;
+          const start = performance.now(); __g.tick(1 / 60); __g.draw();
+          samples.push(Math.round(performance.now() - start));
+        }
+        return {samples, newPrograms: __g.R.info.programs.length - programs};
+      });
+      console.log(`Two-player bowler switches: ${timing.samples.join(',')} ms; new GPU programs ${timing.newPrograms}`);
+    }
     console.log(`PASS ${name}: menu, start, one throw scored, pause and resume`);
     await page.close();
   }
