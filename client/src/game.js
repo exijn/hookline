@@ -4,6 +4,8 @@ import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
+import {FXAAShader} from 'three/addons/shaders/FXAAShader.js';
 import {ready, LaneBall, Deck, score, HZ, LANE, BOARD, RB, CG, END, SPOTS, HALF, FT} from '../../shared/physics.js';
 import {newOil, wear, drawPattern, practicePattern, PATTERNS} from '../../shared/oil.js';
 import {build, PITCH, MIRROR_LAYER} from './scene.js';
@@ -34,7 +36,7 @@ loading?.progress(45); void Sound.autoplay();
 const R = new T.WebGLRenderer({canvas: $('c'), antialias: false, powerPreference: 'high-performance'});
 R.shadowMap.enabled = true; R.shadowMap.type = T.PCFShadowMap; R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.02;
 const cam = new T.PerspectiveCamera(34, 1, .05, 60); cam.layers.enable(1);
-let A, comp, bloom, Q = 1;
+let A, comp, bloom, fxaa, Q = 1;
 const mats = [], mat = i => mats[i] ??= A.ballMat(BALLS[i].c, BALLS[i].p, i);
 const RACK = freshRack;
 const st = {mode: 'load', pins: RACK(), slow: 1, shake: 0, acc: 0, stop: 0, t: 0, cur: 0, clock: 0, power: CPU_POWER, holding: false, holdT: 0};
@@ -1623,9 +1625,11 @@ addEventListener('pointerup', e => { if (st.holding && e.target.id !== 'throwBtn
 // -- quality
 let fr = [], lastT = 0;
 const visible3D = () => st.mode !== 'menu' || !['title', 'setup', 'settings'].includes(ui.s);
-function size() { const w = innerWidth, h = innerHeight, p = Math.min(devicePixelRatio || 1, [.85, 1.25, 2][Q], Math.sqrt([.8e6, 1.4e6, 2.2e6][Q] / (w * h))); R.setPixelRatio(p); R.setSize(w, h, false); comp.setPixelRatio(p); comp.setSize(w, h); cam.aspect = w / h; A.setQuality(Q, w * p, h * p); }
+function size() { const w = innerWidth, h = innerHeight, p = Math.min(devicePixelRatio || 1, [.85, 1.25, 2][Q], Math.sqrt([.8e6, 1.4e6, 2.2e6][Q] / (w * h))); R.setPixelRatio(p); R.setSize(w, h, false); comp.setPixelRatio(p); comp.setSize(w, h); cam.aspect = w / h; A.setQuality(Q, w * p, h * p); fxaa.material.uniforms.resolution.value.set(1 / (w * p), 1 / (h * p)); }
 const nextQ = () => setQ((Q + 1) % 3);
-function setQ(q) { Q = q; bloom.enabled = q > 0; comp.renderTarget1.samples = comp.renderTarget2.samples = q > 0 ? 4 : 2; comp.renderTarget1.dispose(); comp.renderTarget2.dispose(); size(); hud(); }
+// Prompt 8 item 4 (hookline-design-qa/FIX-PROMPTS.md): the neon strips' stair-step edges, under
+// 0.5ms on the owner's laptop size - only at 보통/높음, same as the bloom pass they come from.
+function setQ(q) { Q = q; bloom.enabled = fxaa.enabled = q > 0; comp.renderTarget1.samples = comp.renderTarget2.samples = q > 0 ? 4 : 2; comp.renderTarget1.dispose(); comp.renderTarget2.dispose(); size(); hud(); }
 // QA fix 5: scene.js's reflect() hides the ball shadow for its own mirror-camera pass but always
 // turns it back on afterward (it restores aim.visible to what it actually was, but hardcodes blob
 // back to true) - so any screen that just told A.blob.visible = false (pause, title, bag, ...) had
@@ -1636,10 +1640,10 @@ function draw() { if (!visible3D() || document.hidden) return; const wantBlob = 
 function sampleFrame(ms) { if (ms >= 500 || document.hidden || !visible3D()) { fr = []; return; } fr.push(ms); if (fr.length > 90) { fr.sort((a, b) => a - b); if (fr[45] > 24 && Q > 0) setQ(Q - 1); fr = []; } }
 function loop(t) { requestAnimationFrame(loop); const dt = Math.min(.05, (t - lastT) / 1000 || .016); if (lastT) sampleFrame(t - lastT); lastT = t; tick(dt); draw(); }
 await ready; loading?.progress(70); A = build(R); performance.mark('game-scene-built'); loading?.progress(95); guideInit(); ownLaneInit(); resetPins();
-{ const rt = new T.WebGLRenderTarget(8, 8, {type: T.HalfFloatType, samples: 4}); comp = new EffectComposer(R, rt); comp.addPass(new RenderPass(A.S, cam)); bloom = new UnrealBloomPass(new T.Vector2(512, 256), .26, .5, 1.15); comp.addPass(bloom); comp.addPass(new OutputPass()); }
+{ const rt = new T.WebGLRenderTarget(8, 8, {type: T.HalfFloatType, samples: 4}); comp = new EffectComposer(R, rt); comp.addPass(new RenderPass(A.S, cam)); bloom = new UnrealBloomPass(new T.Vector2(512, 256), .26, .5, 1.15); comp.addPass(bloom); comp.addPass(new OutputPass()); fxaa = new ShaderPass(FXAAShader); comp.addPass(fxaa); }
 // Apply a saved quality before allocating the first full-size render targets.
 try { const saved = localStorage.getItem('hookline-quality'), savedQ = Number(saved); if (saved !== null && Number.isInteger(savedQ) && savedQ >= 0 && savedQ <= 2) {
-  Q = savedQ; bloom.enabled = Q > 0;
+  Q = savedQ; bloom.enabled = fxaa.enabled = Q > 0;
   if (Q === 0) { comp.renderTarget1.samples = comp.renderTarget2.samples = 2; comp.renderTarget1.dispose(); comp.renderTarget2.dispose(); }
 } } catch {}
 size(); addEventListener('resize', size);
@@ -1664,6 +1668,6 @@ if (test) window.__g = {
   total: totalOf, model, Net, Sound, get onl() { return onl; }, enterOnline, hashOilOf: p => hashOil(p.oil), T,
   say, sayCelebrate, showKeys, hideKeys, turnBanner,
   project, hand: p => C(p).hand, // UI.14: lets tests find the on-screen handle position for a board
-  floorText, hideFloorText
+  floorText, hideFloorText, get fxaa() { return fxaa; }
 };
 else requestAnimationFrame(loop);

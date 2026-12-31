@@ -3281,6 +3281,28 @@
     "at": "2026-12-31T21:00:38.321Z",
     "code": "0799db6b6beb34d0"
    }
+  },
+  {
+   "id": "UI.35",
+   "stage": "UI",
+   "title": "Smooth neon edges",
+   "deps": [],
+   "doc": "docs/plan/UI.md",
+   "accept": [
+    "FXAA pass added after the output pass, enabled only at 보통/높음 (same gate as bloom)",
+    "Measured cost on this machine: under 0.5ms (two runs, -0.06 to -0.11ms delta - within measurement noise, not a real cost)",
+    "Text in the 3D scene (lane sign digits) stays sharp - screenshots docs/shots/UI.35/fxaa-on.png vs fxaa-off.png show no visible difference in legibility",
+    "Kept (not undone) since both conditions are met"
+   ],
+   "unlock": [],
+   "waitsForOwner": null,
+   "status": "doing",
+   "notes": [
+    {
+     "at": "2026-12-31 21:42Z",
+     "text": "started at aeda884"
+    }
+   ]
   }
  ]
 }
