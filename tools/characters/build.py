@@ -27,8 +27,6 @@ FG=['thumb','thumb2','thumb3','i1','i2','i3','f1','f2','f3','r1','r2','r3','p1',
 BN=['hips','spine','chest','neck','head']+[b+s for s in 'LR' for b in ['clav','uarm','farm','hand']+FG+['thigh','shin','foot','toe']]
 PAR={'hips':None,'spine':'hips','chest':'spine','neck':'chest','head':'neck'}
 for s in 'LR':PAR.update({'clav'+s:'chest','uarm'+s:'clav'+s,'farm'+s:'uarm'+s,'hand'+s:'farm'+s,'thumb'+s:'hand'+s,'thumb2'+s:'thumb'+s,'thumb3'+s:'thumb2'+s,**{q+'1'+s:'hand'+s for q in 'ifrp'},**{q+str(k)+s:q+str(k-1)+s for q in 'ifrp' for k in(2,3)},'thigh'+s:'hips','shin'+s:'thigh'+s,'foot'+s:'shin'+s,'toe'+s:'foot'+s})
-# upper half of the upper arm: turns with the arm but does not twist, so sleeves and shoulders keep their shape
-BN+=['uarm0L','uarm0R'];PAR.update({'uarm0L':'clavL','uarm0R':'clavR'})
 def bmap(n):
     s=n[-1] if n[-2:] in('.L','.R') else '';b=n[:-2] if s else n
     if b in('root','pelvis'):return 'hips'
@@ -52,7 +50,7 @@ for n,l in wt.items():
     for i,w in l:W[i,j]+=w
 W/=np.maximum(W.sum(1,keepdims=True),1e-9)
 JH={'hips':'root','spine':'spine05','chest':'spine02','neck':'neck01','head':'head'}
-for s in 'LR':JH.update({'clav'+s:'clavicle.'+s,'uarm'+s:'upperarm01.'+s,'uarm0'+s:'upperarm01.'+s,'farm'+s:'lowerarm01.'+s,'hand'+s:'wrist.'+s,**{'thumb'+('' if k==1 else str(k))+s:f'finger1-{k}.{s}' for k in(1,2,3)},**{q+str(k)+s:f'finger{n}-{k}.{s}' for n,q in zip((2,3,4,5),'ifrp') for k in(1,2,3)},'thigh'+s:'upperleg01.'+s,'shin'+s:'lowerleg01.'+s,'foot'+s:'foot.'+s,'toe'+s:'toe2-1.'+s})
+for s in 'LR':JH.update({'clav'+s:'clavicle.'+s,'uarm'+s:'upperarm01.'+s,'farm'+s:'lowerarm01.'+s,'hand'+s:'wrist.'+s,**{'thumb'+('' if k==1 else str(k))+s:f'finger1-{k}.{s}' for k in(1,2,3)},**{q+str(k)+s:f'finger{n}-{k}.{s}' for n,q in zip((2,3,4,5),'ifrp') for k in(1,2,3)},'thigh'+s:'upperleg01.'+s,'shin'+s:'lowerleg01.'+s,'foot'+s:'foot.'+s,'toe'+s:'toe2-1.'+s})
 def joint(v,b,e='head'):return v[sk['joints'][sk['bones'][b][e]]].mean(0)
 def morph(c):
     G=c['g'];age=c.get('age',0);mus=c.get('mus',.5);wei=c.get('wei',.5);hei=c.get('hei',.5);v=V.copy()

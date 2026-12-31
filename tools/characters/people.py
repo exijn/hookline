@@ -1,5 +1,4 @@
 from gen import *
-import gen
 from wear import wear,face,shoes,fringe,ring,braid
 pi=np.pi
 def E(front,side,back):return lambda a:np.interp(abs(a),[0,.55,.95,1.25,1.45,1.85,2.1,pi],[front,front+.03,front+.2,side,1.86,1.84,back+.05,back])
@@ -10,46 +9,14 @@ def ears(s,r=.017):
     for g in(1,-1):
         t=trimesh.creation.torus(r,.0022,major_sections=28,minor_sections=8);t.apply_transform(trimesh.transformations.rotation_matrix(pi/2,[0,1,0]));t.apply_translation([g*.079,s.eye[1]-.058-r*.4,s.eye[2]-.095]);s.mesh('귀걸이','gold',t)
 def collar(s,mat,h=.03,off=.012,open_=.35):
-    # A shirt collar that stands along the neck, folds and lies down on the cloth: every point is measured on the body and on the jersey.
-    b=s.v[:NB];J=s.J['neck'];cut=lambda z:J[1]+.004-.028*np.clip((z-J[2])/.06,-1.2,1.6);ring=b[(np.abs(b[:,1]-J[1]-.01)<.02)&(s.arm<.1)&(s.hd>.3)];cz=(ring[:,2].max()+ring[:,2].min())/2
-    cloth=trimesh.Trimesh(s.last,tris,process=False);body=trimesh.Trimesh(b,tris,process=False);n=61;A=np.linspace(open_,2*pi-open_,n);D=np.stack([np.sin(A),0*A,np.cos(A)],1);z=np.full(n,cz)+D[:,2]*.07
-    def cast(m,o,d,far=False):
-        L,ir,_=m.ray.intersects_location(o,d,multiple_hits=True);t=np.full(len(o),np.nan);q=np.einsum('ij,ij->i',L-o[ir],d[ir])
-        for i in range(len(o)):
-            k=q[(ir==i)&(q>.02)]
-            if len(k):t[i]=k.max() if far else k.min()
-        bad=np.isnan(t);t[bad]=np.interp(np.where(bad)[0],np.where(~bad)[0],t[~bad]);return t
-    ctr=lambda y:np.stack([0*A,y,np.full(n,cz)],1)
-    sg=lambda x:np.convolve(np.pad(x,3,'edge'),np.ones(7)/7,'valid')
-    for _ in range(5):y=cut(z);r=cast(cloth,ctr(y),D);z=cz+D[:,2]*r
-    y=sg(cut(z));r=sg(r);skin=sg(cast(body,ctr(y+.012),D));f=np.clip(D[:,2],0,1)
-    stand=h*(1-.35*f);rs=np.maximum(skin+.007,r*.0)+.0
-    # the fall: walk over the cloth from the neckline outwards and down
-    E_=np.linspace(-.35,1.35,60);sec=[]
-    o=ctr(y+.02)
-    for e in E_:d=np.stack([D[:,0]*np.cos(e),np.full(n,-np.sin(e)),D[:,2]*np.cos(e)],1);t=cast(cloth,o,d);sec.append(o+d*t[:,None])
-    sec=np.array(sec);want=(.021+.017*np.exp(-((np.minimum(A,2*pi-A)-open_)/.42)**2));W5=[0,.25,.5,.75,1];lay=[np.zeros((n,3)) for _ in W5]
-    for i in range(n):
-        q=sec[:,i];q=q[q[:,1]<=y[i]+.001];q=q if len(q)>2 else sec[-3:,i];l=np.r_[0,np.cumsum(np.linalg.norm(np.diff(q,axis=0),axis=1))]
-        for t,w in[(a_,want[i]*k_) for a_,k_ in zip(lay,W5)]:t[i]=[np.interp(w,l,q[:,k]) for k in range(3)]
-    from scipy.spatial import cKDTree
-    kd=cKDTree(s.last);cn=smooth(vnorm(s.last,tris),4);cn/=np.linalg.norm(cn,axis=1,keepdims=True)
-    def lift(p,h_):  # keep the leaf at least h_ above the cloth everywhere
-        for _ in range(6):
-            d,k=kd.query(p,4);w=1/(d+1e-4);w/=w.sum(1,keepdims=True);N_=(cn[k]*w[...,None]).sum(1);q=(s.last[k]*w[...,None]).sum(1);p=p+N_*np.maximum(0,h_-np.einsum('ij,ij->i',p-q,N_))[:,None]
-        return p
-    for i,t in enumerate(lay):
-        for k in range(3):t[:,k]=sg(t[:,k])
-        lay[i]=lift(t,[.010,.0095,.009,.0085,.0075][i])
-    under=lift(lay[-1].copy()*1,.003);under=lay[-1]*.35+under*.65-cn[kd.query(lay[-1])[1]]*.003;fall=lay[-1]
-    out=lambda p,o_,u:p+D*o_+np.array([0,1,0])*u
-    row=lambda rr,yy:np.stack([D[:,0]*rr,yy,cz+D[:,2]*rr],1)
-    top=y+stand;fold=row(rs+.0105,top+.0005);R=[row(np.minimum(r,rs+.004)-.001,y-.006),row(rs+.001,y+stand*.5),row(rs+.002,top),row(rs+.0055,top+.0035),fold,*[lift(fold*(1-t)+lay[0]*t+np.array([0,.004*np.sin(np.pi*t),0]),.0095) for t in(.25,.5,.75)],*lay,under]
-    P=np.concatenate(R);U=np.stack([np.tile(np.linspace(0,1,n),len(R)),np.repeat(np.linspace(0,1,len(R)),n)],1);f_=[]
-    for i in range(len(R)-1):
-        for j in range(n-1):a=i*n+j;f_+=[[a,a+1,a+n],[a+1,a+n+1,a+n]]
-    f_=np.array(f_);_,k=kd.query(np.tile(fall*.5+row(r,y)*.5,(len(R),1)),6);w=gen.W[k].mean(1);jn=np.argsort(-w,1)[:,:4];w=np.take_along_axis(w,jn,1);w/=w.sum(1,keepdims=True)
-    s.add('깃',mat,P,vnorm(P,f_),U,jn,w,f_)
+    ny=s.J['neck'];n=48;b=s.v[:NB];P=[];U=[];nk=b[(np.abs(b[:,1]-ny[1]-.02)<.02)&(s.arm<.1)];cz=(nk[:,2].max()+nk[:,2].min())/2;rx=np.percentile(np.abs(nk[:,0]),92)+off;rz=(nk[:,2].max()-nk[:,2].min())/2+off*.8
+    A=np.linspace(open_,2*pi-open_,n)
+    for i,(k,dy) in enumerate([(1.0,.0),(.97,h),(1.04,h+.004),(1.16,.006)]):
+        for a in A:f=np.cos(a);y=ny[1]-.004-.036*max(0,f)+.02*max(0,-f)+dy*(1-.25*max(0,f));P.append([np.sin(a)*rx*k,y,cz+f*rz*k]);U.append([a,i/4])
+    f=[]
+    for i in range(3):
+        for j in range(n-1):a=i*n+j;f+=[[a,a+1,a+n],[a+1,a+n+1,a+n]]
+    P=np.array(P);f=np.array(f);nn=vnorm(P,f);w=np.tile([.75,.25,0,0],(len(P),1));s.add('깃',mat,P,nn,np.array(U),np.tile([BN.index('chest'),BN.index('neck'),0,0],(len(P),1)),w,f)
 def brim(s,mat):
     C=s.C;n=17;P=[];f=[]
     for lay in(0,1):
@@ -82,7 +49,7 @@ def pony(s,L=.2):
         for j in range(m):a=i*m+j;b=i*m+(j+1)%m;f+=[[a,b,a+m],[b,b+m,a+m]]
     t=trimesh.Trimesh(np.array(P),np.array(f),process=False);t.fix_normals();s.mesh('묶은 머리','hair',t)
 def base(n,c,**j):
-    s=mk(n,c);s.pants('pants',wide=.011,end=.082);shoes(s,1 if n in('제임스','오토') else 5);s.jersey(neck=-.007,**j);collar(s,'jcollar',h=.026,open_=.30);s.edge=PAINT;return s
+    s=mk(n,c);s.pants('pants',wide=.011,end=.082);shoes(s,1 if n in('제임스','오토') else 5);s.jersey(**j);collar(s,'jcollar',h=.026,off=.021,open_=.34);s.edge=PAINT;return s
 def build(n):
     if n=='톰':
         s=base(n,dict(g='male',mus=.55,wei=.74,hei=.68,race=cau,age=.45,skin='#dca384',hairc='#6e4a30',browk=1.15,beard=.25,t={'head/head-round':.5,'head/head-fat-incr':.3,'nose/nose-scale-horiz-incr':.35}));wear(s,'머리','short02','hair:short02');face(s,1)

@@ -31,18 +31,13 @@ MOOD={'blink':[('eye-left-closure',1),('eye-right-closure',1)],
  'wide':[('eyebrows-left-up',.7),('eyebrows-right-up',.7),('eye-left-opened-up',.7),('eye-right-opened-up',.7)]}
 def mood(s,k):
     R=s.c.get('race',{'caucasian':1});return sum(a*y*tgt(f'expression/units/{r}/{u}') for u,a in MOOD[k] for r,y in R.items())*.1
-W0=W.copy()
 class Char:
     def __init__(s,name,c):
-        global W;W=W0
         s.name,s.c=name,c;s.v=v=morph(c);s.J={b:joint(v,JH[b]) for b in BN};s.J['hips']=np.array([0,s.J['thighL'][1]+.02,s.J['thighL'][2]]);s.n=vnorm(v[:NB],tris);s.parts=[];s.hide=np.zeros(NB,bool)
         w=W[:NB];ix=BN.index;s.arm=sum(w[:,ix(b+k)] for k in'LR' for b in['uarm','farm','hand']+FG);s.leg=sum(w[:,ix(b+k)] for k in'LR' for b in['thigh','shin','foot','toe']);s.hd=w[:,ix('head')]+w[:,ix('neck')]
         b=v[:NB];s.s=np.zeros(NB);s.ax=np.zeros((NB,3))
         for k in'LR':
             m=(b[:,0]>0)==(k=='L');a0,a1,a2=[s.J[q+k] for q in('uarm','farm','hand')];d1=(a1-a0);d2=(a2-a1);l1,l2=np.linalg.norm(d1),np.linalg.norm(d2);t1=((b-a0)@d1)/l1**2;t2=((b-a1)@d2)/l2**2;sv=np.where(t1<1,t1,1+np.maximum(t2,0));s.s=np.where(m,sv,s.s);s.ax=np.where(m[:,None],np.where((t1<1)[:,None],d1,d2),s.ax)
-        # share the shoulder between the arm bone and its untwisted twin
-        W=W0.copy();t=1-sm(.02,.72,np.r_[s.s,np.ones(len(W0)-NB)])
-        for k in'LR':a=W0[:,ix('uarm'+k)];W[:,ix('uarm0'+k)]=a*t;W[:,ix('uarm'+k)]=a*(1-t)
         s.eye=v[14598:14670].mean(0);s.er=np.linalg.norm(v[14598:14670]-s.eye,axis=1).mean();s.C=np.array([0,s.eye[1]+.03,s.eye[2]-.085])
         hm=w[:,ix('head')]>.3;er=(np.abs(b[:,0])>.0735)&(np.abs(b[:,1]-s.eye[1]+.02)<.05)&(b[:,2]<s.eye[2]-.05);ht=tris[hm[tris].any(1)&~er[tris].any(1)];s.hmesh=trimesh.Trimesh(b,ht,process=False);s.lips()
     def add(s,name,mat,p,n,uv,j,wg,f):s.parts.append(dict(name=name,mat=mat,p=p,n=n,uv=uv,j=j,w=wg,f=f))
@@ -78,18 +73,17 @@ class Char:
             d=np.maximum(0,off-np.einsum('ij,ij->i',g-b,n));
             for _ in range(14):d=np.maximum(d,smooth(d[:,None],1)[:,0])
             d=smooth(d[:,None],3)[:,0];g=g+n*d[:,None];g=smooth(g,3,region)
-        b2=smooth(b,25,region) if k>60 else b;d=np.maximum(0,off*.7-np.einsum('ij,ij->i',g-b2,n));return g+n*d[:,None],n
+        d=np.maximum(0,off*.7-np.einsum('ij,ij->i',g-b,n));return g+n*d[:,None],n
     def tent(s,g,y0,y1,am):
         # 옷은 몸의 오목한 곳을 따라가지 않고 가로로 팽팽하게 걸친다
         from scipy.spatial import ConvexHull
         b=s.v[:NB];m=(am<.05)&(b[:,1]>y0-.03)&(b[:,1]<y1+.03);LV=36;ys=np.linspace(y0,y1,LV);An=np.linspace(-np.pi,np.pi,97);cz=g[m][:,2].mean();Rt=np.zeros((LV,97))
         for i,y in enumerate(ys):
             q=g[m&(np.abs(g[:,1]-y)<.016)][:,[0,2]]-[0,cz];h=ConvexHull(q);N_,o=h.equations[:,:2],h.equations[:,2];d=np.stack([np.sin(An),np.cos(An)],1);c=d@N_.T;Rt[i]=np.min(np.where(c>1e-6,-o/np.maximum(c,1e-6),9),1)
-        for _ in range(14):Rt[1:-1]=(Rt[:-2]+2*Rt[1:-1]+Rt[2:])/4
-        for _ in range(8):Rt=(np.roll(Rt[:,:-1],1,1)+2*Rt[:,:-1]+np.roll(Rt[:,:-1],-1,1))/4;Rt=np.c_[Rt,Rt[:,0]]
+        for _ in range(4):Rt[1:-1]=(Rt[:-2]+2*Rt[1:-1]+Rt[2:])/4
         i=np.clip((g[:,1]-y0)/(y1-y0),0,1)*(LV-1.001);k=i.astype(int);f=i-k;a=np.arctan2(g[:,0],g[:,2]-cz);rr=(1-f)*np.array([0.]*NB);u=(a+np.pi)/(2*np.pi)*95.999;j=u.astype(int);w=u-j
         look=lambda r:Rt[r,j]*(1-w)+Rt[r,j+1]*w
-        rr=look(k)*(1-f)+look(np.minimum(k+1,LV-1))*f;r=np.hypot(g[:,0],g[:,2]-cz);t=(1-np.clip(am*4,0,1))*sm(y1,y1-.09,g[:,1])*(b[:,1]>y0-.05)*.92;s_=1+(rr/np.maximum(r,1e-4)-1)*t;g=g.copy();g[:,0]*=s_;g[:,2]=cz+(g[:,2]-cz)*s_;return g
+        rr=look(k)*(1-f)+look(np.minimum(k+1,LV-1))*f;r=np.hypot(g[:,0],g[:,2]-cz);t=(1-np.clip(am*4,0,1))*sm(y1,y1-.09,g[:,1])*(b[:,1]>y0-.05)*.92;s_=1+(np.maximum(rr/np.maximum(r,1e-4),1)-1)*t;g=g.copy();g[:,0]*=s_;g[:,2]=cz+(g[:,2]-cz)*s_;return g
     def top(s,name,mat,sleeve,off=.012,hem=.05,neck=.0,sm_=45,flare=.012,vneck=0,vw=.09,open_=0,fold=1,extra=None):
         b=s.v[:NB];hy=s.J['hips'][1]-hem;ny=s.J['neck'][1];z=b[:,2]-s.J['neck'][2];ax=np.abs(b[:,0])
         cut=ny+neck-.028*np.clip(z/.06,-1.2,1.6)-vneck*np.clip(1-ax/vw,0,1)*sm(-.02,.03,z);am=sm(.12,.45,s.arm)
@@ -193,13 +187,12 @@ class Char:
                 st=.35*st+.65*noise3(np.stack([p[...,0]*1500+p[...,2]*900,p[...,1]*420,p[...,2]*900],-1),1,19)
                 mix(j*(.5+.8*st),hc*.6+tone*.06,bd)
         if c.get('freck'):f=noise3(p,330,12);mix(fr*G(x-.028,y+.035,.04,.022)*sm(.68,.8,f),tone*np.array([.78,.55,.42]),.75)
-        if c.get('ink'):  # forearm tattoo: two clean rings and a row of flames down to the wrist
-            a=np.arctan2(mx[...,5],mx[...,6]);tri=np.abs(((a/(2*np.pi)*7)%1)-.5)*2;w_=.006;edge=lambda t0,t1:sm(t0-w_,t0+w_,ss)*sm(t1+w_,t1-w_,ss)
-            fl=1.40+.30*tri**1.6;m=np.maximum.reduce([edge(1.10,1.125),edge(1.155,1.25),sm(1.29,1.30,ss)*sm(fl+.012,fl-.012,ss)]);mix((arm>.5)*m*(.93+.14*n2),[.075,.095,.13],.88)
+        if c.get('ink'):  # 팔 문신: 띠와 불꽃 무늬
+            u=ss*6;band=sm(.12,.02,np.abs((u%1)-.5)-.22)*sm(.35,.5,ss)*sm(1.75,1.6,ss);f=noise3(p*[1,.7,1],55,14);mix((arm>.5)*np.clip(band*sm(.42,.52,f)+sm(.55,.5,ss)*sm(.12,.2,ss)*sm(.5,.56,noise3(p,36,15)),0,1),[.09,.13,.17],.82)
         lid=fr*sm(.0035,.0,np.abs(np.hypot((x-e[0])*.62,y+.001)-r*.62))*(np.abs(y)<.012)*(x-e[0]>-.02);mix(lid*sm(-.004,.004,y),tone*.22,c.get('lash',.5))
         from scipy.ndimage import distance_transform_edt as edt
         i=edt(~cov,return_distances=False,return_indices=True);im=im[i[0],i[1]];Image.fromarray((np.clip(im,0,1)*255).astype(np.uint8)).save(f'{OUT}/{IDS[s.name]}.jpg',quality=86)
-    def jersey(s,sleeve=.80,off=.022,neck=.004,hem=.062,flare=.016,zipc=0):
+    def jersey(s,sleeve=.78,off=.018,neck=.004,hem=.062,flare=.01,zipc=0):
         # Bowling jersey: cylinder coordinates, u 0 = middle of the back, .5 = front, v 0 = hem, 1 = collar.
         s.top('저지','jersey',sleeve,neck=neck,off=off,sm_=90,hem=hem,flare=flare,fold=.8);p=s.parts[-1];P=p['p'];cz=s.J['neck'][2];y0=s.J['hips'][1]-hem;y1=s.J['neck'][1]+.02
         u=np.arctan2(-P[:,0],-(P[:,2]-cz))/(2*np.pi)%1;v=np.clip((P[:,1]-y0)/(y1-y0),.006,.994);F=p['f'].copy();U=u[F];bad=np.ptp(U,axis=1)>.5;dup={};ex=[]
