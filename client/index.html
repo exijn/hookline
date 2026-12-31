@@ -1,8 +1,30 @@
 <!DOCTYPE html>
 <html lang="ko"><head><base href="/"><meta charset="utf-8"><title>훅라인</title>
-<meta name="claude:search" content="키보드로 하는 실사풍 3D 볼링 게임. 구질이 다른 캐릭터 10명과 공 10종을 골라 CPU나 옆 사람과 1대1로 대결하고, 칠수록 오일이 마르는 레인을 읽으며 던진다.">
+<meta name="claude:search" content="키보드로 하는 실사풍 3D 볼링 게임. 구질이 다른 캐릭터 10명과 공 12종을 골라 CPU나 옆 사람과 1대1로 대결하고, 칠수록 오일이 마르는 레인을 읽으며 던진다.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%B3%3C/text%3E%3C/svg%3E">
+<script>
+try {
+  if (sessionStorage.getItem('hookline-force-open') !== '1' &&
+      matchMedia('(pointer: coarse) and (hover: none) and (any-hover: none)').matches &&
+      Math.min(screen.width, screen.height) < 600) document.documentElement.classList.add('phone-gate');
+} catch {}
+</script>
+<meta name="description" content="친구와 링크 하나로 바로 붙는 3D 볼링">
+<meta property="og:title" content="훅라인">
+<meta property="og:description" content="친구와 링크 하나로 바로 붙는 3D 볼링">
+<meta property="og:url" content="https://hookline.exijn.com/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:image" content="https://hookline.exijn.com/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="훅라인">
+<meta name="twitter:description" content="친구와 링크 하나로 바로 붙는 3D 볼링">
+<meta name="twitter:image" content="https://hookline.exijn.com/og.jpg">
+<meta name="theme-color" content="#0b1440">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 <link rel="stylesheet" href="/src/fonts.css">
 <link rel="stylesheet" href="/src/ui.css">
 <style>
@@ -65,9 +87,19 @@ body:has(#online-layer[data-modal]) :is(#matchhud,#aimhandles){visibility:hidden
 .menu-action:focus-visible{outline:3px solid #ffc629;outline-offset:2px}
 .menu-action[data-keyboard-current],.menu-action[aria-pressed]:focus-visible{filter:drop-shadow(0 0 4px #ffc629)}
 .menu-action:disabled{opacity:.45;cursor:default}
+#phone-gate{display:none}
+.phone-gate #boot,.phone-gate canvas{display:none!important}
+.phone-gate #phone-gate{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:24px;text-align:center;background:repeating-linear-gradient(118deg,#1537b4 0 46px,#1b45d0 46px 92px,#10298c 92px 138px,#d8382b 138px 151px)}
+#phone-gate-card{width:min(100%,390px);padding:42px 24px 32px;background:#0b1440;border:3px solid #ffc629;box-shadow:12px 12px 0 #07102d}
+#phone-gate h1{margin:0 0 12px;font-size:clamp(19px,6.2vw,24px);line-height:1.25;white-space:nowrap}
+#phone-gate p{margin:0 0 32px;color:#d7def6;font-size:18px}
+#phone-copy{min-width:180px;padding:14px 24px;background:#e8352b;border:2px solid #ffc629;font-weight:800}
+#phone-open{display:block;width:max-content;margin:22px auto 0;color:#d7def6;font-size:14px;text-underline-offset:4px}
+#phone-copy-status{min-height:1.5em;margin:12px 0 0!important;font-size:13px!important;color:#ffc629!important}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head><body class="loading">
+<div id="phone-gate"><div id="phone-gate-card"><h1>컴퓨터에서 열어 주세요</h1><p>키보드로 하는 게임이에요</p><button id="phone-copy" type="button">링크 복사</button><a id="phone-open" href="">그래도 열기</a><p id="phone-copy-status" role="status" aria-live="polite"></p></div></div>
 <canvas id="c" aria-label="3D 볼링장"></canvas>
 <div class="hud" id="matchhud"></div>
 <div class="hud" id="tophud"></div>
@@ -170,5 +202,24 @@ body:has(#online-layer[data-modal]) :is(#matchhud,#aimhandles){visibility:hidden
   ball('boot', value); arm();
 })();
 </script>
-<script type="module" src="/src/game.js"></script>
+<script type="module">
+const openGame = () => import('/src/game.js');
+if (document.documentElement.classList.contains('phone-gate')) {
+  window.__loading?.complete();
+  document.getElementById('phone-copy').onclick = async () => {
+    const address = location.href;
+    try { await navigator.clipboard.writeText(address); }
+    catch {
+      const field = document.createElement('textarea'); field.value = address; document.body.append(field); field.select();
+      document.execCommand('copy'); field.remove();
+    }
+    document.getElementById('phone-copy-status').textContent = '링크를 복사했어요';
+  };
+  document.getElementById('phone-open').onclick = event => {
+    event.preventDefault();
+    try { sessionStorage.setItem('hookline-force-open', '1'); location.reload(); }
+    catch { document.documentElement.classList.remove('phone-gate'); openGame(); }
+  };
+} else openGame();
+</script>
 </body></html>
