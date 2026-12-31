@@ -2954,6 +2954,41 @@
      "text": "done: Patch applied cleanly to aim-hud.js, game.js and menus.js; 10 opponent faces centered and named reveal held 1000 ms; longest pattern label shown on 2 readable lines at 1440x731 and 1920x1080; hall light intensities restored after bag exit at both sizes; verify quick passed build, glyphs, units, 100 golden throws and 3-mode smoke."
     }
    ]
+  },
+  {
+   "waitsForOwner": null,
+   "id": "UI.33",
+   "evidence": null,
+   "accept": [
+    "Keep opponent draw image through match loading, with thin progress bar after 1 second",
+    "Preload ten faces before opponent draw",
+    "Change bowler name, bars, ball and body together when body is ready, including nearby preloads",
+    "Preload ball photos and show an empty light pool until ready",
+    "Keep title appearance time and inspect both requested window sizes"
+   ],
+   "status": "blocked",
+   "doc": "docs/plan/UI.md",
+   "unlock": [],
+   "deps": [
+    "UI.30"
+   ],
+   "verified": null,
+   "title": "Nothing arrives late",
+   "stage": "UI",
+   "notes": [
+    {
+     "at": "2026-12-31 16:50Z",
+     "text": "started at 93ebb40"
+    },
+    {
+     "at": "2026-12-31 16:54Z",
+     "text": "Implemented persistent match band with delayed thin progress, face decode before draw, transactional bowler selection with adjacent model warmup, and ball-photo preload/empty pool. Next: focused browser checks and visual captures."
+    },
+    {
+     "at": "2026-12-31 16:57Z",
+     "text": "Two focused UI2 runs failed at bowler screen readiness: first keyboard flow timed out entering aim, second mouse flow timed out finding the selected bowler. Reverted all UI.33 code. Retry only after redesigning asynchronous selection without delaying existing menu input, then run UI2 before verify."
+    }
+   ]
   }
  ]
 }
