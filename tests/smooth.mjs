@@ -31,7 +31,8 @@ try {
   const opaqueDraws = await page.evaluate(() => ['title', 'setup', 'settings', 'online'].map(screen => {
     __g.show(screen); const before = __g.R.info.render.frame; __g.draw(); return __g.R.info.render.frame - before;
   }));
-  assert.deepEqual(opaqueDraws, [0, 0, 0, 0], 'opaque screens do not render the 3D scene');
+  assert.deepEqual(opaqueDraws.slice(0, 3), [0, 0, 0], 'opaque screens do not render the 3D scene');
+  assert.ok(opaqueDraws[3] > 0, 'online screen shows the live lane');
   const automatic = await page.evaluate(() => {
     const g = __g;
     g.setQ(2); g.show('bag');
@@ -50,7 +51,7 @@ try {
   await page.waitForFunction(() => performance.getEntriesByName('game-title-interactive').length);
   const titleMs = await page.evaluate(() => performance.getEntriesByName('game-title-interactive')[0].startTime);
   assert.ok(titleMs < 2500, `repeat title ${titleMs} ms`);
-  console.log(`PASS S6.4 pixel caps ${sizes.join('/')} px, geometry ${JSON.stringify(geometry)}, automatic quality, opaque title, repeat title ${Math.round(titleMs)} ms`);
+  console.log(`PASS S6.4 pixel caps ${sizes.join('/')} px, geometry ${JSON.stringify(geometry)}, automatic quality, opaque title and live online lane, repeat title ${Math.round(titleMs)} ms`);
 } finally {
   await browser?.close();
   await server.close();

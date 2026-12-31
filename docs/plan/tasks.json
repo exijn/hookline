@@ -2952,6 +2952,10 @@
     {
      "at": "2026-12-31 16:03Z",
      "text": "Loading: title choice resets completed bar to zero without animation; checked mode, ball/fill transforms and captures at 1440x731 and 1920x1080. Login frame p95 18.4 ms after versus 18.6 ms before at DPR 2."
+    },
+    {
+     "at": "2026-12-31 16:15Z",
+     "text": "Full verification exposed the old S6.4 expectation that online is opaque. Updated its assertion to require 3D online while title/setup/settings stay opaque; targeted smooth test passes (pixel caps 2,197,536/1,399,380/760,104; repeat title 184 ms)."
     }
    ],
    "evidence": null,
