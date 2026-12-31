@@ -923,7 +923,9 @@ function view() {
     const online = game.kind === 'online';
     const me0 = PL[online ? onl.you : 0];
     const won = online ? st.winner === onl.you : !(['cpu', 'challenge'].includes(game.kind) && st.winner === 1);
-    renderEnd(st2, {rows, won, solo: PL.length === 1, reason: onl.endReason, rechooseLabel: online ? '새 경기' : '선수 고르기',
+    const reason = st.off2 && rows.length === 2 && rows[0].final === rows[1].final
+      ? '정규 점수는 동점이며, 연장 투구로 승부가 결정됐습니다' : onl.endReason;
+    renderEnd(st2, {rows, won, solo: PL.length === 1, reason, rechooseLabel: online ? '새 경기' : '선수 고르기',
       restart: online ? requestRematch : start, rechoose: online ? newOnlineMatch : () => show('char', 0),
       titleScreen: online ? leaveOnline : titleScreen,
       bestShot: bestShotLine(me0), ballResults: ballResultsLine(me0)});
@@ -1356,7 +1358,8 @@ async function onNetResync(m) {
     rolls: pl.rolls, fresh: pl.fresh, oil: new Float32Array(pl.oil), aim: {board: 20, ang: 0}, u: 0, extra: null, throws: pl.rolls.length, ballLog: [], shotLog: []
   }));
   PL.forEach(p => p.bag.forEach(mat));
-  st.off2 = m.phase === 'off2'; st.win = 0; st.cutw = 0; st.after = null; st.deck?.free(); st.deck = null; st.rep = 0; pendingThrows = [];
+  st.off2 = m.phase === 'off2' || !!(m.end && !m.end.forfeit && m.end.totals[0] === m.end.totals[1]);
+  st.win = 0; st.cutw = 0; st.after = null; st.deck?.free(); st.deck = null; st.rep = 0; pendingThrows = [];
   st.pins = m.pins; syncPinsVisual(st.pins); document.body.classList.remove('menu'); $('stage2').style.display = 'none';
   if (m.end) onNetEnd(m.end, true);
   else turn(m.cur);
