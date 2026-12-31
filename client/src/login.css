@@ -50,14 +50,15 @@
 }
 .login-password input[type="password"]:not(:focus) + .login-mask { display: block; }
 .login-field input:focus-visible { outline: 2px solid #1d46d8; outline-offset: -4px; }
-.login-field input[aria-invalid="true"] { outline: 2px solid #a92118; outline-offset: -4px; }
+.login-field input[aria-invalid="true"] { outline: none; }
+.login-field:has(input[aria-invalid="true"]) .login-border path { stroke: #e8352b; }
 .login-reveal { right: 26px; top: 28px; height: 42px; padding: 0 6px; color: #1d46d8; font: 700 15px/1.25 'Gothic A1', sans-serif; }
 .login-note { transform: translate(-50%, -50%); color: #aeb9e6; font-size: 15px; font-weight: 500; }
 .login-error {
-  position: absolute; top: 80px; left: 8px; margin: 0; width: 430px;
+  position: absolute; top: 86px; left: 8px; margin: 0; width: 430px;
   color: #ff6b5e; font: 700 14px/1.25 'Gothic A1', sans-serif;
 }
-#login-form-error { top: 328px; left: 300px; }
+#login-form-error { top: 344px; left: 300px; }
 .login-code.left { transform: translateY(-50%); }
 .login-code { color: white; font-size: 92px; font-weight: 900; }
 .login-player-name { color: white; font-size: 40px; font-weight: 900; }
@@ -75,6 +76,7 @@
 .login-id { position: absolute; right: 116px; top: 29px; color: #aeb9e6; font-size: 14px; text-align: right; }
 .login-logout-error, .login-status { position: absolute; margin: 0; color: white; background: #0b1440; padding: 12px 20px; }
 .login-logout-error { right: 32px; top: 48px; }
-.login-status { top: 260px; left: 50%; transform: translateX(-50%); font: 700 20px/1.25 'Gothic A1', sans-serif; }
+.login-status { top: 306px; left: 764px; padding: 0; background: none; font: 400 36px/1.25 'Black Han Sans', sans-serif; white-space: nowrap; }
+.login-retry { position: absolute; left: 764px; top: 398px; width: 236px; height: 62px; }
 
 #stage2:has(.login-screen) #s2msg { display: none; }

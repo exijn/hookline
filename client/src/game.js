@@ -1601,7 +1601,7 @@ addEventListener('pointerup', e => { if (st.holding && e.target.id !== 'throwBtn
 
 // -- quality
 let fr = [], lastT = 0;
-const visible3D = () => st.mode !== 'menu' || !['title', 'setup', 'settings', 'online'].includes(ui.s);
+const visible3D = () => st.mode !== 'menu' || !['title', 'setup', 'settings'].includes(ui.s);
 function size() { const w = innerWidth, h = innerHeight, p = Math.min(devicePixelRatio || 1, [.85, 1.25, 2][Q], Math.sqrt([.8e6, 1.4e6, 2.2e6][Q] / (w * h))); R.setPixelRatio(p); R.setSize(w, h, false); comp.setPixelRatio(p); comp.setSize(w, h); cam.aspect = w / h; A.setQuality(Q, w * p, h * p); }
 const nextQ = () => setQ((Q + 1) % 3);
 function setQ(q) { Q = q; bloom.enabled = q > 0; comp.renderTarget1.samples = comp.renderTarget2.samples = q > 0 ? 4 : 2; comp.renderTarget1.dispose(); comp.renderTarget2.dispose(); size(); hud(); }

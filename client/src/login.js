@@ -1,4 +1,5 @@
 import './login.css';
+import './small-red-button.css';
 import {headerHTML, icon, BLU, NV, RED, WH} from './ui.js';
 
 const unavailable = '지금은 온라인 대결을 할 수 없습니다.';
@@ -10,7 +11,7 @@ const roomErrors = {
   too_many_rooms: '잠시 후 다시 시도해 주세요.',
 };
 const errors = {
-  bad_id: ['id', '영문자로 시작하는 영문자와 숫자 4~12자를 입력해 주세요.'],
+  bad_id: ['id', '영문 소문자와 숫자 4~12자를 입력해 주세요.'],
   bad_password: ['password', '비밀번호는 8~64자로 입력해 주세요.'],
   invalid_credentials: ['password', '아이디 또는 비밀번호가 맞지 않습니다.'],
   id_taken: ['id', '이미 쓰는 아이디입니다.'],
@@ -72,7 +73,7 @@ function field(name, text, y, hint, signup) {
   return `<div class="login-field ${pw ? 'login-password' : ''}" style="top:${y}px">
     <label for="login-${name}">${text}</label>
     ${hint ? label(hint, 440, 0, 'login-hint') : ''}
-    ${svg(452, 60, para(452, 60, 12, '#eef2ff', 1, pw ? '#aeb9e6' : BLU, 3), 0, 18)}
+    ${svg(452, 60, para(452, 60, 12, '#eef2ff', 1, pw ? '#aeb9e6' : BLU, 3), 0, 18).replace('class="login-art"', 'class="login-art login-border"')}
     <input id="login-${name}" name="${name}" type="${pw ? 'password' : 'text'}"
       autocomplete="${pw ? (signup ? 'new-password' : 'current-password') : 'username'}"
       ${pw ? '' : 'autocapitalize="none" spellcheck="false"'} aria-describedby="login-${name}-error">
@@ -93,11 +94,11 @@ function auth(root, actions, signup = false, id = '') {
     }).join('')}
     <form novalidate>
       ${field('id', '아이디', 126, signup ? '영문 소문자와 숫자 4~12자' : '', signup)}
-      ${field('password', '비밀번호', 242, signup ? '8자 이상' : '', signup)}
+      ${field('password', '비밀번호', 258, signup ? '8자 이상' : '', signup)}
       <p id="login-form-error" class="login-error" role="alert"></p>
-      ${button({id: 'login-submit', x: 292, y: 360, w: 452, h: 68, text: signup ? '가입하고 시작' : '로그인', color: RED, size: 28, submit: true})}
+      ${button({id: 'login-submit', x: 292, y: 376, w: 452, h: 68, text: signup ? '가입하고 시작' : '로그인', color: RED, size: 28, submit: true})}
     </form>
-    ${label(signup ? '비밀번호를 잊으면 직접 찾을 수 없으니 꼭 기억해 두세요' : '처음이면 위에서 회원가입을 눌러 주세요', 518, 460, 'login-note')}
+    ${label(signup ? '비밀번호를 잊으면 직접 찾을 수 없으니 꼭 기억해 두세요' : '처음이면 위에서 회원가입을 눌러 주세요', 518, 476, 'login-note')}
   </section>`;
   const form = root.querySelector('form');
   const username = form.elements.id, password = form.elements.password;
@@ -174,8 +175,18 @@ function waiting(root, state, actions) {
     ${label(state.code, 764, 306, 'login-code left')}
     ${button({id: 'login-copy', x: 764, y: 398, w: 236, h: 60, text: '링크 복사', color: RED, size: 21})}
     ${label('상대를 기다리는 중', 764, 494, 'login-wait')}
-    ${waitDots(764 + '상대를 기다리는 중'.length * 17 + 16, 487)}
+    <span class="login-wait-dots" style="visibility:hidden">${waitDots(0, 487)}</span>
     <span class="login-copy-status" role="status"></span>`;
+  const placeDots = () => {
+    const text = root.querySelector('.login-wait'), dots = root.querySelector('.login-wait-dots');
+    if (!text?.isConnected || !dots) return;
+    const stage = root.closest('.stage'), bounds = stage.getBoundingClientRect();
+    const x = (text.getBoundingClientRect().right - bounds.left) / (bounds.width / 1440) + 14;
+    dots.querySelectorAll('svg').forEach((dot, i) => { dot.style.left = `${x + i * 22}px`; });
+    dots.style.visibility = 'visible';
+  };
+  placeDots();
+  void document.fonts.ready.then(placeDots);
   root.querySelector('#login-copy').setAttribute('aria-label', '링크 복사: ' + link.href);
   const status = root.querySelector('.login-copy-status');
   root.querySelector('#login-copy').onclick = async () => {
@@ -228,8 +239,10 @@ export function renderOnline(stage, state, actions) {
   else {
     const message = state.status === 'error' ? (roomErrors[state.error] || state.error)
       : state.status === 'joining' ? '방에 참가하는 중...' : '연결하는 중...';
-    root.innerHTML = '<p class="login-status" role="status"></p>';
+    root.innerHTML = `<p class="login-status" role="status"></p>${state.status === 'error'
+      ? '<button class="small-red-button login-retry" type="button"><span>다시 연결</span></button>' : ''}`;
     root.querySelector('.login-status').textContent = message;
+    if (state.status === 'error') root.querySelector('.login-retry').onclick = actions.retry;
     addLogout(root, state, actions);
   }
 }

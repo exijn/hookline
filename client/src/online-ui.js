@@ -78,14 +78,14 @@ export function showRematch(stage, {players, me, wanted, refused, fresh, exit}) 
     photo(stage, p.c, x, 300, 300, 280, 60, side ? .55 : 1);
     K.t(stage, p.name, x + 120, 628, 26, 2, WH, 1, side ? .6 : 1);
     if (ready) rect(stage, x + 0, 580, 240, 8, YEL);
-    else if (!refused) { const d = K.g(stage, '기다림', x + 198, 644, 86, 20); [0, 1, 2].forEach(i => rect(d, i * 26, 0, 14, 14, WH, [1, .55, .25][i], 7)); }
+    else if (!refused) { const d = K.g(stage, '기다림', x + 87, 648, 86, 20); [0, 1, 2].forEach(i => rect(d, i * 26, 0, 14, 14, WH, [1, .55, .25][i], 7)); }
   });
   if (refused) {
-    K.t(stage, '상대가 경기를 나갔습니다', 720, 672, 17, 1, GR, 1);
-    button(stage, 568, 706, 260, 62, '새 경기', RED, 23, fresh);
-    button(stage, 850, 706, 260, 62, '처음 화면', BLU, 23, exit);
+    K.t(stage, '상대가 경기를 나갔습니다', 720, 684, 17, 1, GR, 1);
+    button(stage, 449, 706, 260, 62, '새 경기', RED, 23, fresh);
+    button(stage, 731, 706, 260, 62, '처음 화면', BLU, 23, exit);
   } else {
-    K.t(stage, '상대의 대답을 기다리고 있습니다', 720, 672, 17, 1, GR, 1);
+    K.t(stage, '상대의 대답을 기다리고 있습니다', 720, 684, 17, 1, GR, 1);
     const link = K.g(stage, '그만하기', 627, 720, 186, 48);
     K.t(link, '그만하기', 93, 24, 26, 3, GR, 1);
     action(link, '그만하기', exit);
