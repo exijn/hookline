@@ -17,6 +17,11 @@ let effectsLevel = saved('hookline-effects-volume', 8), musicLevel = saved('hook
 let context, output, rolling, rollingGain, unlocked = false, alternate = false, ducked = false;
 let song, track = null, desired = 'title', transition = 0, timer, lastPin = 0, pinCount = 0;
 const buffers = new Map();
+const songs = new Map();
+function music(name) {
+  if (!songs.has(name)) { const audio = new Audio(BASE + tracks[name]); audio.loop = true; audio.preload = 'auto'; songs.set(name, audio); }
+  return songs.get(name);
+}
 const pick = list => list[Math.floor(Math.random() * list.length)];
 const musicGain = () => musicLevel / 10 * (ducked ? .35 : 1);
 
@@ -87,10 +92,10 @@ function changeTrack() {
   const previous = song;
   const begin = () => {
     if (serial !== transition || !musicLevel || document.hidden) return;
-    if (previous) { previous.pause(); previous.removeAttribute('src'); previous.load(); }
-    song = new Audio(BASE + tracks[next]); song.loop = true; song.preload = 'auto'; song.volume = 0; track = next;
+    previous?.pause();
+    song = music(next); song.volume = 0; track = next;
     const current = song;
-    current.onerror = () => { if (song === current && current.error) { current.pause(); song = null; track = null; } };
+    current.onerror = () => { if (song === current && current.error) { current.pause(); song = null; track = null; songs.delete(next); } };
     void current.play().then(() => { if (serial === transition) fade(current, 0, musicGain(), 400, serial); else current.pause(); }).catch(() => {});
   };
   if (previous && !previous.paused) fade(previous, previous.volume, 0, 400, serial, begin); else begin();
@@ -112,7 +117,7 @@ export function setVolume(kind, value) {
   if (kind === 'effects') { effectsLevel = n; if (!n) void roll(0); }
   if (kind === 'music') {
     musicLevel = n;
-    if (!n) { ++transition; clearInterval(timer); timer = null; song?.pause(); song?.removeAttribute('src'); song?.load(); song = null; track = null; }
+    if (!n) { ++transition; clearInterval(timer); timer = null; song?.pause(); song = null; track = null; }
     else changeTrack();
   }
 }
@@ -128,7 +133,7 @@ const kick = () => {
 for (const g of gestures) addEventListener(g, kick, true);
 export async function autoplay() {
   if (unlocked || !musicLevel) return;
-  const first = new Audio(BASE + tracks.title); first.loop = true; first.volume = musicGain();
+  const first = music('title'); first.volume = musicGain();
   try { await first.play(); } catch { return; }
   if (unlocked) { first.pause(); return; }
   song = first; track = 'title'; unlock();
