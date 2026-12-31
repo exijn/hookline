@@ -3296,13 +3296,22 @@
    ],
    "unlock": [],
    "waitsForOwner": null,
-   "status": "doing",
+   "status": "done",
    "notes": [
     {
      "at": "2026-12-31 21:42Z",
      "text": "started at aeda884"
+    },
+    {
+     "at": "2026-12-31 21:42Z",
+     "text": "done: verify quick passed (70s). FXAA (ShaderPass+FXAAShader) added after OutputPass, enabled/disabled with bloom at Q>0 (보통/높음) via setQ(), resolution uniform kept in sync in size(). Cost measured by isolating fxaa.enabled with Q held constant (only the pass toggled): two runs gave -0.113ms and -0.061ms delta (fxaa on vs off) - within this machine's measurement noise, i.e. no measurable cost, well under the 0.5ms budget. docs/shots/UI.35/fxaa-on.png vs fxaa-off.png: lane sign digits (3D text) equally legible in both - kept per the task's own condition. Exposed fxaa getter on the test-only __g object (test flag gated, same as other internals already there) for this measurement; left in since it's harmless and test-only."
     }
-   ]
+   ],
+   "evidence": "verify quick passed (70s). FXAA (ShaderPass+FXAAShader) added after OutputPass, enabled/disabled with bloom at Q>0 (보통/높음) via setQ(), resolution uniform kept in sync in size(). Cost measured by isolating fxaa.enabled with Q held constant (only the pass toggled): two runs gave -0.113ms and -0.061ms delta (fxaa on vs off) - within this machine's measurement noise, i.e. no measurable cost, well under the 0.5ms budget. docs/shots/UI.35/fxaa-on.png vs fxaa-off.png: lane sign digits (3D text) equally legible in both - kept per the task's own condition. Exposed fxaa getter on the test-only __g object (test flag gated, same as other internals already there) for this measurement; left in since it's harmless and test-only.",
+   "verified": {
+    "at": "2026-12-31T21:41:52.182Z",
+    "code": "7c143dba8c99b1e2"
+   }
   }
  ]
 }
