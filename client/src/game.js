@@ -530,8 +530,12 @@ function turnBannerLabel(p) {
   return NAME[C(p).id] + (suffix ? ' ' + suffix[1] : '');
 }
 function turnBanner(p) {
-  const f = frameNowOf(p) + 1, h = C(p).hand;
-  floorText(turnBannerLabel(p), {x: -h * 1.95, z: 1.3, height: .95, stretch: 1.9, aria: `${p.name}, ${f}프레임, ${p.fresh ? '첫' : '두'} 번째 공`});
+  const f = frameNowOf(p) + 1;
+  // QA fix 2b: the bowler's own stance x is ~0 here (toAim() resets aim.board to its centre default
+  // before this runs), but the fixed ball-return rack always sits further out on the same physical
+  // side - mirroring this by hand (the old -h*1.95) put left-handers' banner into that rack and
+  // under their own trailing leg. One fixed side, clear for both hands, since the rack never moves.
+  floorText(turnBannerLabel(p), {x: -1.95, z: 1.3, height: .95, stretch: 1.9, aria: `${p.name}, ${f}프레임, ${p.fresh ? '첫' : '두'} 번째 공`});
   clearTimeout(turnBanner.t); turnBanner.t = setTimeout(() => { hideFloorText(); }, 1200);
 }
 function turn(i) { st.cur = i; toAim(); const p = me(); if (PL.length > 1) turnBanner(p); updateOwnLanes(); }
