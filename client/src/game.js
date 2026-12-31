@@ -238,14 +238,14 @@ function floorTextInit() {
   floorMesh = new T.Mesh(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({map: floorTex, transparent: true, depthWrite: false, toneMapped: false}));
   floorMesh.visible = false; floorMesh.renderOrder = 2; A.S.add(floorMesh);
 }
-function floorText(text, {x = 0, right, z, height = .55, stretch = 1.5, color = '#ffffff', aria} = {}) {
+function floorText(text, {x = 0, right, z, height = .55, stretch = 1.5, color = '#ffffff', aria, maxWidth = FLOOR_CW - 100} = {}) {
   if (!floorMesh) floorTextInit();
   clearTimeout(floorHideT);
   const ctx = floorCanvas.getContext('2d');
   ctx.clearRect(0, 0, FLOOR_CW, FLOOR_CH);
   ctx.font = '900 300px "Black Han Sans"'; ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
   const width = ctx.measureText(text).width;
-  if (width > FLOOR_CW - 100) ctx.font = `900 ${Math.floor(300 * (FLOOR_CW - 100) / width)}px "Black Han Sans"`;
+  if (width > maxWidth) ctx.font = `900 ${Math.floor(300 * maxWidth / width)}px "Black Han Sans"`;
   // Pale wood and its glare swallow light letters, so they stand on a dark soft edge, not on a glow.
   ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(8,12,40,.9)'; ctx.lineWidth = 20; ctx.shadowColor = 'rgba(8,12,40,.7)'; ctx.shadowBlur = 22;
   ctx.strokeText(text, FLOOR_CW / 2, FLOOR_CH / 2);
@@ -540,7 +540,7 @@ function turnBanner(p) {
   // before this runs), but the fixed ball-return rack always sits further out on the same physical
   // side - mirroring this by hand (the old -h*1.95) put left-handers' banner into that rack and
   // under their own trailing leg. One fixed side, clear for both hands, since the rack never moves.
-  floorText(turnBannerLabel(p), {right: ((p.standX ?? 0) + p.m.R.rel.x) - (C(p).hand > 0 ? 1.05 : .75), z: 1.3, height: .95, stretch: 1.9, aria: `${p.name}, ${f}프레임, ${p.fresh ? '첫' : '두'} 번째 공`});
+  floorText(turnBannerLabel(p), {right: ((p.standX ?? 0) + p.m.R.rel.x) - (C(p).hand > 0 ? 1.05 : .75), z: 1.3, height: .95, stretch: 1.9, maxWidth: game.kind === 'online' ? 650 : FLOOR_CW - 100, aria: `${p.name}, ${f}프레임, ${p.fresh ? '첫' : '두'} 번째 공`});
   clearTimeout(turnBanner.t); turnBanner.t = setTimeout(() => { hideFloorText(); }, 1200);
 }
 function turn(i) { st.cur = i; toAim(); const p = me(); if (PL.length > 1) turnBanner(p); updateOwnLanes(); }
