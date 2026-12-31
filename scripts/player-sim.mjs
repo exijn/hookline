@@ -66,6 +66,10 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const GAMES = +(process.argv[2] || 20);
   const CHARS = !process.argv[3] || process.argv[3] === 'all' ? PEOPLE.map((_, i) => i) : process.argv[3].split(',').map(id => PEOPLE.findIndex(c => c.id === id));
   const SKILL_KEYS = !process.argv[4] || process.argv[4] === 'all' ? Object.keys(SKILLS) : [process.argv[4]];
+  // PATTERNS_SLICE lets a long run be split into several process-friendly chunks ("0-4", "5-9") that
+  // each cover a disjoint set of oil patterns - still "over all ten oil patterns" once every slice has
+  // run, with no seed collision between slices (the per-pattern seed already varies by pattern index).
+  const [sliceLo, sliceHi] = (process.env.PATTERNS_SLICE || `0-${PATTERNS.length - 1}`).split('-').map(Number);
   if (CHARS.some(i => i < 0) || SKILL_KEYS.some(k => !SKILLS[k])) throw Error('usage: node scripts/player-sim.mjs [gamesPerPattern] [bowler|all] [beginner|average|skilled|all]');
   const t0 = Date.now();
   for (const ci of CHARS) {
@@ -73,6 +77,7 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
       const skill = SKILLS[sk];
       const scores = [];
       PATTERNS.forEach((p, pi) => {
+        if (pi < sliceLo || pi > sliceHi) return;
         const rng = makeRng(1000 + ci * 37 + pi * 7 + sk.length);
         for (let g = 0; g < GAMES; g++) scores.push(playGame(ci, skill, rng, p.key));
       });
