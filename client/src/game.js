@@ -244,13 +244,15 @@ function floorText(text, {x = 0, right, z, height = .55, stretch = 1.5, color = 
   const ctx = floorCanvas.getContext('2d');
   ctx.clearRect(0, 0, FLOOR_CW, FLOOR_CH);
   ctx.font = '900 300px "Black Han Sans"'; ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
+  const width = ctx.measureText(text).width;
+  if (width > FLOOR_CW - 100) ctx.font = `900 ${Math.floor(300 * (FLOOR_CW - 100) / width)}px "Black Han Sans"`;
   // Pale wood and its glare swallow light letters, so they stand on a dark soft edge, not on a glow.
   ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(8,12,40,.9)'; ctx.lineWidth = 20; ctx.shadowColor = 'rgba(8,12,40,.7)'; ctx.shadowBlur = 22;
   ctx.strokeText(text, FLOOR_CW / 2, FLOOR_CH / 2);
   ctx.shadowBlur = 0; ctx.fillStyle = color;
   ctx.fillText(text, FLOOR_CW / 2, FLOOR_CH / 2);
   floorTex.needsUpdate = true;
-  // mesh keeps the full canvas's aspect so the 300px font maps to a constant world size regardless of text length - the unused margin is transparent
+  // Keep short names at their approved size; shrink long online names to fit the canvas.
   const w = height * (FLOOR_CW / FLOOR_CH);
   if (right != null) x = right - ctx.measureText(text).width / FLOOR_CW * w / 2; // the last letter ends here
   const leftX = x - w / 2;
