@@ -3207,6 +3207,31 @@
      "text": "done: Top-left buttons x24/88/152 on 1440x810 stage, 56x46 and 8px gaps; lane panel x72, pattern at x370 Black Han Sans 34, longest label 2 lines; oil plane opacity 0 and remaining pins opacity 0 while open, restored on close; first-game hint absent during oil notice, then Arrow keys, Shift Arrow keys, Space, then absent; inspected 1440x731 and 1920x1080 captures; focused ui3-match 14/14, verify quick passed 69s."
     }
    ]
+  },
+  {
+   "id": "UI.29",
+   "stage": "UI",
+   "title": "Motion 25: grip and low release",
+   "deps": [],
+   "doc": "docs/plan/REALISM.md",
+   "accept": [
+    "Apply the supplied motion patch without changing its design",
+    "Grip, release height, elbow and back-leg changes match START.md for all ten bowlers, thumbless bowlers (Ryan, Chloe, Tyler) lay the thumb along the ball",
+    "Back leg not cut off at release: TRAIL third value 1.80 (was 2.04), approachFoot() lift 0.08*16*t**2*(1-t)**2 (was 0.18*...)",
+    "R.rel is the only thing that moves; golden throws unchanged",
+    "Looked at the grip on the bowler screen and one throw each of Victor and Ryan from behind"
+   ],
+   "unlock": [
+    "client/src/motion.js"
+   ],
+   "waitsForOwner": null,
+   "status": "doing",
+   "notes": [
+    {
+     "at": "2026-12-31 20:24Z",
+     "text": "started at df7aa68"
+    }
+   ]
   }
  ]
 }
