@@ -2928,6 +2928,10 @@
     {
      "at": "2026-12-31 14:42Z",
      "text": "Acceptance data (n=200 each): tom beg150.9/avg180.1/sk204.8; james beg153.1/avg182.7/sk259.2; victor(middle) beg153.15/avg186.2/sk270.5. Continuing emma, grace, otto, ryan, chloe, max, tyler."
+    },
+    {
+     "at": "2026-12-31 15:39Z",
+     "text": "Acceptance data (n=200 each) so far: tom beg150.9/avg180.1/sk204.8; james beg153.1/avg182.7/sk259.2; victor(middle) beg153.15/avg186.2/sk270.5; emma(middle) beg151.2/avg185.3/sk268.55. Continuing grace, otto, ryan, chloe, max, tyler."
     }
    ],
    "evidence": null,
