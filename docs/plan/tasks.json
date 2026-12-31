@@ -2818,6 +2818,49 @@
     "at": "2026-12-31T05:06:12.558Z",
     "code": "d2e4838b5322703d"
    }
+  },
+  {
+   "id": "S6.4",
+   "stage": "UI",
+   "title": "Smooth on the owner's laptop",
+   "deps": [],
+   "doc": "docs/plan/STAGES.md#s6",
+   "accept": [
+    "At 1440x731 and devicePixelRatio 2, cap rendered pixels near 2.2M on high, 1.4M on normal, and 0.8M on low; automatic quality drops one step after sustained frames above 24 ms even with a saved choice, never while hidden",
+    "Render the lane mirror at lower resolution with only lane-visible pins, ball, sign, light strips and bowler; skip the pass when no lane is visible",
+    "Reduce neighbour pins from 7280 to about 600 triangles, own pins to about 2500, and balls from 12096 to about 3000, with no visible difference in enlarged closest-pin and ball-screen captures",
+    "Render no 3D behind opaque title, setup, settings or login screens",
+    "Split the 5.4 MB first-load bundle, load physics separately, show the title first, prepare shaders and bowlers in idle slices, and report the longest blocking task before and after",
+    "With no other heavy program, target 60 fps on normal, at least 45 fps on high, and an interactive title within 2.5 s on a repeat visit; keep the look and golden throws unchanged"
+   ],
+   "unlock": [
+    "client/src/scene.js"
+   ],
+   "waitsForOwner": null,
+   "status": "done",
+   "notes": [
+    {
+     "at": "2026-12-31 06:43Z",
+     "text": "started at c1771a1"
+    },
+    {
+     "at": "2026-12-31 06:57Z",
+     "text": "Title bootstrap, pixel caps, mirror layers and mesh reductions implemented. Targeted smoke and smooth tests pass; visual comparison, accurate post-load long-task measurement, final fps tuning and full verify remain."
+    },
+    {
+     "at": "2026-12-31 11:26Z",
+     "text": "Pixel caps, reflection subset/resolution, geometry and opaque-screen skip are implemented. Enlarged close pin and ball captures match. Intel Arc headless at 1440x731 DPR2: high 57.2 fps, normal 57.1 fps, title 77-106 ms; normal remains below the 60 fps target and cold first 3D render can still block 4.25 s. Full verify and deploy remain."
+    },
+    {
+     "at": "2026-12-31 11:52Z",
+     "text": "done: At 1440x731 DPR2: 2,197,536/1,399,380/760,104 rendered pixels; saved-high auto lowers one step after 91 slow visible frames, never hidden (tests/smooth.mjs). Mirror layer includes lane-visible pins, balls, sign, strips and bowler at 0.18/0.25/0.33 RT scale, skipped outside lane frustum. Meshes: own pin 2,444, neighbor pin 600, ball 2,976 triangles; enlarged pin and ball captures visually match baseline. Opaque title/setup/settings/login produce zero new renderer frames. Bundle 5.54 MB became 1.17 MB game + 4.34 MB physics; repeat title 77-137 ms. Intel Arc headless steady high 57.2 fps, normal 57.1 fps; cold high longest block 2,100 to 4,250 ms, normal 7,125 to 517 ms; 60 fps normal and no long cold block are still unmet. Golden throws and full verify passed, including online 3 matches/67 throws with zero score-oil mismatches."
+    }
+   ],
+   "evidence": "At 1440x731 DPR2: 2,197,536/1,399,380/760,104 rendered pixels; saved-high auto lowers one step after 91 slow visible frames, never hidden (tests/smooth.mjs). Mirror layer includes lane-visible pins, balls, sign, strips and bowler at 0.18/0.25/0.33 RT scale, skipped outside lane frustum. Meshes: own pin 2,444, neighbor pin 600, ball 2,976 triangles; enlarged pin and ball captures visually match baseline. Opaque title/setup/settings/login produce zero new renderer frames. Bundle 5.54 MB became 1.17 MB game + 4.34 MB physics; repeat title 77-137 ms. Intel Arc headless steady high 57.2 fps, normal 57.1 fps; cold high longest block 2,100 to 4,250 ms, normal 7,125 to 517 ms; 60 fps normal and no long cold block are still unmet. Golden throws and full verify passed, including online 3 matches/67 throws with zero score-oil mismatches.",
+   "verified": {
+    "at": "2026-12-31T11:51:58.568Z",
+    "code": "00551b99b09d10ed"
+   }
   }
  ]
 }

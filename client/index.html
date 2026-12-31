@@ -203,7 +203,7 @@ body:has(#online-layer[data-modal]) :is(#matchhud,#aimhandles){visibility:hidden
 })();
 </script>
 <script type="module">
-const openGame = () => import('/src/game.js');
+const openGame = () => import('/src/bootstrap.js');
 if (document.documentElement.classList.contains('phone-gate')) {
   window.__loading?.complete();
   document.getElementById('phone-copy').onclick = async () => {

@@ -1,4 +1,4 @@
-// node scripts/harness/task.mjs [list|show ID|start ID|note ID "text"|done ID "evidence"|block ID "reason"|unblock ID|approve STAGE "owner's words"|authorize-early ID,ID,... --branch=NAME "owner's words"|check]
+// node scripts/harness/task.mjs [list|show ID|add FILE|start ID|note ID "text"|done ID "evidence"|block ID "reason"|unblock ID|approve STAGE "owner's words"|authorize-early ID,ID,... --branch=NAME "owner's words"|check]
 // docs/plan/tasks.json is the only source of truth for progress. docs/STATE.md is generated from it.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -31,6 +31,15 @@ const commit = () => { save(d); state(); };
 
 if (cmd === 'next') { const a = active(d), n = ready(d); console.log(a.length ? 'In progress:\n' + a.map(line).join('\n') : 'Nothing in progress.'); console.log(n.length ? 'Can start:\n' + n.map(line).join('\n') : 'Nothing can start: finish, unblock, or wait for the owner.'); const o = onOwner(d); if (o.length) console.log('Can start once the owner has done his part:\n' + o.map(t => `${line(t)}  (${t.waitsForOwner})`).join('\n')); }
 else if (cmd === 'init') { if (fs.existsSync(LOCKS)) die('docs/plan/locks.json already exists'); fs.writeFileSync(LOCKS, JSON.stringify(lockState(d), null, 1) + '\n'); commit(); console.log('fingerprints of the approved files recorded'); }
+else if (cmd === 'add') {
+  if (!id || !fs.existsSync(path.resolve(ROOT, id))) die('give a task JSON file');
+  const task = JSON.parse(fs.readFileSync(path.resolve(ROOT, id), 'utf8'));
+  if (!task.id || d.tasks.some(t => t.id === task.id)) die('missing or duplicate task id');
+  if (!d.stages.some(s => s.id === task.stage)) die('unknown stage');
+  if (!Array.isArray(task.deps) || !Array.isArray(task.accept) || !Array.isArray(task.unlock) || !task.doc || !task.title) die('incomplete task');
+  if (task.status !== 'todo' || task.notes?.length || task.evidence || task.verified) die('new task must start empty');
+  d.tasks.push(task); commit(); console.log(`added ${task.id}`);
+}
 else if (cmd === 'list') for (const s of d.stages) { console.log(`\n${s.id} ${s.title}`); for (const t of d.tasks.filter(t => t.stage === s.id)) console.log('  ' + line(t)); }
 else if (cmd === 'show') { need(); console.log(`${line(T)}\nRead: ${T.doc}\nDepends on: ${T.deps.join(', ') || 'none'}\nMay edit locked: ${T.unlock.join(', ') || 'none'}${T.waitsForOwner ? '\nOwner: ' + T.waitsForOwner : ''}\nDone when:\n${T.accept.map(a => ' - ' + a).join('\n')}${T.notes.length ? '\nNotes:\n' + T.notes.map(n => ` - ${n.at} ${n.text}`).join('\n') : ''}`); }
 else if (cmd === 'start') {

@@ -6,7 +6,7 @@ import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {ready, LaneBall, Deck, score, HZ, LANE, BOARD, RB, CG, END, SPOTS, HALF, FT} from '../../shared/physics.js';
 import {newOil, wear, drawPattern, practicePattern, PATTERNS} from '../../shared/oil.js';
-import {build, PITCH} from './scene.js';
+import {build, PITCH, MIRROR_LAYER} from './scene.js';
 import {PEOPLE, BALLS} from '../../shared/data.js';
 import {person, NAME} from './people.js';
 import {rig, pose, footPhase} from './motion.js';
@@ -320,7 +320,7 @@ function toggleLaneState() { if (oilM.visible) hideLaneState(); else showLaneSta
 
 // -- players
 const model = {};
-async function getModel(c, alt) { const k = c + (alt ? 'b' : ''); return model[k] ??= person(PEOPLE[c].id, alt).then(P => { const G = new T.Group(); G.add(P.root); G.visible = false; A.S.add(G); return {G, P, R: rig(P, PEOPLE[c])}; }).catch(e => { delete model[k]; throw e; }); }
+async function getModel(c, alt) { const k = c + (alt ? 'b' : ''); return model[k] ??= person(PEOPLE[c].id, alt).then(P => { const G = new T.Group(); G.add(P.root); G.traverse(o => o.layers.enable(MIRROR_LAYER)); G.visible = false; A.S.add(G); return {G, P, R: rig(P, PEOPLE[c]), index: c}; }).catch(e => { delete model[k]; throw e; }); }
 const modelWarm = new WeakMap();
 function warmModel(m) {
   if (!modelWarm.has(m)) modelWarm.set(m, R.compileAsync(m.G, cam, A.S).then(() => {
@@ -834,7 +834,7 @@ function restoreNav(entry) {
   if (d.sel) ui.sel = [...d.sel];
   view();
 }
-let stage2el;
+let stage2el = window.__earlyStage;
 const getStage2 = () => stage2el ??= mountStage($('stage2'));
 const s2err = msg => { const e = $('s2msg'); if (e) e.textContent = msg; };
 // #fxstage: a second always-mounted stage above the live 3D scene, for the in-match overlays
@@ -867,7 +867,7 @@ function view() {
   // Only full-art screens fill the whole window. Player, ball, pause and end show the live 3D scene.
   $('stage2').style.background = !['title', 'setup', 'settings'].includes(s) ? '' : 'linear-gradient(#1537b4 50%, #0a1036 50%)';
   if (s === 'settings') {
-    renderSettings(st2, {quality: Q, setQuality: q => { auto = false; setQ(q); },
+    renderSettings(st2, {quality: Q, setQuality: setQ,
       close: back, logout: () => { if (game.kind === 'online') leaveOnline(); }});
     return;
   }
@@ -933,24 +933,27 @@ function view() {
   if (label) [...st2.querySelectorAll('button')].find(button => button.getAttribute('aria-label') === label)?.focus();
 }
 // Changing the bowler: the one on screen stays until the next one is ready, then they change places
-// in a short slide. Neighbours are fetched first, the rest while the player looks around.
-const SLIDE_S = .26; let slide = null, warmed = false;
+// in a short slide. Nearby bowler files are prefetched while the menu is idle.
+const SLIDE_S = .26; let slide = null, prefetched = false;
 function placeBowler(m) {
   if (m === show3d) return;
   if (slide?.out) slide.out.G.visible = false;
   const dir = want.dir || 1; slide = show3d && !reduced ? {out: show3d, t: 0, dir} : null;
   show3d = m; m.turn0 = st.clock;
 }
-async function warmBowlers(first = 0) {
-  if (warmed) return; warmed = true;
-  const order = [...Array(PEOPLE.length).keys()].sort((a, b) => ring(a, first) - ring(b, first));
+async function prefetchBowlers(first = 0) {
+  if (prefetched) return; prefetched = true;
+  const order = [...Array(PEOPLE.length).keys()].sort((a, b) => ring(a, first) - ring(b, first)).slice(1, 4);
   for (const i of order) {
     await new Promise(r => (window.requestIdleCallback || (cb => setTimeout(cb, 30)))(r));
-    try { await warmModel(await getModel(i, false)); } catch { warmed = false; }
+    if (document.hidden || document.body.classList.contains('loading-match') || st.mode !== 'menu') { prefetched = false; break; }
+    for (const ext of ['json', 'jpg']) {
+      const link = document.createElement('link'); link.rel = 'prefetch'; link.href = `char/${PEOPLE[i].id}.${ext}`; document.head.append(link);
+    }
   }
 }
 const ring = (a, b) => Math.min(Math.abs(a - b), PEOPLE.length - Math.abs(a - b));
-function want(i, alt) { const id = i + (alt ? 'b' : ''), was = parseInt(want.id ?? i); want.dir = i === was ? 1 : Math.sign(i - was) * (Math.abs(i - was) > PEOPLE.length / 2 ? -1 : 1); want.id = id; if (ui.s !== 'char' && ui.s !== 'records') { show3d = null; slide = null; } getModel(i, alt).then(m => { if (want.id === id && (ui.s === 'char' || ui.s === 'records')) placeBowler(m); warmBowlers(i); }, () => { if (want.id === id) s2err('이 캐릭터 모형을 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 다시 골라 주세요.'); }); }
+function want(i, alt) { const id = i + (alt ? 'b' : ''), was = parseInt(want.id ?? i); want.dir = i === was ? 1 : Math.sign(i - was) * (Math.abs(i - was) > PEOPLE.length / 2 ? -1 : 1); want.id = id; if (ui.s !== 'char' && ui.s !== 'records') { show3d = null; slide = null; } getModel(i, alt).then(async m => { await new Promise(r => (window.requestIdleCallback || (cb => setTimeout(cb, 30)))(r)); await warmModel(m); if (want.id === id && (ui.s === 'char' || ui.s === 'records')) placeBowler(m); void prefetchBowlers(i); }).catch(() => { if (want.id === id) s2err('이 캐릭터 모형을 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 다시 골라 주세요.'); }); }
 function toggle() { const i = ui.i, k = ui.sel.indexOf(i); if (k < 0) { if (ui.sel.length >= BAG_SLOTS) ui.sel.shift(); ui.sel.push(i); } }
 function change(d) {
   const key = rows()[ui.i][1];
@@ -1566,9 +1569,10 @@ addEventListener('blur', () => { st.held_ = 0; if (st.holding) cancelHold(); });
 addEventListener('pointerup', e => { if (st.holding && e.target.id !== 'throwBtn') cancelHold(); });
 
 // -- quality
-let auto = true, fr = [], lastT = 0;
-function size() { const w = innerWidth, h = innerHeight, p = Math.min(devicePixelRatio || 1, [.85, 1.25, 2][Q]); R.setPixelRatio(p); R.setSize(w, h, false); comp.setPixelRatio(p); comp.setSize(w, h); cam.aspect = w / h; A.setQuality(Q, w * p, h * p); }
-const nextQ = () => { auto = false; setQ((Q + 1) % 3); };
+let fr = [], lastT = 0;
+const visible3D = () => st.mode !== 'menu' || !['title', 'setup', 'settings', 'online'].includes(ui.s);
+function size() { const w = innerWidth, h = innerHeight, p = Math.min(devicePixelRatio || 1, [.85, 1.25, 2][Q], Math.sqrt([.8e6, 1.4e6, 2.2e6][Q] / (w * h))); R.setPixelRatio(p); R.setSize(w, h, false); comp.setPixelRatio(p); comp.setSize(w, h); cam.aspect = w / h; A.setQuality(Q, w * p, h * p); }
+const nextQ = () => setQ((Q + 1) % 3);
 function setQ(q) { Q = q; bloom.enabled = q > 0; comp.renderTarget1.samples = comp.renderTarget2.samples = q > 0 ? 4 : 2; comp.renderTarget1.dispose(); comp.renderTarget2.dispose(); size(); hud(); }
 // QA fix 5: scene.js's reflect() hides the ball shadow for its own mirror-camera pass but always
 // turns it back on afterward (it restores aim.visible to what it actually was, but hardcodes blob
@@ -1576,13 +1580,14 @@ function setQ(q) { Q = q; bloom.enabled = q > 0; comp.renderTarget1.samples = co
 // it silently flipped back on before the frame that mattered ever painted. Re-applying our own
 // intended value here, after reflect() but before the real render, is cheaper than reaching into a
 // locked file for a one-line symmetry fix.
-function draw() { const wantBlob = A.blob.visible; A.reflect(cam); A.blob.visible = wantBlob; comp.render(); }
-function loop(t) { requestAnimationFrame(loop); const dt = Math.min(.05, (t - lastT) / 1000 || .016); if (auto && lastT && t - lastT < 500 && !document.hidden) { fr.push(t - lastT); if (fr.length > 90) { fr.sort((a, b) => a - b); if (fr[45] > 24 && Q > 0) setQ(Q - 1); fr = []; } } lastT = t; tick(dt); draw(); }
-await ready; loading?.progress(70); A = build(R); loading?.progress(95); A.ball.material = mat(7); guideInit(); ownLaneInit(); resetPins();
+function draw() { if (!visible3D() || document.hidden) return; const wantBlob = A.blob.visible; A.reflect(cam); A.blob.visible = wantBlob; comp.render(); }
+function sampleFrame(ms) { if (ms >= 500 || document.hidden || !visible3D()) { fr = []; return; } fr.push(ms); if (fr.length > 90) { fr.sort((a, b) => a - b); if (fr[45] > 24 && Q > 0) setQ(Q - 1); fr = []; } }
+function loop(t) { requestAnimationFrame(loop); const dt = Math.min(.05, (t - lastT) / 1000 || .016); if (lastT) sampleFrame(t - lastT); lastT = t; tick(dt); draw(); }
+await ready; loading?.progress(70); A = build(R); performance.mark('game-scene-built'); loading?.progress(95); guideInit(); ownLaneInit(); resetPins();
 { const rt = new T.WebGLRenderTarget(8, 8, {type: T.HalfFloatType, samples: 4}); comp = new EffectComposer(R, rt); comp.addPass(new RenderPass(A.S, cam)); bloom = new UnrealBloomPass(new T.Vector2(512, 256), .26, .5, 1.15); comp.addPass(bloom); comp.addPass(new OutputPass()); }
 // Apply a saved quality before allocating the first full-size render targets.
 try { const saved = localStorage.getItem('hookline-quality'), savedQ = Number(saved); if (saved !== null && Number.isInteger(savedQ) && savedQ >= 0 && savedQ <= 2) {
-  auto = false; Q = savedQ; bloom.enabled = Q > 0;
+  Q = savedQ; bloom.enabled = Q > 0;
   if (Q === 0) { comp.renderTarget1.samples = comp.renderTarget2.samples = 2; comp.renderTarget1.dispose(); comp.renderTarget2.dispose(); }
 } } catch {}
 size(); addEventListener('resize', size);
@@ -1593,9 +1598,16 @@ addEventListener('resize', () => {
 });
 Nav.init({snapshot: navSnapshot, currentScreen: navScreen, matchContext, matchBack, restore: restoreNav});
 if (Net.loadSession() || Net.roomCodeFromPath()) enterOnline(); else if (!Nav.restoreOnLoad()) show('title');
+const earlyAction = window.__earlyAction;
+if (earlyAction) {
+  window.__earlyAction = null;
+  show('title');
+  if (earlyAction.type === 'mode') { ui.i = earlyAction.index; enter(); }
+  else show(earlyAction.type);
+}
 loading?.complete();
 if (test) window.__g = {
-  st, tick, draw, R, cam, cut, setQ, hud, A, game, get PL() { return PL; }, get ui() { return ui; }, pick, show, start, enter, launch, view, aimOf,
+  st, tick, draw, R, cam, cut, setQ, sampleFrame, get Q() { return Q; }, hud, A, game, get PL() { return PL; }, get ui() { return ui; }, get show3d() { return show3d; }, pick, show, start, enter, launch, view, aimOf,
   opponentDraw: (player, opponent) => renderOpponentDraw(getStage2(), {player, opponent, back}),
   total: totalOf, model, Net, Sound, get onl() { return onl; }, enterOnline, hashOilOf: p => hashOil(p.oil), T,
   say, sayCelebrate, showKeys, hideKeys, turnBanner,
