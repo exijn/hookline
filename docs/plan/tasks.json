@@ -2818,6 +2818,39 @@
     "at": "2026-12-31T05:06:12.558Z",
     "code": "d2e4838b5322703d"
    }
+  },
+  {
+   "id": "UI.28",
+   "stage": "UI",
+   "title": "Ball choice, opponent draw, lane information",
+   "deps": [],
+   "doc": "docs/plan/UI.md",
+   "accept": [
+    "Ball screen: starts with an empty two-slot bag; Space/click toggles a ball in/out of the bag, full bag nudges instead of silently swapping; next only enabled with two balls; right side shows only the bag, never a third preview ball; rechoosing a bowler empties the bag, a rematch keeps it",
+    "Ball list grouped into 리액티브(8)/우레탄(2)/하드볼(2) with headings and gaps; arrow keys walk all twelve in that order",
+    "Shown ball: maker, name, 재질 · 등급 line (등급 only for reactive), stat bars unchanged, one short identity line (never play behaviour) from shared/data.js d text",
+    "Small yellow dot plus 잘 맞는 공 hint on balls matching the current bowler per the fit table, nothing on other balls",
+    "CPU opponent draw: faces run past and settle on the opponent over about 2s with slowing soft ticks, then the name appears; Space/Enter skips to the result; reduced motion shows the result immediately; drawOpponent still decides the result",
+    "Oil notice: no auto-timer; closes only via a real X button (top right) or Enter; Esc still opens pause; no other key throws or aims behind it; online match clock and the other player are never blocked by it, and it also closes once the first turn starts counting; aim line/dots/hint hidden while open; all ten pattern names fit the plate (nothing outside, nothing touching the edge, columns aligned) at 1280x720, 1440x731, 1600x900, 1920x1080",
+    "Lane-state (Tab) panel: today's pattern name under the title (fits all ten at the same widths), the three explanation rows with arrows/coloured squares removed, panel narrowed to fit",
+    "Second throw keeps the first throw's ball (toAim no longer forces p.b = p.fresh ? 0 : 1 for the human/online seat); Q still changes it by hand; a new frame starts from the bag's first ball again; CPU keeps its own choice; online shows/uses the same ball on both sides",
+    "Sound.release is quiet and short (~0.10 volume, fades out within 0.25s); the approach slide step is half as loud",
+    "Existing tests updated for the new behaviour where they expected the old one; golden data untouched",
+    "Every changed screen looked at in a real, enlarged screenshot"
+   ],
+   "unlock": [
+    "shared/data.js"
+   ],
+   "waitsForOwner": null,
+   "status": "doing",
+   "notes": [
+    {
+     "at": "2026-12-31 05:19Z",
+     "text": "started at 8504695"
+    }
+   ],
+   "evidence": null,
+   "verified": null
   }
  ]
 }
