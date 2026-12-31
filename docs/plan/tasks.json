@@ -2932,6 +2932,10 @@
     {
      "at": "2026-12-31 15:39Z",
      "text": "Acceptance data (n=200 each) so far: tom beg150.9/avg180.1/sk204.8; james beg153.1/avg182.7/sk259.2; victor(middle) beg153.15/avg186.2/sk270.5; emma(middle) beg151.2/avg185.3/sk268.55. Continuing grace, otto, ryan, chloe, max, tyler."
+    },
+    {
+     "at": "2026-12-31 16:07Z",
+     "text": "Owner correction applied: player-sim.mjs was using rngSigned (triangular, std .41) for the player's execution error instead of a normal distribution matching the stated std-dev figures - fixed with a Box-Muller normal(), rngSigned itself untouched (CPU still uses it). All earlier n=200 acceptance numbers (tom/james/victor/emma) are void. Owner also supplied fresh 20-game baselines under the fix and this task's constants, and asked for: per-bowler drive multiplier (BOWLER_DRIVE, flat mass scalar) to fix individual over/undershoot the group mechanics can't reach, and per-bowler EXPERT_CARRY (was one flat 1.1, now array, max/tyler raised to 1.4) for much more exact-box reward without touching beginners. Both added to shared/physics.js. CPU_LINES now stale again (expected, 2/15 physics.test.mjs red) - regen pending until constants are final. Owner capped further tuning at 2 rounds of 2 games/pattern, then one final run of 5 games/pattern (50/bowler/skill) - found 10-way OS parallelism in this sandbox makes things SLOWER (contended, not 22 real cores despite os.cpus() saying so), so running sequentially instead. Round 1 sweep in progress."
     }
    ],
    "evidence": null,
