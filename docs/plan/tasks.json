@@ -2935,7 +2935,7 @@
    ],
    "unlock": [],
    "waitsForOwner": null,
-   "status": "doing",
+   "status": "done",
    "notes": [
     {
      "at": "2026-12-31 15:43Z",
@@ -2956,10 +2956,17 @@
     {
      "at": "2026-12-31 16:15Z",
      "text": "Full verification exposed the old S6.4 expectation that online is opaque. Updated its assertion to require 3D online while title/setup/settings stay opaque; targeted smooth test passes (pixel caps 2,197,536/1,399,380/760,104; repeat title 184 ms)."
+    },
+    {
+     "at": "2026-12-31 16:49Z",
+     "text": "done: Local fixture: 11 online/settings states plus loading at 1440x731 and 1920x1080, with server on/off; no overlap. Waiting dots measured label right +14 stage units; rematch dots +87/y648, status y684, buttons x449/731. Retry button 236x62, settings close 260x62; guest/account/delete and Escape checked. Loading restart mode first, fill x349 and ball x315 (0%) at both sizes. Login DPR2 p95 18.6->18.4 ms, median 17.7->17.7 ms. Full verify passed in 747 s; golden, online, UI and S6.4 checks passed. Restricted files unchanged except requested visible3D line."
     }
    ],
-   "evidence": null,
-   "verified": null
+   "evidence": "Local fixture: 11 online/settings states plus loading at 1440x731 and 1920x1080, with server on/off; no overlap. Waiting dots measured label right +14 stage units; rematch dots +87/y648, status y684, buttons x449/731. Retry button 236x62, settings close 260x62; guest/account/delete and Escape checked. Loading restart mode first, fill x349 and ball x315 (0%) at both sizes. Login DPR2 p95 18.6->18.4 ms, median 17.7->17.7 ms. Full verify passed in 747 s; golden, online, UI and S6.4 checks passed. Restricted files unchanged except requested visible3D line.",
+   "verified": {
+    "at": "2026-12-31T16:48:54.956Z",
+    "code": "5a45382d0743c790"
+   }
   }
  ]
 }
