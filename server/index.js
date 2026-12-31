@@ -127,6 +127,14 @@ function waitingInfo(room) {
     [{by, remainingMs: Math.max(0, p.disconnectedUntil - Date.now())}] : []);
 }
 
+function resyncInfo(room, idx) {
+  return {
+    t: 'resync', turn: room.turnId, clock: clockInfo(room), waiting: waitingInfo(room), end: room.end,
+    rematch: room.players.map(q => q.rematchWanted), rematchRefused: room.players.some(q => q.left), code: room.code, you: idx, phase: room.phase, N: room.N, cur: room.cur, pins: room.pins, pattern: room.patternKey, seed: room.matchSeed,
+    players: room.players.map(q => ({name: q.name, charIdx: q.charIdx, bag: q.bag, rolls: q.rolls, connected: q.connected, fresh: q.fresh, oil: q.oil ? Array.from(q.oil) : null}))
+  };
+}
+
 function scheduleClock(room, phase, remaining) {
   clearTimeout(room.turnTimer);
   const running = playing(room) && room.bothConnected();
@@ -324,11 +332,7 @@ function handle(ws, meta, m) {
     if (room.bothConnected() && room.clock && !room.clock.endsAt) {
       scheduleClock(room, room.clock.phase, room.clock.remaining);
     }
-    send(ws, {
-      t: 'resync', turn: room.turnId, clock: clockInfo(room), waiting: waitingInfo(room), end: room.end,
-      rematch: room.players.map(q => q.rematchWanted), rematchRefused: room.players.some(q => q.left), code: room.code, you: idx, phase: room.phase, N: room.N, cur: room.cur, pins: room.pins, pattern: room.patternKey, seed: room.matchSeed,
-      players: room.players.map(q => ({name: q.name, charIdx: q.charIdx, bag: q.bag, rolls: q.rolls, connected: q.connected, fresh: q.fresh, oil: q.oil ? Array.from(q.oil) : null}))
-    });
+    send(ws, resyncInfo(room, idx));
     room.send(room.other(idx), {t: 'clock', clock: clockInfo(room), turn: room.turnId});
     room.send(room.other(idx), {t: 'connection', waiting: waitingInfo(room)});
     room.touch();
@@ -337,6 +341,7 @@ function handle(ws, meta, m) {
   if (!meta.room) return;
   const room = meta.room, idx = meta.idx;
   if (room.players[idx].ws !== ws) return;
+  if (t === 'snapshot') { send(ws, resyncInfo(room, idx)); return; }
   if (t === 'leave') {
     leaveRoom(room, idx);
     ws.close(1000, 'left');
