@@ -2952,6 +2952,10 @@
     {
      "at": "2026-12-31 19:41Z",
      "text": "Item 7 FINAL CPU retune (mainstreet,15 games/bowler/level; target easy110-130/normal150-170/hard190-215, within10): easy tom124.7 james128.9 victor136.5 emma130.3 grace129.4 otto122.1 ryan130.1 chloe120.9 max124.5 tyler126.7; normal tom165.8 james152.3 victor155.1 emma170.1 grace166.4 otto153.8 ryan161.6 chloe121.9 max154.9 tyler155.7; hard tom198.4 james192.1 victor196.9 emma202.9 grace190.9 otto206.2 ryan213.9 chloe210.3 max187.3 tyler185.5. Accepted as closest result (owner's standing 'do not tune forever'): victor slightly over at easy, chloe well under at normal (her own bag/physics combo, not an aim-error artifact - tested near-zero error, only reaches ~138), max/tyler slightly under at hard (both show a nonlinear cliff around their high EXPERT_CARRY). Stopping CPU tuning here. Next: golden.json refresh, BALL_FIT table check (item 8), verify full, merge+push, deploy+healthz."
+    },
+    {
+     "at": "2026-12-31 19:44Z",
+     "text": "Item 8 done: checked BALL_FIT (client/src/menus.js) against shared/data.js LINES' per-ball quality figure averaged by grade/material. Mismatches (marked group NOT in bowler's own top 2): james(미드 was pos4/6), otto(엔트리 was pos4/6), emma/ryan/chloe/max (each pos4-5/6, but by a trivial <0.3% margin - the table is nearly flat for middle/expert bowlers outside hard balls). Corrected all six to a label in their own top 2: james->엔트리, otto->어퍼미드, emma->하이, ryan->어퍼미드, chloe->하이, max->어퍼미드. tom/victor/grace/tyler already correct (pos1), unchanged. All 8 items of S2.9b now done. Remaining before task close: verify full, merge origin/main (expect conflicts only in docs/plan/tasks.json and docs/STATE.md per owner, keep both sides esp. S6.4), ONE push to main, deploy+healthz."
     }
    ],
    "evidence": null,
