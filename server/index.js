@@ -329,6 +329,7 @@ function handle(ws, meta, m) {
       rematch: room.players.map(q => q.rematchWanted), rematchRefused: room.players.some(q => q.left), code: room.code, you: idx, phase: room.phase, N: room.N, cur: room.cur, pins: room.pins, pattern: room.patternKey, seed: room.matchSeed,
       players: room.players.map(q => ({name: q.name, charIdx: q.charIdx, bag: q.bag, rolls: q.rolls, connected: q.connected, fresh: q.fresh, oil: q.oil ? Array.from(q.oil) : null}))
     });
+    room.send(room.other(idx), {t: 'clock', clock: clockInfo(room), turn: room.turnId});
     room.send(room.other(idx), {t: 'connection', waiting: waitingInfo(room)});
     room.touch();
     return;
