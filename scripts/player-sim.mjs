@@ -12,7 +12,7 @@ import {ready, LaneBall, Deck, LANE, GAUGE_SWEET_BOX} from '../shared/physics.js
 import {newOil, wear, PATTERNS} from '../shared/oil.js';
 import {PEOPLE, BALLS} from '../shared/data.js';
 import {bestBag, par, cpuThink, gaugeAimPull, powerOf, frameAdvance, freshRack, total, GAUGE_BOXES} from '../shared/rules.js';
-import {makeRng, rngSigned} from '../shared/rng.js';
+import {makeRng} from '../shared/rng.js';
 import {pathToFileURL} from 'url';
 
 await ready;
@@ -23,13 +23,17 @@ export const SKILLS = {
   skilled: {deg: .14, box: .25}
 };
 
+// Box-Muller: the deg/box figures in SKILLS are standard deviations of a NORMAL error, not
+// rngSigned()'s triangular one (std .41, far tighter) - rngSigned stays as-is, the CPU still uses it.
+const normal = rng => { let u = 0; while (!u) u = rng(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * rng()); };
+
 function playerAim(charIdx, bag, fresh, pins, oil, rng, skill) {
   const gen = cpuThink({charIdx, bag, fresh, pins, oil, level: 1, rng: () => .5, aimError: 0});
   let r = gen.next();
   while (!r.done) r = gen.next();
   const {board, ang, ballSlot} = r.value;
-  const box = Math.min(GAUGE_BOXES - 1, Math.max(0, Math.round(GAUGE_SWEET_BOX + rngSigned(rng) * skill.box)));
-  const execAng = ang + rngSigned(rng) * skill.deg + gaugeAimPull(charIdx, box);
+  const box = Math.min(GAUGE_BOXES - 1, Math.max(0, Math.round(GAUGE_SWEET_BOX + normal(rng) * skill.box)));
+  const execAng = ang + normal(rng) * skill.deg + gaugeAimPull(charIdx, box);
   return {board, ang: execAng, ballSlot, box};
 }
 

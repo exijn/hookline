@@ -51,7 +51,15 @@ export const GAUGE_PULL_DEG=[.05,.05,.2,.2,.2,.05,.35,.38,.42,.45]; // degrees p
 export const STEADY_BONUS_K=.75;
 // Expert bowlers carry a touch more exactly on the sweet box - not a blanket bonus, so holding to the
 // end (always a non-sweet box, since the sweet box is the middle one) is never their best choice.
-export const EXPERT_CARRY=1.1;
+// Per bowler (docs/plan/PHYSICS.md#sweet-box, player-model tuning round 2): max and tyler measured far
+// under their skilled target with a flat 1.1, while ryan and chloe did not - a bigger exact-box reward
+// only for the two that need it, since it fires only on the sweet box and so does not touch beginners.
+export const EXPERT_CARRY=[1.1,1.1,1.1,1.1,1.1,1.1,1.1,1.1,1.4,1.4];
+// One flat per-bowler drive multiplier (player-model tuning round 2) to settle individual gaps the
+// group mechanics above cannot reach without moving the whole group: tom/otto needed more help on
+// beginner bad hits than the steady group bonus alone gave them; james/victor/emma ran slightly hot
+// at skilled relative to their own group. Default 1 (no change) for everyone else.
+export const BOWLER_DRIVE=[1.12,.95,.95,.95,1,1.12,1,1,1,1];
 // Reactive is the reference; urethane gives slightly less pin action, plastic the least - same
 // multiplier on drive and restitution, from the ball's own g/hard fields (shared/data.js).
 export const MATERIAL_DRIVE=ball=>ball.hard?.88:ball.g==='우레탄'?.96:1;
@@ -69,7 +77,8 @@ export class Deck{
     if(group===0)m*=1+STEADY_BONUS_K*(1-driveFactor);
     m*=Math.max(.45,1-.29*Math.max(0,angle-DRIVE_DEG));
     m*=impact.mass;
-    if(group===2&&i===GAUGE_SWEET_BOX)m*=EXPERT_CARRY;
+    m*=BOWLER_DRIVE[charIdx];
+    if(group===2&&i===GAUGE_SWEET_BOX)m*=EXPERT_CARRY[charIdx];
     const material=MATERIAL_DRIVE(b.b);m*=material;const restitution=impact.restitution*material;
     const W=this.W=new R.World({x:0,y:-G,z:0});W.timestep=1/HZ;W.integrationParameters.numSolverIterations=8;this.t=0;this.calm=0;this.hits=[];
     const fix=(hx,hy,hz,x,y,z,f=.35,e=0)=>{const q=R.ColliderDesc.cuboid(hx,hy,hz).setTranslation(x,y,z).setFriction(f).setRestitution(e);if(!e)q.setRestitutionCombineRule(R.CoefficientCombineRule.Min);W.createCollider(q)};
