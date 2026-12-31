@@ -1225,7 +1225,7 @@ async function onNetStart(m) {
   const patternKey = m.pattern; game.patternKey = patternKey; game.seed = m.seed;
   PL = m.players.map((pl, i) => ({
     c: pl.charIdx, m: ms[i], bag: pl.bag, b: 0, human: i === onl.you, net: i !== onl.you, name: pl.name,
-    rolls: [], fresh: true, oil: newOil(patternKey), aim: {board: 20, ang: 0}, u: 0, extra: null, throws: 0
+    rolls: [], fresh: true, oil: newOil(patternKey), aim: {board: 20, ang: 0}, u: 0, extra: null, throws: 0, ballLog: [], shotLog: []
   }));
   PL.forEach(p => p.bag.forEach(mat));
   game.N = m.N; st.off2 = false; st.win = 0; st.cutw = 0; st.after = null; st.deck?.free(); st.deck = null; st.rep = 0; pendingThrows = [];
@@ -1282,7 +1282,7 @@ async function onNetResync(m) {
   hideAll(); await Promise.resolve();
   PL = m.players.map((pl, i) => ({
     c: pl.charIdx, m: ms[i], bag: pl.bag, b: pl.fresh ? 0 : 1, human: i === onl.you, net: i !== onl.you, name: pl.name,
-    rolls: pl.rolls, fresh: pl.fresh, oil: new Float32Array(pl.oil), aim: {board: 20, ang: 0}, u: 0, extra: null, throws: pl.rolls.length
+    rolls: pl.rolls, fresh: pl.fresh, oil: new Float32Array(pl.oil), aim: {board: 20, ang: 0}, u: 0, extra: null, throws: pl.rolls.length, ballLog: [], shotLog: []
   }));
   PL.forEach(p => p.bag.forEach(mat));
   st.off2 = m.phase === 'off2'; st.win = 0; st.cutw = 0; st.after = null; st.deck?.free(); st.deck = null; st.rep = 0; pendingThrows = [];
