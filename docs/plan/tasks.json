@@ -3225,13 +3225,26 @@
     "client/src/motion.js"
    ],
    "waitsForOwner": null,
-   "status": "doing",
+   "status": "done",
    "notes": [
     {
      "at": "2026-12-31 20:24Z",
      "text": "started at df7aa68"
+    },
+    {
+     "at": "2026-12-31 20:33Z",
+     "text": "Patch applied cleanly (git apply --3way motion.patch to motion.js+game.js, no conflicts). Owner's two corrections applied: TRAIL third value 2.04->1.80, approachFoot() lift 0.18->0.08*16*t**2*(1-t)**2 (fixes back leg looking cut off at release). Tested per START.md: unit 42/42, golden 120/120 unchanged (R.rel is visual only), camera-clearance 11/11, ui3-match 14/14, ui4 PASS. Screenshots of all 10 bowlers at release from behind: docs/shots/UI.29/release-*.png - checked victor, ryan, otto (stays higher, by design), chloe (two-handed/thumbless): deep knee bend, elbow down, back leg stretched behind, no clipping/cut-off in any of the 4 inspected."
+    },
+    {
+     "at": "2026-12-31 20:34Z",
+     "text": "done: verify quick passed (62s). Motion 25 patch applied clean via git apply --3way (motion.js+game.js gripBall one-line change). TRAIL 2.04->1.80 and approachFoot lift 0.18->0.08 applied per owner correction. unit 42/42, golden 120/120 (unchanged - R.rel is visual-only), camera-clearance 11/11, ui3-match 14/14, ui4 pass. Screenshots of all 10 bowlers at release from behind in docs/shots/UI.29/; victor/ryan/otto/chloe inspected directly: deep knee bend, elbow down, back leg stretched behind with no cut-off, Otto correctly stays higher, thumbless/two-handed bowlers unaffected."
     }
-   ]
+   ],
+   "evidence": "verify quick passed (62s). Motion 25 patch applied clean via git apply --3way (motion.js+game.js gripBall one-line change). TRAIL 2.04->1.80 and approachFoot lift 0.18->0.08 applied per owner correction. unit 42/42, golden 120/120 (unchanged - R.rel is visual-only), camera-clearance 11/11, ui3-match 14/14, ui4 pass. Screenshots of all 10 bowlers at release from behind in docs/shots/UI.29/; victor/ryan/otto/chloe inspected directly: deep knee bend, elbow down, back leg stretched behind with no cut-off, Otto correctly stays higher, thumbless/two-handed bowlers unaffected.",
+   "verified": {
+    "at": "2026-12-31T20:34:33.371Z",
+    "code": "df3d1f981b59886b"
+   }
   }
  ]
 }
