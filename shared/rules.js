@@ -21,9 +21,9 @@ export const CPU_AIM_ERROR_BY_BOWLER = [
   [1.5, 1.0, .3], // Grace
   [1.5, .85, .15], // Otto
   [1.5, .9, .44], // Ryan
-  [1.5, .35, .25], // Chloe
-  [1.55, .65, .38], // Max
-  [1.55, .65, .4]  // Tyler
+  [1.5, .8, .4], // Chloe
+  [1.6, .65, .2], // Max
+  [1.55, .85, .4]  // Tyler
 ];
 export const CPU_SPARE_BREADTH = [2, 5, 7]; // how many extra candidate lines the CPU tries on a spare
 
@@ -117,7 +117,7 @@ export function par(c, aim, pow = .5, rev = 0) {
 
 // One power gauge, 9 boxes (UI.md#match): box i (0..8) sets speed and revs together. The middle box
 // (4) is today's old default (pow .5, rev 0) - the CPU always throws at this box.
-export const GAUGE_BOXES = 9, GAUGE_STEP_S = .14, CPU_POWER = 4, PROTOCOL = 7;
+export const GAUGE_BOXES = 9, GAUGE_STEP_S = .14, CPU_POWER = 4, PROTOCOL = 8;
 export function powerOf(i) { return {pow: i / 8, rev: i / 4 - 1}; }
 // Pure function of elapsed hold time alone (not frame count), so it is identical at any frame rate.
 export function boxFromHold(t) { return Math.min(GAUGE_BOXES - 1, Math.max(0, Math.floor(t / GAUGE_STEP_S))); }
