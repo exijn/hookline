@@ -3428,6 +3428,34 @@
     "at": "2027-01-01T03:06:41.823Z",
     "code": "6a2a5adf4f004b91"
    }
+  },
+  {
+   "id": "S2.9c",
+   "stage": "UI",
+   "title": "Max, Chloe and Tyler are worth choosing",
+   "deps": [],
+   "doc": "docs/plan/PHYSICS.md",
+   "accept": [
+    "Investigated why the exact-box reward does nothing for max/chloe/tyler before changing any number: logged entry angle, pocket offset, box error and pins for 100 skilled first balls each, compared with ryan",
+    "Named the real cause per bowler from the log, not guessed",
+    "Fixed the named cause in their own data only (shared/data.js), no randomness, the other seven bowlers unchanged",
+    "Goal for these three only: skilled 200-212, beginner stays below 90 - at most three tuning rounds, final run 50 games per skill",
+    "CPU values, stored lines, golden data and the ball-fit table updated to match; PROTOCOL raised since shared/physics.js or shared/data.js changed pin-reachable outcomes"
+   ],
+   "unlock": [
+    "shared/physics.js",
+    "shared/data.js",
+    "tests/golden.mjs",
+    "tests/golden.json"
+   ],
+   "waitsForOwner": null,
+   "status": "doing",
+   "notes": [
+    {
+     "at": "2027-01-01 04:08Z",
+     "text": "started at 2a9922a"
+    }
+   ]
   }
  ]
 }
