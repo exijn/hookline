@@ -122,7 +122,9 @@ under each job, then the original prompt at the bottom.
   - [x] Rebased/fast-forwarded: origin/main had not moved since the earlier BALL.1 merge, so
         wip/PPL.1 already contained it as an ancestor - local main force-set to origin/main, then
         fast-forwarded to wip/PPL.1's tip (no rebase needed), pushed cleanly (f24faff..e23f52d).
-  - [~] Deploy workflow running on the main push - watching now
+  - [x] Deploy workflow green (build 4m4s incl. verify quick, publish 2m46s incl. waiting for the
+        live server to run it). version.json confirmed: commit e23f52d, matching the push exactly.
+        Site responds 200. The five new bowlers are now live.
 - [ ] Write docs/reports/NIGHT-0102.md (Korean)
 
 ## Decisions log (owner was asleep, chose the safer option myself)
