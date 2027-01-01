@@ -3392,6 +3392,29 @@
     "at": "2027-01-01T01:57:47.893Z",
     "code": "de79eae984a1244c"
    }
+  },
+  {
+   "id": "UI.39",
+   "stage": "UI",
+   "title": "Open tabs get the new version",
+   "deps": [],
+   "doc": "docs/plan/UI.md",
+   "accept": [
+    "The build knows its own commit (already existed: __HOOKLINE_VERSION__, the GITHUB_SHA prefix the deploy workflow already writes to dist/version.json) - compared against version.json read fresh with cache no-store",
+    "Checked when the title screen is shown and when the tab becomes visible again while on the title screen, at most once every 5 minutes",
+    "Reload once, and only once per commit value (sessionStorage guard), if the commit differs",
+    "Never during a match, loading, a menu after the title, an online room, or while typing - the title-only gate (st.mode===\"menu\" && ui.s===\"title\") already rules out everything but typing, which is checked separately",
+    "A missing or unreadable version.json (404, network error, bad JSON) does nothing; tested 404, mismatched commit (reloads once, no loop), matching commit (no-op), and mid-match (no-op) with a mocked version.json"
+   ],
+   "unlock": [],
+   "waitsForOwner": null,
+   "status": "doing",
+   "notes": [
+    {
+     "at": "2027-01-01 03:09Z",
+     "text": "started at 32ba269"
+    }
+   ]
   }
  ]
 }

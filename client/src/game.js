@@ -918,6 +918,7 @@ function view() {
   st2.replaceChildren();
   if (s === 'title') {
     renderTitle(st2, ui.i, index => { ui.i = index; audio(); enter(); }, () => show('settings'), () => show('hub'), index => { if (ui.i !== index) { ui.i = index; view(); } });
+    checkForNewVersion();
   } else if (s === 'hub') {
     renderHub(st2, {current: ui.i, back, go: key => { if (key === 'challenge') enterChallenge(); else if (key === 'spare') enterSpare(); else show('records'); }, highlight: index => { if (ui.i !== index) { ui.i = index; view(); } }});
     want(pick[0]);
@@ -1453,6 +1454,32 @@ function stage(dt) {
   else { tp.set(Math.sin(t * .12) * 1.1, 1.15 + Math.sin(t * .09) * .2, 3.4); tl.set(0, .5, -10); fov = 34; }
 }
 // -- keyboard: reads key position (event.code), not the character, so it works regardless of 한/영 state
+// UI.39: open tabs left sitting on the title screen pick up a newly deployed build on their own -
+// never mid-match, mid-menu, in an online room or while typing (the title-only check below already
+// covers all of those at once, since none of them leaves ui.s at 'title'). At most once per 5
+// minutes, reloads at most once per version (sessionStorage guards against a reload loop if a stale
+// cache keeps reporting the old commit after reloading).
+const BUILD_COMMIT = typeof __HOOKLINE_VERSION__ === 'string' ? __HOOKLINE_VERSION__ : 'dev';
+let lastVersionCheck = 0;
+async function checkForNewVersion() {
+  if (st.mode !== 'menu' || ui.s !== 'title') return;
+  if (['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) return;
+  const now = Date.now();
+  if (now - lastVersionCheck < 5 * 60 * 1000) return;
+  lastVersionCheck = now;
+  let data;
+  try {
+    const res = await fetch('/version.json', {cache: 'no-store'});
+    if (!res.ok) return;
+    data = await res.json();
+  } catch { return; }
+  const commit = typeof data?.commit === 'string' ? data.commit.slice(0, 12) : null;
+  if (!commit || commit === BUILD_COMMIT) return;
+  const key = 'hookline-reload-' + commit;
+  try { if (sessionStorage.getItem(key)) return; sessionStorage.setItem(key, '1'); } catch { return; }
+  location.reload();
+}
+addEventListener('visibilitychange', () => { if (!document.hidden) checkForNewVersion(); });
 addEventListener('pointerdown', () => { skipTieNotice?.(); });
 addEventListener('keydown', e => {
   // UI.28: only the X button, Enter or Escape close this - Escape also opens pause; every other
