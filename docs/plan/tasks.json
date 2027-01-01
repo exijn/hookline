@@ -3454,6 +3454,10 @@
     {
      "at": "2027-01-01 04:08Z",
      "text": "started at 2a9922a"
+    },
+    {
+     "at": "2027-01-01 05:21Z",
+     "text": "Investigation (scripts/s2.9c-investigate.mjs, 100 skilled first balls/bowler, mainstreet, no wear, zero-noise board from CPU_LINES): ryan gutter=1/100 strike=80%; chloe gutter=47/100 strike(clean)=12.5% with on-box pocket offset centered at 0.009 (far BELOW the .028-.098 pocket band - her line itself doesn't land in the pocket even cleanly); max gutter=30/100 strike(clean)=73% (clean throws land fine, centered ~.054, but gutter-prone); tyler gutter=13/100 similar pattern to max. Root cause named: BALL CHOICE - their current bag ball (chloe:해머헤드, max:라이노, tyler:블랙펄우레탄) has a far less stable/more gutter-prone or miscalibrated line for their specific speed/rev/hand combo than other balls already in their own LINES table. Confirmed via scripts/s2.9c-ballsweep.mjs (60 throws/ball, all 10 non-hard balls, each bowler's own static line+solve()): chloe's 블랙펄우레탄 line gives gutter 5/60 vs 해머헤드's 31/60; max's 블랙위도우톡신 gives 0/60 gutters vs 라이노's 35/60; tyler's candidates all 0-1/60 gutters vs his current 20/60, picked 블랙위도우톡신 (round2, see below)."
     }
    ]
   }
