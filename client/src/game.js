@@ -35,6 +35,12 @@ const loading = window.__loading;
 loading?.progress(45); void Sound.autoplay();
 const R = new T.WebGLRenderer({canvas: $('c'), antialias: false, powerPreference: 'high-performance'});
 R.shadowMap.enabled = true; R.shadowMap.type = T.PCFShadowMap; R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.02;
+// S6.6 item 2: autoUpdate redraws both shadow maps (key + front spotlight) every single frame,
+// whether anything that casts a shadow moved or not. needsUpdate is a one-shot per-render flag -
+// draw() below sets it true only on a frame where something actually changed; resetPins()/
+// syncPinsVisual() (pins appeared/disappeared/moved) and placeBowler() (a model appeared) also set
+// it directly, and setQ() forces it after A.setQuality() recreates the shadow map at a new size.
+R.shadowMap.autoUpdate = false; R.shadowMap.needsUpdate = true;
 const cam = new T.PerspectiveCamera(34, 1, .05, 60); cam.layers.enable(1);
 let A, comp, bloom, fxaa, Q = 1;
 const mats = [], mat = i => mats[i] ??= A.ballMat(BALLS[i].c, BALLS[i].p, i);
@@ -122,30 +128,54 @@ const getTopHud = () => topHudStage ??= mountStage($('tophud'));
 function topHudHTML() {
   return `<button id="th-menu" style="left:24px" aria-label="메뉴 (Esc)">${icon('menu', 24, WH, 1.6)}</button><button id="th-help" style="left:88px" aria-label="조작법 (?)">${icon('help', 24, WH, 1.6)}</button><button id="th-lane" style="left:152px" aria-label="레인 상태 (Tab)">${icon('lane', 24, WH, 1.6)}</button>`;
 }
+// S6.6 item 5: hud() used to tear off and rebuild all 5 parts (score, ball, pins, gauge, first-move
+// hint) on every call, 2.5ms median/8ms worst measured - most calls only actually change one of
+// them (a Q press only changes the ball plate; a held gauge box already repaints itself in place
+// via drawGauge(), never through here). Each part now keeps one stable, never-reordered wrapper
+// slot under the match-hud stage (position:absolute containing-block resolution skips straight
+// past a plain static wrapper, so the existing x/y-authored parts.js coordinates are untouched);
+// a part only tears down and rebuilds its own slot when the exact state it depends on changed
+// since the last call, compared by a small signature string rather than a deep object diff.
+// Every render callback below already appends its own content directly into the `stage` param
+// it's given (K.g()/K.t()/rect() etc. all append-on-create) and some (gauge2) return unrelated
+// metadata rather than a node - so hudPart only ever forwards the callback's own return value to
+// the caller, it never touches the DOM itself beyond clearing/reusing the slot.
+let hudSlots = {}, hudSigs = {}, hudLast = {};
+function hudPart(key, sig, render) {
+  if (hudSigs[key] === sig) return hudLast[key];
+  hudSigs[key] = sig;
+  const slot = hudSlots[key] ??= (() => { const w = document.createElement('div'); getMatchHud().append(w); return w; })();
+  slot.replaceChildren();
+  return hudLast[key] = render(slot);
+}
 function hud() {
   if (!PL.length || st.mode === 'menu') return;
   const p = me(), a = aimOf(p), N = game.N;
   if (game.kind === 'online' && p.human && st.mode === 'aim') queueOnlineAim();
-  const stage = getMatchHud(); stage.replaceChildren();
-  if (game.kind === 'spare') renderSpareStage(stage, st.spareStage + 1, SPARE_STAGES.length, SPARE_TRIES - (st.spareTries || 0), SPARE_TRIES);
-  else {
+  if (game.kind === 'spare') {
+    hudPart('score', `spare:${st.spareStage}:${st.spareTries}`, stage => renderSpareStage(stage, st.spareStage + 1, SPARE_STAGES.length, SPARE_TRIES - (st.spareTries || 0), SPARE_TRIES));
+  } else {
     const rows = PL.map((q, k) => {
       const f = score(q.rolls, N), fr = frameNowOf(q), over = f[N - 1].s != null;
       return [q.c, k === 0 ? 'e8352b' : '1d46d8', f.map(x => x.m.join('') || ''), f.map(x => x.s), over ? -1 : fr, liveOf(q), q.name];
     });
-    scoreboard2(stage, rows, N, st.cur);
+    hudPart('score', JSON.stringify(rows) + ':' + N + ':' + st.cur, stage => scoreboard2(stage, rows, N, st.cur));
   }
-  ballPlate2(stage, p.bag[p.b], p.bag[(p.b + 1) % 2], () => { if (!st.holding && !inputLocked()) { p.b = (p.b + 1) % 2; A.ball.material = mat(p.bag[p.b]); hud(); } });
+  hudPart('ball', p.bag[p.b] + ':' + p.bag[(p.b + 1) % 2], stage => ballPlate2(stage, p.bag[p.b], p.bag[(p.b + 1) % 2], () => { if (!st.holding && !inputLocked()) { p.b = (p.b + 1) % 2; A.ball.material = mat(p.bag[p.b]); hud(); } }));
   const m = st.mode;
   const now = m === 'clear' ? st.stand : st.pins;
-  pinsPanel2(stage, now.map((v, i) => v ? null : i + 1).filter(Boolean));
+  const downNumbers = now.map((v, i) => v ? null : i + 1).filter(Boolean);
+  hudPart('pins', downNumbers.join(','), stage => pinsPanel2(stage, downNumbers));
   const filled = st.holding ? boxFromHold(st.holdT) + 1 : 0;
-  gaugeRef = gauge2(stage, filled, st.holding, e => { e.preventDefault(); if (!strayPress()) startHold(); }, releaseHold, () => { if (st.holding) cancelHold(); });
-  if (m === 'aim' && p.human && coachAllowed && !oilM.visible && !patternNoticeOpen && coachStep() < 3) renderFirstMove(stage, coachStep());
+  gaugeRef = hudPart('gauge', filled + ':' + st.holding, stage => gauge2(stage, filled, st.holding, e => { e.preventDefault(); if (!strayPress()) startHold(); }, releaseHold, () => { if (st.holding) cancelHold(); }));
+  const showFirst = m === 'aim' && p.human && coachAllowed && !oilM.visible && !patternNoticeOpen && coachStep() < 3;
+  hudPart('first', showFirst ? 'step:' + coachStep() : '', stage => showFirst ? renderFirstMove(stage, coachStep()) : null);
   const h = st.shot;
   $('stat').innerHTML = h && m === 'clear' && st.tabHeld ? statHTML(h) : '';
-  getTopHud().innerHTML = topHudHTML();
-  $('th-menu').onclick = () => pause(); $('th-help').onclick = () => openHelp(); $('th-lane').onclick = () => { if (st.mode === 'aim') toggleLaneState(); };
+  if (!topHudStage) {
+    getTopHud().innerHTML = topHudHTML();
+    $('th-menu').onclick = () => pause(); $('th-help').onclick = () => openHelp(); $('th-lane').onclick = () => { if (st.mode === 'aim') toggleLaneState(); };
+  }
 }
 function openHelp() { showKeys(); }
 // Only repaints the existing gauge boxes/button in place - never rebuilds the whole stage, which
@@ -855,7 +885,7 @@ function deckQuiet() {
 // Behind the pin deck everything sinks out of sight into the pit instead of lying at its edge.
 const pit = o => { const d = clamp((-o.position.z - END + .04) / .22, 0, 1); if (d > 0 && o.position.y < .16) o.position.y -= .5 * d * d; };
 function sync() { st.deck.pins.forEach((p, i) => { if (!p) return; const t = p.translation(), r = p.rotation(); A.pins[i].position.set(t.x, t.y, t.z); A.pins[i].quaternion.set(r.x, r.y, r.z, r.w); pit(A.pins[i]); }); const t = st.deck.ball.translation(), r = st.deck.ball.rotation(); A.ball.position.set(t.x, t.y, t.z); A.ball.quaternion.set(r.x, r.y, r.z, r.w); pit(A.ball); if (A.ball.position.y < -.4) A.ball.visible = false; }
-function syncPinsVisual(standing) { from.length = 0; A.pins.forEach((p, i) => { const s = standing[i]; p.visible = !!s; p.quaternion.set(0, 0, 0, 1); if (s) p.position.set(s[0], CG, s[1]); }); A.rake.position.set(0, 1.2, -(LANE - .34)); }
+function syncPinsVisual(standing) { from.length = 0; A.pins.forEach((p, i) => { const s = standing[i]; p.visible = !!s; p.quaternion.set(0, 0, 0, 1); if (s) p.position.set(s[0], CG, s[1]); }); A.rake.position.set(0, 1.2, -(LANE - .34)); R.shadowMap.needsUpdate = true; }
 function resetPins() { st.pins = RACK(); syncPinsVisual(st.pins); A.setStreak(0); updateOwnLanes(); }
 
 // -- menus
@@ -935,7 +965,7 @@ function view() {
   // Only full-art screens fill the whole window. Player, ball, pause and end show the live 3D scene.
   $('stage2').style.background = !['title', 'setup', 'settings'].includes(s) ? '' : 'linear-gradient(#1537b4 50%, #0a1036 50%)';
   if (s === 'settings') {
-    renderSettings(st2, {quality: Q, setQuality: setQ,
+    renderSettings(st2, {quality: Q, setQuality: q => { setQ(q); Qsaved = q; },
       close: back, logout: () => { if (game.kind === 'online') leaveOnline(); }});
     return;
   }
@@ -1009,6 +1039,7 @@ function placeBowler(m) {
   if (slide?.out) slide.out.G.visible = false;
   const dir = want.dir || 1; slide = show3d && !reduced ? {out: show3d, t: 0, dir} : null;
   show3d = m; m.turn0 = st.clock;
+  R.shadowMap.needsUpdate = true;
 }
 async function prefetchBowlers(first = 0) {
   if (prefetched) return; prefetched = true;
@@ -1703,20 +1734,56 @@ addEventListener('blur', () => { st.held_ = 0; if (st.holding) cancelHold(); });
 addEventListener('pointerup', e => { if (st.holding && e.target.id !== 'throwBtn') cancelHold(); });
 
 // -- quality
-let fr = [], lastT = 0;
+let fr = [], lastT = 0, lastDropT = -Infinity, lastRaiseT = -Infinity, raiseBlocked = false, goodSince = null;
 const visible3D = () => st.mode !== 'menu' || !['title', 'setup', 'settings'].includes(ui.s);
 function size() { const w = innerWidth, h = innerHeight, p = Math.min(devicePixelRatio || 1, [.85, 1.25, 2][Q], Math.sqrt([.8e6, 1.4e6, 2.2e6][Q] / (w * h))); R.setPixelRatio(p); R.setSize(w, h, false); comp.setPixelRatio(p); comp.setSize(w, h); cam.aspect = w / h; A.setQuality(Q, w * p, h * p); fxaa.material.uniforms.resolution.value.set(1 / (w * p), 1 / (h * p)); }
 const nextQ = () => setQ((Q + 1) % 3);
 // Prompt 8 item 4 (hookline-design-qa/FIX-PROMPTS.md): the neon strips' stair-step edges, under
 // 0.5ms on the owner's laptop size - only at 보통/높음, same as the bloom pass they come from.
-function setQ(q) { Q = q; bloom.enabled = fxaa.enabled = q > 0; comp.renderTarget1.samples = comp.renderTarget2.samples = q > 0 ? 4 : 2; comp.renderTarget1.dispose(); comp.renderTarget2.dispose(); size(); hud(); }
+function setQ(q) { Q = q; bloom.enabled = fxaa.enabled = q > 0; size(); R.shadowMap.needsUpdate = true; hud(); }
+// The player's own saved/chosen quality (or the default, if nothing is saved) - S6.6 item 6's
+// automatic raise must never cross above this, only the existing automatic drop may go below it.
+let Qsaved = Q;
+// S6.6 items 1+2+4: on a still screen (menu or aim, nothing held) with the camera settled and no
+// slide/shake animation running, there is nothing new to see - tick() still runs at the real rate
+// (game time and the gauge never slow down), but the 3D canvas itself redraws at 30fps, shadows
+// skip their recompute, and the mirror (already its own separate render, scene.js#reflect) renders
+// every second frame - all three wake back up the instant something moves again, checked fresh
+// every real frame rather than cached, so a camera that starts easing mid-throttle is never stale.
+let lastDraw3D = -Infinity, mirrorFrame = 0, lastInputT = -Infinity;
+addEventListener('keydown', () => lastInputT = performance.now(), {capture: true});
+addEventListener('pointerdown', () => lastInputT = performance.now(), {capture: true});
+addEventListener('pointermove', () => lastInputT = performance.now(), {capture: true});
+addEventListener('wheel', () => lastInputT = performance.now(), {capture: true});
+const lastBall = new T.Vector3(NaN, NaN, NaN);
+function sceneMoving() {
+  const e = .0006;
+  if (Math.abs(cp.x - tp.x) > e || Math.abs(cp.y - tp.y) > e || Math.abs(cp.z - tp.z) > e) return true;
+  if (Math.abs(cl.x - tl.x) > e || Math.abs(cl.y - tl.y) > e || Math.abs(cl.z - tl.z) > e) return true;
+  if (Math.abs(cam.fov - fov) > .02) return true;
+  if (slide && slide.t < SLIDE_S) return true;
+  return st.shake > .001;
+}
 // QA fix 5: scene.js's reflect() hides the ball shadow for its own mirror-camera pass but always
 // turns it back on afterward (it restores aim.visible to what it actually was, but hardcodes blob
 // back to true) - so any screen that just told A.blob.visible = false (pause, title, bag, ...) had
 // it silently flipped back on before the frame that mattered ever painted. Re-applying our own
 // intended value here, after reflect() but before the real render, is cheaper than reaching into a
 // locked file for a one-line symmetry fix.
-function draw() { if (!visible3D() || document.hidden) return; const wantBlob = A.blob.visible; A.reflect(cam); A.blob.visible = wantBlob; comp.render(); }
+function draw() {
+  if (!visible3D() || document.hidden) return;
+  const now = performance.now();
+  const stillScreen = (st.mode === 'menu' || (st.mode === 'aim' && !st.holding)) && !sceneMoving() && now - lastInputT > 120;
+  if (stillScreen) {
+    if (now - lastDraw3D < 1000 / 30 - 2) return; // tick() already ran this frame regardless
+  } else R.shadowMap.needsUpdate = true;
+  lastDraw3D = now;
+  const ballStill = Math.abs(A.ball.position.x - lastBall.x) < 1e-4 && Math.abs(A.ball.position.y - lastBall.y) < 1e-4 && Math.abs(A.ball.position.z - lastBall.z) < 1e-4;
+  lastBall.copy(A.ball.position);
+  const wantBlob = A.blob.visible;
+  if (!stillScreen || !ballStill || (mirrorFrame++ & 1) === 0) A.reflect(cam);
+  A.blob.visible = wantBlob; comp.render();
+}
 // S6.5 item 2: three.js compiles a material's GPU program, and uploads each geometry/texture,
 // lazily on the object's first real render - normally that whole one-time cost lands in a single
 // frame wherever the camera first looks at the full scene, which measured as an 840ms stall in
@@ -1750,14 +1817,38 @@ function warmRender() {
   A.ball.material = ballWas;
   cam.position.copy(pos); cam.quaternion.copy(quat); cam.fov = savedFov; cam.updateProjectionMatrix();
 }
-function sampleFrame(ms) { if (ms >= 500 || document.hidden || !visible3D()) { fr = []; return; } fr.push(ms); if (fr.length > 90) { fr.sort((a, b) => a - b); if (fr[45] > 24 && Q > 0) setQ(Q - 1); fr = []; } }
+// S6.6 item 6: the existing drop rule is untouched. A raise is the mirror image, guarded three
+// ways - never above the player's own saved choice, only between throws (never mid-swing/roll/
+// deck/clear, never while the gauge is held), and only once: a drop within a minute of a raise
+// means this session keeps oscillating near that quality, so no further raise is attempted after.
+function sampleFrame(ms) {
+  if (ms >= 500 || document.hidden || !visible3D()) { fr = []; return; }
+  fr.push(ms);
+  if (fr.length > 90) {
+    fr.sort((a, b) => a - b);
+    const med = fr[45], now = performance.now();
+    if (med > 24 && Q > 0) {
+      setQ(Q - 1);
+      if (now - lastRaiseT < 60000) raiseBlocked = true;
+      lastDropT = now; goodSince = null;
+    } else if (med < 12) {
+      goodSince ??= now;
+      const betweenThrows = (st.mode === 'aim' || st.mode === 'menu') && !st.holding;
+      if (!raiseBlocked && Q < Qsaved && betweenThrows && now - goodSince >= 10000) { setQ(Q + 1); lastRaiseT = now; goodSince = null; }
+    } else goodSince = null;
+    fr = [];
+  }
+}
 function loop(t) { requestAnimationFrame(loop); const dt = Math.min(.05, (t - lastT) / 1000 || .016); if (lastT) sampleFrame(t - lastT); lastT = t; tick(dt); draw(); }
 await ready; loading?.progress(70); A = build(R); performance.mark('game-scene-built'); warmDeck(); loading?.progress(95); guideInit(); ownLaneInit(); resetPins();
-{ const rt = new T.WebGLRenderTarget(8, 8, {type: T.HalfFloatType, samples: 4}); comp = new EffectComposer(R, rt); comp.addPass(new RenderPass(A.S, cam)); bloom = new UnrealBloomPass(new T.Vector2(512, 256), .26, .5, 1.15); comp.addPass(bloom); comp.addPass(new OutputPass()); fxaa = new ShaderPass(FXAAShader); comp.addPass(fxaa); }
+// S6.6 item 3: 2 samples is the same 8x8 seed every quality level now builds on - enlarged
+// before/after captures of the neon edge strips and the pins (docs/shots/S6.6/msaa-4x.png vs
+// msaa-2x.png) showed no visible difference against the previous 4x, FXAA already doing most of
+// the real smoothing on top of either.
+{ const rt = new T.WebGLRenderTarget(8, 8, {type: T.HalfFloatType, samples: 2}); comp = new EffectComposer(R, rt); comp.addPass(new RenderPass(A.S, cam)); bloom = new UnrealBloomPass(new T.Vector2(512, 256), .26, .5, 1.15); comp.addPass(bloom); comp.addPass(new OutputPass()); fxaa = new ShaderPass(FXAAShader); comp.addPass(fxaa); }
 // Apply a saved quality before allocating the first full-size render targets.
 try { const saved = localStorage.getItem('hookline-quality'), savedQ = Number(saved); if (saved !== null && Number.isInteger(savedQ) && savedQ >= 0 && savedQ <= 2) {
   Q = savedQ; bloom.enabled = fxaa.enabled = Q > 0;
-  if (Q === 0) { comp.renderTarget1.samples = comp.renderTarget2.samples = 2; comp.renderTarget1.dispose(); comp.renderTarget2.dispose(); }
 } } catch {}
 size(); warmRender(); addEventListener('resize', size);
 addEventListener('resize', () => {

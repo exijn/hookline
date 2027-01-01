@@ -23,7 +23,7 @@ export function build(renderer){
   const world=new T.Group();S.add(world);const ground=[],lanes=[];
   const mirrored=o=>{o.layers.enable(MIRROR_LAYER);return o};
   // 바닥 반사
-  const RT=new T.WebGLRenderTarget(1024,512,{type:T.HalfFloatType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,samples:0});
+  const RT=new T.WebGLRenderTarget(1024,512,{type:T.HalfFloatType,generateMipmaps:false,minFilter:T.LinearFilter,samples:0});
   const U={tRefl:{value:RT.texture},mRefl:{value:new T.Matrix4()},kRefl:{value:1}};
   const glossy=(m,gloss,boards)=>{m.onBeforeCompile=s=>{Object.assign(s.uniforms,U,{gloss:{value:gloss},boards:{value:boards}});
     s.vertexShader='uniform mat4 mRefl;varying vec4 vR;varying vec3 vP;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvec4 wpR=modelMatrix*vec4(transformed,1.);vP=wpR.xyz;vR=mRefl*wpR;');
