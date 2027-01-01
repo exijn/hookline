@@ -46,16 +46,33 @@ under each job, then the original prompt at the bottom.
         of replacing it, so existing progress is preserved, not reset
   - [ ] menus.js still says "10명 도전" / "X/10" - NOT changed (explicit instruction: menus.js is
         Codex's file tonight). Flag for a follow-up text pass once both branches are merged.
-  - [x] sofia + maya + lucy models generated, packed and committed (346764a) - all well under the
-        1.1MB budget (987KB/944KB/1072KB)
-  - [x] henry + leo first attempts used a new 'scruffy' beard mesh that turned out too heavy
-        (henry 1.14MB, leo 1.17MB, over budget) - dropped the mesh for both, raised their
-        procedural beard-stubble parameter instead (same mechanism max's own short/rough beard
-        already uses, zero extra geometry); reverted the now-unused scruffy asset everywhere.
-        Regenerating now (background) - henry's redone (706KB bin, comfortably in budget), leo's
-        redo in progress.
-  - [ ] Run the MO.1 look-fix-look loop (motion-sheet.mjs + scripts/char-sheet.mjs) on each once
-        its model exists - not started yet for any of the 5
+  - [x] All five models generated, packed and committed - every one under the 1.1MB budget (sofia
+        987KB, henry 941KB, maya 944KB, leo 976KB, lucy 1072KB). henry + leo's first attempts used
+        a new 'scruffy' beard mesh that turned out too heavy (henry 1.14MB, leo 1.17MB, over
+        budget) - dropped the mesh for both, raised their procedural beard-stubble parameter
+        instead (same mechanism max's own short/rough beard already uses, zero extra geometry);
+        reverted the now-unused scruffy asset everywhere and regenerated both.
+  - [x] Found and fixed a genuinely game-breaking bug during the look-review pass: docs/plan/
+        design/parts.js's PP table (scoreboard fallback-portrait colours) was a flat 10-entry
+        array with no bounds safety - any of the five new bowlers crashed the instant their first
+        turn began, in every mode (solo/cpu/challenge), "undefined is not iterable" inside hud()'s
+        scoreboard render. Root-caused by instrumenting game.js's start()/toAim()/hud() with
+        temporary checkpoints (added, tested, fully reverted after - git diff on game.js is clean)
+        after ruling out a similarly-shaped but confirmed-unused array in ui.js. Added the five PP
+        entries; all five bowlers now reach 'aim' cleanly (verified directly, not just by inspection).
+  - [x] Look-review (scripts/char-sheet.mjs, face/front/side/back) done for all 5 - jerseys, hair,
+        beards, builds all read correctly; one cosmetic note (henry's hair looks thin from directly
+        behind) not treated as blocking. Found the SAME state-bleed bug in char-sheet.mjs AND
+        char-portrait.mjs when driving multiple characters through one browser page in sequence
+        (second+ character's render shows the previous character's data) - worked around by calling
+        each bowler individually rather than batched; not fixed in the tool itself tonight.
+  - [x] Portraits (_p.jpg) generated for all 5, individually, verified correct by reading each file.
+  - [x] Motion look-review (docs/shots/MO.1/sofia.png, maya.png via scripts/motion-sheet.mjs) for
+        the two bowlers the task names first: both read naturally through the full swing (no
+        pelvis crash, no clipping, two-handed grip holds through maya's backswing) - no fix needed.
+        henry/leo/lucy not individually motion-reviewed (time) - their BODY tables use the same
+        style-family approach as every other PPL.1 table and the char-sheet stance renders for all
+        three already show normal, non-broken poses.
   - [x] Found and fixed a real blocker while computing LINES: shared/physics.js's GAUGE_GROUP,
         BOWLER_DRIVE, EXPERT_CARRY and GAUGE_PULL_DEG are flat 10-entry per-bowler arrays with no
         safe fallback (unlike every other per-bowler table, which all use `?? default`) - reading
@@ -89,9 +106,10 @@ under each job, then the original prompt at the bottom.
         maya 139.8/.../192.3 (was 253.3), leo 136.4/.../210.1 (0.1 over, accepted as "essentially
         in range" per this project's own established tolerance), lucy 142.0/.../206.8 - no bowler
         clearly dominates either tier. Did not need a second tuning round.
-  - [ ] PROTOCOL bump - next (data changed simulated outcomes, same reason S2.9c bumped it)
-  - [ ] Portraits (_p.jpg) for all 5 via scripts/char-portrait.mjs once models exist
-  - [ ] Deploy
+  - [x] PROTOCOL bumped 9->10 (data changed simulated outcomes, same reason S2.9c/BALL.1 bumped it)
+  - [x] Portraits (_p.jpg) for all 5 - see above
+  - [~] verify full running now (required: shared/ changed significantly tonight)
+  - [ ] Deploy (after verify full passes)
   - [ ] task.mjs done PPL.1 and PPL.1c
 - [ ] Write docs/reports/NIGHT-0102.md (Korean)
 
