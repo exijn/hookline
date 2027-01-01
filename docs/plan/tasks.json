@@ -3774,6 +3774,10 @@
     {
      "at": "2027-01-01 21:35Z",
      "text": "No change since last note - sim at 8/15 (maya's hard level, the big fix, still computing), henry/leo regen v2 (PID 42818) still no output. Both confirmed alive. Nothing new to commit."
+    },
+    {
+     "at": "2027-01-01 21:49Z",
+     "text": "Balance check is done and succeeded in one round (af53fb7): all 5 new bowlers now land in target (avg 110-145, skilled 180-210), none clearly dominant - sofia 142.1/168.4/209.3, henry 129.4/158.9/183.2 (untouched), maya 139.8/166.3/192.3 (was 253.3 at hard - the big fix), leo 136.4/166.1/210.1 (0.1 over, accepted), lucy 142.0/164.1/206.8. PROTOCOL bumped 9->10. henry's corrected model (no scruffy beard, 941KB) packed and committed (22b722e). leo's regen (PID 42818) still running - same slow pattern as before, confirmed alive. Only remaining model: leo (lucy/sofia/maya/henry all done and committed). PPL.1c itself (the physics.js array fix) has been functionally complete and verified for a while now; PPL.1 overall is close to done - what's left: leo's model, then the MO.1 look-fix-look loop + motion-sheet tuning for all 5 (not started), portraits via scripts/char-portrait.mjs, then a final verify quick before deploy."
     }
    ],
    "evidence": null,
