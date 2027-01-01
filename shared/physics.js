@@ -54,7 +54,9 @@ export const STEADY_BONUS_K=.75;
 // Per bowler (docs/plan/PHYSICS.md#sweet-box, player-model tuning round 3): round 2's 1.1/1.4 still
 // left the whole expert group's skilled average under the steady group's - raised again, most for
 // chloe/max/tyler, since it fires only on the sweet box and so does not touch beginners.
-export const EXPERT_CARRY=[1.1,1.1,1.1,1.1,1.1,1.1,1.35,1.65,1.85,1.85];
+// S2.9c (round 3, final): tyler's exact-box reward trimmed back down after the item-3 ball-choice fix
+// already did most of the work - 1.85 combined with his new, more stable line overshot both targets.
+export const EXPERT_CARRY=[1.1,1.1,1.1,1.1,1.1,1.1,1.35,1.65,1.85,1.6];
 // One flat per-bowler drive multiplier (player-model tuning, round 3) to settle individual gaps the
 // group mechanics above cannot reach without moving the whole group: tom/otto needed more help on
 // beginner bad hits than round 2's 1.12 gave them (raised further); james ran far hotter than the
