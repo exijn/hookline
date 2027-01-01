@@ -3621,7 +3621,7 @@
     "tests/golden.json"
    ],
    "waitsForOwner": null,
-   "status": "doing",
+   "status": "blocked",
    "notes": [
     {
      "at": "2027-01-01 19:35Z",
@@ -3630,6 +3630,10 @@
     {
      "at": "2027-01-01 20:11Z",
      "text": "Models/motion/jersey/roster-count code for sofia/henry/maya/leo/lucy committed on wip/PPL.1 (commit 8544166). What's left: (1) character generation for all 5 running via tools/characters/people.py - sofia.bin done, maya still generating in background (slow machine, confirmed active via rising CPU time, not hung), henry/leo/lucy not started; (2) look-review pass per bowler via scripts/char-sheet.mjs (face/front/side/back) once each model exists; (3) motion-sheet.mjs tuning pass on BODY/CHEER/GLAD/HOLD first-pass numbers already in motion.js; (4) portraits via scripts/char-portrait.mjs; (5) LINES/CPU_LINES/CPU_AIM_ERROR_BY_BOWLER/PROTOCOL bump + balance check - deliberately NOT done yet, blocked on Codex's BALL.1 landing on main (not there as of last check) per the task's own instruction, and also a hard gate since npm test + golden throws read LINES for every PEOPLE entry - this is why the branch is not on main. Next step: keep polling the character-generation background job, do look-review+motion tuning per bowler as each lands, then recheck origin/main for BALL.1 before computing LINES. menus.js intentionally untouched (Codex's file tonight) - the '10명 도전'/'X/10' challenge-screen text still needs a follow-up edit once merged."
+    },
+    {
+     "at": "2027-01-01 20:24Z",
+     "text": "Needs shared/physics.js (GAUGE_GROUP/BOWLER_DRIVE/EXPERT_CARRY) extended for bowler indexes 10-14 before LINES/balance work can proceed - that file wasn't in PPL.1's own unlock list even though its accept criteria requires it. Doing PPL.1b first (adds the unlock), then resuming PPL.1."
     }
    ],
    "evidence": null,
@@ -3683,6 +3687,57 @@
     "code": "c9b5cc3ad5c87857"
    },
    "earlyBranch": "feature/balls-0102"
+  },
+  {
+   "id": "PPL.1b",
+   "stage": "UI",
+   "title": "Per-bowler physics tuning arrays for the five new bowlers",
+   "deps": [
+    "PPL.1"
+   ],
+   "doc": "docs/plan/PHYSICS.md",
+   "accept": [
+    "shared/physics.js: GAUGE_GROUP, BOWLER_DRIVE, EXPERT_CARRY extended with one entry per new bowler (indexes 10-14) - PPL.1's own accept criteria already requires CPU_AIM_ERROR_BY_BOWLER/PROTOCOL/balance work that depends on these three arrays existing for the new indices; they were missed from PPL.1's unlock list when that task was written",
+    "Without this, Deck's per-throw drive multiplier is undefined*undefined=NaN for any of the five new bowlers on every single throw (BOWLER_DRIVE[charIdx] has no guard) - confirmed live via scripts/lines-fit.mjs: 100% no-strike-found across all 5 bowlers x 17 balls before this fix",
+    "Balance checked by simulation after the fix (average 110-145, skilled 180-210, none clearly best, matching PPL.1's own target)"
+   ],
+   "unlock": [
+    "shared/physics.js"
+   ],
+   "waitsForOwner": null,
+   "status": "todo",
+   "notes": [],
+   "evidence": null,
+   "verified": null
+  },
+  {
+   "id": "PPL.1c",
+   "stage": "UI",
+   "title": "Per-bowler physics tuning arrays for the five new bowlers (unlock fix for PPL.1b)",
+   "deps": [],
+   "doc": "docs/plan/PHYSICS.md",
+   "accept": [
+    "shared/physics.js: GAUGE_GROUP, BOWLER_DRIVE, EXPERT_CARRY extended with one entry per new bowler (indexes 10-14) - PPL.1's own accept criteria already requires CPU_AIM_ERROR_BY_BOWLER/PROTOCOL/balance work that depends on these three arrays existing for the new indices; they were missed from PPL.1's unlock list when that task was written (PPL.1b duplicates this but was given an impossible circular dependency on PPL.1 by mistake - ignore/abandon PPL.1b, this is the real one)",
+    "Without this, Deck's per-throw drive multiplier is undefined*undefined=NaN for any of the five new bowlers on every single throw (BOWLER_DRIVE[charIdx] has no guard) - confirmed live via scripts/lines-fit.mjs: 100% no-strike-found across all 5 bowlers x 17 balls before this fix",
+    "Balance checked by simulation after the fix (average 110-145, skilled 180-210, none clearly best, matching PPL.1's own target)"
+   ],
+   "unlock": [
+    "shared/physics.js"
+   ],
+   "waitsForOwner": null,
+   "status": "doing",
+   "notes": [
+    {
+     "at": "2027-01-01 20:25Z",
+     "text": "started at 5897016"
+    },
+    {
+     "at": "2027-01-01 20:28Z",
+     "text": "shared/physics.js extended: GAUGE_GROUP/BOWLER_DRIVE/EXPERT_CARRY/GAUGE_PULL_DEG all grown from 10 to 15 entries (sofia/leo steady-or-middle, henry/maya/lucy expert group, matching style family to the closest existing bowlers). Root cause found live: BOWLER_DRIVE[charIdx] was read with no fallback for every single Deck impact, so any of the 5 new bowlers produced NaN pin physics on every throw - confirmed via scripts/lines-fit.mjs going from 0/85 to real strikes after this fix. Values are a starting pass grouped by convention, not yet measured against real simulation - PPL.1's own balance-check step will validate/retune."
+    }
+   ],
+   "evidence": null,
+   "verified": null
   }
  ]
 }

@@ -38,12 +38,18 @@ export function solve(o,ball,oil,x,a0){let lo=a0-7,hi=a0+7;for(let i=0;i<13;i++)
 export const DRIVE_DEG=4,DRIVE_MIN=.33;
 // S2.9b (docs/plan/PHYSICS.md#sweet-box): three skill groups by gauge-box tolerance, indexed like
 // PEOPLE (tom,james,victor,emma,grace,otto,ryan,chloe,max,tyler). 0 steady, 1 middle, 2 expert.
+// PPL.1c: extended for the five new bowlers (sofia,henry,maya,leo,lucy, indexes 10-14) - group by
+// style family, same as the original ten: sofia (speed stroker) with victor/emma/grace's middle;
+// leo (full roller, nearly upright tilt - a classic straight-line style) with tom/james/otto's
+// steady; henry (cranker), maya and lucy (two-handed) with ryan/chloe/max/tyler's expert, matching
+// every existing cranker/two-hander. Starting values, not yet measured - first lever to retune if
+// the post-fix balance simulation (PPL.1's own accept criteria) puts any of them off target.
 export const GAUGE_SWEET_BOX=4;
-export const GAUGE_GROUP=[0,0,1,1,1,0,2,2,2,2];
+export const GAUGE_GROUP=[0,0,1,1,1,0,2,2,2,2,1,2,2,0,2];
 export const GAUGE_FREE_BOXES=[1,0,0]; // free (no-pull) boxes either side of the sweet box, by group
 // Expert tolerance is a range, not one number (ryan,chloe,max,tyler) - spread across it rather than
 // giving all four bowlers the same figure.
-export const GAUGE_PULL_DEG=[.05,.05,.2,.2,.2,.05,.35,.38,.42,.45]; // degrees per box beyond the free zone, by bowler
+export const GAUGE_PULL_DEG=[.05,.05,.2,.2,.2,.05,.35,.38,.42,.45,.2,.40,.37,.05,.43]; // degrees per box beyond the free zone, by bowler
 // Steady bowlers lose too much drive on a sub-DRIVE_DEG (straight) hit. At the worst angle
 // (driveFactor=DRIVE_MIN=.33) this multiplier solves to 1+.746*(1-.33)=1.5 - "about 1.5 times the
 // drive on imperfect hits" (PHYSICS.md#sweet-box) - vanishing at DRIVE_DEG so a perfect steady hit
@@ -54,13 +60,17 @@ export const STEADY_BONUS_K=.75;
 // Per bowler (docs/plan/PHYSICS.md#sweet-box, player-model tuning round 3): round 2's 1.1/1.4 still
 // left the whole expert group's skilled average under the steady group's - raised again, most for
 // chloe/max/tyler, since it fires only on the sweet box and so does not touch beginners.
-export const EXPERT_CARRY=[1.1,1.1,1.1,1.1,1.1,1.1,1.35,1.65,1.85,1.85];
+// PPL.1c: 1.1 for sofia/leo (not group 2, so unused - same as the original ten's non-expert rows);
+// 1.5 for henry/maya/lucy (the three new expert-group bowlers), a starting midpoint of the existing
+// 1.35-1.85 spread pending its own balance measurement.
+export const EXPERT_CARRY=[1.1,1.1,1.1,1.1,1.1,1.1,1.35,1.65,1.85,1.85,1.1,1.5,1.5,1.1,1.5];
 // One flat per-bowler drive multiplier (player-model tuning, round 3) to settle individual gaps the
 // group mechanics above cannot reach without moving the whole group: tom/otto needed more help on
 // beginner bad hits than round 2's 1.12 gave them (raised further); james ran far hotter than the
 // rest of the steady group at skilled (cut hard, not just trimmed) so the steady-group average drops
 // below the expert group's at skilled as the design requires. Default 1 for everyone else.
-export const BOWLER_DRIVE=[1.3,.65,.95,.95,1,1.3,1,1,1,1];
+// PPL.1c: default 1 for the five new bowlers too, pending the same kind of individual measurement.
+export const BOWLER_DRIVE=[1.3,.65,.95,.95,1,1.3,1,1,1,1,1,1,1,1,1];
 // Reactive is the reference; urethane gives slightly less pin action, plastic the least - same
 // multiplier on drive and restitution, from the ball's own g/hard fields (shared/data.js).
 export const MATERIAL_DRIVE=ball=>ball.hard?.88:ball.g==='우레탄'?.96:1;
