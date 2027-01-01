@@ -23,7 +23,16 @@ export const CPU_AIM_ERROR_BY_BOWLER = [
   [1.5, .9, .44], // Ryan
   [1.5, .8, .4], // Chloe
   [1.6, .65, .2], // Max
-  [1.55, .85, .4]  // Tyler
+  [1.55, .85, .4], // Tyler
+  // PPL.1: round 1, from the untuned (generic-default) baseline (scripts/simulate.mjs 30 games/level,
+  // mainstreet): henry 129.4/158.9/183.2 all already in target (110-145/-/180-210) with the plain
+  // default, so his row repeats it unchanged. The other four ran a little hot almost everywhere and
+  // maya's hard level badly so (253.3, ~45-70 over) - raised error most where the overshoot was worst.
+  [1.6, 1.1, .37], // Sofia (148.5/177.1/212.1 untuned - a little over on both ends)
+  [1.5, 1.0, .34], // Henry (129.4/158.9/183.2 untuned - already in target, unchanged)
+  [1.65, 1.15, .65], // Maya (150.7/171.8/253.3 untuned - hard badly over, biggest correction)
+  [1.5, 1.0, .40], // Leo (136.4/166.1/221.6 untuned - hard a bit over)
+  [1.5, 1.0, .40]  // Lucy (142.0/164.1/221.6 untuned - hard a bit over)
 ];
 export const CPU_SPARE_BREADTH = [2, 5, 7]; // how many extra candidate lines the CPU tries on a spare
 

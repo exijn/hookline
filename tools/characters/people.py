@@ -109,11 +109,11 @@ def build(n):
     if n=='소피아':
         s=base(n,dict(g='female',mus=.4,wei=.26,hei=.85,race=cau,age=.22,skin='#eec9ab',lip='#c35a55',hairc='#7a4526',browk=.85,browd=.6,lash=.85,t={'head/head-oval':.45,'nose/nose-scale-vert-incr':.25}),flare=.012);wear(s,'묶은 머리','pony','hair:pony',low=True);face(s,5,3)
     if n=='헨리':
-        s=base(n,dict(g='male',mus=.32,wei=.94,hei=.5,race=cau,age=.5,skin='#dca384',hairc='#66402a',browk=1.1,beard=.55,t={'stomach/stomach-pregnant-incr':.7,'head/head-round':.4}));wear(s,'머리','short02','hair:short02');wear(s,'수염','scruffy','hair:scruffy');face(s,4)
+        s=base(n,dict(g='male',mus=.32,wei=.94,hei=.5,race=cau,age=.5,skin='#dca384',hairc='#66402a',browk=1.1,beard=.82,t={'stomach/stomach-pregnant-incr':.7,'head/head-round':.4}));wear(s,'머리','short02','hair:short02');face(s,4)
     if n=='마야':
         s=base(n,dict(g='female',mus=.58,wei=.46,hei=.56,race={'african':1},age=.25,skin='#8a5636',lip='#8a3a3a',hairc='#14100d',browk=1.0,lash=1,blush=.4,t={}),flare=.012);wear(s,'머리','afro','hair:afro');headband(s,'band');face(s,2,1)
     if n=='레오':
-        s=base(n,dict(g='male',mus=.46,wei=.6,hei=.58,race=cau,age=.68,skin='#d9a480',hairc='#a9a7a2',browk=1.1,browd=.85,beard=.45,t={'head/head-square':.3,'nose/nose-hump-incr':.25}));wear(s,'머리','short01','hair:short01',flip=True);wear(s,'수염','scruffy','hair:scruffy');face(s,9)
+        s=base(n,dict(g='male',mus=.46,wei=.6,hei=.58,race=cau,age=.68,skin='#d9a480',hairc='#a9a7a2',browk=1.1,browd=.85,beard=.78,t={'head/head-square':.3,'nose/nose-hump-incr':.25}));wear(s,'머리','short01','hair:short01',flip=True);face(s,9)
     if n=='루시':
         s=base(n,dict(g='female',mus=.7,wei=.6,hei=.36,race=cau,age=.3,skin='#e4b594',lip='#b5504a',hairc='#120d0c',browk=1.0,lash=.9,t={'head/head-round':.3}),flare=.012);wear(s,'단발','bob01','hair:bob01',low=True,fix=fringe(s,.05,.16,.052));face(s,8,2)
     s.finish()

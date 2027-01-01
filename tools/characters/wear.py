@@ -4,7 +4,7 @@ from gen import *
 import gen
 AS=os.environ.get('AS_DATA','as')+'/'
 FILES={'short01':'sys/hair/short01/short01','short02':'sys/hair/short02/short02','short03':'sys/hair/short03/short03','short04':'sys/hair/short04/short04','bob01':'sys/hair/bob01/bob01','bob02':'sys/hair/bob02/bob02','pony':'sys/hair/ponytail01/ponytail01','afro':'sys/hair/afro01/afro01','braid':'sys/hair/braid01/braid01',
- 'full':'beard/clothes/grinsegold_beard_sigmund_wip/grinsegold_beard_sigmund_wip','tache':'beard/clothes/rehmanpolanski_moustache_viking/rehmanpolanski_moustache_viking','scruffy':'beard/clothes/wdg_scruffy_beard/wdg_scruffy_beard',**{f'brow{i}':f'sys/eyebrows/eyebrow{i:03d}/eyebrow{i:03d}' for i in range(1,13)},**{f'lash{i}':f'sys/eyelashes/eyelashes{i:02d}/eyelashes{i:02d}' for i in range(1,5)},**{f'shoes{i}':f'sys/clothes/shoes{i:02d}/shoes{i:02d}' for i in range(1,7)}}
+ 'full':'beard/clothes/grinsegold_beard_sigmund_wip/grinsegold_beard_sigmund_wip','tache':'beard/clothes/rehmanpolanski_moustache_viking/rehmanpolanski_moustache_viking',**{f'brow{i}':f'sys/eyebrows/eyebrow{i:03d}/eyebrow{i:03d}' for i in range(1,13)},**{f'lash{i}':f'sys/eyelashes/eyelashes{i:02d}/eyelashes{i:02d}' for i in range(1,5)},**{f'shoes{i}':f'sys/clothes/shoes{i:02d}/shoes{i:02d}' for i in range(1,7)}}
 _k={}
 def asset(k):
     if k in _k:return _k[k]
@@ -49,7 +49,7 @@ def wear(s,name,k,mat,bone='head',fix=None,keep=None,flip=False,low=False,normal
     else:
         w0=(W[ix]*np.abs(r[:,3:6,None])).sum(1)[vi];j=np.argsort(-w0,1)[:,:4];w=np.take_along_axis(w0,j,1);w=w/w.sum(1,keepdims=True)
     s.add(name,mat,P,n0,np.clip(vt[ui],.0005,.9995),j,w,tri)
-    if mat[:4]=='fine' or k in('full','tache','scruffy'):s.parts[-1]['ref']=(ix[vi],r[vi][:,3:6],-1 if flip else 1)
+    if mat[:4]=='fine' or k in('full','tache'):s.parts[-1]['ref']=(ix[vi],r[vi][:,3:6],-1 if flip else 1)
     return P
 def face(s,brow,lash=1,mat='brow'):
     s.c['browk']=0;s.c['lash']=.15
