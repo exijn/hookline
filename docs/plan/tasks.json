@@ -3754,6 +3754,10 @@
     {
      "at": "2027-01-01 21:01Z",
      "text": "Balance sim (untuned baseline, PID 40802, still running) progress: sofia easy=148.5/normal=177.1/hard=212.1 (easy and hard both a bit over PPL.1's 110-145/180-210 target - will need CPU_AIM_ERROR_BY_BOWLER tightened, i.e. less error, counterintuitively her specific speed/rev combo reads as more accurate than the generic default at the same nominal error-in-degrees - or loosened, depending which direction the per-bowler conversion goes, to be decided once the full picture is in); henry easy=129.4 (in range) normal=158.9 (in range, target was 150-170-ish per simulate.mjs's own comment, close). Character gen (PID 39073) still on leo. Nothing committed this note beyond the note itself - no code changes since b99f90d/the physics.js fix, still waiting on the full baseline before any tuning decision. Next step unchanged."
+    },
+    {
+     "at": "2027-01-01 21:06Z",
+     "text": "Untuned balance-sim baseline so far: sofia easy148.5/normal177.1/hard212.1 (easy+hard a touch over target); henry easy129.4/normal158.9/hard183.2 (all three comfortably in range, no tuning needed for henry); maya's easy just started (150.7, a bit over). Models: leo.bin finished, lucy generating now (jpg done, bin pending). Both background jobs (sim PID 40802, gen PID 39073) still alive and progressing - single persistent Monitor now watches for both completions together. No code changes since b99f90d; still reading data, not yet tuning."
     }
    ],
    "evidence": null,
