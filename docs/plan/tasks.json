@@ -3737,7 +3737,7 @@
     "shared/physics.js"
    ],
    "waitsForOwner": null,
-   "status": "blocked",
+   "status": "doing",
    "notes": [
     {
      "at": "2027-01-01 20:25Z",
@@ -3794,6 +3794,18 @@
     {
      "at": "2027-01-01 22:29Z",
      "text": "shared/physics.js extension is complete and already committed/verified directly (scripts/lines-fit.mjs confirmed real strikes after the fix). Folding completion into PPL.1's own done/verify instead of finishing this separately, since the harness only allows one active task and PPL.1 needs to resume to cover its own much larger unlock list for the same verify run."
+    },
+    {
+     "at": "2027-01-01 22:54Z",
+     "text": "unblocked. PPL.1d's combined verify pass already refreshed shared/physics.js's locks.json fingerprint, resolving this task's actual purpose"
+    },
+    {
+     "at": "2027-01-01 22:54Z",
+     "text": "started at 2e8f790"
+    },
+    {
+     "at": "2027-01-01 22:57Z",
+     "text": "Resumed (unblocked+started) now that PPL.1d's combined verify refreshed shared/physics.js's locks.json fingerprint - this task's actual unlock need is satisfied. Getting a fresh verify quick pass now to close it out with its own done record (its 4-array fix was already fully committed and tested directly days... hours ago in this session)."
     }
    ],
    "evidence": null,
