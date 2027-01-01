@@ -3758,6 +3758,10 @@
     {
      "at": "2027-01-01 21:06Z",
      "text": "Untuned balance-sim baseline so far: sofia easy148.5/normal177.1/hard212.1 (easy+hard a touch over target); henry easy129.4/normal158.9/hard183.2 (all three comfortably in range, no tuning needed for henry); maya's easy just started (150.7, a bit over). Models: leo.bin finished, lucy generating now (jpg done, bin pending). Both background jobs (sim PID 40802, gen PID 39073) still alive and progressing - single persistent Monitor now watches for both completions together. No code changes since b99f90d; still reading data, not yet tuning."
+    },
+    {
+     "at": "2027-01-01 21:12Z",
+     "text": "Untuned baseline now 10/15: sofia 148.5/177.1/212.1 (easy+hard a touch over), henry 129.4/158.9/183.2 (all in range, no tuning needed), maya 150.7/171.8/253.3 (hard level is a real outlier, 43+ points over the 180-210 target - will need meaningfully more CPU_AIM_ERROR_BY_BOWLER at her hard level, biggest fix needed of the five so far), leo easy=136.4 (in range), leo normal/hard still running. Models: leo.bin done, lucy.jpg done/lucy.bin pending. Both background jobs (sim PID 40802, gen PID 39073) confirmed still alive via process list. No new code since b99f90d."
     }
    ],
    "evidence": null,
