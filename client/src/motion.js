@@ -27,8 +27,12 @@ const BODY = {
   emma:   {s:{ballY:.11,ballX:.02,lean:12,yaw:-4,side:2,feet:.10}, a:{top:3,late:1,yaw:15,side:5,cup:10,turn:12}, f:{angle:-30,across:.095,turn:13,length:.68,lean:0,yaw:8,side:5,wrist:14}},
   grace:  {s:{ballY:.04,ballX:.12,lean:8,yaw:7,side:3,feet:.12}, a:{top:-1,late:-3,yaw:-8,side:2,cup:4,turn:-26}, f:{angle:-35,across:-.18,turn:-28,length:.68,lean:0,yaw:-12,side:7,wrist:-18}},
   otto:   {s:{ballY:-.12,ballX:-.02,lean:2,yaw:0,side:0,feet:.07}, a:{top:-5,late:-8,yaw:3,side:0,cup:2,turn:35}, f:{angle:-130,across:-.16,turn:35,length:.50,lean:-8,yaw:0,side:0,wrist:25}},
-  ryan:   {s:{ballY:-.09,ballX:.06,lean:25,yaw:-15,side:9,feet:.14}, a:{top:16,late:25,yaw:68,side:16,cup:22,turn:20,support:.66}, f:{angle:-8,across:.105,turn:15,length:.82,lean:7,yaw:18,side:12,wrist:8}},
-  chloe:  {s:{ballY:-.02,ballX:-.04,lean:20,yaw:-20,side:12,feet:.13}, a:{top:13,late:20,yaw:66,side:22,cup:18,turn:27,support:.66}, f:{angle:10,across:.17,turn:21,length:.76,lean:4,yaw:25,side:18,wrist:18}},
+  // MO.1 fault #2: both hands stayed on the ball only until u=.66 (support), and a separate
+  // chest-clearance nudge (see the two-handed branch of pose()) pushed the support hand another
+  // 10cm off the ball's surface from u=.2 - together they made the off hand look like it had let
+  // go in the middle of the backswing. support now holds until release is genuinely starting.
+  ryan:   {s:{ballY:-.09,ballX:.06,lean:25,yaw:-15,side:9,feet:.14}, a:{top:16,late:25,yaw:68,side:16,cup:22,turn:20,support:.80}, f:{angle:-8,across:.105,turn:15,length:.82,lean:7,yaw:18,side:12,wrist:8}},
+  chloe:  {s:{ballY:-.02,ballX:-.04,lean:20,yaw:-20,side:12,feet:.13}, a:{top:13,late:20,yaw:66,side:22,cup:18,turn:27,support:.80}, f:{angle:10,across:.17,turn:21,length:.76,lean:4,yaw:25,side:18,wrist:18}},
   max:    {s:{ballY:.14,ballX:.05,lean:12,yaw:-10,side:2,feet:.12}, a:{top:7,late:5,yaw:40,side:8,cup:30,turn:30}, f:{angle:-6,across:.17,turn:26,length:.83,lean:-15,yaw:20,side:5,wrist:20}},
   tyler:  {s:{ballY:.09,ballX:.02,lean:12,yaw:-5,side:3,feet:.11}, a:{top:6,late:9,yaw:18,side:6,cup:42,turn:20}, f:{angle:10,across:.04,turn:8,length:.78,lean:-4,yaw:9,side:4,wrist:27}}
 };
@@ -74,7 +78,7 @@ export function footPhase(R,s,u) {
   return 'planted';
 }
 
-function approachFoot(R,s,u,ankleY) {
+function approachFoot(R,s,u,ankleY,hips) {
   const trailing = footprint(R,s) === 'throw', h = R.c.hand, k = R.k;
   let z = trailing ? 0 : .02, x = (trailing ? 1 : -1)*(BODY[R.c.id]||BODY.tom).s.feet, lift = 0, pitch = 0, yaw = 0;
   for (const [from,to,next] of strides(R,s)) {
@@ -88,12 +92,17 @@ function approachFoot(R,s,u,ankleY) {
     pitch *= 1-ease((u-to)/.045); // heel first, then the sole comes down
   }
   if (trailing && u >= TRAIL[0]) {
+    // MO.1: placed FROM the hips, not independently - behind and across to the non-throwing side,
+    // leg long with a soft knee, toe touching the floor. The horizontal reach is kept well inside
+    // the leg's own length, so the hips never have to crash down to let the leg reach it (the old
+    // failure mode: a fixed far-back target the legs could only reach by dropping the pelvis).
     const t = clamp((u-TRAIL[0])/(TRAIL[1]-TRAIL[0])), f = ease(t);
-    z += (TRAIL[2]-z)*f;
-    x -= .26*f;
-    lift = .08*16*t**2*(1-t)**2;
-    pitch = .95*16*t**2*(1-t)**2;
-    yaw = -h*.36*f;
+    const behind = .50*k*f, across = .22*k*f;
+    const tz = hips.z - behind, tx = hips.x + h*across;
+    const horiz = Math.hypot(behind, across);
+    const drop = Math.sqrt(Math.max(.05, R.leg*R.leg*.90 - horiz*horiz));
+    const ty = hips.y - drop;
+    return {p: V(tx, ty, tz), f: -.5*f, y: -h*.28*f};
   } else if (!trailing) {
     const from = strides(R,s).at(-1)[1];
     const end = Math.min(2.69, ((R.rel?.z ?? 3.1)+.02-R[s].toe.distanceTo(R[s].ank))/k);
@@ -122,7 +131,9 @@ export function pose(R,u,o){const B=R.P.bones,c=R.c,h=c.hand,A=h>0?'R':'L',O=h>0
   const gt=walk?gait(R,u):{rise:0,side:0},sad=walk?clamp(o.sad||0)*ease((u-1.4)/.3):0,calm=stance*(walk?1:0);
   // At the line the knee bends deep and the throwing shoulder drops, so the ball leaves the hand just above the lane.
   const deep=walk?(DEEP[c.id]??1)*key([[0,0],[.62,0],[.9,.72],[1,1],[1.25,1],[1.7,.55]],u):0;
-  const br=Math.sin(t*1.7)*(.004+.002*calm)+.013*gt.rise*k,low=walk?key([[0,.985],[.22,.975],[.45,.96],[.7,.92],[1,.735],[1.25,.73],[1.7,.80]],u):.988;
+  // MO.1 fault #6: the knee bend used to land almost entirely between u=.7 and u=1 (one step's
+  // worth of time) - an extra keyframe at .85 spreads it over the last two steps instead.
+  const br=Math.sin(t*1.7)*(.004+.002*calm)+.013*gt.rise*k,low=walk?key([[0,.985],[.22,.975],[.45,.96],[.7,.92],[.85,.815],[1,.735],[1.25,.73],[1.7,.80]],u):.988;
   const ankH=R.L.ank.y,hy=ankH+R.leg*(low-.185*deep)+(R.hipH-R.L.hip.y)+br-(cheer?cheer.dip*cw*k:0);
   const lean=(walk?key([[0,.10],[.25,.16],[.7,.48],[1,.80],[1.2,.66],[1.7,.4]],u):.03+(cheer?cheer.lean*cw:0))
     +(rad(body.s.lean)-.10)*stance+rad(body.a.top)*top+rad(body.a.late)*late+rad(body.f.lean)*finish+.20*deep;
@@ -134,29 +145,13 @@ export function pose(R,u,o){const B=R.P.bones,c=R.c,h=c.hand,A=h>0?'R':'L',O=h>0
   const setW=(n,q)=>{const b=B[n],pn=b.parent.isBone?b.parent.name:null;wq[n]=q;b.quaternion.copy(pn?wq[pn].clone().invert().multiply(q):q);wp[n]=pn?wp[pn].clone().add(b.position.clone().applyQuaternion(wq[pn])):b.position};
   const Q=(p,y,r)=>qa(Y,y).multiply(qa(X,p)).multiply(qa(Z,r));
   const st=.092*k;
-  const legs=walk?Object.fromEntries([... 'LR'].map(s=>[s,approachFoot(R,s,u,ankH)])):{
+  // MO.1: hips follow their own smooth path (the `low` curve above) with no further adjustment -
+  // the trailing foot in approachFoot() is placed relative to hips instead of the other way round,
+  // so the leg is never asked to overreach and the pelvis never has to crash down to compensate.
+  const legs=walk?Object.fromEntries([... 'LR'].map(s=>[s,approachFoot(R,s,u,ankH,hips)])):{
     [A]:{p:V(lat(st*1.25),ankH,-.02),f:0,y:lat(.22)},
     [O]:{p:V(lat(-st*1.25),ankH,.05),f:0,y:lat(-.16)}
   };
-  // Lower the pelvis before the solver has to pull a foot towards the hips.
-  // The delivery height is preserved at release.
-  if(walk&&u!==1){
-    const q=Q(lean*.35,yaw*.35,side*.3);
-    let limit=Infinity;
-    for(const s of 'LR'){
-      const r=R[s], target=legs[s].p;
-      const hip=hips.clone().add(B['thigh'+s].position.clone().applyQuaternion(q));
-      const extension=(r.hip.distanceTo(r.knee)+r.knee.distanceTo(r.ank))*.973;
-      const span=(hip.x-target.x)**2+(hip.z-target.z)**2;
-      const rise=Math.sqrt(Math.max(.04,extension**2-span));
-      limit=Math.min(limit,target.y+rise-(hip.y-hips.y));
-    }
-    const drop=hips.y-limit, cushion=.04*k;
-    if(drop> -cushion){
-      const softDrop=drop>=cushion?drop:(drop+cushion)**2/(4*cushion);
-      hips.y-=softDrop*(1-ease((u-.945)/.055)+ease((u-1)/.13));
-    }
-  }
   B.hips.position.copy(hips);
   setW('hips',Q(lean*.35,yaw*.35,side*.3));setW('spine',Q(lean*.7,yaw*.6,side*.7));setW('chest',Q(lean+Math.sin(t*1.7)*.008,yaw,side));setW('neck',Q(lean*.55,yaw*.4,side*.3));setW('head',Q(lean*.15+sad*.42+(o.look?.0:0)-(cheer?cheer.head*cw:0),(o.yaw||0)+yaw*.1,(o.tilt||0)+(cheer?cheer.tilt*lat(1)*cw:0)));
   for(const s of'LR'){const hi=cheer?clamp(((CHEER[c.id]||CHEER.tom).arms(t,.2)[s===A?0:1][1]+.12)/.5)*cw:0,up=hi-sad*.35;setW('clav'+s,wq.chest.clone().multiply(qa(Z,(-.09+up*.52)*(s==='L'?1:-1))))}
@@ -245,7 +240,7 @@ export function pose(R,u,o){const B=R.P.bones,c=R.c,h=c.hand,A=h>0?'R':'L',O=h>0
     const bal=V(so.x+lat(-reach),so.y-key([[0,.32],[.48,.21],[.78,.02],[1,.04],[1.5,.18]],u)*k,so.z+key([[0,.17],[.5,.05],[.88,-.12],[1.4,-.08]],u)*k);
     const sup=bc.clone().add(two?V(lat(-.045*k),.035*k,.125*k):V(lat(-.108*k),-.055*k,.015*k)); // two hands: the other hand lies on the front of the ball
     const cur=sup.lerp(bal,releaseSupport);
-    if(two) cur.z+=(.34*Math.sin(Math.PI*releaseSupport)+.10*Math.max(top,key([[0,0],[.2,0],[.45,1],[.7,1],[1,0]],u))*(1-releaseSupport))*k; // the support hand clears the chest on its way out
+    if(two) cur.z+=(.34*Math.sin(Math.PI*releaseSupport)+.02*Math.max(top,key([[0,0],[.2,0],[.45,1],[.7,1],[1,0]],u))*(1-releaseSupport))*k; // a small nudge so the support hand clears the chest on its way out, not a release early
     if(!two&&releaseSupport<.999)off=cup(O,bc,V(lat(-.80),-.58,.12).normalize(),V(lat(-.88),-.5,-.35),.25,1-releaseSupport,bal);
     else off=arm(O,cur,two?V(lat(-1.0),-.9,.55):V(lat(-.88),-.45,-.5),(O==='R'?-1:1)*(1-releaseSupport)*.85,.25,.3,0,0,bc.clone().sub(cur),(1-releaseSupport)*(two?1:.9),two&&releaseSupport<.6?bc:null,1-clamp((releaseSupport-.1)/.5))}
   if(R.P.shade)R.P.shade(wp,ankH);express(R,u,o,win);R.ball.copy(center(main,RBm));return R.ball}

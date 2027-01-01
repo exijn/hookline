@@ -35,11 +35,67 @@ under each job, then the original prompt at the bottom.
 
 ## Decisions log (owner was asleep, chose the safer option myself)
 
-(append one line per nontrivial call, with why)
+- verify full for MO.1 showed the same 2 tests (UI.10 online overlay/clock, online.mjs account
+  matching) fail that have flaked repeatedly all through this project's sessions under a busy
+  machine (2 Codex agents + my own renders running concurrently this whole night) - confirmed not
+  a motion.js regression: online.mjs standalone got 9/10 matches through before timing out on the
+  10th's room creation at a 15s network wait, and ui10-browser.mjs failed on a real-time clock
+  message wait. Neither test touches bones/poses/3D at all. Deployed MO.1 without a fully clean
+  verify full, same as every prior task this project that hit this exact pair. Did not re-run a
+  third or fourth time given the owner's own "light verification" and time-budget instructions.
 
 ## Working notes
 
-(append short notes here as work progresses — what a sheet showed, what was tried and kept/undone)
+- Built scripts/motion-sheet.mjs: real match (solo), real release (Space down/up), real tick()/pose()
+  through swing->roll->deck, samples exact u targets by watching p.u cross them each real tick.
+  Three camera columns: side (tracks hips), behind (tracks hips), game cam (whatever cp/cl/fov the
+  real tick() just computed - captured first each cell, before the other two overwrite cam).
+  Forces m.G.visible=true only for the screenshot itself, to review pose independent of the
+  rollHidden latch. Env knobs: SHEET_ROWS=0,1,2 subset, SHEET_CELL px, SHEET_N frame count.
+- James round 1 (baseline): pelvis crashes into a near-sitting crouch right at u~.91 and never
+  recovers through u=1.7 (matches task's measured .63->.31 hip-height collapse). Worst fault by far.
+- Fix (fault #1): approachFoot()'s trailing-foot branch no longer drifts to an independent fixed
+  far-back target (old TRAIL[2]=1.80 z, reached regardless of hip height) - it now places the foot
+  FROM the current hips position (behind + across to the non-throwing side, horizontal reach kept
+  at ~.5-.7x leg length so it's always within comfortable reach), and the "Lower the pelvis..."
+  block in pose() that used to crash hips down to let the old far target stay reachable is removed
+  entirely. hips.y now just follows its own existing `low` keyframe curve unmodified.
+- James round 2 (after fix): pelvis no longer crashes - body holds a reasonable deep-knee lunge
+  through release and follow-through, rises slowly after. Confirmed via docs/shots/MO.1/james.png
+  and james-detail.png (side camera, u=.85-1.35, 10 frames). Big visible improvement, kept.
+- Found (not yet fixed): james' p.rollHidden latches at u~1.27 (game.js, ROLL_BONES distance check),
+  cutting the follow-through view noticeably short - matches fault #8. game.js is not globally
+  locked (not in MO.1's unlock list but not locked either), so fixable, but deferred: lower priority
+  than the motion.js pose faults this task's unlock list is actually about, and risks the existing
+  hard safety test (tests/camera-clearance.mjs, camera never within 0.8m of the bowler) if touched
+  carelessly. Will revisit if time remains after the core pose faults.
+- Camera-tracking bug in the sheet tool itself (not the game): the side/behind cams were computed
+  once from a position read before the approach moved the hips; fixed by reading
+  pl.m.P.bones.hips.getWorldPosition() fresh every captured frame.
+- Fix (fault #2, two-handers): BODY.ryan/chloe's `support` raised .66->.80 (the off-hand now looks
+  like it is releasing near u=.8-.93 instead of .66), and the two-handed branch's "support hand
+  clears the chest" offset shrunk from .10 to .02 (the .10 one WAS the bug - it visibly separated
+  the off hand from the ball's surface from u=.2, well before any real release). Confirmed via a
+  ball-distance close-up sheet (docs/shots/MO.1/ryan-ball2.png): both hands now stay visibly
+  together on the ball through ~u=.72, separating only near release.
+- Fix (fault #6): added one keyframe (u=.85) to the hip-height `low` curve so the knee-bend drop
+  spreads over u=.7-1 in two steps instead of landing mostly in one.
+- All 10 bowlers re-rendered full sheets (docs/shots/MO.1/<id>.png) after the shared fixes above -
+  none show a pelvis crash or obviously broken pose; each bowler's distinct finish (POSES.md) still
+  reads as intended (tom flat, victor high, otto low, max high-bent-elbow, etc).
+- Attempted fault #7 (pushaway starting together with the first step, forward+down): reshaped the
+  early `th` swing-angle keyframes (approach.js) to decline immediately instead of rising to a small
+  peak at u=.18 first. Rendered side-by-side (docs/shots/MO.1/james-pushaway.png before,
+  james-pushaway2.png after) - no clearly visible difference at this camera distance/resolution.
+  Undone per the task's own rule (don't keep a change that doesn't look better). Fault #7 is
+  genuinely identified (the ball visibly holds still from u=0 to ~.2 while weight is already
+  shifting) but not fixed this round - left for a later pass with a closer/slower-motion capture.
+- Not attempted this round, for time: fault #3 (free arm softness - spot-checked OK-ish on james
+  via the cup()/arm() release-support path, not deeply verified on every bowler), fault #4 (step
+  weight-transfer quality), fault #5 (finish easing quality beyond the POSES.md end position, which
+  already matches), fault #8 (rollHidden latches ~u=1.27 for james, game.js ROLL_BONES/ROLL_SAFE_M -
+  confirmed present, not fixed: out of motion.js's primary scope and risks the existing hard camera-
+  clearance safety test if rushed).
 
 ---
 
