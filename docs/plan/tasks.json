@@ -3750,6 +3750,10 @@
     {
      "at": "2027-01-01 20:53Z",
      "text": "The balance-sim background job got killed once at a turn boundary (only had sofia's easy/normal results: 148.5/177.1, both too high vs target, confirming she needs her own CPU_AIM_ERROR_BY_BOWLER row same as every other bowler needed). Restarted it with nohup+disown and a persistent Monitor this time, hoping that survives turn boundaries better - PID 40802, no output yet as of this note. Character generation (PID 39073, still alive, confirmed via process list) is still on leo - henry's done, leo/lucy not yet. Nothing else changed since the last note; LINES/CPU_LINES/golden work from b99f90d is still the latest real progress. Next step unchanged: let both finish, read the untuned baseline, tune CPU_AIM_ERROR_BY_BOWLER, bump PROTOCOL, continue PPL.1's remaining checklist."
+    },
+    {
+     "at": "2027-01-01 21:01Z",
+     "text": "Balance sim (untuned baseline, PID 40802, still running) progress: sofia easy=148.5/normal=177.1/hard=212.1 (easy and hard both a bit over PPL.1's 110-145/180-210 target - will need CPU_AIM_ERROR_BY_BOWLER tightened, i.e. less error, counterintuitively her specific speed/rev combo reads as more accurate than the generic default at the same nominal error-in-degrees - or loosened, depending which direction the per-bowler conversion goes, to be decided once the full picture is in); henry easy=129.4 (in range) normal=158.9 (in range, target was 150-170-ish per simulate.mjs's own comment, close). Character gen (PID 39073) still on leo. Nothing committed this note beyond the note itself - no code changes since b99f90d/the physics.js fix, still waiting on the full baseline before any tuning decision. Next step unchanged."
     }
    ],
    "evidence": null,
