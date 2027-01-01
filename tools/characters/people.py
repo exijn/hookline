@@ -81,6 +81,8 @@ def pony(s,L=.2):
     for i in range(n-1):
         for j in range(m):a=i*m+j;b=i*m+(j+1)%m;f+=[[a,b,a+m],[b,b+m,a+m]]
     t=trimesh.Trimesh(np.array(P),np.array(f),process=False);t.fix_normals();s.mesh('묶은 머리','hair',t)
+def headband(s,mat,R=.086,r=.0065,y=None):
+    t=trimesh.creation.torus(R,r,major_sections=56,minor_sections=10);t.apply_transform(trimesh.transformations.rotation_matrix(pi/2,[1,0,0]));t.apply_translation([0,(y if y is not None else s.eye[1]+.05),s.C[2]]);s.mesh('머리띠',mat,t)
 def base(n,c,**j):
     s=mk(n,c);s.pants('pants',wide=.011,end=.082);shoes(s,1 if n in('제임스','오토') else 5);s.jersey(neck=-.007,**j);collar(s,'jcollar',h=.026,open_=.30);s.edge=PAINT;return s
 def build(n):
@@ -104,6 +106,16 @@ def build(n):
         s=base(n,dict(g='male',mus=.92,wei=.56,hei=.62,race=cau,skin='#d3a07d',lip='#a8564a',hairc='#17120f',browk=1.35,frown=.45,beard=.72,ink=1,lipk=.5,t={'head/head-rectangular':.5,'chin/chin-width-incr':.5,'chin/chin-prominent-incr':.4,'eyebrows/eyebrows-angle-down':.4,'nose/nose-hump-incr':.4,'mouth/mouth-angles-down':.2}));wear(s,'머리','short04','hair:short04',flip=True);face(s,2)
     if n=='타일러':
         s=base(n,dict(g='male',mus=.5,wei=.38,hei=.58,race=cau,skin='#e3b595',hairc='#6b4527',browk=1.0,beard=.1,t={'head/head-oval':.4}));wear(s,'머리','short01','hair:short01',flip=True);face(s,12)
+    if n=='소피아':
+        s=base(n,dict(g='female',mus=.4,wei=.26,hei=.85,race=cau,age=.22,skin='#eec9ab',lip='#c35a55',hairc='#7a4526',browk=.85,browd=.6,lash=.85,t={'head/head-oval':.45,'nose/nose-scale-vert-incr':.25}),flare=.012);wear(s,'묶은 머리','pony','hair:pony',low=True);face(s,5,3)
+    if n=='헨리':
+        s=base(n,dict(g='male',mus=.32,wei=.94,hei=.5,race=cau,age=.5,skin='#dca384',hairc='#66402a',browk=1.1,beard=.55,t={'stomach/stomach-pregnant-incr':.7,'head/head-round':.4}));wear(s,'머리','short02','hair:short02');wear(s,'수염','scruffy','hair:scruffy');face(s,4)
+    if n=='마야':
+        s=base(n,dict(g='female',mus=.58,wei=.46,hei=.56,race={'african':1},age=.25,skin='#8a5636',lip='#8a3a3a',hairc='#14100d',browk=1.0,lash=1,blush=.4,t={}),flare=.012);wear(s,'머리','afro','hair:afro');headband(s,'band');face(s,2,1)
+    if n=='레오':
+        s=base(n,dict(g='male',mus=.46,wei=.6,hei=.58,race=cau,age=.68,skin='#d9a480',hairc='#a9a7a2',browk=1.1,browd=.85,beard=.45,t={'head/head-square':.3,'nose/nose-hump-incr':.25}));wear(s,'머리','short01','hair:short01',flip=True);wear(s,'수염','scruffy','hair:scruffy');face(s,9)
+    if n=='루시':
+        s=base(n,dict(g='female',mus=.7,wei=.6,hei=.36,race=cau,age=.3,skin='#e4b594',lip='#b5504a',hairc='#120d0c',browk=1.0,lash=.9,t={'head/head-round':.3}),flare=.012);wear(s,'단발','bob01','hair:bob01',low=True,fix=fringe(s,.05,.16,.052));face(s,8,2)
     s.finish()
 if __name__=='__main__':
     for n in sys.argv[1:] or ['톰','제임스','빅터','에마','그레이스','오토','라이언','클로이','맥스','타일러']:build(n)

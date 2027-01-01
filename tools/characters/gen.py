@@ -254,4 +254,4 @@ class Char:
         b=[((P-lo)/(hi-lo)*65535).round().astype('<u2').tobytes()];b+=[(uv/head['us']*65535).round().astype('<u2').tobytes(),Fa.astype('<u2').tobytes() if len(P)<65536 else 1/0,np.round(N*127).astype('i1').tobytes(),np.concatenate([p['j'] for p in s.parts]).astype('u1').tobytes(),w.astype('u1').tobytes(),(np.clip(A,0,1)*255).astype('u1').tobytes(),mv.astype('<u2').tobytes()]+[x for i in range(len(MOOD)) for x in(np.round(DP[i,mv]/sc[i]*127).astype('i1').tobytes(),np.round(DN[i,mv]/ns[i]*127).astype('i1').tobytes())]
         h=json.dumps(head,ensure_ascii=False).encode();h+=b' '*((4-len(h)%4)%4);open(f'{OUT}/{IDS[s.name]}.bin','wb').write(struct.pack('<I',len(h))+h+b''.join(b));print(s.name,len(P),len(Fa),round(head['h'],2),sum(map(len,b))//1024,'KB')
 OUT=os.environ.get('OUT','out');os.makedirs(OUT,exist_ok=True)
-IDS={'톰':'tom','제임스':'james','빅터':'victor','에마':'emma','그레이스':'grace','오토':'otto','라이언':'ryan','클로이':'chloe','맥스':'max','타일러':'tyler'}
+IDS={'톰':'tom','제임스':'james','빅터':'victor','에마':'emma','그레이스':'grace','오토':'otto','라이언':'ryan','클로이':'chloe','맥스':'max','타일러':'tyler','소피아':'sofia','헨리':'henry','마야':'maya','레오':'leo','루시':'lucy'}

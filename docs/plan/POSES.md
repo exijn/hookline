@@ -20,6 +20,11 @@ Angles in degrees. Ball height is the ball centre in the stance.
 | chloe, two-handed side turn (left) | Ball in front of the navel, both hands, lean 20, more side tilt | Like ryan but lower swing 80 and rounder turn | Hand turns round the side of the ball | Arm crosses the body to the other shoulder |
 | max, cranker | Ball high, at shoulder height, wrist cupped | Swing 105, shoulders open 40, late: foot plants before the ball arrives, almost no slide | Elbow bent, strong lift | Hand up past the ear with a bent elbow, body rises |
 | tyler, no thumb | Ball lies on the forearm, elbow bent 90, wrist fully cupped | Elbow stays bent through the swing, swing 92 | Uncups fast, thumb never in the ball | Hand past the face, fingers open |
+| sofia, speed stroker | Ball at the waist, lean 9, narrow feet, light knee bend | Straight-ish arm, swing 80, shoulders stay close to square, quick tempo (T 1.50) | Light cup, small turn | Hand finishes high and forward, minimal lean |
+| henry, soft cranker | Ball at chest height, lean 10, soft stance for a heavier build | Swing 70, more shoulder turn than tom, unhurried tempo (T 1.80) | Cupped wrist, moderate turn | Hand up past the ear, body settles rather than rises |
+| maya, two-handed control (left) | Ball in front of the navel, both hands, lean 14, moderate hip opening | Both hands on the ball until late, spine turn milder than ryan/chloe, swing 70 | Firm wrist, controlled turn | Arm finishes toward the pins, less cross-body than chloe |
+| leo, full roller | Ball low, nearly upright axis (tilt 2), narrow feet, small knee bend | Short smooth swing 55, quiet unhurried steps | Hand stays mostly behind the ball, little turn | Short, low finish, palm trailing down |
+| lucy, power roller (left, two-handed) | Ball at the hip, both hands, lean 22, strong hip opening | Both hands on the ball until late, swing 88, sturdy wide base | Deep side tilt, strong turn | Arm whips up and across, wide back-leg sweep |
 
 Sources: Wikipedia "Bowling form"; bowling.com "Bowler types explained"; Bowling This Month, two-handed parts 2 and 3 and "Training two-handed players"; bowlingball.com stance articles (waist height, 10 to 15 degrees of lean); Human Kinetics "Timing on the approach". Stance values without a source are design choices to keep ten people apart at a glance.
 

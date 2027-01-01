@@ -7,8 +7,8 @@
 - **Split.** Name the pins left. Converting it gets the strike celebration.
 
 <a id="challenge"></a>
-## Ten-bowler challenge
-Screen 38. Beat the ten players one after another. Each brings his own balls, a CPU level and one of the ten real oil patterns (PHYSICS.md#oil) - one opponent per pattern - so one answer never works twice. A win earns a stamp. No stats, no unlocks of balls.
+## Bowler challenge
+Screen 38. Beat the roster one after another, in roster order (PPL.1: 15 opponents since the five new bowlers, was ten). Each brings his own balls, a CPU level and one of the ten real oil patterns (PHYSICS.md#oil) - patterns repeat for the five new slots since there are only ten sourced patterns, so one answer does not always work twice as it used to with exactly ten opponents. A win earns a stamp. No stats, no unlocks of balls.
 
 <a id="spares"></a>
 ## Spare challenge

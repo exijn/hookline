@@ -34,7 +34,12 @@ const BODY = {
   ryan:   {s:{ballY:-.09,ballX:.06,lean:25,yaw:-15,side:9,feet:.14}, a:{top:16,late:25,yaw:68,side:16,cup:22,turn:20,support:.80}, f:{angle:-8,across:.105,turn:15,length:.82,lean:7,yaw:18,side:12,wrist:8}},
   chloe:  {s:{ballY:-.02,ballX:-.04,lean:20,yaw:-20,side:12,feet:.13}, a:{top:13,late:20,yaw:66,side:22,cup:18,turn:27,support:.80}, f:{angle:10,across:.17,turn:21,length:.76,lean:4,yaw:25,side:18,wrist:18}},
   max:    {s:{ballY:.14,ballX:.05,lean:12,yaw:-10,side:2,feet:.12}, a:{top:7,late:5,yaw:40,side:8,cup:30,turn:30}, f:{angle:-6,across:.17,turn:26,length:.83,lean:-15,yaw:20,side:5,wrist:20}},
-  tyler:  {s:{ballY:.09,ballX:.02,lean:12,yaw:-5,side:3,feet:.11}, a:{top:6,late:9,yaw:18,side:6,cup:42,turn:20}, f:{angle:10,across:.04,turn:8,length:.78,lean:-4,yaw:9,side:4,wrist:27}}
+  tyler:  {s:{ballY:.09,ballX:.02,lean:12,yaw:-5,side:3,feet:.11}, a:{top:6,late:9,yaw:18,side:6,cup:42,turn:20}, f:{angle:10,across:.04,turn:8,length:.78,lean:-4,yaw:9,side:4,wrist:27}},
+  sofia:  {s:{ballY:.05,ballX:0,lean:9,yaw:-3,side:1,feet:.10}, a:{top:3,late:1,yaw:10,side:3,cup:6,turn:5}, f:{angle:-45,across:.02,turn:-3,length:.75,lean:1,yaw:5,side:3,wrist:3}},
+  henry:  {s:{ballY:.10,ballX:.04,lean:10,yaw:-6,side:2,feet:.13}, a:{top:4,late:3,yaw:20,side:5,cup:20,turn:18}, f:{angle:-15,across:.12,turn:18,length:.70,lean:-6,yaw:10,side:4,wrist:16}},
+  maya:   {s:{ballY:-.03,ballX:-.02,lean:14,yaw:-12,side:7,feet:.11}, a:{top:8,late:12,yaw:40,side:13,cup:12,turn:16,support:.80}, f:{angle:5,across:.10,turn:13,length:.72,lean:2,yaw:15,side:11,wrist:11}},
+  leo:    {s:{ballY:-.02,ballX:.02,lean:6,yaw:2,side:1,feet:.10}, a:{top:1,late:-2,yaw:5,side:1,cup:2,turn:8}, f:{angle:-60,across:-.05,turn:4,length:.60,lean:-2,yaw:2,side:2,wrist:2}},
+  lucy:   {s:{ballY:.02,ballX:-.05,lean:22,yaw:-18,side:11,feet:.12}, a:{top:15,late:22,yaw:62,side:20,cup:16,turn:24,support:.80}, f:{angle:8,across:.15,turn:18,length:.74,lean:5,yaw:22,side:15,wrist:15}}
 };
 // One celebration per bowler. arms: [out, up, forward, curl, palm direction] from the shoulder, throwing hand
 // first; body: dip and lean of the body, head back and tilt. t is time in seconds.
@@ -51,12 +56,18 @@ const CHEER={
   ryan:  {arms:t=>{const b=beat(t,6);return[[.17,.24+.15*b,.14,1.5,[-.3,0,1]],[.17,.24+.15*b,.14,1.5,[-.3,0,1]]]},body:t=>({dip:.05*(1-beat(t,6)),lean:-.08+.08*(1-beat(t,6)),head:.12,tilt:.05*osc(t,3),sway:.018*osc(t,3),turn:.12*osc(t,3)})},
   chloe: {arms:t=>[[.13+.10*osc(t,6),.38,.14,.12,[-.3,0,.9]],[.13,-.30,.02,.55,[-1,0,-.3]]],body:t=>({dip:.022*beat(t,3),lean:-.03,head:.06,tilt:-.08+.07*osc(t,3),sway:.026*osc(t,3),turn:.12*osc(t,3)})},
   max:   {arms:t=>{const b=beat(t,4.5);return[[.17,-.24+.12*b,.24,1.5,[-1,.2,-.2]],[.17,-.24+.12*b,.24,1.5,[-1,.2,-.2]]]},body:t=>({dip:.04+.045*beat(t,4.5),lean:.10-.18*beat(t,4.5),head:.20*beat(t,4.5),tilt:0,sway:.010*osc(t,2.25),turn:.08*osc(t,2.25)})},
-  tyler: {arms:t=>[[.18+.12*osc(t,8),.32,.20,.1,[-.1,0,1]],[.13,-.42,.14,.3,[-1,0,0]]],body:t=>({dip:.018*beat(t,4),lean:-.02,head:.04,tilt:.08*osc(t,4),sway:.020*osc(t,4),turn:.10*osc(t,4)})}
+  tyler: {arms:t=>[[.18+.12*osc(t,8),.32,.20,.1,[-.1,0,1]],[.13,-.42,.14,.3,[-1,0,0]]],body:t=>({dip:.018*beat(t,4),lean:-.02,head:.04,tilt:.08*osc(t,4),sway:.020*osc(t,4),turn:.10*osc(t,4)})},
+  sofia: {arms:t=>{const x=.05*osc(t,5);return[[.20+x,.35+.06*osc(t,7),.12,.15,[-.2,0,1]],[.20-x,.35+.06*osc(t,7),.12,.15,[-.2,0,1]]]},body:t=>({dip:-.01+.05*beat(t,5),lean:-.03,head:.09,tilt:.07*osc(t,3.2),sway:.024*osc(t,3.2),turn:.09*osc(t,3.2)})},
+  henry: {arms:t=>{const b=beat(t,3.5);return[[.16,-.20+.18*b,.20,1.2,[-1,.1,0]],[.16,-.20+.18*b,.20,1.2,[-1,.1,0]]]},body:t=>({dip:.06+.05*beat(t,3.5),lean:.12,head:.10*beat(t,3.5),tilt:.04*osc(t,2),sway:.014*osc(t,2),turn:.07*osc(t,2)})},
+  maya:  {arms:t=>{const b=beat(t,6.5);return[[.15,.10+.20*b,.18,1.3,[-.3,0,1]],[.15,.10+.20*b,.18,1.3,[-.3,0,1]]]},body:t=>({dip:.03*(1-beat(t,6.5)),lean:-.06+.06*(1-beat(t,6.5)),head:.09,tilt:.06*osc(t,3),sway:.020*osc(t,3),turn:.10*osc(t,3)})},
+  leo:   {arms:t=>[[.10+.08*osc(t,5),.18,.10,.4,[-.5,0,.7]],[.10,-.34,.06,.3,[-1,0,0]]],body:t=>({dip:.015*beat(t,3.5),lean:.02,head:.05,tilt:.05*osc(t,2.5),sway:.012*osc(t,2.5),turn:.06*osc(t,2.5)})},
+  lucy:  {arms:t=>{const b=beat(t,4.5);return[[.18,-.22+.14*b,.24,1.4,[-1,.2,-.1]],[.18,-.22+.14*b,.24,1.4,[-1,.2,-.1]]]},body:t=>({dip:.045+.04*beat(t,4.5),lean:.09-.16*beat(t,4.5),head:.16*beat(t,4.5),tilt:0,sway:.012*osc(t,2.3),turn:.07*osc(t,2.3)})}
 };
 // Face while celebrating; open and wide breathe with the cheer.
 const DEEP={tom:.75,otto:.45,grace:.85};
-const GLAD={tom:{smile:1.15,open:.55,wide:.6},james:{smile:1.2,open:.12,wide:.6},victor:{focus:.5,open:.85,wide:.2,smile:.3},emma:{smile:1.2,open:.5,wide:.5},grace:{smile:1.2,open:.25,wide:.35},otto:{smile:1.2,open:.18,wide:.5},ryan:{smile:1.1,open:.7,wide:.5},chloe:{smile:1.1,open:.3,wide:.4},max:{focus:.4,smile:.9,open:.4,wide:.2},tyler:{smile:1.2,open:.3,wide:.5}};
-const HOLD={tom:.45,james:.35,victor:.12,emma:.5,grace:.5,otto:.5,ryan:.5,chloe:.4,max:.2,tyler:.45};
+const GLAD={tom:{smile:1.15,open:.55,wide:.6},james:{smile:1.2,open:.12,wide:.6},victor:{focus:.5,open:.85,wide:.2,smile:.3},emma:{smile:1.2,open:.5,wide:.5},grace:{smile:1.2,open:.25,wide:.35},otto:{smile:1.2,open:.18,wide:.5},ryan:{smile:1.1,open:.7,wide:.5},chloe:{smile:1.1,open:.3,wide:.4},max:{focus:.4,smile:.9,open:.4,wide:.2},tyler:{smile:1.2,open:.3,wide:.5},
+  sofia:{smile:1.2,open:.45,wide:.55},henry:{smile:1.2,open:.4,wide:.65},maya:{focus:.3,smile:1.0,open:.5,wide:.4},leo:{smile:1.1,open:.3,wide:.45},lucy:{focus:.35,smile:.95,open:.45,wide:.3}};
+const HOLD={tom:.45,james:.35,victor:.12,emma:.5,grace:.5,otto:.5,ryan:.5,chloe:.4,max:.2,tyler:.45,sofia:.45,henry:.5,maya:.4,leo:.4,lucy:.3};
 // Blinks follow the clock, a little different for each bowler, and never fall into the swing.
 const blink=(id,t)=>{const n=id.charCodeAt(0)+id.length*7,p=2.8+n%9*.19,a=t+n*.37,i=Math.floor(a/p),x=a-i*p,one=y=>y>0&&y<.17?Math.sin(Math.PI*y/.17):0;return Math.max(one(x-.4),i%3?0:one(x-.68))};
 function express(R,u,o,win){

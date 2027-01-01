@@ -18,6 +18,11 @@ Shown on screen: name, style, hand, speed (km/h), RPM. Not shown: axis rotation,
 | 클로이 | 투핸드 옆회전, left | 14 lb | former youth team | purple and black jersey, hair up |
 | 맥스 | 털어치기 크랭커 | 15 lb | veteran tour pro | black jersey with flames, arm tattoos |
 | 타일러 | 덤리스 | 15 lb | league winner | orange and grey zip jersey, short hair, no beanie |
+| 소피아 | 스피드 스트로커 | 14 lb | - | tall and slim, long brown hair tied high, coral and white diagonal jersey, white trousers |
+| 헨리 | 소프트 크랭커 | 15 lb | - | big body with a round belly, short brown beard, sky-blue shirt with white flowers, beige trousers |
+| 마야 | 투핸드 컨트롤, left | 14 lb | - | brown skin, short curly hair with a yellow headband, yellow jersey with navy lightning, navy trousers |
+| 레오 | 풀롤러 | 15 lb | - | about 55, grey hair combed back, short grey beard, cream shirt with brown diamonds, brown trousers |
+| 루시 | 파워 롤러, left | 14 lb | - | short and sturdy, black bob with fringe, pink and black checked jersey, black trousers, pink shoes |
 
 All wear bowling shoes. Outfits carry no real team or maker marks. Weight is applied automatically and never shown. Otto moves from 11 to 12 lb because some balls start at 12. The character pipeline is in `tools/characters/`; use the supplied ready models and portraits for S4.4.
 

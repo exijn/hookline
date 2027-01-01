@@ -9,8 +9,13 @@ export const PEOPLE=[
 {id:'ryan',n:'라이언',st:'투핸드',hand:1,v:30.6,rpm:550,rot:45,tilt:8,lo:.8,hi:1.15,T:1.49,back:85,two:1},
 {id:'chloe',n:'클로이',st:'투핸드',hand:-1,v:29.8,rpm:470,rot:60,tilt:12,lo:.8,hi:1.2,T:1.49,back:80,two:1},
 {id:'max',n:'맥스',st:'크랭커',hand:1,v:29,rpm:450,rot:55,tilt:12,lo:.75,hi:1.2,T:1.53,back:105},
-{id:'tyler',n:'타일러',st:'덤리스',hand:1,v:27.4,rpm:480,rot:40,tilt:6,lo:.75,hi:1.2,T:1.57,back:92}];
-export const WEIGHTS_LB=[14,15,16,14,14,12,15,14,15,15];
+{id:'tyler',n:'타일러',st:'덤리스',hand:1,v:27.4,rpm:480,rot:40,tilt:6,lo:.75,hi:1.2,T:1.57,back:92},
+{id:'sofia',n:'소피아',st:'스피드 스트로커',hand:1,v:31.5,rpm:250,rot:30,tilt:15,lo:.9,hi:1.1,T:1.50,back:80},
+{id:'henry',n:'헨리',st:'소프트 크랭커',hand:1,v:24.5,rpm:400,rot:55,tilt:15,lo:.85,hi:1.15,T:1.80,back:70},
+{id:'maya',n:'마야',st:'투핸드 컨트롤',hand:-1,v:27.5,rpm:380,rot:35,tilt:8,lo:.85,hi:1.15,T:1.58,back:70,two:1},
+{id:'leo',n:'레오',st:'풀롤러',hand:1,v:26,rpm:270,rot:35,tilt:2,lo:.9,hi:1.1,T:1.74,back:55},
+{id:'lucy',n:'루시',st:'파워 롤러',hand:-1,v:28.5,rpm:420,rot:10,tilt:3,lo:.85,hi:1.15,T:1.55,back:88,two:1}];
+export const WEIGHTS_LB=[14,15,16,14,14,12,15,14,15,15,14,15,14,15,14];
 PEOPLE.forEach((c,i)=>{c.lb=WEIGHTS_LB[i];c.mass=c.lb*0.45359237});
 export const LEVEL=['','쉬움','보통','어려움','매우 어려움'];
 // 공: rg 회전 반경(인치), muO 오일 위 마찰, muD 마른 바닥 마찰, lat 옆으로 휘는 정도

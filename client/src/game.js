@@ -1584,7 +1584,7 @@ addEventListener('keydown', e => {
   if (/^(Space|Arrow|Enter|Tab)/.test(c) && c !== 'Tab') e.preventDefault(); if (st.mode === 'load') return; audio();
   if (c === 'KeyG' && !e.repeat) { nextQ(); return; }
   if (st.mode === 'menu') {
-    const s = ui.s, n = {title: MENU.length, char: 10, bag: BALLS.length, setup: rows().length + 1, hub: 3, challenge: 1, end: 3, pause: 4}[s];
+    const s = ui.s, n = {title: MENU.length, char: PEOPLE.length, bag: BALLS.length, setup: rows().length + 1, hub: 3, challenge: 1, end: 3, pause: 4}[s];
     if (c === 'Enter' || c === 'NumpadEnter' || (c === 'Space' && s !== 'bag')) { if (!e.repeat) enter(); return; }
     if (c === 'Escape') { back(); return; }
     if (s === 'bag' && c === 'Space') { toggle(); click(); view(); return; }

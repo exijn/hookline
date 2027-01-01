@@ -3621,8 +3621,13 @@
     "tests/golden.json"
    ],
    "waitsForOwner": null,
-   "status": "todo",
-   "notes": [],
+   "status": "doing",
+   "notes": [
+    {
+     "at": "2027-01-01 19:35Z",
+     "text": "started at b262767"
+    }
+   ],
    "evidence": null,
    "verified": null
   }

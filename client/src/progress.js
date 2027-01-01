@@ -8,7 +8,14 @@ function readJSON(key, fallback) {
 }
 function writeJSON(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} return value; }
 
-export function loadChallenge() { return readJSON(CHALLENGE_KEY, {beaten: Array(10).fill(false)}); }
+// PPL.1: the ladder grew from 10 to 15 opponents; a saved array shorter than that (an older
+// session) is padded rather than replaced, so a player who already beat all 10 keeps that progress
+// and continues straight into the 5 new slots instead of the ladder silently restarting at 0.
+export function loadChallenge() {
+  const c = readJSON(CHALLENGE_KEY, {beaten: Array(15).fill(false)});
+  while (c.beaten.length < 15) c.beaten.push(false);
+  return c;
+}
 export function nextChallengeIndex() { const i = loadChallenge().beaten.findIndex(b => !b); return i < 0 ? 0 : i; }
 export function recordChallengeResult(index, won) {
   const state = loadChallenge();

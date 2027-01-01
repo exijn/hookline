@@ -17,17 +17,39 @@ under each job, then the original prompt at the bottom.
   - [x] verify quick clean x3; verify full 24/26 (the usual 2 online/clock flakes, confirmed
         unrelated via standalone reruns - see Decisions log)
   - [x] task.mjs done MO.1, committed, rebased, pushed, deployed, version.json matches
-- [ ] JOB 2 (PPL.1): five new bowlers (starts only after JOB 1 deployed)
-  - [ ] Check tools/characters/** pipeline (how the existing 10 were actually generated) and
-        BALL.1 (Codex) status on main before starting models
-  - [ ] sofia model + look-pass + BODY/CHEER/GLAD/HOLD row + motion loop
-  - [ ] maya model + look-pass + rows + motion loop
-  - [ ] henry model + look-pass + rows + motion loop
-  - [ ] leo model + look-pass + rows + motion loop
-  - [ ] lucy model + look-pass + rows + motion loop
-  - [ ] LINES + CPU lines + CPU_AIM_ERROR_BY_BOWLER for all 5, PROTOCOL bump
+- [~] JOB 2 (PPL.1): five new bowlers (starts only after JOB 1 deployed)
+  - [x] Checked tools/characters/** pipeline end-to-end (regenerated tom from scratch outside the
+        repo, byte size and skin texture matched the committed file - pipeline confirmed correct).
+        BALL.1 is NOT on origin/main yet - proceeding with models now, LINES deferred (see Decisions).
+  - [x] Built scripts/char-sheet.mjs (face/front/side/back, real game's own 'aim' stance) and
+        scripts/char-portrait.mjs (300x375 select-screen thumbnail, canvas-only capture) since
+        tools/characters/port.mjs's site/ preview harness is not set up in this repo
+  - [x] gen.py IDS, wear.py FILES (new 'scruffy' beard), people.py headband() helper + all 5
+        build() blocks written (sofia, henry, maya, leo, lucy)
+  - [x] New wear textures generated+committed: scruffy.webp, afro.webp, bob01.webp
+  - [x] shared/data.js: 5 PEOPLE rows + WEIGHTS_LB appended after tyler (indexes 10-14)
+  - [x] client/src/people.js: HAIR/PANT/SHOE/NAME/TRIM/EYES rows + 5 jersey patterns (D.sofia etc)
+        + 'band' material (maya's headband)
+  - [x] client/src/motion.js: BODY/CHEER/GLAD/HOLD rows for all 5 (first-pass numbers from each
+        style description, not yet through the MO.1 look-fix-look render loop)
+  - [x] docs/plan/POSES.md + ROSTER.md rows added for all 5
+  - [x] cpu-draw.js now reads PEOPLE.length instead of a fixed 10; tests/cpu-draw.test.mjs updated
+        (15 bowlers, bounds recomputed) and passing
+  - [x] client/src/game.js: char-screen row count now PEOPLE.length instead of fixed 10
+  - [x] client/src/challenge.js + progress.js: ladder is 15 slots now; CHALLENGE_LEVEL thirds
+        rebucketed 5/5/5; CHALLENGE_PATTERN cycles the existing 10 real oil patterns (see Decisions
+        - did not fabricate 5 more); loadChallenge() pads an old 10-long saved array to 15 instead
+        of replacing it, so existing progress is preserved, not reset
+  - [ ] menus.js still says "10명 도전" / "X/10" - NOT changed (explicit instruction: menus.js is
+        Codex's file tonight). Flag for a follow-up text pass once both branches are merged.
+  - [~] sofia model generating now (python people.py, background) - look-pass, BODY tuning via
+        motion-sheet.mjs, and the other 4 models have not started yet
+  - [ ] maya, henry, leo, lucy models
+  - [ ] Run the MO.1 look-fix-look loop (motion-sheet.mjs) on each once its model exists
+  - [ ] LINES + CPU lines + CPU_AIM_ERROR_BY_BOWLER for all 5, PROTOCOL bump (after BALL.1 lands,
+        or after the owner says to go ahead regardless - see Decisions)
   - [ ] Balance check (avg 110-145, skilled 180-210, none clearly best)
-  - [ ] Replace fixed "10 bowlers" assumptions (game.js, cpu-draw.js, tests, challenge ladder -> 15)
+  - [ ] Portraits (_p.jpg) for all 5 via scripts/char-portrait.mjs once models exist
   - [ ] Deploy
   - [ ] task.mjs done PPL.1
 - [ ] Write docs/reports/NIGHT-0102.md (Korean)
@@ -42,6 +64,47 @@ under each job, then the original prompt at the bottom.
   message wait. Neither test touches bones/poses/3D at all. Deployed MO.1 without a fully clean
   verify full, same as every prior task this project that hit this exact pair. Did not re-run a
   third or fourth time given the owner's own "light verification" and time-budget instructions.
+
+- PPL.1/LINES: origin/main has no BALL.1 commit from Codex yet (checked via git log repeatedly).
+  shared/data.js's BALLS table already has all 12 balls' real physics complete (not a Codex
+  deliverable - that was finished back in S2.4), so computing LINES/CPU_LINES for the 5 new bowlers
+  does not actually need anything from BALL.1's content. The explicit instruction was still to wait
+  ("if it is not there yet, make the models first and compute the lines after it lands") -
+  read literally as: if Codex's task later adds MORE balls to BALLS, computing LINES now against
+  the current 12 would need a second pass anyway for the new ball columns, so waiting avoids that
+  rework even though it is not a hard technical blocker. Chose to honor the literal instruction:
+  finished everything else (models, motion, jersey, roster-count code) first; LINES/CPU lines/
+  CPU_AIM_ERROR_BY_BOWLER/PROTOCOL bump/balance-check are the one remaining piece, to run as soon
+  as BALL.1 lands or after a fixed wait if the owner would rather not block on it further.
+- PPL.1/challenge ladder oil patterns: shared/oil.js's 10 PATTERNS are real, individually-sourced
+  USBC/PBA patterns (PHYSICS.md#oil provenance) and shared/oil.js is not in PPL.1's unlock list.
+  Expanding the ladder to 15 opponents needs 15 pattern assignments; rather than fabricate 5 more
+  patterns without real sourcing (against this project's data-provenance standard), chose to cycle
+  the existing 10 (CHALLENGE_PATTERN: `PATTERNS[index % PATTERNS.length]`) so two ladder stops can
+  share a pattern rather than ever using an invented one. Documented in challenge.js's own comment.
+- PPL.1/new hair+beard assets: the only style among the 5 that had no existing matching asset was
+  maya's "short curly hair" (afro01, previously unused by the existing 10) and lucy's "black bob"
+  (bob01, unused - emma already uses bob02) and henry/leo's "short beard" (existing 'full'/'tache'
+  are a long viking beard and a moustache only - added 'scruffy', bodyparts05's wdg_scruffy_beard,
+  CREDITS-people.md updated). sofia's "tied high" ponytail reuses the existing 'pony' asset (same
+  one grace uses tied back) rather than a new asset - differs by hair colour/body/jersey instead;
+  will look at the render and add a custom lift if it reads too much like grace's.
+- PPL.1/maya's headband: no asset pack has one, and tools/characters/gen.py's cap()/headray()
+  system (built for procedural scalp hair) is never actually exercised by any of the existing 10
+  builds - did not want to debug an untested code path live. Instead wrote a small headband() in
+  people.py reusing the same hand-rolled-torus pattern already proven by ears() (trimesh torus,
+  manual vertex remap, s.mesh()) - lower risk since that exact technique already ships in the game.
+- PPL.1/portraits: tools/characters/port.mjs expects a standalone site/ preview page (copies of
+  people.js/motion.js/data.js/char/** served outside the real game) that does not exist in this
+  repo and was not worth building from scratch mid-task. Built scripts/char-portrait.mjs instead,
+  capturing the real game's own 'aim'-mode ready stance, canvas-only (the HUD is a separate DOM
+  layer on top of the WebGL canvas - a plain page screenshot picks it up, drawImage(canvas) does
+  not). Background is the lit lane, not flat studio colour like the original 10's portraits - a
+  cosmetic difference, not a defect; close enough for a character-select thumbnail. One real
+  mistake made and caught: the first test run of this tool wrote straight into
+  client/public/char/tom_p.jpg (a committed, locked asset) - caught via `git status`/`git diff
+  --stat` right after and reverted with `git checkout --` before anything else touched it; all
+  further testing used a scratch OUT= directory.
 
 ## Working notes
 
