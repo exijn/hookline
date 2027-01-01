@@ -228,16 +228,23 @@ export function renderTitle(stage, current, select, settings, more, highlight) {
 // S5.3 (screen 38): a small Korean-only hub for the three night-run additions - no approved design
 // of its own, kept deliberately plain (one back arrow, three plain rows) per AGENTS.md's "little
 // text" instruction.
-export function renderHub(stage, {current = 0, back, go}) {
+export function renderHub(stage, {current = 0, back, go, highlight}) {
   shadeLeft(stage, 860, .75);
   top1(stage, back, '도전과 기록');
-  // Plain words on the stripes, no boxes.
+  // Plain words on the stripes, no boxes - UI.38: the current row (mouse, Up/Down, or just-opened)
+  // gets yellow text, the usual slanted bar to its left and an Enter key name, same as everywhere
+  // else a list is driven from ui.i.
   [['10명 도전', 'challenge', '열 명을 차례로 이기기'], ['스페어 연습', 'spare', '남은 핀 처리하기'], ['내 기록', 'records', '최고 점수와 평균']].forEach(([label, key, detail], i) => {
+    const on = i === current;
     const row = K.g(stage, label, 150, 190 + i * 170, 620, 130);
-    K.t(row, label, 0, 44, 68, 3, WH);
+    if (on) K.svg(row, S(28, 130, `<path d="M16 0H4L16 130H28Z" fill="#${YEL}"/>`), -28, 0, '선택 표시');
+    K.t(row, label, 0, 44, 68, 3, on ? YEL : WH);
     K.t(row, detail, 3, 102, 22, 1, WH, 0, .8);
+    if (on) keyName(row, 560, 44, 'Enter');
     if (i < 2) rect(row, 0, 146, 620, 2, WH, .18);
-    action(row, label, () => go(key), {index: i, pressed: i === current});
+    const button = action(row, label, () => go(key), {index: i, pressed: on});
+    button.onpointerenter = () => highlight?.(i);
+    button.onfocus = () => highlight?.(i);
   });
 }
 

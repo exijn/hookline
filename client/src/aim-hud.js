@@ -62,8 +62,10 @@ export function renderFirstMove(stage, step = 0) {
   g.id = 'first-move-hint';
   g.style.pointerEvents = 'none';
   if (step === 0) {
-    keyc(g, 773, 668, '\u2190');
-    keyc(g, 822, 668, '\u2192');
+    // UI.38: flanking the heel-dot row (stage x ~528-734) rather than sitting just under it -
+    // 26px lower than before, clear of the dots, the stance triangle and the shoes.
+    keyc(g, 470, 694, '\u2190');
+    keyc(g, 755, 694, '\u2192');
   } else if (step === 1) {
     keyc(g, 725, 668, 'Shift');
     keyc(g, 801, 668, '\u2190');

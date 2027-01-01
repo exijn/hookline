@@ -9,5 +9,5 @@
 .red-button-shape:not(:disabled):active{filter:brightness(.92);transform:translateY(2px)}
 .red-button-shape:focus-visible{outline:none!important}
 .red-button-shape:focus-visible .red-button-focus{opacity:1}
-.red-button-shape:disabled{opacity:.45!important;cursor:default;filter:none;transform:none}
+.red-button-shape:disabled{cursor:default;filter:none;transform:none}
 @media(prefers-reduced-motion:reduce){.red-button-shape{transition:none}.red-button-shape:not(:disabled):hover,.red-button-shape:not(:disabled):active{transform:none}}

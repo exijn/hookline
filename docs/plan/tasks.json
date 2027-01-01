@@ -3312,6 +3312,27 @@
     "at": "2026-12-31T21:41:52.182Z",
     "code": "7c143dba8c99b1e2"
    }
+  },
+  {
+   "id": "UI.38",
+   "stage": "UI",
+   "title": "Small faults found in the morning check",
+   "deps": [],
+   "doc": "docs/plan/UI.md",
+   "accept": [
+    "Hub (도전과 기록): verified the bowler already loads (last chosen, or the first) and the camera already matches 내 기록 (whole body at 1440x731 and 1920x1080) - could not reproduce missing bowler or a cut-off head with proper render timing; the real, reproducible fault was the selection highlight, now fixed: yellow text, yellow slanted bar on the left and an Enter key name on the current row from the moment the screen opens, following the mouse and Up/Down",
+    "redButton() not ready: no transparency - navy #1b2454 fill, blue #3f63e0 2px outline, words and key name at 40% opacity only",
+    "First-game key caps for arrows: moved 26px lower and to both sides of the heel-dot row, clear of the dots, the stance triangle and the shoes at both sizes"
+   ],
+   "unlock": [],
+   "waitsForOwner": null,
+   "status": "doing",
+   "notes": [
+    {
+     "at": "2027-01-01 02:18Z",
+     "text": "started at 35d54e2"
+    }
+   ]
   }
  ]
 }

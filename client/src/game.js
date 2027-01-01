@@ -919,7 +919,7 @@ function view() {
   if (s === 'title') {
     renderTitle(st2, ui.i, index => { ui.i = index; audio(); enter(); }, () => show('settings'), () => show('hub'), index => { if (ui.i !== index) { ui.i = index; view(); } });
   } else if (s === 'hub') {
-    renderHub(st2, {current: ui.i, back, go: key => { if (key === 'challenge') enterChallenge(); else if (key === 'spare') enterSpare(); else show('records'); }});
+    renderHub(st2, {current: ui.i, back, go: key => { if (key === 'challenge') enterChallenge(); else if (key === 'spare') enterSpare(); else show('records'); }, highlight: index => { if (ui.i !== index) { ui.i = index; view(); } }});
     want(pick[0]);
   } else if (s === 'challenge') {
     renderChallenge(st2, {current: ui.i, back, busy, start});

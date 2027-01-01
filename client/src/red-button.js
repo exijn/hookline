@@ -11,14 +11,18 @@ export function redButton(element, width, label, ready = true, {height = 84, sec
   element.dataset.redButton = 'true';
   element.dataset.secondary = String(secondary);
   element.dataset.size = height <= 62 ? 'small' : 'large';
-  if (!ready) element.style.opacity = '.45';
+  element.style.opacity = '';
   element.replaceChildren();
+  // UI.38: not-ready used to just fade the whole button - navy fill, blue outline, and only the
+  // words/key name dimmed, so the shape itself stays as solid as any other button on the stage.
+  const fill = !ready ? '#1b2454' : secondary ? '#1d46d8' : '#e8352b';
+  const stroke = !ready ? '#3f63e0' : secondary ? 'none' : '#fff';
   const art = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   art.setAttribute('viewBox', `0 0 ${width} ${height}`);
   art.setAttribute('aria-hidden', 'true');
-  art.innerHTML = `<path d="${path(1.5)}" fill="${secondary ? '#1d46d8' : '#e8352b'}" stroke="${secondary ? 'none' : '#fff'}" stroke-width="3"/><path class="red-button-focus" d="${path(5)}" fill="none" stroke="#ffc629" stroke-width="3"/>`;
+  art.innerHTML = `<path d="${path(1.5)}" fill="${fill}" stroke="${stroke}" stroke-width="${!ready ? 2 : 3}"/><path class="red-button-focus" d="${path(5)}" fill="none" stroke="#ffc629" stroke-width="3"/>`;
   element.append(art);
-  const title = document.createElement('span'); title.className = 'red-button-label'; title.textContent = label; element.append(title);
-  if (enter) { const key = document.createElement('kbd'); key.textContent = 'Enter'; element.append(key); }
+  const title = document.createElement('span'); title.className = 'red-button-label'; title.textContent = label; title.style.opacity = ready ? '' : '.4'; element.append(title);
+  if (enter) { const key = document.createElement('kbd'); key.textContent = 'Enter'; key.style.opacity = ready ? '' : '.4'; element.append(key); }
   return element;
 }
