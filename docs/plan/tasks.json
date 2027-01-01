@@ -3555,6 +3555,69 @@
     "at": "2027-01-01T12:46:48.034Z",
     "code": "c7f42df6de7f968a"
    }
+  },
+  {
+   "id": "MO.1",
+   "stage": "UI",
+   "title": "Throwing motion looks natural, picture by picture",
+   "deps": [],
+   "doc": "docs/plan/POSES.md",
+   "accept": [
+    "A contact-sheet tool renders one bowler from stance to u=1.7 (16 frames, 3 cameras: side, behind, real game camera) and a 24-frame detail sheet u=.85-1.35, using the real match path (start(), mode swing, small tick steps)",
+    "James and ryan each get at least 5 look-fix-look rounds; each other bowler at least 2; a change that does not look better in the side-by-side compare is undone",
+    "The 8 named faults are addressed: pelvis does not crash to the floor after release, two-handers keep both hands on the ball until about u=.93, the free arm has a soft elbow and settles, steps show real weight transfer with no sliding (slide foot excepted), the finish hand follows through per POSES.md instead of stopping like a salute, hip drop is spread across the last two steps, the pushaway starts with the first step, the bowler stays visible until the camera has passed/cut",
+    "R.rel, T, golden throws and the ten different BODY styles are unchanged",
+    "No hand/arm/ball inside the body, no joint popping between frames",
+    "Final contact sheets for all ten bowlers saved in docs/shots/MO.1/"
+   ],
+   "unlock": [
+    "client/src/motion.js",
+    "client/src/people.js",
+    "tests/golden.mjs",
+    "tests/golden.json"
+   ],
+   "waitsForOwner": null,
+   "status": "doing",
+   "notes": [
+    {
+     "at": "2027-01-01 17:19Z",
+     "text": "started at d6fd714"
+    }
+   ],
+   "evidence": null,
+   "verified": null
+  },
+  {
+   "id": "PPL.1",
+   "stage": "UI",
+   "title": "Five new bowlers: sofia, henry, maya, leo, lucy",
+   "deps": [
+    "MO.1"
+   ],
+   "doc": "docs/plan/ROSTER.md",
+   "accept": [
+    "Five new PEOPLE rows appended after tyler (indexes 10-14) with the given stats, hand, build and outfit, modelled with tools/characters (MakeHuman CC0), same mesh/texture budget as the present ten (<=1.1MB/json), CREDITS-people.md updated",
+    "Each one reviewed by eye (face close-up, front, side, back, next to two present bowlers) before release: no odd faces, hair gaps, clothes clipping or bad hands",
+    "Each has its own BODY/CHEER/GLAD/HOLD row, portrait, distinct stance/finish, and went through the MO.1 look-fix-look loop",
+    "LINES and CPU lines computed for all five with every ball, CPU_AIM_ERROR_BY_BOWLER set, PROTOCOL bumped, balance checked by simulation (average 110-145, skilled 180-210, none clearly best)",
+    "Every fixed assumption of 10 bowlers updated (game.js, cpu-draw.js, tests, challenge ladder -> 15 opponents), old challenge progress preserved",
+    "No bowler released that looks clearly worse than the present ten; unfinished ones listed, not released"
+   ],
+   "unlock": [
+    "shared/data.js",
+    "client/public/char/**",
+    "tools/characters/**",
+    "client/src/people.js",
+    "client/src/motion.js",
+    "shared/cpu-lines.js",
+    "tests/golden.mjs",
+    "tests/golden.json"
+   ],
+   "waitsForOwner": null,
+   "status": "todo",
+   "notes": [],
+   "evidence": null,
+   "verified": null
   }
  ]
 }
