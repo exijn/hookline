@@ -3413,6 +3413,10 @@
     {
      "at": "2027-01-01 03:09Z",
      "text": "started at 32ba269"
+    },
+    {
+     "at": "2027-01-01 03:20Z",
+     "text": "Implemented in client/src/game.js: checkForNewVersion() compares __HOOKLINE_VERSION__ (already existed, used by error-report.js, set from GITHUB_SHA by vite.config.js define) against /version.json fetched with cache:'no-store'. Gated on st.mode==='menu'&&ui.s==='title' (rules out match/loading/any other menu/online room in one check) plus a separate activeElement INPUT/TEXTAREA check for typing. 5-minute throttle via a module timestamp; reload guarded by sessionStorage key per commit value so it can never loop even if a stale cache keeps reporting the old commit after reload. Triggers: title-screen render (view()'s s==='title' branch) and visibilitychange while not hidden. Tested with Playwright route-mocking /version.json: mismatched commit reloads exactly once (confirmed via beforeunload + navigation-entries count, not just frame-navigation counting which over-counts from vite's HMR socket), a second title-show after reload does not reload again, 404/network-error does nothing (no console error), matching commit does nothing, mid-match does nothing even on a visibilitychange event. unit 42/42, golden 120/120, build OK, ui2/ui3-match/ui4 all pass."
     }
    ]
   }
