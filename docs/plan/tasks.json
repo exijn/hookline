@@ -3331,6 +3331,10 @@
     {
      "at": "2027-01-01 02:18Z",
      "text": "started at 35d54e2"
+    },
+    {
+     "at": "2027-01-01 02:28Z",
+     "text": "Hub camera/bowler-load investigated thoroughly: could not reproduce 'no bowler' or 'head cut off' with proper render timing (tick()+draw(), camera eases in over ~1-2s which my first test runs hadn't waited for) - whole body visible at both sizes, straight from title and after visiting char first. The real, reproducible fault was the missing selection highlight in renderHub - fixed (yellow text/left bar/Enter key, follows mouse+Up/Down, shown from open). redButton() not-ready: replaced element-wide opacity with navy fill/blue outline + 40%-opacity text only (both red-button.js and the now-redundant CSS :disabled opacity rule). First-game arrow key caps: moved from just under the heel-dot row to flanking it on both sides, 26px lower, verified clear of dots/triangle/shoes at 1440x731 and 1920x1080. unit 42/42, golden 120/120, build OK, ui2/ui3-match/ui4 all pass."
     }
    ]
   }
