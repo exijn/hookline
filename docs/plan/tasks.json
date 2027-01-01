@@ -3770,6 +3770,10 @@
     {
      "at": "2027-01-01 21:28Z",
      "text": "Both jobs restarted with nohup+disown after the non-disowned henry/leo regen got killed at a turn boundary (its files were left half-written - henry.jpg updated but henry.bin still the old over-budget scruffy version, leo untouched - safe, nothing committed from that partial state). Round-2 sim now at 5/15 (sofia fully re-verified in target, henry's easy/normal unchanged as expected since his row didn't change). Regen v2 (PID 42818) no output yet. Nothing new to commit this note - same code state as 346764a+ded35c7."
+    },
+    {
+     "at": "2027-01-01 21:35Z",
+     "text": "No change since last note - sim at 8/15 (maya's hard level, the big fix, still computing), henry/leo regen v2 (PID 42818) still no output. Both confirmed alive. Nothing new to commit."
     }
    ],
    "evidence": null,
