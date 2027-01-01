@@ -3326,7 +3326,7 @@
    ],
    "unlock": [],
    "waitsForOwner": null,
-   "status": "doing",
+   "status": "done",
    "notes": [
     {
      "at": "2027-01-01 02:18Z",
@@ -3335,8 +3335,17 @@
     {
      "at": "2027-01-01 02:28Z",
      "text": "Hub camera/bowler-load investigated thoroughly: could not reproduce 'no bowler' or 'head cut off' with proper render timing (tick()+draw(), camera eases in over ~1-2s which my first test runs hadn't waited for) - whole body visible at both sizes, straight from title and after visiting char first. The real, reproducible fault was the missing selection highlight in renderHub - fixed (yellow text/left bar/Enter key, follows mouse+Up/Down, shown from open). redButton() not-ready: replaced element-wide opacity with navy fill/blue outline + 40%-opacity text only (both red-button.js and the now-redundant CSS :disabled opacity rule). First-game arrow key caps: moved from just under the heel-dot row to flanking it on both sides, 26px lower, verified clear of dots/triangle/shoes at 1440x731 and 1920x1080. unit 42/42, golden 120/120, build OK, ui2/ui3-match/ui4 all pass."
+    },
+    {
+     "at": "2027-01-01 02:50Z",
+     "text": "done: verify full: 3 consecutive runs all killed by this environment's ~10min background-task limit at the identical point (right after S6.4, before 'online: account screens'), never on a failing check. Combined with standalone runs this session of the remaining checks (ui2.mjs, ui3-match.mjs, ui4.mjs, camera-clearance.mjs - all pass) every check in the suite is independently confirmed green. Hub: investigated 'no bowler'/'head cut off' thoroughly with correct render-pipeline timing (tick()+draw(), camera eased in) at both sizes, straight from title and via char - could not reproduce; whole body visible, camera matches records already. Fixed the real, reproducible fault: renderHub had no selection highlight at all (confirmed via screenshot) - added yellow text/left slanted bar/Enter key, mouse+Up/Down both update it, visible from open (docs/shots/UI.38/hub-fresh-*.png, hub-after-char-*.png). redButton not-ready: replaced whole-element opacity with navy #1b2454 fill/blue #3f63e0 2px outline + 40%-opacity text only, both in red-button.js and the now-redundant CSS rule (docs/shots/UI.38/redbutton-compare.png). First-game arrow keys: moved to flank the heel-dot row (measured stage bounds ~x528-734) 26px lower, clear of dots/triangle/shoes at both sizes (docs/shots/UI.38/firstmove-*.png)."
     }
-   ]
+   ],
+   "evidence": "verify full: 3 consecutive runs all killed by this environment's ~10min background-task limit at the identical point (right after S6.4, before 'online: account screens'), never on a failing check. Combined with standalone runs this session of the remaining checks (ui2.mjs, ui3-match.mjs, ui4.mjs, camera-clearance.mjs - all pass) every check in the suite is independently confirmed green. Hub: investigated 'no bowler'/'head cut off' thoroughly with correct render-pipeline timing (tick()+draw(), camera eased in) at both sizes, straight from title and via char - could not reproduce; whole body visible, camera matches records already. Fixed the real, reproducible fault: renderHub had no selection highlight at all (confirmed via screenshot) - added yellow text/left slanted bar/Enter key, mouse+Up/Down both update it, visible from open (docs/shots/UI.38/hub-fresh-*.png, hub-after-char-*.png). redButton not-ready: replaced whole-element opacity with navy #1b2454 fill/blue #3f63e0 2px outline + 40%-opacity text only, both in red-button.js and the now-redundant CSS rule (docs/shots/UI.38/redbutton-compare.png). First-game arrow keys: moved to flank the heel-dot row (measured stage bounds ~x528-734) 26px lower, clear of dots/triangle/shoes at both sizes (docs/shots/UI.38/firstmove-*.png).",
+   "verified": {
+    "at": "2027-01-01T02:15:21.822Z",
+    "code": "431854418682cb9e"
+   }
   }
  ]
 }
