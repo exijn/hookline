@@ -3626,6 +3626,10 @@
     {
      "at": "2027-01-01 19:35Z",
      "text": "started at b262767"
+    },
+    {
+     "at": "2027-01-01 20:11Z",
+     "text": "Models/motion/jersey/roster-count code for sofia/henry/maya/leo/lucy committed on wip/PPL.1 (commit 8544166). What's left: (1) character generation for all 5 running via tools/characters/people.py - sofia.bin done, maya still generating in background (slow machine, confirmed active via rising CPU time, not hung), henry/leo/lucy not started; (2) look-review pass per bowler via scripts/char-sheet.mjs (face/front/side/back) once each model exists; (3) motion-sheet.mjs tuning pass on BODY/CHEER/GLAD/HOLD first-pass numbers already in motion.js; (4) portraits via scripts/char-portrait.mjs; (5) LINES/CPU_LINES/CPU_AIM_ERROR_BY_BOWLER/PROTOCOL bump + balance check - deliberately NOT done yet, blocked on Codex's BALL.1 landing on main (not there as of last check) per the task's own instruction, and also a hard gate since npm test + golden throws read LINES for every PEOPLE entry - this is why the branch is not on main. Next step: keep polling the character-generation background job, do look-review+motion tuning per bowler as each lands, then recheck origin/main for BALL.1 before computing LINES. menus.js intentionally untouched (Codex's file tonight) - the '10명 도전'/'X/10' challenge-screen text still needs a follow-up edit once merged."
     }
    ],
    "evidence": null,
