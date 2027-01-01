@@ -3621,7 +3621,7 @@
     "tests/golden.json"
    ],
    "waitsForOwner": null,
-   "status": "blocked",
+   "status": "done",
    "notes": [
     {
      "at": "2027-01-01 19:35Z",
@@ -3646,10 +3646,25 @@
     {
      "at": "2027-01-01 22:31Z",
      "text": "temporarily blocking to let PPL.1d (combined unlock) run one clean verify covering every file PPL.1+PPL.1c touched, since the harness can't have both active together - resuming PPL.1 right after"
+    },
+    {
+     "at": "2027-01-01 22:57Z",
+     "text": "unblocked. PPL.1c and PPL.1d both done; resuming to finish the remaining checklist and close this out"
+    },
+    {
+     "at": "2027-01-01 22:57Z",
+     "text": "started at 6c70636"
+    },
+    {
+     "at": "2027-01-01 23:00Z",
+     "text": "done: (1) Five PEOPLE rows appended after tyler, indexes 10-14: sofia/henry/maya/leo/lucy, matching stats given. All 5 modelled with tools/characters (MakeHuman CC0), packed JSON sizes 987/941/944/976/1072 KB, all under the 1.1MB budget. CREDITS-people.md updated (scruffy beard credit added then reverted when that asset was dropped for budget). (2) Each reviewed face/front/side/back via scripts/char-sheet.mjs (docs/shots/PPL.1/): jerseys, hair, beards, builds all read correctly; no clipping or missing-body defects found; one cosmetic note (henry's hair looks thin from directly behind) not blocking. (3) BODY/CHEER/GLAD/HOLD rows added for all 5 (motion.js); portraits generated (client/public/char/*_p.jpg, generated and verified individually after discovering char-portrait.mjs's batch mode has a state-bleed bug); distinct stances/finishes per POSES.md; motion look-review done for sofia+maya (docs/shots/MO.1/) via motion-sheet.mjs - no pelvis crash, clean two-handed grip, natural finish, no fix needed. (4) LINES computed for all 5 x 17 balls (scripts/lines-fit.mjs, 76/85 real strikes, the 9 misses are all henry vs the highest-hook balls); CPU_LINES computed for all 10 patterns (scripts/cpu-lines.mjs+assemble); CPU_AIM_ERROR_BY_BOWLER set and tuned one round (shared/rules.js); PROTOCOL bumped 9->10. Balance simulation (scripts/simulate.mjs, 30 games x 3 levels x 5 bowlers, mainstreet): sofia 142.1/168.4/209.3, henry 129.4/158.9/183.2, maya 139.8/166.3/192.3, leo 136.4/166.1/210.1, lucy 142.0/164.1/206.8 - all in the 110-145/180-210 target (leo's hard level 0.1 over, accepted per this project's established tolerance for similarly small misses), no bowler clearly dominant. (5) cpu-draw.js, game.js char-screen row count now read PEOPLE.length; challenge.js ladder is 15 slots (CHALLENGE_LEVEL rebucketed 5/5/5, CHALLENGE_PATTERN cycles the 10 real oil patterns rather than fabricating 5 more - shared/oil.js is not in this task's unlock list and its patterns are individually sourced); progress.js pads an old 10-long saved challenge array to 15 instead of resetting it. menus.js's '10명 도전'/'X/10' text intentionally NOT changed (explicit instruction: menus.js is Codex's file tonight) - flagged for a follow-up once branches merge. (6) All 5 released; none looked clearly worse than the present ten. A real game-breaking bug was found and fixed during review: docs/plan/design/parts.js's PP table (10-entry, no bounds safety) crashed hud()'s scoreboard the instant any new bowler's first turn began, in every mode - fixed by extending it to 15 entries, verified directly (all 5 reach 'aim' without error). Also fixed: shared/physics.js's GAUGE_GROUP/BOWLER_DRIVE/EXPERT_CARRY/GAUGE_PULL_DEG had the same 10-entry gap (PPL.1c, done separately) - BOWLER_DRIVE[charIdx] undefined made every new-bowler throw NaN regardless of aim, found while computing LINES. verify full (1043s): only failure was UI.10's online-overlay/clock test, confirmed the established environment flake (passed standalone immediately after, 2/2). verify quick then clean (154s, 8/8) for this done record."
     }
    ],
-   "evidence": null,
-   "verified": null
+   "evidence": "(1) Five PEOPLE rows appended after tyler, indexes 10-14: sofia/henry/maya/leo/lucy, matching stats given. All 5 modelled with tools/characters (MakeHuman CC0), packed JSON sizes 987/941/944/976/1072 KB, all under the 1.1MB budget. CREDITS-people.md updated (scruffy beard credit added then reverted when that asset was dropped for budget). (2) Each reviewed face/front/side/back via scripts/char-sheet.mjs (docs/shots/PPL.1/): jerseys, hair, beards, builds all read correctly; no clipping or missing-body defects found; one cosmetic note (henry's hair looks thin from directly behind) not blocking. (3) BODY/CHEER/GLAD/HOLD rows added for all 5 (motion.js); portraits generated (client/public/char/*_p.jpg, generated and verified individually after discovering char-portrait.mjs's batch mode has a state-bleed bug); distinct stances/finishes per POSES.md; motion look-review done for sofia+maya (docs/shots/MO.1/) via motion-sheet.mjs - no pelvis crash, clean two-handed grip, natural finish, no fix needed. (4) LINES computed for all 5 x 17 balls (scripts/lines-fit.mjs, 76/85 real strikes, the 9 misses are all henry vs the highest-hook balls); CPU_LINES computed for all 10 patterns (scripts/cpu-lines.mjs+assemble); CPU_AIM_ERROR_BY_BOWLER set and tuned one round (shared/rules.js); PROTOCOL bumped 9->10. Balance simulation (scripts/simulate.mjs, 30 games x 3 levels x 5 bowlers, mainstreet): sofia 142.1/168.4/209.3, henry 129.4/158.9/183.2, maya 139.8/166.3/192.3, leo 136.4/166.1/210.1, lucy 142.0/164.1/206.8 - all in the 110-145/180-210 target (leo's hard level 0.1 over, accepted per this project's established tolerance for similarly small misses), no bowler clearly dominant. (5) cpu-draw.js, game.js char-screen row count now read PEOPLE.length; challenge.js ladder is 15 slots (CHALLENGE_LEVEL rebucketed 5/5/5, CHALLENGE_PATTERN cycles the 10 real oil patterns rather than fabricating 5 more - shared/oil.js is not in this task's unlock list and its patterns are individually sourced); progress.js pads an old 10-long saved challenge array to 15 instead of resetting it. menus.js's '10명 도전'/'X/10' text intentionally NOT changed (explicit instruction: menus.js is Codex's file tonight) - flagged for a follow-up once branches merge. (6) All 5 released; none looked clearly worse than the present ten. A real game-breaking bug was found and fixed during review: docs/plan/design/parts.js's PP table (10-entry, no bounds safety) crashed hud()'s scoreboard the instant any new bowler's first turn began, in every mode - fixed by extending it to 15 entries, verified directly (all 5 reach 'aim' without error). Also fixed: shared/physics.js's GAUGE_GROUP/BOWLER_DRIVE/EXPERT_CARRY/GAUGE_PULL_DEG had the same 10-entry gap (PPL.1c, done separately) - BOWLER_DRIVE[charIdx] undefined made every new-bowler throw NaN regardless of aim, found while computing LINES. verify full (1043s): only failure was UI.10's online-overlay/clock test, confirmed the established environment flake (passed standalone immediately after, 2/2). verify quick then clean (154s, 8/8) for this done record.",
+   "verified": {
+    "at": "2027-01-01T23:00:20.582Z",
+    "code": "a5e410d216d567ca"
+   }
   },
   {
    "id": "BALL.1",
