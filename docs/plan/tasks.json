@@ -3829,6 +3829,10 @@
     {
      "at": "2027-01-01 22:32Z",
      "text": "Created to resolve a one-task-at-a-time deadlock: PPL.1's own unlock list never included shared/physics.js (PPL.1c covered that alone), but the harness won't let two tasks be 'doing' simultaneously, so no single verify run could ever pass locks.json's check while both PPL.1's and PPL.1c's changes existed uncommitted-to-baseline at once. PPL.1d's unlock list is the union of both - confirmed: locked-files check now passes (was failing on shared/physics.js specifically, with PPL.1 active covering everything else). verify full running now to get a full clean pass; once it does, locks.json's fingerprints for every one of these files refresh and PPL.1/PPL.1c can each resume/close normally without needing this combined task kept active."
+    },
+    {
+     "at": "2027-01-01 22:33Z",
+     "text": "verify full running (6/many checks passed so far: plan consistent, locked files untouched - the fix worked - no secrets, build, glyph coverage, unit tests). Waiting for the browser/online test suite to finish before deciding next step (mark PPL.1d done, then resume PPL.1 and PPL.1c each with a clean locks.json baseline)."
     }
    ],
    "evidence": null,
