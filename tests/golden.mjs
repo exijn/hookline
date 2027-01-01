@@ -1,5 +1,5 @@
 // node tests/golden.mjs check
-// Runs the handoff's 100-throw physics contract against shared/ (the ported code).
+// Keep the original twelve-ball throws in their original order; append new-ball throws after them.
 import fs from 'fs';
 import path from 'path';
 import {fileURLToPath} from 'url';
@@ -11,9 +11,10 @@ const {newOil, PATTERNS} = await import('../shared/oil.js');
 await ready;
 
 const out = [];
-PEOPLE.forEach((c, ci) => BALLS.forEach((B, bi) => {
+for (const [first, last] of [[0, 12], [12, BALLS.length]]) PEOPLE.forEach((c, ci) => BALLS.slice(first, last).forEach((B, offset) => {
+  const bi = first + offset;
   const [bd, a] = LINES[ci][bi];
-  const pattern = PATTERNS[(ci * BALLS.length + bi) % PATTERNS.length].key;
+  const pattern = PATTERNS[(ci * (bi < 12 ? 12 : BALLS.length) + bi) % PATTERNS.length].key;
   const L = new LaneBall({x: c.hand * (20 - bd) * BOARD, v: c.v / 3.6, rpm: c.rpm, rot: c.rot * c.hand, tilt: c.tilt * c.hand, ang: a * c.hand, lb: c.lb}, B, newOil(pattern));
   while (L.d < LANE - .3 && !L.gutter) L.step();
   const r = {who: c.id, ball: B.n, pattern, x: +L.x.toFixed(6), vx: +L.vx.toFixed(6), vz: +L.vz.toFixed(6), t: +L.t.toFixed(4)};
@@ -32,6 +33,7 @@ const scores = [[Array(12).fill(10), 300], [Array(21).fill(5), 150], [Array(10).
 const f = path.join(here, 'golden.json');
 if (process.argv[2] === 'save') { fs.writeFileSync(f, JSON.stringify(out, null, 0).replaceAll('},{', '},\n{') + '\n'); console.log('saved ' + out.length); process.exit(0); }
 const G = JSON.parse(fs.readFileSync(f));
+if (G.length !== out.length) { console.log(`FAILED: expected ${out.length} throws, found ${G.length}`); process.exit(1); }
 let bad = 0;
 out.forEach((r, i) => {
   const g = G[i];

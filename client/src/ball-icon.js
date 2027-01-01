@@ -1,9 +1,9 @@
 // Ball pictures in the menus and on the match plate: the real design photo (private, client/public/balls)
 // wrapped on a small sphere, so the list shows the same ball that rolls. Without the file the drawn icon stays.
-export const ballFiles = ['tzone', 'ice', 'black-pearl', 'purple-pearl', 'tropical-surge', 'rhino', 'arctic-vibe', 'hammerhead', 'bionic', 'phaze-ii', 'ion-max-pearl', 'black-widow-toxin'];
+export const ballFiles = ['tzone', 'ice', 'black-pearl', 'purple-pearl', 'tropical-surge', 'rhino', 'arctic-vibe', 'hammerhead', 'bionic', 'phaze-ii', 'ion-max-pearl', 'black-widow-toxin', null, 'black-widow-pink', 'danger-zone-purple-ice', null, 'equinox'];
 // Makers as plain words, no logos (sources: BALL-CREDITS.md).
 const [B, H, S] = ['브런스윅', '해머', '스톰'];
-export const ballMaker = [B, S, H, H, S, B, H, H, S, S, S, H];
+export const ballMaker = [B, S, H, H, S, B, H, H, S, S, S, H, S, H, B, S, S];
 const N = 176, made = {};
 const HOLES = [[.13, .955, .27, .105], [-.13, .955, .27, .105], [0, .93, -.36, .13]].map(([x, y, z, r]) => { const l = Math.hypot(x, y, z); return [x / l, y / l, z / l, r]; });
 function paint(img) {
@@ -24,7 +24,7 @@ function paint(img) {
   }
   ctx.putImageData(out, 0, 0); return c.toDataURL();
 }
-const load = i => made[i] ??= new Promise(done => { const img = new Image(); img.onload = () => done(paint(img)); img.onerror = () => done(null); img.src = `/balls/${ballFiles[i]}.webp`; });
+const load = i => made[i] ??= ballFiles[i] ? new Promise(done => { const img = new Image(); img.onload = () => done(paint(img)); img.onerror = () => done(null); img.src = `/balls/${ballFiles[i]}.webp`; }) : Promise.resolve(null);
 // Wraps designParts' ball(): same arguments, the photo is laid over the drawn icon once it is there.
 export const withPhoto = draw => (parent, i, x, y, size, on) => {
   draw(parent, i, x, y, size, on);

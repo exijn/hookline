@@ -39,8 +39,15 @@ Tier names on screen: 하드볼, 우레탄, 엔트리, 미드 퍼포먼스, 어�
 | 어퍼 미드 퍼포먼스 | Storm Phaze II | solid | 2.48 / .051 | none | strong through oil |
 | 하이 퍼포먼스 | Storm Ion Max Pearl | pearl | 2.47 / .055 | .014 | sharpest at the end |
 | 하이 퍼포먼스 | Hammer Black Widow Toxin | solid | 2.50 / .058 | .016 | earliest and largest |
+| 하드볼 | Storm Lightning Storm Clear | clear polyester | 2.69 / .006 | none | same straight path as Ice |
+| 우레탄 | Hammer Black Widow Urethane Pink Pearl | urethane pearl | 2.500 / .058 | .016 | early, smooth, more hook than Purple Pearl |
+| 미드 퍼포먼스 | Brunswick Danger Zone Purple Ice | pearl reactive | 2.501 / .048 | none | long, then angular |
+| 어퍼 미드 퍼포먼스 | Storm Hy-Road Pearl | pearl reactive | 2.57 / .046 | none | long and strong |
+| 하이 퍼포먼스 | Storm Equinox | pearl reactive | 2.48 / .054 | .018 | long and sharply angular |
 
-All twelve now have a real published RG/differential at 15 lb (S2 research pass, 2026-12-29); none were estimated. Friction values are still not published for any of them; choose them to get the character in the last column and say so.
+The original twelve have published RG/differential at 15 lb (S2 research pass, 2026-12-29). The five additions retain their original indices 12–16. Their `muO`, `muD`, and `lat` are estimated gameplay values, not manufacturer measurements: Lightning .030/.0506/.15 (identical to Ice), Black Widow Pink .030/.200/1.15, Danger Zone Purple Ice .025/.211/1.12, Hy-Road Pearl .026/.221/1.13, Equinox .021/.230/1.30. Lightning's other weight rows are estimates copied from Ice. Black Widow Pink, Danger Zone Purple Ice, Hy-Road Pearl and Equinox weight rows are sourced from the official pages or technical sheet below. The current shared `ballSpec` uses a 15 lb mass-bias value scaled by differential for other weights; the published per-weight mass-bias values are stored as the third entry of each new asymmetric weight row but that simulation remains an estimate.
+
+New sources: [Black Widow Urethane](https://hammerbowling.com/products/black-widow-urethane), [Danger Zone Purple Ice](https://brunswickbowling.com/products/balls/current/danger-zone-purple-ice), [Hy-Road Pearl technical sheet](https://www.stormbowling.com/medias/8s_en_Hy-RoadPearl_2018.pdf), [Equinox](https://www.stormbowling.com/storm-equinox-bowling-ball). The supplied [Lightning Storm page](https://www.stormbowling.com/storm-lightning-storm-clear-bowling-ball) returned 404 in this pass; its 15 lb specification follows the owner's supplied figures.
 
 Sources: [Storm Ice - BowlerX](https://www.bowlerx.com/storm-ice-storm-black-white-gold-bowling-ball/), [Hammer Black Pearl Urethane - bowlingthismonth](https://www.bowlingthismonth.com/bowling-ball-review/hammer-black-pearl-urethane/), [Hammer Arctic Vibe - carrydown](https://www.carrydown.com/balls/hammer-arctic-vibe/), [Storm Bionic - bowling.com](https://www.bowling.com/knowledge-hub/bowling-balls/ball-reviews/ball-review-storm-bionic), [Brunswick T Zone - bowlingindex](https://www.bowlingindex.com/brunswick-t-zone-deep-space.html).
 
@@ -79,6 +86,11 @@ The makers permit these ball designs. Use the maker's own page first. Open the p
 | Storm Phaze II | the solid, not the Pearl | https://www.stormbowling.com/storm-phaze-ii-bowling-ball |
 | Storm Ion Max Pearl | only one | https://www.stormbowling.com/storm-ion-max-pearl-bowling-ball |
 | Hammer Black Widow Toxin | the solid | no page on the maker's current ball list; https://www.bowwwl.com/bowling-ball-database/hammer/black-widow-toxin |
+| Storm Lightning Storm Clear | clear; official product page returned 404, use plain colour for now | https://www.stormbowling.com/storm-lightning-storm-clear-bowling-ball |
+| Hammer Black Widow Urethane Pink Pearl | pink pearl, white spider logo | https://hammerbowling.com/products/black-widow-urethane |
+| Brunswick Danger Zone Purple Ice | purple ice, red/white logo | https://brunswickbowling.com/products/balls/current/danger-zone-purple-ice |
+| Storm Hy-Road Pearl | blue/purple; official technical PDF only, use plain colour until a front image is available | https://www.stormbowling.com/medias/8s_en_Hy-RoadPearl_2018.pdf |
+| Storm Equinox | gold/deep violet/chromium | https://www.stormbowling.com/storm-equinox-bowling-ball |
 
 If a site refuses the download, do not work around it. Say which ball is missing and give the owner the page, so he can save the picture into `Downloads/hookline-balls`.
 

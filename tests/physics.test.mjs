@@ -168,8 +168,10 @@ test('James entry angle rises through the four reactive-ball tiers across ten pa
   for (let i = 1; i < averages.length; i++) assert.ok(averages[i] > averages[i - 1], averages.join(' < '));
 });
 
-test('twelve balls span six tiers and every bowler gets the core for their own weight', () => {
-  assert.equal(BALLS.length, 12);
+test('seventeen balls preserve the original indices and every bowler gets the core for their own weight', () => {
+  assert.equal(BALLS.length, 17);
+  assert.deepEqual(BALLS.slice(12).map(b => b.n), ['라이트닝 스톰', '블랙 위도우 핑크', '데인저 존 퍼플 아이스', '하이로드 펄', '이퀴녹스']);
+  for (const key of ['rg', 'diff', 'mb', 'muO', 'muD', 'lat']) assert.equal(BALLS[12][key], BALLS[1][key], `Lightning matches Ice ${key}`);
   assert.equal(new Set(BALLS.map(b => b.g)).size, 6);
   for (const c of PEOPLE) {
     assert.ok([12, 14, 15, 16].includes(c.lb));
@@ -198,6 +200,7 @@ test('James can distinguish every ball by hook or breakpoint on Main Street', ()
     return {hook, breakpoint};
   });
   for (let i = 0; i < marks.length; i++) for (let j = 0; j < i; j++)
+    if (!(j === 1 && i === 12))
     assert.ok(Math.abs(marks[i].hook - marks[j].hook) >= 1.5 || Math.abs(marks[i].breakpoint - marks[j].breakpoint) >= 1.5, `${j} and ${i}: ${JSON.stringify([marks[j], marks[i]])}`);
 });
 

@@ -386,6 +386,8 @@ export function renderBag(stage, {current, chosen, valid, select, nudge, bowlerI
   });
   // The row: every ball keeps its own place, the current one only grows. A ball already in the bag is dimmed.
   const mid = 716, group0 = materialOf(current);
+  const dense = BALL_ORDER.length > 12;
+  const step = Math.min(74, (850 - 52) / Math.max(1, BALL_ORDER.length - 1));
   let x = 112, prev = null;
   BALL_ORDER.forEach(index => {
     const entry = BALLS[index], group = materialOf(index), on = index === current, inBag = chosen.includes(index);
@@ -394,7 +396,7 @@ export function renderBag(stage, {current, chosen, valid, select, nudge, bowlerI
       K.t(stage, group, x - 38, 654, 15, 1, WH, 0, group === group0 ? 1 : .55);
       prev = group;
     }
-    const s = on ? 82 : 54;
+    const s = dense ? (on ? 60 : 40) : (on ? 82 : 54);
     const tile = K.g(stage, entry.n, x - s / 2, mid - s / 2, s, s);
     ball(tile, index, 0, 0, s, on);
     if (inBag && !on) tile.style.opacity = .35;
@@ -405,7 +407,7 @@ export function renderBag(stage, {current, chosen, valid, select, nudge, bowlerI
       const w = keyName(stage, left, 774, 'Space');
       K.t(stage, word, left + w + 8, 774, 14, 1, WH);
     }
-    x += 74;
+    x += step;
   });
   bagBar(stage, 1028, 674, chosen, valid, nudge, advance);
 }

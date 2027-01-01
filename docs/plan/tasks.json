@@ -3625,6 +3625,44 @@
    "notes": [],
    "evidence": null,
    "verified": null
+  },
+  {
+   "id": "BALL.1",
+   "stage": "S2",
+   "title": "Five new balls with pictures and calibrated lines",
+   "deps": [],
+   "doc": "docs/plan/NIGHT-0102-BALLS.md",
+   "accept": [
+    "Append the five specified balls after the current twelve without changing existing ball data; document sourced weight values and estimated gameplay coefficients",
+    "Prepare maker front images only where official downloads allow it, keep them outside git, upload only to the private balls directory, and give clear Lightning a glossy appearance without transparency",
+    "Compute LINES and CPU lines for the present ten bowlers and all 17 balls, preserve existing golden throws, add new golden throws, and bump PROTOCOL",
+    "Inspect each new ball on the ball screen and rolling lane in local captures, run targeted tests and one full verify, then deploy"
+   ],
+   "unlock": [
+    "shared/data.js",
+    "shared/cpu-lines.js",
+    "tests/golden*",
+    "tests/physics.test.mjs"
+   ],
+   "waitsForOwner": null,
+   "status": "doing",
+   "notes": [
+    {
+     "at": "2027-01-01 17:19Z",
+     "text": "Owner authorized to start before its stage's owner gate: Owner requested BALL.1 in the night workspace on a new branch, with no questions, and asked for its deployment before UI.40."
+    },
+    {
+     "at": "2027-01-01 17:19Z",
+     "text": "started at d28e417"
+    },
+    {
+     "at": "2027-01-01 17:37Z",
+     "text": "Five balls appended at indices 12-16; first 120 golden throws unchanged and 50 added. Maker photos for Pink Widow, Purple Ice and Equinox captured, checked locally on selection and rolling lane, uploaded only to private balls (262472 bytes). Lightning maker page 404 and Hy-Road official sheet has no usable front image, so plain-colour fallback. All 10x17 CPU tables computed; 404/500 new entries have a found fresh strike, remaining entries are null per table contract. Next: full verify, rebase, task done and deploy."
+    }
+   ],
+   "evidence": null,
+   "verified": null,
+   "earlyBranch": "feature/balls-0102"
   }
  ]
 }

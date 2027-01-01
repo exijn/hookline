@@ -1,0 +1,30 @@
+# Night work, 2027-01-02: five balls and selection screens
+
+## Progress
+- [x] Pulled `origin/main` into the clean night workspace and created `feature/balls-0102`.
+- [ ] BALL.1: append five balls, source images, tune lines, verify, and deploy.
+- [ ] UI.40: fit 17 balls and 15 bowlers on the approved selection screens, verify, and deploy.
+- [ ] UI.33: retry once with menu input responsive during loading; leave off main if UI2 fails twice.
+- [ ] Write the Korean report with captures, hook comparisons, missing images, and remaining work.
+
+## Working rules
+Work in `C:/Users/user/hookline-night2` without questions. Choose the safer option, record decisions, and continue. Claude Code concurrently changes motion and five bowlers in `C:/Users/user/hookline`; do not edit `motion.js`, `people.js`, `client/public/char`, or `PEOPLE`. Rebase onto current main before every push. Use normal pushes, no stash. Never commit private ball pictures, secrets, or the server address. Use one full verification before each deploy, and confirm live `version.json`. Report in Korean.
+
+## BALL.1 — five new balls
+Append after the existing twelve, preserving existing indices and existing ball parameters:
+1. 라이트닝 스톰 (하드볼): Storm Lightning Storm Clear, clear polyester, 15 lb RG 2.69 / diff .006, same motion as Ice. [Maker](https://www.stormbowling.com/storm-lightning-storm-clear-bowling-ball).
+2. 블랙 위도우 핑크 (우레탄): Hammer Black Widow Urethane Pink Pearl. 16 lb 2.510/.048/.015; 15 lb 2.500/.058/.016; 14 lb 2.500/.056/.016; 12 lb 2.612/.043/.011. Early, smooth, and more hook than Purple Pearl. [Maker](https://hammerbowling.com/products/black-widow-urethane).
+3. 데인저 존 퍼플 아이스 (미드 퍼포먼스): Brunswick Danger Zone Purple Ice, pearl. 16 lb 2.488/.048; 15 lb 2.501/.048; 14 lb 2.518/.048; 12 lb 2.597/.040. Long, then a sharp turn. [Maker](https://brunswickbowling.com/products/balls/current/danger-zone-purple-ice).
+4. 하이로드 펄 (어퍼 미드 퍼포먼스): Storm Hy-Road Pearl, blue/purple. Use original Hy-Road core figures, after checking the maker: 16 lb 2.52/.058; 15 lb 2.57/.046; 14 lb 2.58/.037; 12 lb 2.65/.035. Long and strong.
+5. 이퀴녹스 (하이 퍼포먼스): Storm Equinox, gold/deep violet/chromium, pearl asymmetric. 16 lb 2.47/.054/.016; 15 lb 2.48/.054/.018; 14 lb 2.49/.053/.017; 12 lb 2.58/.031/.009. Long, then the sharpest turn next to Ion Max Pearl. [Maker](https://www.stormbowling.com/storm-equinox-bowling-ball).
+
+Choose distinct estimated `muO`, `muD`, and `lat`, and mark estimates in `ROSTER.md`. Take each front image from its maker's own page, check name and colour, and prepare it as in `ROSTER.md#designs`. Keep images outside git; upload only to `/opt/hookline/private/balls`. If the page refuses download, do not work around it: use plain colours and record the page. Lightning Storm must show the design under a glossy clear-looking layer without real transparency or extra frame time. Compute `LINES` and CPU lines for the present ten bowlers with the five balls; preserve existing golden throws and add new ones. Bump `PROTOCOL`. Inspect all five on the ball screen and lane. Deploy BALL.1 promptly so Claude Code can proceed.
+
+## UI.40 — selection screens
+Keep the approved look without extra boxes, labels, or edge gaps. Show 17 balls in one row, grouped 하드볼, 우레탄, 리액티브; make small balls a little smaller and the selected ball large, with names never overlapping. Show one strip of 15 slanted portraits; crop near faces so narrow portraits stay readable and keep the selected one wide. Test 10 and 15 entries by repeating portraits only in a local test. Replace fixed counts in `menus.js` and keyboard handling with actual lengths. Check mouse, arrows, Space, and Enter. Inspect 1440x731 and 1920x1080 captures and fix crowding.
+
+## UI.33 — second attempt
+If blocked, retry the task as written in `tasks.json`, keeping menu input responsive through loading. If UI2 fails twice, leave this job off main and document why.
+
+## Delivery
+Create `docs/reports/NIGHT-0102-BALLS.md` in Korean with five ball captures, hook comparisons against existing balls, missing images, and remaining work.
