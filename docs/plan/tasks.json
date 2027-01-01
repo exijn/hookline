@@ -3833,6 +3833,10 @@
     {
      "at": "2027-01-01 22:33Z",
      "text": "verify full running (6/many checks passed so far: plan consistent, locked files untouched - the fix worked - no secrets, build, glyph coverage, unit tests). Waiting for the browser/online test suite to finish before deciding next step (mark PPL.1d done, then resume PPL.1 and PPL.1c each with a clean locks.json baseline)."
+    },
+    {
+     "at": "2027-01-01 22:33Z",
+     "text": "No change since last note - verify full still at 7/many passed (golden throws was the latest), browser/online suite still running. Nothing new to commit."
     }
    ],
    "evidence": null,
