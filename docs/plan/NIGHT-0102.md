@@ -46,10 +46,14 @@ under each job, then the original prompt at the bottom.
         of replacing it, so existing progress is preserved, not reset
   - [ ] menus.js still says "10명 도전" / "X/10" - NOT changed (explicit instruction: menus.js is
         Codex's file tonight). Flag for a follow-up text pass once both branches are merged.
-  - [x] sofia + maya models generated (tools/characters/people.py, background - maya took far
-        longer than sofia, confirmed still actively computing the whole time via rising CPU time,
-        not hung)
-  - [~] henry/leo/lucy models generating now (background)
+  - [x] sofia + maya + lucy models generated, packed and committed (346764a) - all well under the
+        1.1MB budget (987KB/944KB/1072KB)
+  - [x] henry + leo first attempts used a new 'scruffy' beard mesh that turned out too heavy
+        (henry 1.14MB, leo 1.17MB, over budget) - dropped the mesh for both, raised their
+        procedural beard-stubble parameter instead (same mechanism max's own short/rough beard
+        already uses, zero extra geometry); reverted the now-unused scruffy asset everywhere.
+        Regenerating now (background) - henry's redone (706KB bin, comfortably in budget), leo's
+        redo in progress.
   - [ ] Run the MO.1 look-fix-look loop (motion-sheet.mjs + scripts/char-sheet.mjs) on each once
         its model exists - not started yet for any of the 5
   - [x] Found and fixed a real blocker while computing LINES: shared/physics.js's GAUGE_GROUP,
@@ -68,15 +72,27 @@ under each job, then the original prompt at the bottom.
         tom/james/otto resp. victor/emma/grace; henry/maya/lucy -> expert group, matching every
         existing cranker/two-hander) - not yet measured, first lever to retune once balance is
         actually simulated.
-  - [~] LINES computed for all 5 x 17 balls via new scripts/lines-fit.mjs (real fresh-rack strike
+  - [x] LINES computed for all 5 x 17 balls via new scripts/lines-fit.mjs (real fresh-rack strike
         search + noisy skilled-tier quality sweep, same technique as cpu-lines.mjs/
-        s2.9c-ballsweep.mjs) - running now in the background
-  - [ ] CPU lines (scripts/cpu-lines.mjs, all 10 patterns + assemble) - next, after LINES finishes
-  - [ ] CPU_AIM_ERROR_BY_BOWLER for all 5, PROTOCOL bump
-  - [ ] Balance check (avg 110-145, skilled 180-210, none clearly best)
+        s2.9c-ballsweep.mjs) - 76/85 found a real strike, the 9 that didn't are all henry against
+        the highest-hook balls (bestBag naturally avoids recommending those to him anyway)
+  - [x] CPU lines (scripts/cpu-lines.mjs, all 10 patterns + assemble) - every new bowler found a
+        fresh-rack strike line in every pattern; CPU_BALL_LINES (confirmed unused anywhere outside
+        its own generator) kept BALL.1's existing 10-bowler cache rather than re-running the much
+        more expensive all-balls sweep for a value nothing reads
+  - [x] tests/golden.json regenerated (255 rows); npm test 42/42, npm run test:golden OK
+  - [x] CPU_AIM_ERROR_BY_BOWLER set for all 5 (round 1, shared/rules.js) - round-1 measurement
+        with the generic default showed sofia/maya/leo/lucy all running a little hot (maya's hard
+        level badly so, 253.3 vs the 180-210 target) while henry was already fine unchanged; one
+        round of tuning (raised error most where the overshoot was worst) brought every one of the
+        5 into target on both ends: sofia 142.1/.../209.3, henry 129.4/.../183.2 (untouched),
+        maya 139.8/.../192.3 (was 253.3), leo 136.4/.../210.1 (0.1 over, accepted as "essentially
+        in range" per this project's own established tolerance), lucy 142.0/.../206.8 - no bowler
+        clearly dominates either tier. Did not need a second tuning round.
+  - [ ] PROTOCOL bump - next (data changed simulated outcomes, same reason S2.9c bumped it)
   - [ ] Portraits (_p.jpg) for all 5 via scripts/char-portrait.mjs once models exist
   - [ ] Deploy
-  - [ ] task.mjs done PPL.1
+  - [ ] task.mjs done PPL.1 and PPL.1c
 - [ ] Write docs/reports/NIGHT-0102.md (Korean)
 
 ## Decisions log (owner was asleep, chose the safer option myself)
