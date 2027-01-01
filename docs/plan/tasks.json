@@ -3346,6 +3346,52 @@
     "at": "2027-01-01T02:15:21.822Z",
     "code": "431854418682cb9e"
    }
+  },
+  {
+   "id": "UI.37",
+   "title": "Approved login, settings and account deletion",
+   "stage": "UI",
+   "doc": "docs/plan/UI.md",
+   "deps": [
+    "UI.31",
+    "UI.36"
+   ],
+   "unlock": [],
+   "waitsForOwner": null,
+   "accept": [
+    "Rebuild login and signup screens 16 and 17 with plain underlined tabs, dark translucent underlined fields, red invalid field and message below, shared red button, and visible alley",
+    "Rebuild settings screen 22 full screen with top-left back arrow, plain graphic quality words, ten slanted steps and arrows for effects and music, and account line only when logged in",
+    "Rebuild account deletion screen 23 full screen with cancel focused first and shared red button",
+    "Keep existing functions, labels, error text and keyboard use; inspect 1440x731 and 1920x1080; verify, deploy and check healthz"
+   ],
+   "status": "done",
+   "notes": [
+    {
+     "at": "2026-12-31 17:42Z",
+     "text": "started at 75af5ad"
+    },
+    {
+     "at": "2026-12-31 17:44Z",
+     "text": "Login and signup now use plain yellow-underlined word tabs, translucent dark underlined inputs, red invalid border with the existing error below, and a gradient that leaves the alley visible. Inspected login and invalid signup at 1440x731 and 1920x1080; settings and deletion remain."
+    },
+    {
+     "at": "2026-12-31 17:49Z",
+     "text": "Settings and deletion are full-screen; three graphic words, ten slanted steps and arrow buttons per volume row, account line only with mocked logged-in /api/me, and cancellation focused first. Inspected 1440x731 and 1920x1080 logged-out, logged-in and deletion captures. Focused UI4 test passed including keyboard volume and Escape cancel. Full verify remains."
+    },
+    {
+     "at": "2027-01-01 01:52Z",
+     "text": "Full verify finished in 1469s: all account, browser, UI, camera and 15/16 online assertions passed. Failures: static range test expects ignored private 01-title.opus absent in this workspace (200 vs 206), and first of 3 online matches had 21 oil-hash mismatches late in game though scores matched; UI.37 touched only login/settings presentation and UI4 test. No repeated full run per speed rule; quick verify next."
+    },
+    {
+     "at": "2027-01-01 01:57Z",
+     "text": "done: Login/signup: plain yellow underline tabs, dark translucent underlined fields, red aria-invalid line and original message below, alley visible; captures at 1440x731 and 1920x1080. Settings: full screen, back arrow, 3 graphic words, 10 steps and two arrows on each volume row, mock account only when logged in; UI4 focused test passed keyboard ArrowLeft and Escape. Deletion: full screen, cancel receives first focus in both captures, redButton used. Full verify account/UI tests passed but static missing private audio and one online oil-hash mismatch; quick verify passed 308s. Deploy and healthz follow."
+    }
+   ],
+   "evidence": "Login/signup: plain yellow underline tabs, dark translucent underlined fields, red aria-invalid line and original message below, alley visible; captures at 1440x731 and 1920x1080. Settings: full screen, back arrow, 3 graphic words, 10 steps and two arrows on each volume row, mock account only when logged in; UI4 focused test passed keyboard ArrowLeft and Escape. Deletion: full screen, cancel receives first focus in both captures, redButton used. Full verify account/UI tests passed but static missing private audio and one online oil-hash mismatch; quick verify passed 308s. Deploy and healthz follow.",
+   "verified": {
+    "at": "2027-01-01T01:57:47.893Z",
+    "code": "de79eae984a1244c"
+   }
   }
  ]
 }

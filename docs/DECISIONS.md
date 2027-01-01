@@ -320,3 +320,9 @@ Format: what was decided, why, how to change it later.
 - 결정: 위 "2026-12-31 S6.1 베스트 샷의 뜻" 결정을 번복합니다. 종료 화면의 베스트 샷 한 줄과 공별 결과를 완전히 뺐습니다. 대신 넣는 것은 없습니다. `bestShotLine`/`ballResultsLine`, `p.shotLog`/`p.ballLog` 기록 지점, `renderEnd`의 `recap` 줄을 모두 지웠습니다. 내 기록(점수, 승수, 스트라이크·스페어·포켓 비율, `pocketLog`/`matchStats`)은 그대로 작동합니다.
 - 이유: 소유자가 야간 작업 지시에서 직접 번복했습니다("REMOVE the best shot and the results per ball completely... Nothing replaces the line").
 - 바꾸는 방법: 되살리려면 이 커밋을 되돌리기보다 `docs/plan/MODES.md#later`에 다시 적고 새로 설계합니다. `pocketLog` 쪽 내 기록 코드는 건드리지 않았으므로 그대로 둡니다.
+
+## 2027-01-01 UI.37 계정 화면
+
+- 결정: 로그인 배경은 볼링장이 계속 보이는 남색 그라데이션으로 하고, 입력칸은 어두운 반투명 바탕과 아래 선으로 그립니다. 설정과 회원 탈퇴는 별도 판 없이 전체 화면을 씁니다. 음량은 원래 범위 입력을 유지하면서 열 칸과 좌우 단추로 보입니다.
+- 이유: 소유자가 승인한 화면 모양을 적용하면서 기존 입력 검증, 키보드 조작과 계정 기능을 그대로 쓰기 위해서입니다.
+- 바꾸는 방법: `client/src/login.css`·`client/src/login.js`의 배경과 입력 모양, `client/src/settings.css`·`client/src/settings.js`의 전체 화면 배치와 음량 눈금을 조정합니다.

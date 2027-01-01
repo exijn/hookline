@@ -1,35 +1,40 @@
-.settings-panel, .settings-confirm { position:absolute; color:#fff; background:#0b1440; font-family:'Gothic A1',sans-serif; box-shadow:8px 10px 0 #050a26a6; }
-.settings-panel { left:400px; top:50%; transform:translateY(-50%); width:640px; padding:0 50px 32px; }
-.settings-panel h2, .settings-confirm h2 { margin:0; font:400 32px/84px 'Black Han Sans',sans-serif; text-align:center; background:repeating-linear-gradient(110deg,#1b45d0 0 45px,#d8382b 45px 60px,#10298c 60px 95px); border-bottom:5px solid #e8352b; }
-.settings-panel h2 { margin:0 -50px; }
-.settings-panel button { cursor:pointer; color:#fff; border:0; font-family:inherit; font-weight:700; }
-.settings-panel .red-button-shape { background:transparent; }
-.settings-panel button:focus-visible { outline:4px solid #ffc629; outline-offset:3px; }
-.settings-graphics { margin-top:28px; }
-.settings-graphics strong { display:block; margin-bottom:18px; font-size:20px; }
-.settings-choices { display:flex; gap:6px; }
-.settings-choice { width:176px; height:58px; background:#1d46d8; font-size:19px; border:2px solid #fff8 !important; transform:skew(-8deg); }
-.settings-choice[aria-pressed=true] { background:#ffc629; color:#0b1440; }
-.settings-levels { margin-top:15px; display:grid; gap:5px; }
-.settings-level { display:flex; align-items:center; gap:14px; height:38px; font-size:18px; }
-.settings-level strong { width:90px; }
-.settings-level input { flex:1; accent-color:#ffc629; cursor:pointer; }
-.settings-level output { width:26px; text-align:right; font:700 18px/1 'Gothic A1',sans-serif; }
-.settings-account { position:relative; margin-top:24px; min-height:92px; border-top:2px solid #ffffff33; padding:18px 10px; }
-.settings-account-title { color:#aeb9e6; font-size:14px; }
-.settings-account strong { display:block; font-size:21px; }
-.settings-account p { margin:6px 0; font-size:15px; }
-.settings-account .settings-logout { position:absolute; right:10px; top:20px; width:170px; height:52px; background:#1d46d8; font-size:18px; }
-.settings-account .settings-leave { position:absolute; right:10px; bottom:6px; background:transparent; color:#aeb9e6; text-decoration:underline; font-size:14px; }
-.settings-account .settings-error { color:#ffc629; font-size:13px; }
-.settings-panel .settings-close { display:block; margin:28px auto 0; width:260px; height:62px; background:transparent; font:400 23px/1 'Black Han Sans',sans-serif; }
-.settings-panel.confirming { background:transparent; box-shadow:none; }
-.settings-panel.confirming > :not(.settings-confirm) { visibility:hidden; }
-.settings-confirm { left:20px; top:94px; width:600px; height:390px; z-index:2; text-align:center; background:#0b1440; }
-.settings-confirm h2 { background:#e8352b; border-color:#ffc629; }
-.settings-panel .settings-confirm h2 { margin:0; }
-.settings-confirm strong { display:block; margin-top:44px; color:#ffc629; font-size:28px; }
-.settings-confirm p { font-size:17px; line-height:1.6; }
-.settings-confirm button { position:absolute; bottom:48px; width:240px; height:66px; font-size:24px; }
-.settings-cancel { left:50px; background:#1d46d8; }
-.settings-delete { right:50px; background:#e8352b; }
+.settings-panel,.settings-confirm{position:absolute;inset:0;color:#fff;font-family:'Gothic A1',sans-serif;background:transparent}
+.settings-panel{width:1440px;height:810px}
+.settings-panel button{cursor:pointer;color:#fff;border:0;font-family:inherit;font-weight:700}
+.settings-panel button:focus-visible,.settings-volume-track:has(input:focus-visible){outline:4px solid #ffc629;outline-offset:3px}
+.settings-panel .red-button-shape{background:transparent}
+.settings-back{position:absolute;left:24px;top:18px;width:56px;height:46px;background:#1d46d8;clip-path:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%);font-size:30px}
+.settings-panel h2{position:absolute;top:92px;left:0;width:100%;margin:0;text-align:center;font:400 52px/1.1 'Black Han Sans',sans-serif}
+.settings-graphics{position:absolute;left:300px;top:210px;width:840px;display:flex;align-items:center}
+.settings-graphics>strong,.settings-level>strong{width:160px;font:400 26px/1.2 'Black Han Sans',sans-serif}
+.settings-choices{display:flex;align-items:center;gap:38px}
+.settings-choice{position:relative;min-width:120px;height:52px;background:none;font:400 26px/1 'Black Han Sans',sans-serif;opacity:.55}
+.settings-choice[aria-pressed=true]{opacity:1;color:#fff}
+.settings-choice[aria-pressed=true]::after{content:'';position:absolute;left:10px;right:10px;bottom:0;height:5px;background:#ffc629;transform:skewX(-15deg)}
+.settings-levels{position:absolute;left:300px;top:306px;display:grid;gap:38px}
+.settings-level{display:flex;align-items:center;height:58px}
+.settings-volume{display:flex;align-items:center;gap:13px}
+.settings-volume-arrow{width:44px;height:52px;padding:0;background:none;font-size:40px;line-height:1}
+.settings-volume-track{position:relative;display:flex;align-items:center;gap:7px;width:438px;height:52px}
+.settings-volume-track span{width:36px;height:24px;background:#6d7798;transform:skewX(-16deg)}
+.settings-volume-track span.on{background:#ffc629}
+.settings-volume-track input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.settings-volume output{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+.settings-account{position:absolute;left:300px;top:522px;width:840px;min-height:106px;border-top:2px solid #ffffff55;padding-top:18px;box-sizing:border-box}
+.settings-account[hidden]{display:none}
+.settings-account-title{font-size:15px;color:#aeb9e6}
+.settings-account strong{display:block;margin-top:5px;font-size:23px}
+.settings-account p{margin:5px 0;font-size:15px}
+.settings-account .settings-logout{position:absolute;right:150px;top:24px;width:170px;height:62px}
+.settings-account .settings-leave{position:absolute;right:0;top:40px;background:none;color:#aeb9e6;text-decoration:underline;font-size:16px}
+.settings-account .settings-error{color:#ffc629;font-size:14px}
+.settings-panel .settings-close{position:absolute;left:590px;top:690px;width:260px;height:62px;background:transparent;font:400 23px/1 'Black Han Sans',sans-serif}
+.settings-panel.confirming>:not(.settings-confirm){visibility:hidden}
+.settings-confirm{z-index:2;background:rgba(5,10,38,.82);text-align:center}
+.settings-confirm h2{top:170px;font-size:52px}
+.settings-confirm strong{position:absolute;top:298px;left:0;width:100%;color:#ffc629;font:400 34px/1.2 'Black Han Sans',sans-serif}
+.settings-confirm p{position:absolute;top:364px;left:0;width:100%;margin:0;font-size:20px;line-height:1.65}
+.settings-confirm button{position:absolute;top:518px;width:240px;height:62px;font-size:24px}
+.settings-cancel{left:465px;background:transparent}
+.settings-cancel:focus{outline:4px solid #ffc629;outline-offset:4px}
+.settings-delete{left:735px;background:transparent}
