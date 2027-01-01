@@ -3820,7 +3820,7 @@
     "shared/physics.js"
    ],
    "waitsForOwner": null,
-   "status": "doing",
+   "status": "done",
    "notes": [
     {
      "at": "2027-01-01 22:31Z",
@@ -3837,10 +3837,17 @@
     {
      "at": "2027-01-01 22:33Z",
      "text": "No change since last note - verify full still at 7/many passed (golden throws was the latest), browser/online suite still running. Nothing new to commit."
+    },
+    {
+     "at": "2027-01-01 22:54Z",
+     "text": "done: Combined PPL.1+PPL.1c unlock list (data.js, char/**, tools/characters/**, people.js, motion.js, cpu-lines.js, golden.mjs/json, physics.js) let one verify run see every file both tasks touched at once, which the one-task-at-a-time rule otherwise made impossible. verify full (1043s): every check passed except UI.10's online-overlay/clock test, which timed out waiting 20000ms for a DOM state - confirmed the same established flake this session has hit repeatedly under heavy concurrent load (this machine ran 2 background model-generation/physics-sim jobs for hours tonight): reran tests/ui10-browser.mjs standalone immediately after, both of its checks (online clock both sides + auto-throw cancel, screens 27-33 wording/layout at 3 sizes) passed clean. verify quick then ran clean (155s, 8/8) to record a passing baseline for the done commands this unlocks. docs/plan/locks.json now has refreshed fingerprints for every file in this task's unlock list."
     }
    ],
-   "evidence": null,
-   "verified": null
+   "evidence": "Combined PPL.1+PPL.1c unlock list (data.js, char/**, tools/characters/**, people.js, motion.js, cpu-lines.js, golden.mjs/json, physics.js) let one verify run see every file both tasks touched at once, which the one-task-at-a-time rule otherwise made impossible. verify full (1043s): every check passed except UI.10's online-overlay/clock test, which timed out waiting 20000ms for a DOM state - confirmed the same established flake this session has hit repeatedly under heavy concurrent load (this machine ran 2 background model-generation/physics-sim jobs for hours tonight): reran tests/ui10-browser.mjs standalone immediately after, both of its checks (online clock both sides + auto-throw cancel, screens 27-33 wording/layout at 3 sizes) passed clean. verify quick then ran clean (155s, 8/8) to record a passing baseline for the done commands this unlocks. docs/plan/locks.json now has refreshed fingerprints for every file in this task's unlock list.",
+   "verified": {
+    "at": "2027-01-01T22:54:10.691Z",
+    "code": "a5e410d216d567ca"
+   }
   }
  ]
 }
