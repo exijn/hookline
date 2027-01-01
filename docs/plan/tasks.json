@@ -3733,7 +3733,12 @@
    ],
    "waitsForOwner": null,
    "status": "todo",
-   "notes": [],
+   "notes": [
+    {
+     "at": "2027-01-01 23:09Z",
+     "text": "Superseded - do not start. This was created with a circular dependency (deps:[PPL.1]) by mistake while PPL.1 itself was blocked pending this exact unlock, so it could never legitimately run first. The real fix shipped as PPL.1c (done, shared/physics.js extended and verified) plus PPL.1d (done, resolved a one-task-at-a-time deadlock between PPL.1 and PPL.1c). PPL.1 is now done and deployed. Leave this as todo/unstarted; nothing left for it to do."
+    }
+   ],
    "evidence": null,
    "verified": null
   },
