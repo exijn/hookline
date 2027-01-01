@@ -341,9 +341,36 @@ function toggleLaneState() { if (oilM.visible) hideLaneState(); else showLaneSta
 const model = {};
 async function getModel(c, alt) { const k = c + (alt ? 'b' : ''); return model[k] ??= person(PEOPLE[c].id, alt).then(P => { const G = new T.Group(); G.add(P.root); G.traverse(o => o.layers.enable(MIRROR_LAYER)); G.visible = false; A.S.add(G); return {G, P, R: rig(P, PEOPLE[c]), index: c}; }).catch(e => { delete model[k]; throw e; }); }
 const modelWarm = new WeakMap();
+// S6.5 item 2/3: compileAsync (and the manual R.initTexture pass below, a known compileAsync gap
+// for textures) only reach the skinned mesh's own materials - the eyes and the soft contact-shadow
+// marks use their own separate materials/textures that stay unrealized until the model is first
+// actually rendered somewhere, which for an opponent never browsed on the char screen (drawn CPU,
+// challenge ladder) is otherwise the player's own first match frame that shows them. A real render
+// to a throwaway off-screen target, with a throwaway camera framing whatever this model's current
+// bounds are, realizes all of it regardless of which specific sub-material needed it - never the
+// visible canvas, so it is safe to run while a real screen is already drawing for real.
+function warmModelRender(m) {
+  const box = new T.Box3().setFromObject(m.G);
+  // SkinnedMesh.boundingBox (unlike geometry.boundingBox) is computed from the CURRENT pose and
+  // then cached forever on the mesh - Box3.expandByObject only recomputes it while still null.
+  // This model is never posed for real yet (placeBowler/stage() haven't run), so leaving that
+  // cache in place would freeze every later bounding-box read (including UI.md's own framing
+  // checks) at this wrong, unposed silhouette. Clear it back to null so the first real caller
+  // still gets a fresh, correctly-posed box.
+  m.P.mesh.boundingBox = null;
+  if (box.isEmpty()) return;
+  const center = box.getCenter(new T.Vector3()), size = box.getSize(new T.Vector3()).length() || 2;
+  const tmpCam = new T.PerspectiveCamera(50, 1, .05, size * 4 + 1);
+  tmpCam.position.set(center.x, center.y, center.z + size); tmpCam.lookAt(center); tmpCam.updateProjectionMatrix();
+  const wasVisible = m.G.visible; m.G.visible = true;
+  const rt = new T.WebGLRenderTarget(8, 8), prevTarget = R.getRenderTarget();
+  R.setRenderTarget(rt); R.render(A.S, tmpCam); R.setRenderTarget(prevTarget); rt.dispose();
+  m.G.visible = wasVisible;
+}
 function warmModel(m) {
   if (!modelWarm.has(m)) modelWarm.set(m, R.compileAsync(m.G, cam, A.S).then(() => {
     for (const q of m.P.mesh.material) for (const k of ['map', 'bumpMap']) if (q[k]) R.initTexture(q[k]);
+    warmModelRender(m);
   }).catch(e => { modelWarm.delete(m); throw e; }));
   return modelWarm.get(m);
 }
@@ -389,6 +416,19 @@ function launch() {
   st.shot0 = {v: o.v * 3.6, rpm: Math.round(o.rpm)};
   st.rec = []; st.off = A.ball.position.clone().sub(new T.Vector3(o.x, RB, 0));
   st.mode = 'roll'; st.acc = 0; st.t = 0; p.rollHidden = false; Sound.release(); hud();
+}
+// S6.5: a new Deck() builds a fresh Rapier World - the first one ever made pays a one-time
+// wasm/glue warmup cost (measured ~251ms, felt as a freeze right before pin contact on the
+// player's actual first strike ball). Paying it once here, during loading, with throwaway
+// inputs that never touch st.*, game.rng or any player's data, keeps every real throw fast.
+function warmDeck() {
+  const c = PEOPLE[0], ball = BALLS[0], oil = newOil(PATTERNS[0].key);
+  const L = new LaneBall(rulesPar(c, {board: 20, ang: 0}, .5, 0), ball, oil);
+  while (L.d < LANE - .3 && !L.gutter) L.step();
+  if (L.gutter) return;
+  const D = new Deck(freshRack(), L, c.mass, CPU_POWER, 0);
+  let n = 0; while (!D.step() && n++ < 2000);
+  D.free();
 }
 // post-throw record and a plain-language hint: teaches reading the lane, never gives the answer outright.
 // S3.5 (GAME.md#feedback): a direction to correct only against the easy CPU and in practice -
@@ -826,7 +866,12 @@ const playerCount = () => (game.kind === 'solo' || game.kind === 'spare') ? 1 : 
 function show(s, k = 0) { Nav.save(); Sound.screen(s); s2err(''); ui = {s, i: 0, k, sel: []}; st.mode = 'menu'; document.body.classList.add('menu'); closeFx(); if (s === 'char') ui.i = pick[k]; if (s === 'bag') { ui.sel = [...(bags[k] || [])]; ui.i = ui.sel[0] ?? BALL_ORDER[0]; } if (s === 'setup') ui.i = rows().length; if (s === 'challenge') ui.i = Progress.nextChallengeIndex(); view(); Nav.record(s); }
 // S5.3: entering the hub's challenge roster fixes the opponent/level/pattern for that stage of the
 // ladder (MODES.md#challenge) - start() reads these three via game.kind === 'challenge'.
-function enterChallenge() { game.kind = 'challenge'; game.challengeIndex = Progress.nextChallengeIndex(); game.lv = CHALLENGE_LEVEL(game.challengeIndex); game.N = 10; show('challenge'); }
+function enterChallenge() {
+  game.kind = 'challenge'; game.challengeIndex = Progress.nextChallengeIndex(); game.lv = CHALLENGE_LEVEL(game.challengeIndex); game.N = 10; show('challenge');
+  // S6.5 item 3: the ladder's next opponent, unlike 'cpu's drawn opponent, has no reveal animation
+  // to preload behind - start it now, while the player is still looking at the challenge screen.
+  getModel(game.challengeIndex).then(warmModel).catch(() => {});
+}
 function enterSpare() { game.kind = 'spare'; game.N = 10; start(); }
 const rows = () => [...(game.kind === 'cpu' ? [['CPU 실력', 'lv']] : []), ['프레임 수', 'N']];
 
@@ -1101,8 +1146,16 @@ async function start() {
   if (busy) return; Nav.save(); Nav.record('match'); busy = 1; if (ui.s === 'setup') view();
   // UI.5: the CPU bowler is drawn uniformly from the nine the player did not pick, never chosen by
   // him, and a rematch never repeats the last one (docs/plan/MODES.md#cpu).
-  if (game.kind === 'cpu') { pick[1] = lastOpponent = drawOpponent(pick[0], lastOpponent); await revealOpponent(pick[0], pick[1]); }
-  else if (game.kind === 'challenge') pick[1] = game.challengeIndex;
+  if (game.kind === 'cpu') {
+    pick[1] = lastOpponent = drawOpponent(pick[0], lastOpponent);
+    // S6.5 item 3: the opponent is never browsed on the char screen like the player's own pick is,
+    // so its model (and its own first-time shadow compile) would otherwise only start loading
+    // after this reveal - start it now, in parallel with the reveal's own ~1.5-2.5s animation,
+    // so it is usually already warm by the time the real Promise.all below reaches it. Never
+    // awaited: a slow/failed load here must not hold up the reveal or the menu.
+    getModel(pick[1]).then(warmModel).catch(() => {});
+    await revealOpponent(pick[0], pick[1]);
+  } else if (game.kind === 'challenge') pick[1] = game.challengeIndex;
   const attempt = ++loadAttempt, n = playerCount();
   const players = Array.from({length: n}, (_, k) => ({id: PEOPLE[pick[k]].id, name: PEOPLE[pick[k]].n,
     role: (game.kind === 'cpu' || game.kind === 'challenge') ? 'CPU' : '상대'}));
@@ -1664,16 +1717,49 @@ function setQ(q) { Q = q; bloom.enabled = fxaa.enabled = q > 0; comp.renderTarge
 // intended value here, after reflect() but before the real render, is cheaper than reaching into a
 // locked file for a one-line symmetry fix.
 function draw() { if (!visible3D() || document.hidden) return; const wantBlob = A.blob.visible; A.reflect(cam); A.blob.visible = wantBlob; comp.render(); }
+// S6.5 item 2: three.js compiles a material's GPU program, and uploads each geometry/texture,
+// lazily on the object's first real render - normally that whole one-time cost lands in a single
+// frame wherever the camera first looks at the full scene, which measured as an 840ms stall in
+// the 'clear' phase (confirmed by logging R.info.programs/memory.geometries/memory.textures
+// per frame through one full throw: every new program/geometry/texture realizes on exactly one
+// frame, not spread out, and that frame's tick+draw cost was otherwise unremarkable). Paying it
+// here, off screen - the #boot overlay still fully covers the canvas at this point in loading -
+// from both the normal aim-side view and the close 'clear'-replay view (the one angle that can
+// bring previously camera-culled geometry, like the far lanes' pin deck, into view for the first
+// time) avoids that stall ever landing mid-match. A.reflect() is included since it is its own
+// full scene render, into its own target, with its own glossy-material shader variant.
+function warmRender() {
+  // The lane-state panel, the two own-lane overlays and the floor-text banner are all created
+  // lazily (on first real use) rather than in scene.js's build() - without forcing them visible
+  // here too, their own geometry/material/texture would still realize for the first time mid-match.
+  if (!floorMesh) floorTextInit();
+  const hidden = [oilM, ownA.m, ownB.m, floorMesh], was = hidden.map(o => o.visible);
+  hidden.forEach(o => o.visible = true);
+  const pos = cam.position.clone(), quat = cam.quaternion.clone(), savedFov = cam.fov;
+  for (const [p, look, fv] of [[[-.12, 1.28, 5.7], [-.12, 1.0, 1.5], 40], [[-.62, .62, -(LANE - 1.05)], [.05, .12, -(LANE + .5)], 46]]) {
+    cam.position.set(...p); cam.fov = fv; cam.lookAt(...look); cam.updateProjectionMatrix();
+    const wantBlob = A.blob.visible; A.reflect(cam); A.blob.visible = wantBlob; comp.render();
+  }
+  hidden.forEach((o, i) => o.visible = was[i]);
+  // Each of the 12 balls gets its own material and swirl texture (client/src/scene.js#ballMat),
+  // only ever built the first time that ball is actually picked - toAim() assigns it to the real
+  // A.ball right as 'aim' starts, which is exactly the frame that paid for it before this loop.
+  const ballWas = A.ball.material;
+  cam.position.set(-.12, 1.28, 5.7); cam.fov = 40; cam.lookAt(-.12, 1.0, 1.5); cam.updateProjectionMatrix();
+  for (let i = 0; i < BALLS.length; i++) { A.ball.material = mat(i); const wantBlob = A.blob.visible; A.reflect(cam); A.blob.visible = wantBlob; comp.render(); }
+  A.ball.material = ballWas;
+  cam.position.copy(pos); cam.quaternion.copy(quat); cam.fov = savedFov; cam.updateProjectionMatrix();
+}
 function sampleFrame(ms) { if (ms >= 500 || document.hidden || !visible3D()) { fr = []; return; } fr.push(ms); if (fr.length > 90) { fr.sort((a, b) => a - b); if (fr[45] > 24 && Q > 0) setQ(Q - 1); fr = []; } }
 function loop(t) { requestAnimationFrame(loop); const dt = Math.min(.05, (t - lastT) / 1000 || .016); if (lastT) sampleFrame(t - lastT); lastT = t; tick(dt); draw(); }
-await ready; loading?.progress(70); A = build(R); performance.mark('game-scene-built'); loading?.progress(95); guideInit(); ownLaneInit(); resetPins();
+await ready; loading?.progress(70); A = build(R); performance.mark('game-scene-built'); warmDeck(); loading?.progress(95); guideInit(); ownLaneInit(); resetPins();
 { const rt = new T.WebGLRenderTarget(8, 8, {type: T.HalfFloatType, samples: 4}); comp = new EffectComposer(R, rt); comp.addPass(new RenderPass(A.S, cam)); bloom = new UnrealBloomPass(new T.Vector2(512, 256), .26, .5, 1.15); comp.addPass(bloom); comp.addPass(new OutputPass()); fxaa = new ShaderPass(FXAAShader); comp.addPass(fxaa); }
 // Apply a saved quality before allocating the first full-size render targets.
 try { const saved = localStorage.getItem('hookline-quality'), savedQ = Number(saved); if (saved !== null && Number.isInteger(savedQ) && savedQ >= 0 && savedQ <= 2) {
   Q = savedQ; bloom.enabled = fxaa.enabled = Q > 0;
   if (Q === 0) { comp.renderTarget1.samples = comp.renderTarget2.samples = 2; comp.renderTarget1.dispose(); comp.renderTarget2.dispose(); }
 } } catch {}
-size(); addEventListener('resize', size);
+size(); warmRender(); addEventListener('resize', size);
 addEventListener('resize', () => {
   if (!overlayKey.startsWith('clock:')) return;
   overlayKey = '';
