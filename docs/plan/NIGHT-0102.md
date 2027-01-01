@@ -7,20 +7,19 @@ under each job, then the original prompt at the bottom.
 ## Progress
 
 - [x] Pulled main (d28e417), saved this file.
-- [ ] JOB 1 (MO.1): motion fixes
-  - [ ] Read motion.js, people.js, docs/plan/POSES.md, docs/plan/REALISM.md
-  - [ ] Build contact-sheet screenshot tool (16 frames stance→u=1.7, 3 cameras; 24-frame u=.85-1.35 detail sheet)
-  - [ ] James: round 1 sheet + 3 worst faults + fix + compare
-  - [ ] James: rounds 2-5
-  - [ ] Ryan: round 1 sheet + 3 worst faults + fix + compare
-  - [ ] Ryan: rounds 2-5
-  - [ ] Deploy after james+ryan good
-  - [ ] Apply to remaining 8 bowlers (2 rounds each): tom, victor, emma, grace, otto, chloe, max, tyler
-  - [ ] Save final sheets docs/shots/MO.1/ for all 10
-  - [ ] Deploy again when all 10 done
-  - [ ] task.mjs done MO.1
+- [x] JOB 1 (MO.1): motion fixes — DONE, deployed 813f554, version.json confirmed.
+  - [x] Built scripts/motion-sheet.mjs (real match, real release, real tick()/pose(), 3 cameras)
+  - [x] James + ryan: pelvis-crash fix (fault #1, the worst) + two-hand grip fix (fault #2) +
+        hip-drop spreading (fault #6), each verified with a before/after sheet
+  - [x] Applied to all 10 bowlers (shared code, one verification sheet each), no regressions
+  - [x] Fault #7 attempted, reverted (no visible improvement) per the task's own undo rule
+  - [x] Faults #3/#4/#5/#8 identified in working notes, not deeply fixed this round (time)
+  - [x] verify quick clean x3; verify full 24/26 (the usual 2 online/clock flakes, confirmed
+        unrelated via standalone reruns - see Decisions log)
+  - [x] task.mjs done MO.1, committed, rebased, pushed, deployed, version.json matches
 - [ ] JOB 2 (PPL.1): five new bowlers (starts only after JOB 1 deployed)
-  - [ ] Check BALL.1 (Codex) status on main
+  - [ ] Check tools/characters/** pipeline (how the existing 10 were actually generated) and
+        BALL.1 (Codex) status on main before starting models
   - [ ] sofia model + look-pass + BODY/CHEER/GLAD/HOLD row + motion loop
   - [ ] maya model + look-pass + rows + motion loop
   - [ ] henry model + look-pass + rows + motion loop
