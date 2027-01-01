@@ -125,7 +125,13 @@ under each job, then the original prompt at the bottom.
   - [x] Deploy workflow green (build 4m4s incl. verify quick, publish 2m46s incl. waiting for the
         live server to run it). version.json confirmed: commit e23f52d, matching the push exactly.
         Site responds 200. The five new bowlers are now live.
-- [ ] Write docs/reports/NIGHT-0102.md (Korean)
+- [x] Wrote docs/reports/NIGHT-0102.md (Korean) - what changed, motion notes, new-bowler table,
+      balance score table, what's left (menus.js text, henry's hair, the char-sheet/char-portrait
+      batch-mode bug, henry's 9 missing LINES entries).
+
+## Night complete
+Both jobs are done and deployed (MO.1: 813f554, PPL.1: e23f52d). Everything in this file's
+original progress list is finished. If woken again with nothing new to do, do nothing.
 
 ## Decisions log (owner was asleep, chose the safer option myself)
 
