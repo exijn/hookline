@@ -25,6 +25,8 @@ export function renderSettings(stage, {quality, setQuality, close, logout}) {
   calm(stage, .4);
   const panel = document.createElement('section'); panel.className = 'settings-panel';
   panel.setAttribute('aria-label', '설정'); stage.append(panel);
+  const back = button('←', 'settings-back', close);
+  back.setAttribute('aria-label', '뒤로'); panel.append(back);
   const title = document.createElement('h2'); title.textContent = '설정'; panel.append(title);
   const graphics = document.createElement('div'); graphics.className = 'settings-graphics'; panel.append(graphics);
   const label = document.createElement('strong'); label.textContent = '그래픽'; graphics.append(label);
@@ -40,13 +42,21 @@ export function renderSettings(stage, {quality, setQuality, close, logout}) {
   });
   const levels = document.createElement('div'); levels.className = 'settings-levels'; panel.append(levels);
   for (const [kind, name] of [['effects', '효과음'], ['music', '음악']]) {
-    const row = document.createElement('label'); row.className = 'settings-level';
+    const row = document.createElement('div'); row.className = 'settings-level';
     const title = document.createElement('strong'); title.textContent = name;
+    const control = document.createElement('div'); control.className = 'settings-volume';
+    const down = button('‹', 'settings-volume-arrow', () => change(-1)); down.setAttribute('aria-label', `${name} 줄이기`);
+    const up = button('›', 'settings-volume-arrow', () => change(1)); up.setAttribute('aria-label', `${name} 올리기`);
+    const track = document.createElement('div'); track.className = 'settings-volume-track';
+    const steps = Array.from({length: 10}, () => { const step = document.createElement('span'); track.append(step); return step; });
     const slider = document.createElement('input'); slider.type = 'range'; slider.min = '0'; slider.max = '10'; slider.step = '1';
     slider.value = String(getVolumes()[kind]); slider.setAttribute('aria-label', `${name} 음량`);
     const number = document.createElement('output'); number.textContent = slider.value;
-    slider.oninput = () => { unlock(); setVolume(kind, slider.value); number.textContent = slider.value; };
-    row.append(title, slider, number); levels.append(row);
+    const paint = () => steps.forEach((step, i) => step.classList.toggle('on', i < Number(slider.value)));
+    const change = direction => { slider.value = String(Math.max(0, Math.min(10, Number(slider.value) + direction))); slider.dispatchEvent(new Event('input', {bubbles: true})); };
+    slider.oninput = () => { unlock(); setVolume(kind, slider.value); number.textContent = slider.value; paint(); };
+    paint(); track.append(slider); control.append(down, track, up, number);
+    row.append(title, control); levels.append(row);
   }
   const account = document.createElement('div'); account.className = 'settings-account'; account.hidden = true; panel.append(account);
   const closeButton = button('닫기', 'settings-close small-red-button', close);
@@ -85,7 +95,9 @@ export function renderSettings(stage, {quality, setQuality, close, logout}) {
         } catch { error.textContent = '탈퇴하지 못했습니다. 잠시 뒤 다시 시도해 주세요.'; }
         finally { leave.disabled = false; }
       });
-      confirm.append(cancel, leave); panel.append(confirm); panel.classList.add('confirming'); cancel.focus();
+      confirm.append(cancel, leave); panel.append(confirm); panel.classList.add('confirming');
+      confirm.addEventListener('keydown', event => { if (event.key === 'Escape') { event.stopPropagation(); cancel.click(); } });
+      cancel.focus();
     }
   }).catch(() => {});
 }

@@ -3137,6 +3137,10 @@
     {
      "at": "2026-12-31 17:44Z",
      "text": "Login and signup now use plain yellow-underlined word tabs, translucent dark underlined inputs, red invalid border with the existing error below, and a gradient that leaves the alley visible. Inspected login and invalid signup at 1440x731 and 1920x1080; settings and deletion remain."
+    },
+    {
+     "at": "2026-12-31 17:49Z",
+     "text": "Settings and deletion are full-screen; three graphic words, ten slanted steps and arrow buttons per volume row, account line only with mocked logged-in /api/me, and cancellation focused first. Inspected 1440x731 and 1920x1080 logged-out, logged-in and deletion captures. Focused UI4 test passed including keyboard volume and Escape cancel. Full verify remains."
     }
    ],
    "evidence": null,

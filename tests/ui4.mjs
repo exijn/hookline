@@ -100,6 +100,26 @@ try {
     await page.close();
   }
 
+  // 22/23: full-screen settings retain keyboard volume control and safe deletion focus.
+  {
+    const page = await open();
+    await page.route('**/api/me', route => route.fulfill({status: 200, contentType: 'application/json', body: JSON.stringify({ok: true, id: 'strike7', record: {wins: 1, losses: 0, best: 180}})}));
+    await page.evaluate(() => window.__g.show('settings'));
+    await page.waitForSelector('.settings-account:not([hidden])');
+    assert.equal(await page.locator('.settings-choice').count(), 3, 'graphics offers three plain choices');
+    assert.deepEqual(await page.locator('.settings-volume-track').evaluateAll(tracks => tracks.map(track => track.querySelectorAll('span').length)), [10, 10], 'each volume row has ten steps');
+    const effects = page.locator('.settings-level input').first();
+    const before = Number(await effects.inputValue());
+    await effects.focus();
+    await effects.press('ArrowLeft');
+    assert.equal(Number(await effects.inputValue()), before - 1, 'keyboard changes effect volume');
+    await page.locator('.settings-leave').click();
+    assert.equal(await page.evaluate(() => document.activeElement?.textContent?.trim()), '취소', 'cancel receives focus before deletion');
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('.settings-confirm').count(), 0, 'Escape cancels deletion');
+    await page.close();
+  }
+
   // 15: end - a finished 5-frame game (a perfect game vs. an all-gutter game), 3 buttons.
   {
     const page = await open();

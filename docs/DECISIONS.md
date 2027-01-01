@@ -308,3 +308,9 @@ Format: what was decided, why, how to change it later.
 - 결정: 레인 상태에서는 기름 그림과 패턴 이름만 보이고 남은 핀 판과 바닥의 기름 표시를 숨깁니다. 첫 게임 키 안내는 오일 안내를 닫은 뒤에만 보이며, 자리 이동 → 목표점 이동 → 던지기 순서로 키 그림만 바뀝니다.
 - 이유: 레인 그림에 시선을 모으고, 처음 조작할 때 읽어야 할 문장을 없애기 위해서입니다.
 - 바꾸는 방법: `client/src/match-screens.js`의 `renderLaneState`와 `client/src/game.js`의 `showLaneState`·`coachStep`을 조정합니다. 도움말의 키 위치는 `client/src/aim-hud.js`의 `renderFirstMove`에서 조정합니다.
+
+## 2027-01-01 UI.37 계정 화면
+
+- 결정: 로그인 배경은 볼링장이 계속 보이는 남색 그라데이션으로 하고, 입력칸은 어두운 반투명 바탕과 아래 선으로 그립니다. 설정과 회원 탈퇴는 별도 판 없이 전체 화면을 씁니다. 음량은 원래 범위 입력을 유지하면서 열 칸과 좌우 단추로 보입니다.
+- 이유: 소유자가 승인한 화면 모양을 적용하면서 기존 입력 검증, 키보드 조작과 계정 기능을 그대로 쓰기 위해서입니다.
+- 바꾸는 방법: `client/src/login.css`·`client/src/login.js`의 배경과 입력 모양, `client/src/settings.css`·`client/src/settings.js`의 전체 화면 배치와 음량 눈금을 조정합니다.
