@@ -3481,6 +3481,61 @@
     "at": "2027-01-01T08:48:46.095Z",
     "code": "5fa6c04adeb900fe"
    }
+  },
+  {
+   "id": "S6.5",
+   "stage": "UI",
+   "title": "No freezes, faster start",
+   "deps": [],
+   "doc": "docs/plan/STAGES.md#s6",
+   "accept": [
+    "No frame over 100 ms from the first aim to the end of a 5-frame match, including the first strike (the roll-step Deck warmup removes the first-Deck stall, the clear-phase draw no longer spikes)",
+    "start() to aim is under 1 s once loading is done (match scene prepared in idle slices while the player picks a bowler and ball; menu input never waits for it)",
+    "Title is interactive within 2.5 s on a repeat visit (checked whether the title really waits on the font; if so, fallback font shown at once and only the title font preloaded; the physics bundle is not fetched before the title can be used)",
+    "Look, pin results and golden throws unchanged; shared/physics.js untouched"
+   ],
+   "unlock": [
+    "client/src/scene.js",
+    "client/src/people.js"
+   ],
+   "waitsForOwner": null,
+   "status": "doing",
+   "notes": [
+    {
+     "at": "2027-01-01 09:12Z",
+     "text": "started at b3c53eb"
+    }
+   ],
+   "evidence": null,
+   "verified": null
+  },
+  {
+   "id": "S6.6",
+   "stage": "UI",
+   "title": "Lighter every frame",
+   "deps": [
+    "S6.5"
+   ],
+   "doc": "docs/plan/STAGES.md#s6",
+   "accept": [
+    "60 fps on Normal and at least 45 fps on High while aiming, rolling and during pin fall",
+    "Still screens (bowler select, ball select, hub, login, aim with no input) draw at 30 fps and return to full rate at once on input or visible motion; game time and the gauge never change speed",
+    "Shadows use shadowMap.autoUpdate = false with needsUpdate set only when a caster moved, appeared, disappeared or changed quality - no stale or missing shadows",
+    "Edge setting kept only if measured with no visible difference against a higher sample count (enlarged before/after captures of neon edges and pins)",
+    "Mirror renders every second frame only when the camera and the ball are both still; generateMipmaps on the mirror target dropped only if the floor looks the same",
+    "hud() keeps its nodes and updates only what changed instead of replaceChildren() every call; same look, same aria text",
+    "Automatic quality keeps the current drop rule and also raises one step (never above the player's saved choice) when the median frame time stays under 12 ms for 10 s, only between throws, and does not raise again within a minute of a drop",
+    "Look, pin results and golden throws unchanged; shared/physics.js untouched"
+   ],
+   "unlock": [
+    "client/src/scene.js",
+    "client/src/people.js"
+   ],
+   "waitsForOwner": null,
+   "status": "todo",
+   "notes": [],
+   "evidence": null,
+   "verified": null
   }
  ]
 }
