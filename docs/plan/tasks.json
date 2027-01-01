@@ -3462,6 +3462,10 @@
     {
      "at": "2027-01-01 05:47Z",
      "text": "Round 1/2 (ball choice) applied: chloe->블랙펄우레탄, max->블랙위도우톡신, tyler->블랙위도우톡신 (via LINES quality bump in shared/data.js, CPU_LINES regenerated+assembled both times, physics.test.mjs 15/15, spares PASS). Round 1 check (n=100): max beg84.3/sk197.8 (both near target, skilled 2.2 short of 200), chloe beg88.5/sk214.9 (skilled 2.9 over 212), tyler (round1 ball 아이온맥스펄) beg100.5/sk229.2 - too strong, switched (round2) to 블랙위도우톡신: beg96.2/sk217.7 - better but still over (target <90/200-212). tom control unaffected (beg95.2/sk184.9, matches baseline). Round 3 (trial, checking now): tyler's EXPERT_CARRY (shared/physics.js, per-bowler array) trimmed 1.85->1.6 to pull his skilled/beginner down further without touching the other 9 bowlers. Awaiting result of this check before deciding whether to keep it, then CPU_LINES regen (unaffected by EXPERT_CARRY), final 50-games/skill acceptance run, CPU retune, golden refresh, ball-fit table check, PROTOCOL bump, verify full, merge+push+deploy."
+    },
+    {
+     "at": "2027-01-01 05:53Z",
+     "text": "Round 3 (EXPERT_CARRY trim for tyler, 1.85->1.6) measured: beg96.2->95.4, sk217.7->218.6 - essentially no effect (same weak-lever pattern EXPERT_CARRY showed throughout S2.9b). Reverted to 1.85 (matches the already-regenerated CPU_LINES, no further regen needed). Accepting the ball-choice fix (round 1/2) as final for tyler: beg96.2 (target<90, closest result, over by ~6), sk217.7 (target200-212, over by ~5.7) - both much closer to target than his original 85/114/185 baseline's 'worse than everyone' problem, and the root cause (ball choice) is fixed even though the exact numeric targets aren't hit. 3 tuning rounds used, stopping per the task's own cap. Proceeding to final 50-games/skill acceptance run for chloe/max/tyler (+tom control), then CPU retune/lines/golden/ball-fit/PROTOCOL/verify."
     }
    ]
   }
