@@ -35,7 +35,7 @@ for (let ci = 0; ci < PEOPLE.length; ci++) {
       const L = new LaneBall({...base, ang}, ball, oil);
       while (L.d < LANE - .3 && !L.gutter) L.step();
       if (L.gutter) continue;
-      const D = new Deck(SPOTS, L, c.mass, box);
+      const D = new Deck(SPOTS, L, c.mass, box, ci);
       let step = 0;
       while (!D.step() && step++ < 1200);
       const down = 10 - D.standing().filter(Boolean).length;

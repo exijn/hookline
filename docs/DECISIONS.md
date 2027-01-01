@@ -309,6 +309,18 @@ Format: what was decided, why, how to change it later.
 - 이유: 레인 그림에 시선을 모으고, 처음 조작할 때 읽어야 할 문장을 없애기 위해서입니다.
 - 바꾸는 방법: `client/src/match-screens.js`의 `renderLaneState`와 `client/src/game.js`의 `showLaneState`·`coachStep`을 조정합니다. 도움말의 키 위치는 `client/src/aim-hud.js`의 `renderFirstMove`에서 조정합니다.
 
+## 2027-01-01 UI.34 동점 알림을 띠가 아니라 화면 전체 안내로
+
+- 결정: 동점을 알리던 결과 띠(renderResultBand)를 버리고, 마지막 핀이 치워진 뒤 조준이 시작되기 전에 화면을 어둡게 덮고 가운데에 큰 글자(Black Han Sans 100, 노랑) "동점"/"또 동점"과 그 아래 설명 한 줄(Gothic A1 700, 24, 흰색)만 1.5초 보여주는 새 화면(renderTieNotice)으로 바꿨습니다. 상자나 띠는 없습니다. Space나 클릭으로 바로 넘어갈 수 있고, 닫히면 바로 조준이 시작됩니다. 연장전 규칙 자체(결판날 때까지 반복)는 그대로입니다.
+- 이유: 소유자가 띠 위치(x300,y176) 지시를 두 번 번복한 끝에 "띠 자체를 쓰지 말고 조준 전에 화면을 가리는 안내로 하라"고 최종 결정했습니다. 레인이나 조준 버튼을 가리지 않고, 결과 띠(스트라이크/스페어 등)와 혼동되지 않게 하기 위해서입니다.
+- 바꾸는 방법: `client/src/match-screens.js`의 `renderTieNotice`, `client/src/game.js`의 `sayTie`(두 동점 지점에서 `turn(0)`을 직접 부르지 않고 `sayTie(..., () => turn(0))`로 호출 - `toAim()`의 `aimReady` 전송이 이 안내 때문에 1.5초보다 더 늦어지지 않도록, 안내가 끝나야만 `turn(0)`이 불립니다). Space/클릭 건너뛰기는 `skipTieNotice`.
+
+## 2027-01-01 UI.34 베스트 샷·공 결과를 완전히 삭제 (S6.1 결정 번복)
+
+- 결정: 위 "2026-12-31 S6.1 베스트 샷의 뜻" 결정을 번복합니다. 종료 화면의 베스트 샷 한 줄과 공별 결과를 완전히 뺐습니다. 대신 넣는 것은 없습니다. `bestShotLine`/`ballResultsLine`, `p.shotLog`/`p.ballLog` 기록 지점, `renderEnd`의 `recap` 줄을 모두 지웠습니다. 내 기록(점수, 승수, 스트라이크·스페어·포켓 비율, `pocketLog`/`matchStats`)은 그대로 작동합니다.
+- 이유: 소유자가 야간 작업 지시에서 직접 번복했습니다("REMOVE the best shot and the results per ball completely... Nothing replaces the line").
+- 바꾸는 방법: 되살리려면 이 커밋을 되돌리기보다 `docs/plan/MODES.md#later`에 다시 적고 새로 설계합니다. `pocketLog` 쪽 내 기록 코드는 건드리지 않았으므로 그대로 둡니다.
+
 ## 2027-01-01 UI.37 계정 화면
 
 - 결정: 로그인 배경은 볼링장이 계속 보이는 남색 그라데이션으로 하고, 입력칸은 어두운 반투명 바탕과 아래 선으로 그립니다. 설정과 회원 탈퇴는 별도 판 없이 전체 화면을 씁니다. 음량은 원래 범위 입력을 유지하면서 열 칸과 좌우 단추로 보입니다.

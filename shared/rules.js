@@ -1,6 +1,6 @@
 // Pure game rules shared by the client (rendering), the CPU-tuning simulator, and (phase 3) the server.
 // No DOM, no three.js: only shared/physics.js + shared/data.js + shared/rng.js.
-import {LaneBall, Deck, solve, score, LANE, BOARD, SPOTS} from './physics.js';
+import {LaneBall, Deck, solve, score, LANE, BOARD, SPOTS, GAUGE_SWEET_BOX, GAUGE_GROUP, GAUGE_FREE_BOXES, GAUGE_PULL_DEG} from './physics.js';
 import {PEOPLE, BALLS, LINES} from './data.js';
 import {CPU_LINES} from './cpu-lines.js';
 import {rngSigned} from './rng.js';
@@ -14,16 +14,16 @@ export const CPU_AIM_ERROR_DEG = [1.5, 1.0, 0.34];
 // Each release reacts differently to a degree of aim error. These measured widths keep the
 // three difficulty levels comparable without changing lane physics or adding score rules.
 export const CPU_AIM_ERROR_BY_BOWLER = [
-  [1.5, .65, .15], // Tom
-  [1.5, 1.0, .34], // James
-  [1.55, 1.0, .34], // Victor
+  [1.5, .85, .28], // Tom
+  [1.55, 1.0, .3], // James
+  [1.75, 1.15, .34], // Victor
   [1.55, 1.0, .34], // Emma
-  [1.5, 1.0, .34], // Grace
-  [1.1, .65, .15], // Otto
-  [1.5, 1.0, .34], // Ryan
-  [1.1, .65, .25], // Chloe
-  [1.1, .65, .15], // Max
-  [1.1, .65, .25]  // Tyler
+  [1.5, 1.0, .3], // Grace
+  [1.5, .85, .15], // Otto
+  [1.5, .9, .44], // Ryan
+  [1.5, .35, .25], // Chloe
+  [1.55, .65, .38], // Max
+  [1.55, .65, .4]  // Tyler
 ];
 export const CPU_SPARE_BREADTH = [2, 5, 7]; // how many extra candidate lines the CPU tries on a spare
 
@@ -117,10 +117,19 @@ export function par(c, aim, pow = .5, rev = 0) {
 
 // One power gauge, 9 boxes (UI.md#match): box i (0..8) sets speed and revs together. The middle box
 // (4) is today's old default (pow .5, rev 0) - the CPU always throws at this box.
-export const GAUGE_BOXES = 9, GAUGE_STEP_S = .14, CPU_POWER = 4, PROTOCOL = 6;
+export const GAUGE_BOXES = 9, GAUGE_STEP_S = .14, CPU_POWER = 4, PROTOCOL = 7;
 export function powerOf(i) { return {pow: i / 8, rev: i / 4 - 1}; }
 // Pure function of elapsed hold time alone (not frame count), so it is identical at any frame rate.
 export function boxFromHold(t) { return Math.min(GAUGE_BOXES - 1, Math.max(0, Math.floor(t / GAUGE_STEP_S))); }
+// S2.9b (docs/plan/PHYSICS.md#sweet-box): missing a bowler's own gauge tolerance pulls the aim off by
+// a few degrees - in the bowler's own reference frame (same sign convention as aim.ang), so par()'s
+// existing h*aim.ang hand-mirroring already points it the right way for a left-hander. Deterministic:
+// a pure function of the bowler and the box actually released, no randomness.
+export function gaugeAimPull(charIdx, box) {
+  const group = GAUGE_GROUP[charIdx], free = GAUGE_FREE_BOXES[group], deg = GAUGE_PULL_DEG[charIdx];
+  const dist = box - GAUGE_SWEET_BOX, excess = Math.sign(dist) * Math.max(0, Math.abs(dist) - free);
+  return excess * deg;
+}
 
 // Furthest-back standing pin (classic spare-targeting heuristic).
 export function keyPin(pins) {
@@ -168,7 +177,7 @@ export function* cpuThink({charIdx, bag, fresh, pins, oil, level, rng, aimError}
           while (L.d < LANE - .3 && !L.gutter) L.step();
           yield;
           if (L.gutter) continue;
-          const D = new Deck(pins, L, c.mass, CPU_POWER);
+          const D = new Deck(pins, L, c.mass, CPU_POWER, charIdx);
           let n = 0; while (!D.step() && n++ < 2000);
           const strike = D.standing().filter(Boolean).length === 0;
           D.free();
@@ -197,7 +206,7 @@ export function* cpuThink({charIdx, bag, fresh, pins, oil, level, rng, aimError}
     while (L.d < LANE - .3 && !L.gutter) L.step();
     yield;
     if (L.gutter) continue;
-    const D = new Deck(pins, L, c.mass, CPU_POWER);
+    const D = new Deck(pins, L, c.mass, CPU_POWER, charIdx);
     let i = 0, n;
     while (i < 480) { for (let k = 0; k < 12; k++, i++) D.step(); yield; }
     n = liveP.length - D.standing().filter(Boolean).length;

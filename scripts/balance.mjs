@@ -15,7 +15,7 @@ const run = (ci, bi, oil, aim, box = 4, pins = SPOTS) => {
   while (L.d < LANE - .3 && !L.gutter) L.step();
   let standing = pins;
   if (!L.gutter) {
-    const D = new Deck(pins, L, c.mass, box);
+    const D = new Deck(pins, L, c.mass, box, ci);
     let n = 0; while (!D.step() && n++ < 2000);
     standing = D.standing(); D.free();
   }

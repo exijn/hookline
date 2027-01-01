@@ -28,7 +28,7 @@ function playGame(charIdx, level, rng, pattern, N = 10) {
     while (L.d < LANE - .3 && !L.gutter) L.step();
     let standing;
     if (!L.gutter) {
-      const D = new Deck(pins, L, char.mass, 4);
+      const D = new Deck(pins, L, char.mass, 4, charIdx);
       let n = 0;
       while (!D.step() && n++ < 2000);
       standing = D.standing();

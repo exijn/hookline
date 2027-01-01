@@ -19,7 +19,7 @@ test('the CPU has a fresh strike line for every bowler and oil pattern', () => {
     const L = new LaneBall(par(c, {board, ang}), BALLS[bestBag(ci)[slot]], oil);
     while (L.d < LANE - .3 && !L.gutter) L.step();
     assert.equal(L.gutter, 0, `${pattern.key}/${c.id} gutter`);
-    const D = new Deck(freshRack(), L, c.mass, 4);
+    const D = new Deck(freshRack(), L, c.mass, 4, ci);
     let n = 0; while (!D.step() && n++ < 2000);
     assert.equal(D.standing().filter(Boolean).length, 0, `${pattern.key}/${c.id} did not strike`);
     D.free();
