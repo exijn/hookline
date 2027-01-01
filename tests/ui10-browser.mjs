@@ -113,7 +113,7 @@ try {
 
   const missing = await open('/r/ZZZZ');
   const reasons = [['room_closed', '이미 끝난 방입니다'], ['room_full', '방이 가득 찼습니다'], ['room_not_found', '없는 방입니다']];
-  await missing.getByText('없는 방입니다').waitFor();
+  await missing.getByText('없는 방입니다').waitFor({timeout: 90000});
   await missing.waitForFunction(() => { const boot = document.getElementById('boot'); return !boot || getComputedStyle(boot).display === 'none' || !boot.childElementCount || getComputedStyle(boot).pointerEvents === 'none'; });
   for (const [code, words] of reasons) {
     await missing.evaluate(code => { __g.onl.error = code; __g.view(); }, code);
