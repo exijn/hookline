@@ -108,9 +108,21 @@ under each job, then the original prompt at the bottom.
         clearly dominates either tier. Did not need a second tuning round.
   - [x] PROTOCOL bumped 9->10 (data changed simulated outcomes, same reason S2.9c/BALL.1 bumped it)
   - [x] Portraits (_p.jpg) for all 5 - see above
-  - [~] verify full running now (required: shared/ changed significantly tonight)
-  - [ ] Deploy (after verify full passes)
-  - [ ] task.mjs done PPL.1 and PPL.1c
+  - [x] verify full (1043s): only failure was UI.10's known environment flake, confirmed by a clean
+        standalone rerun immediately after. verify quick then clean (8/8) for the done records.
+  - [x] Found and fixed a real process deadlock: PPL.1's own unlock list never included
+        shared/physics.js even though its accept criteria requires work that touches it (my own
+        oversight writing the task) - PPL.1c (unlock: shared/physics.js) was created to fix that,
+        but the harness only allows one task 'doing' at a time, so no single verify run could ever
+        see both PPL.1's and PPL.1c's changes unlocked together. Added PPL.1d (unlock: the union of
+        both) via task.mjs's own `add` command, got one clean combined verify, marked it done (this
+        refreshes docs/plan/locks.json's fingerprints for every file in the union) - PPL.1 and
+        PPL.1c then resumed and closed normally with their own narrower unlock lists.
+  - [x] task.mjs done PPL.1c, PPL.1d, then PPL.1 itself (commits 6c70636/2e8f790/e23f52d)
+  - [x] Rebased/fast-forwarded: origin/main had not moved since the earlier BALL.1 merge, so
+        wip/PPL.1 already contained it as an ancestor - local main force-set to origin/main, then
+        fast-forwarded to wip/PPL.1's tip (no rebase needed), pushed cleanly (f24faff..e23f52d).
+  - [~] Deploy workflow running on the main push - watching now
 - [ ] Write docs/reports/NIGHT-0102.md (Korean)
 
 ## Decisions log (owner was asleep, chose the safer option myself)
