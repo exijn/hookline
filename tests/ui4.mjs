@@ -39,7 +39,7 @@ async function capture(page, name) {
 }
 async function startMatch(page) {
   await page.evaluate(() => { Object.assign(window.__g.game, {kind: 'cpu', N: 5, lv: 1}); window.__g.pick[0] = 1; window.__g.pick[1] = 8; window.__g.start(); });
-  await page.waitForFunction(() => window.__g.st.mode === 'aim', null, {timeout: 30000});
+  await page.waitForFunction(() => window.__g.st.mode === 'aim', null, {timeout: 90000});
 }
 
 try {

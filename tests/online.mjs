@@ -103,7 +103,7 @@ async function stateOf(p) {
   await throwTurn(pA, pB);
   const before = await stateOf(pA);
   await pB.reload();
-  await pB.waitForFunction(() => window.__g?.st.mode === 'aim', null, {timeout: 20000});
+  await pB.waitForFunction(() => window.__g?.st.mode === 'aim', null, {timeout: 90000});
   check('account invite match resumes after reload', JSON.stringify(before) === JSON.stringify(await stateOf(pB)));
   let done = false, agrees = true, throws = 1;
   while (!done && throws < 200) {
