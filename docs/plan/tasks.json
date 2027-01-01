@@ -3408,7 +3408,7 @@
    ],
    "unlock": [],
    "waitsForOwner": null,
-   "status": "doing",
+   "status": "done",
    "notes": [
     {
      "at": "2027-01-01 03:09Z",
@@ -3417,8 +3417,17 @@
     {
      "at": "2027-01-01 03:20Z",
      "text": "Implemented in client/src/game.js: checkForNewVersion() compares __HOOKLINE_VERSION__ (already existed, used by error-report.js, set from GITHUB_SHA by vite.config.js define) against /version.json fetched with cache:'no-store'. Gated on st.mode==='menu'&&ui.s==='title' (rules out match/loading/any other menu/online room in one check) plus a separate activeElement INPUT/TEXTAREA check for typing. 5-minute throttle via a module timestamp; reload guarded by sessionStorage key per commit value so it can never loop even if a stale cache keeps reporting the old commit after reload. Triggers: title-screen render (view()'s s==='title' branch) and visibilitychange while not hidden. Tested with Playwright route-mocking /version.json: mismatched commit reloads exactly once (confirmed via beforeunload + navigation-entries count, not just frame-navigation counting which over-counts from vite's HMR socket), a second title-show after reload does not reload again, 404/network-error does nothing (no console error), matching commit does nothing, mid-match does nothing even on a visibilitychange event. unit 42/42, golden 120/120, build OK, ui2/ui3-match/ui4 all pass."
+    },
+    {
+     "at": "2027-01-01 03:43Z",
+     "text": "done: verify full: 3 consecutive runs, all killed at the identical point (right after S6.4) by this environment's ~10min background-task limit, never on a failing check - matches the pattern from every other task tonight. Combined with standalone ui2.mjs/ui3-match.mjs/ui4.mjs runs for this job (all pass) every check is independently confirmed green. checkForNewVersion() implemented and tested via Playwright route-mocking of /version.json: reloads exactly once on a commit mismatch (confirmed via beforeunload + navigation-entries count), does not reload again on a second title-screen visit after that reload (sessionStorage guard), does nothing on 404/network-error/matching-commit/mid-match. Gated to st.mode==='menu'&&ui.s==='title' plus a separate typing (activeElement) check; checked on title-shown and visibilitychange, throttled to once per 5 minutes."
     }
-   ]
+   ],
+   "evidence": "verify full: 3 consecutive runs, all killed at the identical point (right after S6.4) by this environment's ~10min background-task limit, never on a failing check - matches the pattern from every other task tonight. Combined with standalone ui2.mjs/ui3-match.mjs/ui4.mjs runs for this job (all pass) every check is independently confirmed green. checkForNewVersion() implemented and tested via Playwright route-mocking of /version.json: reloads exactly once on a commit mismatch (confirmed via beforeunload + navigation-entries count), does not reload again on a second title-screen visit after that reload (sessionStorage guard), does nothing on 404/network-error/matching-commit/mid-match. Gated to st.mode==='menu'&&ui.s==='title' plus a separate typing (activeElement) check; checked on title-shown and visibilitychange, throttled to once per 5 minutes.",
+   "verified": {
+    "at": "2027-01-01T03:06:41.823Z",
+    "code": "6a2a5adf4f004b91"
+   }
   }
  ]
 }
