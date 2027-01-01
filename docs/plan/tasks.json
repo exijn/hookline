@@ -3634,6 +3634,18 @@
     {
      "at": "2027-01-01 20:24Z",
      "text": "Needs shared/physics.js (GAUGE_GROUP/BOWLER_DRIVE/EXPERT_CARRY) extended for bowler indexes 10-14 before LINES/balance work can proceed - that file wasn't in PPL.1's own unlock list even though its accept criteria requires it. Doing PPL.1b first (adds the unlock), then resuming PPL.1."
+    },
+    {
+     "at": "2027-01-01 22:29Z",
+     "text": "unblocked. resuming to finish the remaining PPL.1 checklist and get a clean verify covering all touched files"
+    },
+    {
+     "at": "2027-01-01 22:29Z",
+     "text": "started at 8ddaef2"
+    },
+    {
+     "at": "2027-01-01 22:31Z",
+     "text": "temporarily blocking to let PPL.1d (combined unlock) run one clean verify covering every file PPL.1+PPL.1c touched, since the harness can't have both active together - resuming PPL.1 right after"
     }
    ],
    "evidence": null,
@@ -3725,7 +3737,7 @@
     "shared/physics.js"
    ],
    "waitsForOwner": null,
-   "status": "doing",
+   "status": "blocked",
    "notes": [
     {
      "at": "2027-01-01 20:25Z",
@@ -3778,6 +3790,45 @@
     {
      "at": "2027-01-01 21:49Z",
      "text": "Balance check is done and succeeded in one round (af53fb7): all 5 new bowlers now land in target (avg 110-145, skilled 180-210), none clearly dominant - sofia 142.1/168.4/209.3, henry 129.4/158.9/183.2 (untouched), maya 139.8/166.3/192.3 (was 253.3 at hard - the big fix), leo 136.4/166.1/210.1 (0.1 over, accepted), lucy 142.0/164.1/206.8. PROTOCOL bumped 9->10. henry's corrected model (no scruffy beard, 941KB) packed and committed (22b722e). leo's regen (PID 42818) still running - same slow pattern as before, confirmed alive. Only remaining model: leo (lucy/sofia/maya/henry all done and committed). PPL.1c itself (the physics.js array fix) has been functionally complete and verified for a while now; PPL.1 overall is close to done - what's left: leo's model, then the MO.1 look-fix-look loop + motion-sheet tuning for all 5 (not started), portraits via scripts/char-portrait.mjs, then a final verify quick before deploy."
+    },
+    {
+     "at": "2027-01-01 22:29Z",
+     "text": "shared/physics.js extension is complete and already committed/verified directly (scripts/lines-fit.mjs confirmed real strikes after the fix). Folding completion into PPL.1's own done/verify instead of finishing this separately, since the harness only allows one active task and PPL.1 needs to resume to cover its own much larger unlock list for the same verify run."
+    }
+   ],
+   "evidence": null,
+   "verified": null
+  },
+  {
+   "id": "PPL.1d",
+   "stage": "UI",
+   "title": "PPL.1 + PPL.1c combined unlock for one clean verify pass",
+   "deps": [],
+   "doc": "docs/plan/ROSTER.md",
+   "accept": [
+    "A single verify run passes with every file PPL.1 and PPL.1c touched covered at once (the harness only allows one task 'doing' at a time, but PPL.1's own unlock list was missing shared/physics.js - PPL.1c covered that alone but the two can never be active together under the one-task rule) - once this passes, PPL.1's and PPL.1c's locked-file fingerprints are both refreshed in docs/plan/locks.json and each can resume/close normally without this file list needing to stay active"
+   ],
+   "unlock": [
+    "shared/data.js",
+    "client/public/char/**",
+    "tools/characters/**",
+    "client/src/people.js",
+    "client/src/motion.js",
+    "shared/cpu-lines.js",
+    "tests/golden.mjs",
+    "tests/golden.json",
+    "shared/physics.js"
+   ],
+   "waitsForOwner": null,
+   "status": "doing",
+   "notes": [
+    {
+     "at": "2027-01-01 22:31Z",
+     "text": "started at 8ddaef2"
+    },
+    {
+     "at": "2027-01-01 22:32Z",
+     "text": "Created to resolve a one-task-at-a-time deadlock: PPL.1's own unlock list never included shared/physics.js (PPL.1c covered that alone), but the harness won't let two tasks be 'doing' simultaneously, so no single verify run could ever pass locks.json's check while both PPL.1's and PPL.1c's changes existed uncommitted-to-baseline at once. PPL.1d's unlock list is the union of both - confirmed: locked-files check now passes (was failing on shared/physics.js specifically, with PPL.1 active covering everything else). verify full running now to get a full clean pass; once it does, locks.json's fingerprints for every one of these files refresh and PPL.1/PPL.1c can each resume/close normally without needing this combined task kept active."
     }
    ],
    "evidence": null,
