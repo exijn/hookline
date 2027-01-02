@@ -24,6 +24,8 @@ try {
     page.on('pageerror', e => errors.push(e.message));
     await page.goto(`http://127.0.0.1:${files.address().port}/#test`);
     await page.waitForFunction(() => window.__g);
+    await page.locator('#boot').waitFor({state: 'hidden', timeout: 90000});
+    await page.waitForFunction(() => window.__g.ui.s === 'title' && document.querySelector('#stage2 [data-i="0"]'), null, {timeout: 90000});
     await page.locator(`#stage2 [data-i="${index}"]`).first().click();
     for (let i = 0; i < 8 && !(await page.locator('#s2start').count()); i++) {
       // UI.28: the bag starts empty - pick two distinct balls before 다음 can leave this screen.

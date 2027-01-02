@@ -14,7 +14,7 @@ export const PEOPLE=[
 {id:'henry',n:'헨리',st:'소프트 크랭커',hand:1,v:24.5,rpm:400,rot:55,tilt:15,lo:.85,hi:1.15,T:1.80,back:70},
 {id:'maya',n:'마야',st:'투핸드 컨트롤',hand:-1,v:27.5,rpm:380,rot:35,tilt:8,lo:.85,hi:1.15,T:1.58,back:70,two:1},
 {id:'leo',n:'레오',st:'풀롤러',hand:1,v:26,rpm:270,rot:35,tilt:2,lo:.9,hi:1.1,T:1.74,back:55},
-{id:'lucy',n:'루시',st:'파워 롤러',hand:-1,v:28.5,rpm:420,rot:10,tilt:3,lo:.85,hi:1.15,T:1.55,back:88,two:1}];
+{id:'lucy',n:'루시',st:'파워 롤러',hand:-1,v:28.5,rpm:420,rot:10,tilt:3,lo:.85,hi:1.15,T:1.55,back:88}];
 export const WEIGHTS_LB=[14,15,16,14,14,12,15,14,15,15,14,15,14,15,14];
 PEOPLE.forEach((c,i)=>{c.lb=WEIGHTS_LB[i];c.mass=c.lb*0.45359237});
 export const LEVEL=['','쉬움','보통','어려움','매우 어려움'];

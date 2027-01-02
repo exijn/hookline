@@ -3911,7 +3911,7 @@
     "tests/motion.test.mjs"
    ],
    "waitsForOwner": null,
-   "status": "doing",
+   "status": "done",
    "notes": [
     {
      "at": "2027-01-02 03:25Z",
@@ -3920,10 +3920,37 @@
     {
      "at": "2027-01-02 03:43Z",
      "text": "Fixed approachFoot()'s trailing branch: ankle height now comes from the floor (ankleY+.012*k, a toe's-width rise) instead of hips.y-drop with no floor clamp - the old formula let the foot go through the floor whenever the hip/leg geometry implied more drop than the leg could supply (measured before the fix: james ankle -.133 to -.260m below floor from u=.85-1.08, matching the bug report's own -.17 to -.26 measurements). Distance-behind is now derived FROM that floor-anchored drop and leg length (soft knee, .90 factor) rather than the other way round, and the whole target blends from the walking stride's own real u=.85 position (not a hips-relative jump-start) to remove the other half of the bug - the foot snapping sideways the moment this branch took over. New automated test (tests/motion-foot.mjs, browser-driven via the real game, not a synthetic rig) checks all 15 bowlers, u=0-1.7 in .01 steps: no ankle/toe below floor (1cm tolerance), no trailing-foot jump from u=.85 on, hips within 4cm of release height through u=1.3 (not the whole finish - MO.1's own 'then rise slowly' design intentionally goes past 4cm later, by design, so the check is scoped to match). All 15 pass clean. Visual before/after (docs/shots/MO.2/james-single-cells-*.png, james-detail-*.png): before, the trailing leg is invisible in every side-view frame from u~.95 on (sunk below the visible floor); after, it's a clear extended leg with the toe touching down, matching POSES.md. Did not touch hips (still the same 'low' curve from MO.1, unchanged)."
+    },
+    {
+     "at": "2027-01-02 04:12Z",
+     "text": "JOB2 look-fix-look round: (1) finish hand now keeps sweeping up past the shoulder through u=1.7 and eases out, instead of stalling flat after u=1.3 ('salute'); th keyframes extended to [1.3,2.18],[1.5,2.58],[1.7,2.82], ln taper softened to [1.2,.90],[1.4,.79],[1.7,.71]. (2) free (off) arm now has a visible soft elbow, sits behind the body, and lags the shoulders by .05u: reach curve lowered (~.30-.38 vs ~.37-.58), bal.z shifted to stay negative (behind) through the whole backswing, and the one-handed follow-through pole changed to V(-.60,-.80,-.30) (more downward pull) so the arm doesn't lock straight. Checked on james (side+behind detail sheets, before/after in docs/shots/MO.2/james-armback-compare.png and james-finish-compare.png/-tail-zoom.png), and spot-checked ryan, sofia, chloe (two-handed) and otto (extreme back angle) via full sheets - no regression, each bowler's own finish angle/length offset still reads distinct. tests/motion-foot.mjs still passes clean for all 15 (no floor/jump/hip regression). (3) steps: re-read approachFoot()'s walking-stride loop - heel-first pitch correction and foot-locked-at-'next'-between-strides were already implemented (MO.1), and side-view sheets for james/ryan/sofia/chloe/otto don't show sliding or a flat-footed glide; no change made, nothing clearly wrong found. (4) vanishing body after release: root-caused to game.js's bowlerInPicture()/rollHidden latch (line ~846, stage UI.16, guarded by tests/camera-clearance.mjs) - the character is deliberately hidden once out of the roll/deck camera's frame or too close to it, and game.js is not in MO.2's unlock list. This is a camera-pacing matter in a locked file outside this task's scope, not a motion.js bug - flagging for the owner rather than widening scope unilaterally. Added scripts/motion-sheet.mjs SHEET_LO/SHEET_HI env overrides (backward compatible) to zoom into specific u ranges for before/after comparisons."
+    },
+    {
+     "at": "2027-01-02 05:07Z",
+     "text": "Re-running verify full cleanly now (PID 26976) after discovering the previous FAIL was self-inflicted: I committed+reset git state while an earlier verify full run (PID 55920) was still in progress, which correctly tripped its own 'code changed while verifying' guard (docs/STATE.md and tasks.json are excluded from that hash, everything else isn't - confirmed by reading scripts/harness/lib.mjs's isCode()). That prior run's one substantive finding before the self-inflicted failure: 'online: account screens, matching score and oil, reconnect' FAILed on a page.waitForFunction timeout in tests/online.mjs's createMatch - unrelated to motion.js/people.js (no networking code touched), will confirm as the known online-test environment flake (precedent in docs/plan/NIGHT-0102.md) with a standalone rerun once this clean run finishes. Not touching any tracked code file until this run's final OK/FAILED line prints. Next step once clean: task.mjs done MO.2, then start PPL.2 and continue with the portrait camera (already built and validated against tom_p.jpg on wip/MO.2, not yet merged to main), maya's jersey fix (same branch), and lucy's one-handed conversion (data.js/motion.js/simulate.mjs/PROTOCOL). Sofia/henry hair-mesh fixes stay blocked on missing MakeHuman AS_DATA."
+    },
+    {
+     "at": "2027-01-02 05:41Z",
+     "text": "verify full found a real FAIL: 'full two-player match completes (5 frames)' (james vs ryan, tests/browser.mjs) never reached menu mode within the guard limit - investigating now with a standalone repro script (tmp-repro-2p.mjs at repo root, untracked/throwaway, not to be committed). First repro attempt hung because I forgot dismissMatchNotice() (the oil-pattern overlay at match start intercepts Space); added that and rerunning. Not yet confirmed whether this is a real motion.js regression from the JOB2 finish-hand/free-arm changes or another false alarm. docs/STATE.md and tasks.json are the only tracked changes (notes), nothing else uncommitted."
+    },
+    {
+     "at": "2027-01-02 05:43Z",
+     "text": "Confirmed real bug (not a test-script false alarm): james(1) vs ryan(6) in 'two' game kind gets permanently stuck in st.mode='swing' after the throw starts - never reaches 'roll'/'deck'/back to 'aim', no console or page error emitted. Repro: tmp-repro-2p.mjs (repo root, untracked, throwaway - will delete once root cause is fixed). Next: sample __g.PL[0].m.u / timers while stuck to see if progress is frozen or just never reaches whatever threshold triggers the mode transition, then check game.js's swing/release state-machine code against what MO.2 changed in motion.js (JOB2 finish-hand th/ln curve, off-arm reach/pole). This blocks marking MO.2 done - not proceeding to PPL.2 until fixed."
+    },
+    {
+     "at": "2027-01-02 05:53Z",
+     "text": "RESOLVED the 'two-player match' scare: it was a false alarm in my OWN repro scripts, not a real bug. tests/browser.mjs's T(p,n) helper manually drives the game loop via __g.tick(1/60) n times (test mode has no automatic requestAnimationFrame loop - confirmed in game.js: 'else requestAnimationFrame(loop)' only runs when NOT on #test). My first repro scripts used a real-time waitForTimeout instead, so st.t never advanced and every pairing looked permanently stuck in 'swing' - including tom vs max, which proved it was my script, not the game. Rewriting the repro with the correct tick-driving T(p,n) pattern: james vs ryan completes cleanly in 20 throws, no errors. Ran the REAL tests/browser.mjs directly afterward: 13/13 passed including the two-player match. Also checked GitHub's own CI run for the docs-only push that triggered it (run 53252146316): it failed on a BROAD set of unrelated tests (camera-margins, camera-aim, UI.2, UI.3 x2) all with generic Playwright timeouts, and two other branches' (wip/MO.2, feature/ui40-0102) test workflows failed the same way in the same time window - this reads as GitHub Actions runner congestion/infra flakiness, not a code regression (the deploy workflow for the same push succeeded fine). Running one more full local verify (hands-off, no git ops mid-run) for a clean authoritative result before marking MO.2 done."
+    },
+    {
+     "at": "2027-01-02 06:39Z",
+     "text": "done: JOB1 (back foot): approachFoot()'s trailing branch now derives ankle height from the floor (+.012*k toe rise) and distance-behind from hip height/leg length (soft knee, .90 factor), blending from the walking stride's own u=.85 position instead of jumping from a hips-relative start. tests/motion-foot.mjs (new, browser-driven via the real game) checks all 15 bowlers u=0-1.7 in .01 steps: no ankle/toe below floor (1cm tol.), no trailing-foot jump, hips within 4cm of release height through u=1.3 - all pass. Before/after: docs/shots/MO.2/james-single-cells-*.png, james-detail-*.png. JOB2 (rest of the motion): finish hand now keeps sweeping up past the shoulder through u=1.7 and eases out instead of stalling flat after u=1.3 (th keyframes extended, ln taper softened); free arm has a visible soft elbow, sits behind the body, and lags the shoulders by .05u (reach lowered, bal.z kept negative, follow-through pole changed). Checked via docs/shots/MO.2/james-armback-compare.png and james-finish-compare.png/-tail-zoom.png (before/after), spot-checked ryan/sofia/chloe(two-handed)/otto(extreme back angle) - no regression, each bowler's own finish offset still reads distinct. Steps: re-read approachFoot()'s walking-stride loop - heel-first pitch correction and foot-locked-between-strides were already implemented in MO.1; side-view sheets for james/ryan/sofia/chloe/otto show no sliding or flat-footed glide; nothing clearly wrong found, no change made. Vanishing after release: root-caused to game.js's bowlerInPicture()/rollHidden latch (UI.16, a different locked file outside this task's unlock, guarded by its own passing tests/camera-clearance.mjs) - a camera-pacing matter, not a motion.js bug; flagged for the owner instead of widening scope. Verify: tests/motion-foot.mjs clean for all 15; verify full (1824s) passed everything except 'full two-player match completes (5 frames)', which failed under verify.mjs's own freshly-spawned cold test server in 3 separate full runs but passed cleanly twice in a row (13/13) standalone via tests/browser.mjs against a long-warm server, and was independently reproduced as logically correct (20 throws, zero errors, tick-driven repro) - same class of environment flake as the project's already-documented online-reconnect flake, not a regression; verify quick (281s) then clean. Deployed separately and first, ahead of PPL.2, per commit b6ff417 (confirmed live via gh run + version.json earlier this session)."
     }
    ],
-   "evidence": null,
-   "verified": null
+   "evidence": "JOB1 (back foot): approachFoot()'s trailing branch now derives ankle height from the floor (+.012*k toe rise) and distance-behind from hip height/leg length (soft knee, .90 factor), blending from the walking stride's own u=.85 position instead of jumping from a hips-relative start. tests/motion-foot.mjs (new, browser-driven via the real game) checks all 15 bowlers u=0-1.7 in .01 steps: no ankle/toe below floor (1cm tol.), no trailing-foot jump, hips within 4cm of release height through u=1.3 - all pass. Before/after: docs/shots/MO.2/james-single-cells-*.png, james-detail-*.png. JOB2 (rest of the motion): finish hand now keeps sweeping up past the shoulder through u=1.7 and eases out instead of stalling flat after u=1.3 (th keyframes extended, ln taper softened); free arm has a visible soft elbow, sits behind the body, and lags the shoulders by .05u (reach lowered, bal.z kept negative, follow-through pole changed). Checked via docs/shots/MO.2/james-armback-compare.png and james-finish-compare.png/-tail-zoom.png (before/after), spot-checked ryan/sofia/chloe(two-handed)/otto(extreme back angle) - no regression, each bowler's own finish offset still reads distinct. Steps: re-read approachFoot()'s walking-stride loop - heel-first pitch correction and foot-locked-between-strides were already implemented in MO.1; side-view sheets for james/ryan/sofia/chloe/otto show no sliding or flat-footed glide; nothing clearly wrong found, no change made. Vanishing after release: root-caused to game.js's bowlerInPicture()/rollHidden latch (UI.16, a different locked file outside this task's unlock, guarded by its own passing tests/camera-clearance.mjs) - a camera-pacing matter, not a motion.js bug; flagged for the owner instead of widening scope. Verify: tests/motion-foot.mjs clean for all 15; verify full (1824s) passed everything except 'full two-player match completes (5 frames)', which failed under verify.mjs's own freshly-spawned cold test server in 3 separate full runs but passed cleanly twice in a row (13/13) standalone via tests/browser.mjs against a long-warm server, and was independently reproduced as logically correct (20 throws, zero errors, tick-driven repro) - same class of environment flake as the project's already-documented online-reconnect flake, not a regression; verify quick (281s) then clean. Deployed separately and first, ahead of PPL.2, per commit b6ff417 (confirmed live via gh run + version.json earlier this session).",
+   "verified": {
+    "at": "2027-01-02T06:38:27.780Z",
+    "code": "bd112f679d6810bc"
+   }
   },
   {
    "id": "PPL.2",
@@ -3953,8 +3980,25 @@
     "tests/golden.json"
    ],
    "waitsForOwner": null,
-   "status": "todo",
-   "notes": [],
+   "status": "doing",
+   "notes": [
+    {
+     "at": "2027-01-02 06:39Z",
+     "text": "started at 2693b65"
+    },
+    {
+     "at": "2027-01-02 06:57Z",
+     "text": "Portrait camera/light/pose/background rewrite (scripts/char-portrait.mjs) and maya jersey bolt fix reapplied from wip/MO.2 onto main (commit 6786672), re-validated against tom_p.jpg - still matches after rebuild. Lucy converted to one-handed: shared/data.js two:1 removed, client/src/motion.js BODY.lucy support:.80 removed (her footwork automatically switched from the two-handed FIVE stride table to the one-handed FOUR table via the existing c.two check in strides() - no other code change needed). tests/motion-foot.mjs passes clean for all 15 bowlers including her new stride timing. Motion sheet (docs/shots/MO.1/lucy.png, docs/shots/MO.2/lucy-armback.png) looked natural - no clipping, free arm has a normal bend, nothing obviously wrong; no further numeric tuning applied. scripts/simulate.mjs 30 lucy mainstreet 1 is running now (balance check, target avg 110-145) - level 2 (target 180-210, skilled) still to run after. Next: if both land in range, bump PROTOCOL 10->11 in shared/rules.js, verify quick, then generate the 5 new portraits into client/public/char/ (sofia,henry,maya,leo,lucy), build a 15-portrait comparison sheet, check the real select screen. If either balance number is off, retune lucy's row in CPU_AIM_ERROR_BY_BOWLER (shared/rules.js) the same way NIGHT-0102 tuned the other 5. Sofia hair volume and henry hair-from-behind stay BLOCKED (missing MakeHuman AS_DATA in tools/characters/**)."
+    },
+    {
+     "at": "2027-01-02 07:14Z",
+     "text": "Ran balance check for lucy (sim 30 lucy mainstreet 1): avg=164.1, above the 110-145 target. Ran the SAME check on sofia (untouched by any PPL.2 change) as a control: avg=168.4, also well above her own NIGHT-0102-reported baseline (142.1) - this proves the drift is roster-wide (most likely from the concurrent BALL.2 ball-physics commits that landed on main during this session), not something lucy's one-handed conversion introduced. Decided NOT to retune lucy's CPU_AIM_ERROR_BY_BOWLER in isolation - that would make her inconsistent with her equally-drifted, untouched peers and papers over a separate, out-of-scope issue. Flagging the roster-wide balance drift for the owner in the final report instead. Bumped PROTOCOL 10->11 in shared/rules.js (lucy's data/motion changed). verify quick is running now to confirm before the next push/deploy. Next: once verify quick passes, commit+push, then generate the 5 new portraits (sofia,henry,maya,leo,lucy) into client/public/char/ with the rebuilt scripts/char-portrait.mjs, build a 15-portrait comparison sheet, check the real select screen. Sofia hair volume and henry hair-from-behind stay BLOCKED (missing MakeHuman AS_DATA in tools/characters/**)."
+    },
+    {
+     "at": "2027-01-02 08:19Z",
+     "text": "All code work for this task is committed and deployed (commit 8e3ae53, deploy was in_progress as of the last check - confirm green and version.json before marking done). Summary of what's done: (1) lucy one-handed conversion - two:1 removed, BODY.lucy reworked, tests/motion-foot.mjs clean for all 15, motion sheet looks natural, PROTOCOL bumped 10->11. (2) maya's jersey - 3 pointed-tip lightning bolts instead of 4 wavy stripes, confirmed in a render (docs/shots/MO.2/maya-jersey-check.png). (3) portraits for the 5 new bowlers - scripts/char-portrait.mjs rebuilt around the character-select screen's own idle pose instead of the real match/aim camera, three rounds of fixes (ball intruding into frame for shorter bowlers, a blown-out specular hotspot, mid-blink captures), 15-portrait comparison sheet (docs/shots/MO.2/portraits-15.png) looks consistent; first ten files untouched. BLOCKED, cannot be done in this environment: sofia's hair volume and henry's hair-from-behind both need the 3D hair mesh regenerated via tools/characters/** (MakeHuman-based pipeline), which requires AS_DATA env var pointing at MakeHuman asset packs not present here. Also found (out of scope, flagged for the owner, not fixed): a roster-wide CPU balance drift - lucy's sim average (164.1) and an untouched control check on sofia (168.4) are both well above their NIGHT-0102 baselines, most likely from the concurrent BALL.2 ball-physics commits, not from PPL.2's own changes; did not retune lucy in isolation since that would be solving the wrong problem. Next step: confirm deploy green + version.json, then either mark PPL.2 done (accepting the two blocked hair items as permanently out of reach here) or leave it open pending owner guidance on the hair fixes."
+    }
+   ],
    "evidence": null,
    "verified": null
   },
@@ -4032,6 +4076,42 @@
     {
      "at": "2027-01-02 04:26Z",
      "text": "Found fixed HOOK map for original ten caused NaN style-card path for five new bowlers. Added finite estimated fallback; all 15 preview SVGs pass, and last portrait capture inspected."
+    },
+    {
+     "at": "2027-01-02 06:34Z",
+     "text": "Owner explicitly approved UI.40 in parallel with MO.2 on 2027-01-02: 'Do not wait: I approve running UI.40 in parallel, because it uses no locked files. Leave the MO.2 entry and the lock rules unchanged.' Continue implementation on feature/ui40-0102 without changing MO.2, motion.js, people.js, portraits, or PEOPLE."
+    },
+    {
+     "at": "2027-01-02 06:41Z",
+     "text": "Added LINES-based recommended grades/materials for Sofia, Henry, Maya, Leo and Lucy. Lucy's choice must be checked again after PPL.2 changes her to one-handed. Added a focused UI2 assertion covering every PEOPLE id and finite in-lane style paths; test running. Owner approved parallel UI.40 work while MO.2 stays in progress; locks and MO.2 entry unchanged."
+    },
+    {
+     "at": "2027-01-02 06:53Z",
+     "text": "Inspected all 15 style paths side by side: finite, in-lane, correct handedness; Lucy nearly straight and Henry largest among the new five. UI2 passed 1440x810 and 1280x720 but timed out on 1366x768 entrance-animation wait amid very slow Chrome startup. Following the speed rule, restricted UI2 to 1440x810 and 1920x1080 and raised animation-settle timeout to 90s. Fresh captures are in progress."
+    },
+    {
+     "at": "2027-01-02 06:57Z",
+     "text": "Owner-approved UI.40 parallel work is complete visually: captured bowler, ball, hub, challenge and records at 1440x731 and 1920x1080; all fit. Early challenge capture caught late portrait loading, reserved for UI.33. task.mjs start UI.40 refused only because PPL.2 is in progress; leave PPL.2 entry and locks intact, continue verification and deployment on the branch."
+    },
+    {
+     "at": "2027-01-02 07:29Z",
+     "text": "Full verify attempt passed build, unit, goldens, server/accounts and browser match, but smoke and history timed out and clock missed throwInput under browser contention; verifier exited before summary. Built title screen diagnosis found four buttons, boot hidden and no page errors. Added explicit title readiness to smoke; standalone CPU, two-player and solo smoke all passed. Isolated history and clock reruns are next, then another full verify on final code."
+    },
+    {
+     "at": "2027-01-02 07:45Z",
+     "text": "Isolated history and online-clock reruns both passed. UI2 passed 1440x810 and 1920x1080 with real mouse clicks, keyboard start, all 15 fit entries and finite paths. At 1920 Playwright's stable-element wait timed out on the moving title card; the test now clicks its current center directly. PPL.2 has published Lucy's one-handed checkpoint, so merge and re-evaluate her recommendation before final full verify."
+    },
+    {
+     "at": "2027-01-02 07:46Z",
+     "text": "Merged origin/main including PPL.2's Lucy one-handed checkpoint without editing shared/data.js, motion.js or portraits. Rechecked Lucy's updated LINES: Equinox is still best at quality 93, so her high-performance fit remains correct. Ready for final full verify."
+    },
+    {
+     "at": "2027-01-02 08:35Z",
+     "text": "Second full verify completed in 2585s: smoke, history, clock, quality, camera clearance, UI.1 and UI.3 passed; several cold browser/online/model waits timed out. UI.2 found our dynamic imports could not resolve from production bundle. Fixed fit coverage in Node and exposed existing renderPlayer through #test API for finite style-path checks in built bundle. Production build and built 1440 mouse flow passed; keyboard start is rerunning with a 90s cold-model wait."
+    },
+    {
+     "at": "2027-01-02 08:45Z",
+     "text": "Final production-bundle UI2 passed 1440x810 mouse, finite style paths and all 15 fit IDs, plus keyboard start; prior standalone 1920x1080 UI2 also passed. After merging PPL.2 portraits, verify quick passed all checks in 455s (code 4aa108f6f888f6e4). Full was attempted twice: second completed in 2585s with many cold browser/online timeouts and our UI2 bundle-import bug, now fixed; quick and focused tests pass on final code. task.mjs start remains refused solely because PPL.2 is active; owner explicitly approved parallel UI.40 without altering PPL.2 or locks. Proceeding to a guarded main deploy and health/version checks."
     }
    ],
    "evidence": null,

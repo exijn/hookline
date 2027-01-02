@@ -39,7 +39,7 @@ const BODY = {
   henry:  {s:{ballY:.10,ballX:.04,lean:10,yaw:-6,side:2,feet:.13}, a:{top:4,late:3,yaw:20,side:5,cup:20,turn:18}, f:{angle:-15,across:.12,turn:18,length:.70,lean:-6,yaw:10,side:4,wrist:16}},
   maya:   {s:{ballY:-.03,ballX:-.02,lean:14,yaw:-12,side:7,feet:.11}, a:{top:8,late:12,yaw:40,side:13,cup:12,turn:16,support:.80}, f:{angle:5,across:.10,turn:13,length:.72,lean:2,yaw:15,side:11,wrist:11}},
   leo:    {s:{ballY:-.02,ballX:.02,lean:6,yaw:2,side:1,feet:.10}, a:{top:1,late:-2,yaw:5,side:1,cup:2,turn:8}, f:{angle:-60,across:-.05,turn:4,length:.60,lean:-2,yaw:2,side:2,wrist:2}},
-  lucy:   {s:{ballY:.02,ballX:-.05,lean:22,yaw:-18,side:11,feet:.12}, a:{top:15,late:22,yaw:62,side:20,cup:16,turn:24,support:.80}, f:{angle:8,across:.15,turn:18,length:.74,lean:5,yaw:22,side:15,wrist:15}}
+  lucy:   {s:{ballY:.02,ballX:-.05,lean:22,yaw:-18,side:11,feet:.12}, a:{top:15,late:22,yaw:62,side:20,cup:16,turn:24}, f:{angle:8,across:.15,turn:18,length:.74,lean:5,yaw:22,side:15,wrist:15}}
 };
 // One celebration per bowler. arms: [out, up, forward, curl, palm direction] from the shoulder, throwing hand
 // first; body: dip and lean of the body, head back and tilt. t is time in seconds.
@@ -230,9 +230,12 @@ export function pose(R,u,o){const B=R.P.bones,c=R.c,h=c.hand,A=h>0?'R':'L',O=h>0
         return arm(s,rest(s,s===A?0:2).lerp(v,f),V(s===A?lat(.6):lat(-.6),-.55,-.55+.2*f),0,.3+(cu-.3)*f,.3+(cu>.7?.9:0)*f,0,0,pl.normalize(),f)};
       const q=g.arms(t,Math.abs(sh.x));main=pose1(A,sh,q[0]);off=pose1(O,so,q[1]||q[0])}}
   else{const bk=c.back*Math.PI/180*(two?.80:1); // two hands on the ball: it stays beside the hip
-    const th=key([[0,.62],[.18,1.02],[.30,.55],[.44,-.1],[.62,-bk*.93],[.72,-bk],[.84,-bk*.55],[.95,-.12],[1,.16],[1.12,1.35],[1.3,2.25],[1.7,2.45]],u)
+    // MO.2: the finish keeps following the same swing arc - up and a little past the shoulder,
+    // then easing out - instead of the old curve which went nearly flat right after u=1.3 and
+    // read as the hand stopping dead ("a salute") while the arm also pulled sharply back in.
+    const th=key([[0,.62],[.18,1.02],[.30,.55],[.44,-.1],[.62,-bk*.93],[.72,-bk],[.84,-bk*.55],[.95,-.12],[1,.16],[1.12,1.35],[1.3,2.18],[1.5,2.58],[1.7,2.82]],u)
       + finish*rad(body.f.angle);
-    const ln=al*(key([[0,.72],[.18,two?.58:.8],[.42,two?.50:.965],[.8,two?.50:.965],[.9,two?.66:c.back>88?.90:.955],[1,.965],[1.2,.93],[1.35,.72],[1.7,.66]],u)
+    const ln=al*(key([[0,.72],[.18,two?.58:.8],[.42,two?.50:.965],[.8,two?.50:.965],[.9,two?.66:c.back>88?.90:.955],[1,.965],[1.2,.90],[1.4,.79],[1.7,.71]],u)
       + finish*(body.f.length-.72));const inn=key([[0,.02],[.5,.03],[.72,-.02],[1,.045],[1.3,-.10],[1.7,-.16]],u);
     const sw=V(sh.x+lat(inn),sh.y-Math.cos(th)*ln,sh.z+Math.sin(th)*ln);const m=1-ease(u/.16);const tg=sw.lerp(V(lat(.10),hold.y-.05,hold.z-.03),m);
     const lowSwing=clamp((62-c.back)/17);
@@ -252,13 +255,17 @@ export function pose(R,u,o){const B=R.P.bones,c=R.c,h=c.hand,A=h>0?'R':'L',O=h>0
     main=arm(A,tg,V(lat(.35+.1*pm),-.15-.95*pm,-1+.75*pm+(u>1?clamp((u-1)*4)*.55:0)).add(V(0,u>1?-clamp((u-1)*4)*.8:0,0)).lerp(back,eb),tw,u<1.02?.36:.5,thumbCurl,rad(body.a.cup)*top+rad(body.f.wrist)*finish,u<1.02?(two||c.id==='tyler'?2:Math.max(.001,1-ease((u-.90)/.08))):0,UP,m); // the thumb leaves its hole before the fingers
     const bc=center(main,RBm);
     const releaseSupport=ease((u-(body.a.support??.15))/(two?.17:.24));
-    const reach=key([[0,.21],[.43,.43],[.74,.58],[1,.55],[1.5,.47]],u)*k;
-    const bal=V(so.x+lat(-reach),so.y-key([[0,.32],[.48,.21],[.78,.02],[1,.04],[1.5,.18]],u)*k,so.z+key([[0,.17],[.5,.05],[.88,-.12],[1.4,-.08]],u)*k);
+    // MO.2: the free arm trails the shoulders by a beat (sampled .05 u behind the swing) and
+    // reaches less far out, leaving the elbow a soft bend instead of locking the arm straight;
+    // it also sits behind the body (negative z) through the whole backswing, not just near release.
+    const offU=Math.max(0,u-.05);
+    const reach=key([[0,.21],[.43,.30],[.74,.38],[1,.36],[1.5,.32]],offU)*k;
+    const bal=V(so.x+lat(-reach),so.y-key([[0,.32],[.48,.21],[.78,.02],[1,.04],[1.5,.18]],offU)*k,so.z+key([[0,.06],[.5,-.06],[.88,-.20],[1.4,-.14]],offU)*k);
     const sup=bc.clone().add(two?V(lat(-.045*k),.035*k,.125*k):V(lat(-.108*k),-.055*k,.015*k)); // two hands: the other hand lies on the front of the ball
     const cur=sup.lerp(bal,releaseSupport);
     if(two) cur.z+=(.34*Math.sin(Math.PI*releaseSupport)+.02*Math.max(top,key([[0,0],[.2,0],[.45,1],[.7,1],[1,0]],u))*(1-releaseSupport))*k; // a small nudge so the support hand clears the chest on its way out, not a release early
     if(!two&&releaseSupport<.999)off=cup(O,bc,V(lat(-.80),-.58,.12).normalize(),V(lat(-.88),-.5,-.35),.25,1-releaseSupport,bal);
-    else off=arm(O,cur,two?V(lat(-1.0),-.9,.55):V(lat(-.88),-.45,-.5),(O==='R'?-1:1)*(1-releaseSupport)*.85,.25,.3,0,0,bc.clone().sub(cur),(1-releaseSupport)*(two?1:.9),two&&releaseSupport<.6?bc:null,1-clamp((releaseSupport-.1)/.5))}
+    else off=arm(O,cur,two?V(lat(-1.0),-.9,.55):V(lat(-.60),-.80,-.30),(O==='R'?-1:1)*(1-releaseSupport)*.85,.25,.3,0,0,bc.clone().sub(cur),(1-releaseSupport)*(two?1:.9),two&&releaseSupport<.6?bc:null,1-clamp((releaseSupport-.1)/.5))}
   if(R.P.shade)R.P.shade(wp,ankH);express(R,u,o,win);R.ball.copy(center(main,RBm));return R.ball}
 const center=(m,r)=>m.w.clone().addScaledVector(m.dir,.085).addScaledVector(m.palm,r*.98);
 function ik(a,t,l1,l2,pole){const d=t.clone().sub(a);let L=d.length();const m=(l1+l2)*.999;const e=L>m?a.clone().addScaledVector(d,m/L):t.clone();L=Math.min(L,m);L=Math.max(L,Math.abs(l1-l2)+.02);const n=e.clone().sub(a).normalize(),x=(l1*l1-l2*l2+L*L)/(2*L),y=Math.sqrt(Math.max(0,l1*l1-x*x)),p=pole.clone().addScaledVector(n,-pole.dot(n)).normalize();return{j:a.clone().addScaledVector(n,x).addScaledVector(p,y),e}}
