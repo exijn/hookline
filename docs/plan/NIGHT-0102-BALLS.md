@@ -4,7 +4,7 @@
 - [x] Pulled `origin/main` into the clean night workspace and created `feature/balls-0102`.
 - [x] BALL.1: five balls, lines, goldens and private images deployed in run 56; the live run 57 contains it too.
 - [x] BALL.2: Korean Toxin Hybrid image and fallback colours deployed in run 59; live version and healthz confirmed.
-- [ ] UI.40: fit 17 balls and 15 bowlers on the approved selection screens, verify, and deploy.
+- [x] UI.40: fit 17 balls and 15 bowlers on the approved selection screens, verify, and deploy. Live run 65 serves `049b785`, `/healthz` returned 200; GitHub deploy and quick verify green. The task harness still lists UI.40 as todo because PPL.2 is active and the owner required its entry to stay intact.
 - [x] UI.40 step: saved the prior UI.33 retry on its own branch, merged main, and recorded the owner's approval to work alongside MO.2 without changing its lock entry.
 - [x] UI.40 step: added grade or material recommendations for the five new bowlers from `LINES`; added a focused check for every `PEOPLE` id and finite, in-lane style paths. Recheck Lucy's recommendation after PPL.2 makes her one-handed.
 - [x] UI.40 step: inspected all 15 style paths together; every path stays in the lane, Maya and Lucy curve left, Lucy stays nearly straight, and Henry curves most among the five new bowlers. UI2 passed 1440x810 and 1280x720; a slow 1366x768 run timed out waiting for entrance animation. Kept the two viewports required by the speed rule and allowed 90 seconds for loaded animation to settle.
