@@ -115,10 +115,22 @@ function approachFoot(R,s,u,ankleY,hips) {
     const ty = ankleY + .012*k; // a toe's-width off the floor, not the hips
     const drop = Math.max(.02, hips.y - ty);
     const reach = Math.sqrt(Math.max(0, (R.leg*.90)**2 - drop*drop)); // soft knee: short of full leg length
-    const behind = reach*.914, across = reach*.402; // same behind:across ratio MO.1 used (.50:.22)
+    // MO.3 item 5: more across than behind - the foot sweeps out to the side, behind the other
+    // leg, instead of mostly straight back.
+    const behind = reach*.78, across = reach*.60;
     const startX = -h*x*k, startZ = z*k; // the stride loop's own position at u=TRAIL[0] - no jump
     const tz = startZ + (hips.z-behind-startZ)*f, tx = startX + (hips.x+h*across-startX)*f;
-    return {p: V(tx, ty, tz), f: -.5*f, y: -h*.28*f};
+    // MO.3 item 5: once the swing-through is done the foot settles and stays, instead of
+    // recomputing from the hips every frame - hips keep drifting a little through the finish
+    // hold (POSES.md's own "hips rise slowly"), which with f already at 1 read as a continued
+    // backward slide rather than a foot that plants and stops.
+    R.trailFoot ??= {};
+    if (u < TRAIL[0] + .01) R.trailFoot[s] = null; // a new throw starting - drop any stale freeze
+    if (f >= .999 && !R.trailFoot[s]) R.trailFoot[s] = {tx, ty, tz};
+    const fr = R.trailFoot[s];
+    // Sweeps onto its inner edge, heel up (roll), toe pointed further across the body (yaw) -
+    // not just pitched back - and holds that settled shape once frozen.
+    return {p: V(fr ? fr.tx : tx, fr ? fr.ty : ty, fr ? fr.tz : tz), f: -.42*f, y: -h*.55*f, r: -h*.40*f};
   } else if (!trailing) {
     const from = strides(R,s).at(-1)[1];
     const end = Math.min(2.69, ((R.rel?.z ?? 3.1)+.02-R[s].toe.distanceTo(R[s].ank))/k);
@@ -173,7 +185,7 @@ export function pose(R,u,o){const B=R.P.bones,c=R.c,h=c.hand,A=h>0?'R':'L',O=h>0
   for(const s of'LR'){const hi=cheer?clamp(((CHEER[c.id]||CHEER.tom).arms(t,.2)[s===A?0:1][1]+.12)/.5)*cw:0,up=hi-sad*.35;setW('clav'+s,wq.chest.clone().multiply(qa(Z,(-.09+up*.52)*(s==='L'?1:-1))))}
   // 발
   for(const s of'LR'){const L=legs[s],r=R[s],l1=r.hip.distanceTo(r.knee),l2=r.knee.distanceTo(r.ank);setW('thigh'+s,wq.hips.clone());const a=wp['thigh'+s];const pole=V(Math.sin(L.y)*.6+(s==='L'?.12:-.12),0,1);const K=ik(a,L.p,l1,l2,pole);
-    setW('thigh'+s,aimQ(r.knee.clone().sub(r.hip),Z,K.j.clone().sub(a),pole));setW('shin'+s,aimQ(r.ank.clone().sub(r.knee),Z,K.e.clone().sub(K.j),pole));setW('foot'+s,qa(Y,L.y).multiply(qa(X,L.f)));setW('toe'+s,qa(Y,L.y).multiply(qa(X,L.f*.35)))}
+    setW('thigh'+s,aimQ(r.knee.clone().sub(r.hip),Z,K.j.clone().sub(a),pole));setW('shin'+s,aimQ(r.ank.clone().sub(r.knee),Z,K.e.clone().sub(K.j),pole));setW('foot'+s,qa(Y,L.y).multiply(qa(X,L.f)).multiply(qa(Z,L.r||0)));setW('toe'+s,qa(Y,L.y).multiply(qa(X,L.f*.35)).multiply(qa(Z,L.r||0)))}
   // 팔
   const arm=(s,target,pole,twist,curl,thumb=.3,bendW=0,grip=0,face=null,faceW=1,wrap=null,wrapW=1)=>{const r=R[s],l1=r.sh.distanceTo(r.el),l2=r.el.distanceTo(r.wr);setW('uarm'+s,wq['clav'+s].clone());const a=wp['uarm'+s],K=ik(a,target,l1,l2,pole);
     setW('uarm'+s,aimQ(r.el.clone().sub(r.sh),V(0,0,-1),K.j.clone().sub(a),pole));if(B['uarm0'+s]){ // share the turn of the arm between shoulder, sleeve and elbow instead of wringing one of them
@@ -230,14 +242,17 @@ export function pose(R,u,o){const B=R.P.bones,c=R.c,h=c.hand,A=h>0?'R':'L',O=h>0
         return arm(s,rest(s,s===A?0:2).lerp(v,f),V(s===A?lat(.6):lat(-.6),-.55,-.55+.2*f),0,.3+(cu-.3)*f,.3+(cu>.7?.9:0)*f,0,0,pl.normalize(),f)};
       const q=g.arms(t,Math.abs(sh.x));main=pose1(A,sh,q[0]);off=pose1(O,so,q[1]||q[0])}}
   else{const bk=c.back*Math.PI/180*(two?.80:1); // two hands on the ball: it stays beside the hip
-    // MO.2: the finish keeps following the same swing arc - up and a little past the shoulder,
-    // then easing out - instead of the old curve which went nearly flat right after u=1.3 and
-    // read as the hand stopping dead ("a salute") while the arm also pulled sharply back in.
-    const th=key([[0,.62],[.18,1.02],[.30,.55],[.44,-.1],[.62,-bk*.93],[.72,-bk],[.84,-bk*.55],[.95,-.12],[1,.16],[1.12,1.35],[1.3,2.18],[1.5,2.58],[1.7,2.82]],u)
+    // MO.3 item 4: the finish swings through toward the target and settles with the elbow near
+    // shoulder/chin height, forearm forward and up - not the MO.2 curve's continued climb toward
+    // 2.82 rad (past vertical, over the head) that the new bug report caught (stops in front of
+    // the face or straight overhead). Capped around 2.0-2.1 rad (forward-and-up, well short of
+    // vertical) and held there, easing out instead of still climbing at u=1.7.
+    const th=key([[0,.62],[.18,1.02],[.30,.55],[.44,-.1],[.62,-bk*.93],[.72,-bk],[.84,-bk*.55],[.95,-.12],[1,.16],[1.12,1.35],[1.3,1.92],[1.5,2.05],[1.7,2.08]],u)
       + finish*rad(body.f.angle);
-    const ln=al*(key([[0,.72],[.18,two?.58:.8],[.42,two?.50:.965],[.8,two?.50:.965],[.9,two?.66:c.back>88?.90:.955],[1,.965],[1.2,.90],[1.4,.79],[1.7,.71]],u)
+    const ln=al*(key([[0,.72],[.18,two?.58:.8],[.42,two?.50:.965],[.8,two?.50:.965],[.9,two?.66:c.back>88?.90:.955],[1,.965],[1.2,.90],[1.4,.85],[1.7,.82]],u)
       + finish*(body.f.length-.72));const inn=key([[0,.02],[.5,.03],[.72,-.02],[1,.045],[1.3,-.10],[1.7,-.16]],u);
     const sw=V(sh.x+lat(inn),sh.y-Math.cos(th)*ln,sh.z+Math.sin(th)*ln);const m=1-ease(u/.16);const tg=sw.lerp(V(lat(.10),hold.y-.05,hold.z-.03),m);
+    if(typeof window!=='undefined')window.__dbg={u,th,ln,m,sw:sw.toArray(),tg:tg.toArray(),sh:sh.toArray(),pm};
     const lowSwing=clamp((62-c.back)/17);
     const clearance=key([[0,0],[.22,.025],[.48,.13],[.67,.12],[.74,.155],[.81,.28],[.86,.31],[.91,.27],[1,0],[1.7,0]],u)
       + lowSwing*key([[.62,0],[.72,.072],[.79,.08],[.87,0]],u)
@@ -252,20 +267,41 @@ export function pose(R,u,o){const B=R.P.bones,c=R.c,h=c.hand,A=h>0?'R':'L',O=h>0
     // The elbow turns up as the arm goes back; without this it points along the arm there and the sleeve flips over.
     const eb=key([[0,0],[.32,0],[.5,1],[.88,1],[.985,0],[1,0]],u)*(th<0?1:0),back=V(lat(.35),Math.sin(-th),-Math.cos(th));
     const pm=two?1-ease((u-.30)/.20):m; // elbow down while the ball is in front
-    main=arm(A,tg,V(lat(.35+.1*pm),-.15-.95*pm,-1+.75*pm+(u>1?clamp((u-1)*4)*.55:0)).add(V(0,u>1?-clamp((u-1)*4)*.8:0,0)).lerp(back,eb),tw,u<1.02?.36:.5,thumbCurl,rad(body.a.cup)*top+rad(body.f.wrist)*finish,u<1.02?(two||c.id==='tyler'?2:Math.max(.001,1-ease((u-.90)/.08))):0,UP,m); // the thumb leaves its hole before the fingers
+    const fin2=u>1?clamp((u-1)*4):0;
+    // MO.3 item 4: the strong downward pole that lifts the elbow right after release eased off
+    // further into the finish instead of staying fixed - held all the way to u=1.7 it put the
+    // elbow above the wrist, pointing the forearm down rather than forward and up.
+    const finEase=u>1.2?clamp((u-1.2)/.4):0;
+    const mainPole=V(lat(.35+.1*pm),-.15-.95*pm,-1+.75*pm+fin2*.55).add(V(0,-fin2*.8*(1+finEase*1.6),0)).lerp(back,eb);
+    main=arm(A,tg,mainPole,tw,u<1.02?.36:.5,thumbCurl,rad(body.a.cup)*top+rad(body.f.wrist)*finish,u<1.02?(two||c.id==='tyler'?2:Math.max(.001,1-ease((u-.90)/.08))):0,UP,m); // the thumb leaves its hole before the fingers
+    if(typeof window!=='undefined')window.__dbg2={pole:mainPole.toArray(),el:wp['farm'+A]?.toArray(),wr:wp['hand'+A]?.toArray(),sh:wp['uarm'+A]?.toArray()};
     const bc=center(main,RBm);
     const releaseSupport=ease((u-(body.a.support??.15))/(two?.17:.24));
+    // MO.3 item 1: one continuous pole for the free/support arm, turning with the current chest
+    // twist, used for the WHOLE throw - the old code switched from cup() to a plain arm() call at
+    // releaseSupport>=.999 with a different fixed pole each side of that edge, and a fixed
+    // world-space pole can also pass through parallel with the arm as the chest turns under it.
+    // Both were real discontinuities (the free elbow jump in the bug report, and the support
+    // elbow's own jump near release) - a single pole, rotated with the chest, removes both.
+    const offPole=V(lat(-.62),-.88,-.22).normalize().applyQuaternion(wq.chest);
     // MO.2: the free arm trails the shoulders by a beat (sampled .05 u behind the swing) and
     // reaches less far out, leaving the elbow a soft bend instead of locking the arm straight;
     // it also sits behind the body (negative z) through the whole backswing, not just near release.
     const offU=Math.max(0,u-.05);
     const reach=key([[0,.21],[.43,.30],[.74,.38],[1,.36],[1.5,.32]],offU)*k;
-    const bal=V(so.x+lat(-reach),so.y-key([[0,.32],[.48,.21],[.78,.02],[1,.04],[1.5,.18]],offU)*k,so.z+key([[0,.06],[.5,-.06],[.88,-.20],[1.4,-.14]],offU)*k);
-    const sup=bc.clone().add(two?V(lat(-.045*k),.035*k,.125*k):V(lat(-.108*k),-.055*k,.015*k)); // two hands: the other hand lies on the front of the ball
+    // MO.3 item 3: free hand rests between waist and shoulder height and never climbs to the
+    // shoulder itself (hard limit) - the old curve rose close to shoulder height by the late finish.
+    const bal=V(so.x+lat(-reach),so.y-key([[0,.32],[.48,.24],[.78,.16],[1,.20],[1.5,.32]],offU)*k,so.z+key([[0,.06],[.5,-.06],[.88,-.20],[1.4,-.14]],offU)*k);
+    // MO.3 item 2: the support hand rests closer to the hip (a smaller forward/up offset from the
+    // ball centre) so the arm can actually reach it through the whole backswing instead of the IK
+    // clamping short of the target and leaving the hand floating in front of the chest.
+    const sup=bc.clone().add(two?V(lat(-.06*k),.015*k,.05*k):V(lat(-.108*k),-.055*k,.015*k));
     const cur=sup.lerp(bal,releaseSupport);
-    if(two) cur.z+=(.34*Math.sin(Math.PI*releaseSupport)+.02*Math.max(top,key([[0,0],[.2,0],[.45,1],[.7,1],[1,0]],u))*(1-releaseSupport))*k; // a small nudge so the support hand clears the chest on its way out, not a release early
-    if(!two&&releaseSupport<.999)off=cup(O,bc,V(lat(-.80),-.58,.12).normalize(),V(lat(-.88),-.5,-.35),.25,1-releaseSupport,bal);
-    else off=arm(O,cur,two?V(lat(-1.0),-.9,.55):V(lat(-.60),-.80,-.30),(O==='R'?-1:1)*(1-releaseSupport)*.85,.25,.3,0,0,bc.clone().sub(cur),(1-releaseSupport)*(two?1:.9),two&&releaseSupport<.6?bc:null,1-clamp((releaseSupport-.1)/.5))}
+    if(two) cur.z+=(.16*Math.sin(Math.PI*releaseSupport))*k; // a smaller nudge clear of the chest - small enough the arm can still reach it
+    // MO.3 item 3: palm looks at the ball while near it, and turns down/back (not forward) once
+    // away, instead of losing its target there and reading as an open hand waving palm-forward.
+    const faceDir=bc.clone().sub(cur).normalize().lerp(V(lat(-.15),-.9,-.35).normalize(),releaseSupport).normalize();
+    off=arm(O,cur,offPole,(O==='R'?-1:1)*(1-releaseSupport)*.85,.4,.3,0,0,faceDir,.7,releaseSupport<.6?bc:null,1-clamp((releaseSupport-.1)/.5))}
   if(R.P.shade)R.P.shade(wp,ankH);express(R,u,o,win);R.ball.copy(center(main,RBm));return R.ball}
 const center=(m,r)=>m.w.clone().addScaledVector(m.dir,.085).addScaledVector(m.palm,r*.98);
 function ik(a,t,l1,l2,pole){const d=t.clone().sub(a);let L=d.length();const m=(l1+l2)*.999;const e=L>m?a.clone().addScaledVector(d,m/L):t.clone();L=Math.min(L,m);L=Math.max(L,Math.abs(l1-l2)+.02);const n=e.clone().sub(a).normalize(),x=(l1*l1-l2*l2+L*L)/(2*L),y=Math.sqrt(Math.max(0,l1*l1-x*x)),p=pole.clone().addScaledVector(n,-pole.dot(n)).normalize();return{j:a.clone().addScaledVector(n,x).addScaledVector(p,y),e}}
