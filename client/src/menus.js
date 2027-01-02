@@ -293,7 +293,10 @@ let lastPlayerIndex = null;
 // straight aim, averaged over the balls), then the name of the style and the hand.
 const HOOK = {tom: 1.5, james: 19.9, victor: -16.3, emma: -22, grace: -17.1, otto: 5.2, ryan: 23.4, chloe: -22.5, max: 23.1, tyler: 25.3};
 function styleCard(stage, player) {
-  const hook = 1.55 * Math.abs(HOOK[player.id]) / 25.3, side = Math.sign(HOOK[player.id]), pts = [];
+  // The original ten keep their approved previews; new bowlers get an estimated bend from
+  // their release instead of producing NaN points until a measured preview is available.
+  const bend = HOOK[player.id] ?? Math.sign(player.rot * player.hand) * Math.min(25.3, Math.abs(player.rot) * player.rpm / 700);
+  const hook = 1.55 * Math.abs(bend) / 25.3, side = Math.sign(bend), pts = [];
   for (let i = 0; i <= 40; i++) {
     const q = i / 40, back = q > .5 ? ((q - .5) / .5) ** 2 : 0, x = side * (.06 + hook * (1 - back) - hook * .8 * (1 - q));
     pts.push(`${(20 + x * 17 * (1 - .35 * q)).toFixed(1)},${(72 - q * 64).toFixed(1)}`);

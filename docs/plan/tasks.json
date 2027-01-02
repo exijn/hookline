@@ -4028,6 +4028,10 @@
     {
      "at": "2027-01-02 04:20Z",
      "text": "15 and 10 repeated portraits pass local mouse, arrows, Space and Enter; 17 balls fit inspected 1440x731 and 1920x1080 captures; production build passes. Waiting for MO.2 to finish before start/verify/deploy."
+    },
+    {
+     "at": "2027-01-02 04:26Z",
+     "text": "Found fixed HOOK map for original ten caused NaN style-card path for five new bowlers. Added finite estimated fallback; all 15 preview SVGs pass, and last portrait capture inspected."
     }
    ],
    "evidence": null,
