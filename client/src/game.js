@@ -1589,7 +1589,8 @@ addEventListener('keydown', e => {
     if (c === 'Escape') { back(); return; }
     if (s === 'bag' && c === 'Space') { toggle(); click(); view(); return; }
     if (!n) return;
-    let d = 0; if (s === 'char') d = {ArrowLeft: -1, ArrowRight: 1, ArrowUp: -5, ArrowDown: 5}[c] || 0; else if (s === 'title' || s === 'bag') d = {ArrowLeft: -1, ArrowRight: 1, ArrowUp: -1, ArrowDown: 1}[c] || 0;
+    const charJump = Math.ceil(PEOPLE.length / 2);
+    let d = 0; if (s === 'char') d = {ArrowLeft: -1, ArrowRight: 1, ArrowUp: -charJump, ArrowDown: charJump}[c] || 0; else if (s === 'title' || s === 'bag') d = {ArrowLeft: -1, ArrowRight: 1, ArrowUp: -1, ArrowDown: 1}[c] || 0;
     else d = {ArrowUp: -1, ArrowDown: 1}[c] || 0;
     if (s === 'setup' && (c === 'ArrowLeft' || c === 'ArrowRight') && ui.i < rows().length) { change(c === 'ArrowRight' ? 1 : -1); return; }
     if (d && s === 'bag') { ui.i = ballOrderStep(ui.i, d); click(); view(); }

@@ -4000,6 +4000,39 @@
     "code": "e8c07a06244f6e34"
    },
    "earlyBranch": "feature/toxin-0102"
+  },
+  {
+   "id": "UI.40",
+   "stage": "UI",
+   "title": "Selection screens for 17 balls and 15 bowlers",
+   "deps": [
+    "BALL.2"
+   ],
+   "doc": "docs/plan/NIGHT-0102-BALLS.md",
+   "accept": [
+    "All 17 balls fit one grouped row with smaller unselected balls, a clearly larger selection, no overlapped names or covered controls at 1440x731 and 1920x1080",
+    "All 15 bowlers fit one slanted portrait strip with faces readable when narrow and the selection wide; a local-only test also exercises 10 repeated entries",
+    "Menus and keyboard use real PEOPLE and BALLS lengths; mouse, arrows, Space and Enter still work, with inspected captures and one full verify before deployment"
+   ],
+   "unlock": [
+    "client/src/menus.js",
+    "client/src/game.js"
+   ],
+   "waitsForOwner": null,
+   "status": "todo",
+   "notes": [
+    {
+     "at": "2027-01-02 04:08Z",
+     "text": "Owner authorized to start before its stage's owner gate: Owner requested UI.40 after BALL.2 in the night workspace and authorized work before the UI stage owner gate."
+    },
+    {
+     "at": "2027-01-02 04:20Z",
+     "text": "15 and 10 repeated portraits pass local mouse, arrows, Space and Enter; 17 balls fit inspected 1440x731 and 1920x1080 captures; production build passes. Waiting for MO.2 to finish before start/verify/deploy."
+    }
+   ],
+   "evidence": null,
+   "verified": null,
+   "earlyBranch": "feature/ui40-0102"
   }
  ]
 }

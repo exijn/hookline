@@ -3,7 +3,7 @@
 ## Progress
 - [x] Pulled `origin/main` into the clean night workspace and created `feature/balls-0102`.
 - [x] BALL.1: five balls, lines, goldens and private images deployed in run 56; the live run 57 contains it too.
-- [x] BALL.2: Korean Toxin Hybrid image and fallback colours verified; deployment pending at this checkpoint.
+- [x] BALL.2: Korean Toxin Hybrid image and fallback colours deployed in run 59; live version and healthz confirmed.
 - [ ] UI.40: fit 17 balls and 15 bowlers on the approved selection screens, verify, and deploy.
 - [ ] UI.33: retry once with menu input responsive during loading; leave off main if UI2 fails twice.
 - [ ] Write the Korean report with captures, hook comparisons, missing images, and remaining work.

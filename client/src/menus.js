@@ -173,6 +173,11 @@ function pstrip(stage, cur, y, h, W, big, dim, select, left = 0) {
     const g = K.g(stage, player.n, x, y + h - H, w, H);
     para(g, 0, 0, w, H, H * .12, NV, 1, 0, 0, 1, '바탕');
     photo(g, i, 0, 0, w, H, H * .12, c ? 1 : dim);
+    if (!c && PEOPLE.length > 10) {
+      const portrait = g.lastElementChild;
+      portrait.style.backgroundSize = 'auto 128%';
+      portrait.style.backgroundPosition = '50% 15%';
+    }
     const tile = select ? action(g, player.n, () => select(i), {index: i, pressed: c}) : g;
     if (c) currentTile = tile;
     x += c ? big : n;
@@ -234,7 +239,7 @@ export function renderHub(stage, {current = 0, back, go, highlight}) {
   // Plain words on the stripes, no boxes - UI.38: the current row (mouse, Up/Down, or just-opened)
   // gets yellow text, the usual slanted bar to its left and an Enter key name, same as everywhere
   // else a list is driven from ui.i.
-  [['10명 도전', 'challenge', '열 명을 차례로 이기기'], ['스페어 연습', 'spare', '남은 핀 처리하기'], ['내 기록', 'records', '최고 점수와 평균']].forEach(([label, key, detail], i) => {
+  [[`${PEOPLE.length}명 도전`, 'challenge', '상대를 차례로 이기기'], ['스페어 연습', 'spare', '남은 핀 처리하기'], ['내 기록', 'records', '최고 점수와 평균']].forEach(([label, key, detail], i) => {
     const on = i === current;
     const row = K.g(stage, label, 150, 190 + i * 170, 620, 130);
     if (on) K.svg(row, S(28, 130, `<path d="M16 0H4L16 130H28Z" fill="#${YEL}"/>`), -28, 0, '선택 표시');
@@ -252,7 +257,7 @@ export function renderHub(stage, {current = 0, back, go, highlight}) {
 // strip from renderOpponentDraw, the current (next unbeaten) one named below, one red start button.
 export function renderChallenge(stage, {current, back, start, busy}) {
   calm(stage, .4);
-  top1(stage, back, '10명 도전');
+  top1(stage, back, `${PEOPLE.length}명 도전`);
   const left = 190, wide = 1060, big = 226, n = (wide - big) / (PEOPLE.length - 1);
   pstrip(stage, current, 250, 244, wide, big, .3, undefined, left);
   K.t(stage, PEOPLE[current].n, left + current * n + big / 2 + 10, 556, 72, 3, WH, 1);
@@ -275,7 +280,7 @@ export function renderRecords(stage, {back, records, challenge}) {
   if (!games) K.t(stage, '첫 경기를 하면 여기에 쌓여요', 74, 640, 22, 1, WH, 0, .85);
   K.t(stage, `스페어 ${pct(r.spares, r.spareOpp)}%`, 74, 520, 24, 1, WH, 0, .85);
   K.t(stage, `포켓 ${pct(r.pocketHits, r.pocketOpp)}%`, 296, 520, 24, 1, WH, 0, .85);
-  K.t(stage, `도전 스탬프 ${challenge.beaten.filter(Boolean).length}/10`, 72, 580, 22, 1, WH, 0, .85);
+  K.t(stage, `도전 스탬프 ${challenge.beaten.filter(Boolean).length}/${PEOPLE.length}`, 72, 580, 22, 1, WH, 0, .85);
   const names = Object.keys(r.vsName);
   if (names.length) {
     K.t(stage, '상대별 전적', 72, 630, 20, 1, GR);
@@ -363,7 +368,7 @@ function bagBar(stage, x, y, chosen, valid, nudge, advance) {
   nextButton(stage, x + 178, y, 172, 84, '다음', advance, {id: 's2next', disabled: !valid, paint: b => redButton(b, 172, '다음', valid)});
 }
 // Owner's request (Figma "공 선택 다듬기"): the ball lies on a dark floor in one pool of light (game.js#stage),
-// so nothing runs behind the words; one line at the bottom holds the twelve balls, the bag and the way on.
+// so nothing runs behind the words; one line at the bottom holds every ball, the bag and the way on.
 export function renderBag(stage, {current, chosen, valid, select, nudge, bowlerId, back, advance}) {
   const item = BALLS[current], NAME_W = 560;
   top1(stage, back);
@@ -386,8 +391,9 @@ export function renderBag(stage, {current, chosen, valid, select, nudge, bowlerI
   });
   // The row: every ball keeps its own place, the current one only grows. A ball already in the bag is dimmed.
   const mid = 716, group0 = materialOf(current);
-  const dense = BALL_ORDER.length > 12;
-  const step = Math.min(74, (850 - 52) / Math.max(1, BALL_ORDER.length - 1));
+  const groupGaps = (GROUP_ORDER.length - 1) * 26;
+  const step = Math.min(74, (880 - groupGaps) / Math.max(1, BALL_ORDER.length - 1));
+  const dense = step < 74;
   let x = 112, prev = null;
   BALL_ORDER.forEach(index => {
     const entry = BALLS[index], group = materialOf(index), on = index === current, inBag = chosen.includes(index);
@@ -396,7 +402,7 @@ export function renderBag(stage, {current, chosen, valid, select, nudge, bowlerI
       K.t(stage, group, x - 38, 654, 15, 1, WH, 0, group === group0 ? 1 : .55);
       prev = group;
     }
-    const s = dense ? (on ? 60 : 40) : (on ? 82 : 54);
+    const s = dense ? (on ? 62 : 40) : (on ? 82 : 54);
     const tile = K.g(stage, entry.n, x - s / 2, mid - s / 2, s, s);
     ball(tile, index, 0, 0, s, on);
     if (inBag && !on) tile.style.opacity = .35;
