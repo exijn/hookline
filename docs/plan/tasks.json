@@ -4172,6 +4172,61 @@
    "evidence": null,
    "verified": null,
    "earlyBranch": "feature/ui40-0102"
+  },
+  {
+   "id": "MO.3",
+   "stage": "UI",
+   "title": "Arms and finish stop looking wrong - no joint jumps, hands really reach, relaxed free hand, real finish",
+   "deps": [
+    "MO.2"
+   ],
+   "doc": "docs/plan/POSES.md",
+   "accept": [
+    "New test (written before any fix, confirmed failing on the reported code first): all 15 bowlers, real game path, 60fps, u=0 to 1.7 - per-frame joint velocity change under 3 m/s for elbows/wrists, under 1 for hips/head, under 3 for feet; two-handed support palm within 3cm of the ball surface from u=.05-.90; in the finish (u=1.25-1.7) the throwing hand never covers the face in side view and the forearm sits 20-65 degrees above level; the free hand never rises above the top of the shoulder during the whole throw",
+    "Free elbow IK pole is one continuous function that turns smoothly with the chest instead of swapping/flipping between targets - no more per-frame elbow jumps (james/sofia/grace/lucy's ~10-13 m/s free-elbow jumps and ryan's 33 m/s support-elbow jump at u=.93 are gone)",
+    "Two-handed bowlers (ryan, chloe, maya): the support hand actually reaches the ball through the whole swing (no floating in front of the chest while the ball is behind) - shoulders/spine turn more, the ball sits closer to the hip, the trunk bends; ryan's throwing elbow stays close to the body instead of winging out at u=.48-.75",
+    "Free hand relaxed: fingers softly curled and together (not spread wide waving), palm down or back, arm out and slightly behind the body, hand between waist and shoulder height, elbow softly bent",
+    "Finish: the arm swings through toward the target, elbow near shoulder/chin height in front of the body, forearm forward and up (not vertical, not stopping in front of the face), wrist relaxed - distinct per bowler (elbow height, how far it crosses, trunk lean)",
+    "Back foot after u=.95 sweeps sideways behind the other leg (inner toe edge down, heel up) instead of sliding backward at 1-1.8 m/s and ending up on its side after release",
+    "Chest turns a little with the swing, shoulders tilt at release, eyes stay on target, body settles softly after release - not stiff",
+    "tests/motion-foot.mjs's existing limits still hold, release point/timing/golden throws unchanged",
+    "Sheets (14 moments, side+behind, >=280x340 per cell, plus a real-game-camera strip) made for james+ryan first, then sofia+lucy, then all 15; after every round a fresh subagent with no prior context judged the sheets as a bowling coach (\"could a real bowler look like this, three oddest things\") and fixes were made from its answers - a bowler only counts as finished once the hard limits pass AND two fresh judges in a row find nothing serious; success was never self-declared"
+   ],
+   "unlock": [
+    "client/src/motion.js",
+    "tests/motion-foot.mjs",
+    "tests/motion.test.mjs",
+    "tests/golden.mjs",
+    "tests/golden.json"
+   ],
+   "waitsForOwner": null,
+   "status": "todo",
+   "notes": [],
+   "evidence": null,
+   "verified": null
+  },
+  {
+   "id": "UI.41",
+   "stage": "UI",
+   "title": "Bowler stays visible until the roll/deck camera has really passed or cuts",
+   "deps": [
+    "MO.3"
+   ],
+   "doc": "docs/plan/UI.md",
+   "accept": [
+    "bowlerInPicture()/rollHidden in game.js no longer hide the bowler the instant the camera's own framing check trips - the body stays visible until the camera has genuinely passed it or the screen actually cuts; if the body would fill the picture, the camera nudges a little or the bowler fades out over .25s instead of popping invisible in one frame",
+    "Checked on 12 frames from the real roll/deck camera for james, ryan and lucy - no visible pop, no camera clipping through the body",
+    "tests/camera-clearance.mjs (never within 0.8m of the bowler, swing through clear) still passes unchanged"
+   ],
+   "unlock": [
+    "client/src/game.js",
+    "tests/camera-clearance.mjs"
+   ],
+   "waitsForOwner": null,
+   "status": "todo",
+   "notes": [],
+   "evidence": null,
+   "verified": null
   }
  ]
 }
