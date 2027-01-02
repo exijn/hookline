@@ -22,6 +22,7 @@
 - [x] UI.33 step: guarded nearby model prefetch before and after each load, and skip stale selected-model warming once the selection or screen changes. This keeps optional background work from competing with match startup. Recheck UI2, delayed selection and online before deploying.
 - [x] UI.33 step: build and focused UI2 passed at 1440x810 and 1920x1080 after the guard. Delayed selection remained responsive. Standalone online rerun passed 16/16 with a 45-second cold-start allowance: account invite, three extra matches, 63 throws with zero score/oil mismatches, and all reconnect cases. The earlier full verify passed every other check; its sole online 15-second timeout and the initial standalone timeout are recorded above. Next: final quick verify, then deploy.
 - [x] UI.33 step: final quick verify passed in 224s; harness marked UI.33 done with viewport, delayed-load, UI2, online and title evidence. Next: merge latest main, push once to main, watch deploy and check live version/healthz.
+- [x] UI.33 delivery: merged origin/main, pushed 8396ef9 to main once, deploy run 53301444135 green; live version.json shows 8396ef95bee93bb3f592561ea0858af473455c5f (run 66), healthz returned 200.
 - [x] Write the Korean report with captures, hook comparisons, missing images, and remaining work.
 
 ## Working rules
