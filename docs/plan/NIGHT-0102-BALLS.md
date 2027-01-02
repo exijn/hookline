@@ -7,6 +7,7 @@
 - [ ] UI.40: fit 17 balls and 15 bowlers on the approved selection screens, verify, and deploy.
 - [x] UI.40 step: saved the prior UI.33 retry on its own branch, merged main, and recorded the owner's approval to work alongside MO.2 without changing its lock entry.
 - [x] UI.40 step: added grade or material recommendations for the five new bowlers from `LINES`; added a focused check for every `PEOPLE` id and finite, in-lane style paths. Recheck Lucy's recommendation after PPL.2 makes her one-handed.
+- [x] UI.40 step: inspected all 15 style paths together; every path stays in the lane, Maya and Lucy curve left, Lucy stays nearly straight, and Henry curves most among the five new bowlers. UI2 passed 1440x810 and 1280x720; a slow 1366x768 run timed out waiting for entrance animation. Kept the two viewports required by the speed rule and allowed 90 seconds for loaded animation to settle.
 - [ ] UI.33: retry once with menu input responsive during loading; leave off main if UI2 fails twice.
 - [ ] Write the Korean report with captures, hook comparisons, missing images, and remaining work.
 

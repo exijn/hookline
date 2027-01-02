@@ -4072,6 +4072,10 @@
     {
      "at": "2027-01-02 06:41Z",
      "text": "Added LINES-based recommended grades/materials for Sofia, Henry, Maya, Leo and Lucy. Lucy's choice must be checked again after PPL.2 changes her to one-handed. Added a focused UI2 assertion covering every PEOPLE id and finite in-lane style paths; test running. Owner approved parallel UI.40 work while MO.2 stays in progress; locks and MO.2 entry unchanged."
+    },
+    {
+     "at": "2027-01-02 06:53Z",
+     "text": "Inspected all 15 style paths side by side: finite, in-lane, correct handedness; Lucy nearly straight and Henry largest among the new five. UI2 passed 1440x810 and 1280x720 but timed out on 1366x768 entrance-animation wait amid very slow Chrome startup. Following the speed rule, restricted UI2 to 1440x810 and 1920x1080 and raised animation-settle timeout to 90s. Fresh captures are in progress."
     }
    ],
    "evidence": null,

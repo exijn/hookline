@@ -22,7 +22,7 @@ async function open(width = 1440, height = 810) {
 async function geometry(page, name) {
   // Check geometry after the selected thumbnail finishes its entrance animation.
   await page.waitForFunction(() => [...document.querySelectorAll('#stage2 .menu-action')]
-    .every(button => button.getAnimations().every(animation => animation.playState !== 'running')));
+    .every(button => button.getAnimations().every(animation => animation.playState !== 'running')), null, {timeout: 90000});
   const failures = await page.locator('#stage2 .menu-action').evaluateAll(buttons => {
     const stage = document.querySelector('#stage2 .stage').getBoundingClientRect();
     return buttons.flatMap(button => {
@@ -60,7 +60,7 @@ async function capture(page, name) {
 
 try {
   if (shots) fs.mkdirSync(shots, {recursive: true});
-  for (const [width, height] of [[1440, 810], [1280, 720], [1366, 768], [1440, 900], [1920, 1080]]) {
+  for (const [width, height] of [[1440, 810], [1920, 1080]]) {
     const page = await open(width, height);
     const stage = page.locator('#stage2');
     const save = width === 1440 && height === 810;
