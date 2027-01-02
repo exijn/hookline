@@ -15,6 +15,7 @@
 - [x] UI.40 step: second full verify reached its final summary after 2585 seconds. Smoke, history, clock, quality, camera clearance, UI.1 and UI.3 passed; cold model or online waits timed out in browser, online, camera and UI.4. UI.2 revealed our new dynamic imports worked in Vite but not the built bundle. Moved the fit id check to source data in Node and exposed the existing `renderPlayer` only in the test API so paths render in the built bundle; production build passed and built 1440 mouse flow passed. Keyboard start needs a longer cold-model wait and is being rerun.
 - [x] Missing ball pictures: `Downloads/hookline-balls` exists but contains neither `lightning-storm.*` nor `hyroad-pearl.*`; keep the existing plain colours and do not upload or commit images.
 - [ ] UI.33: retry once with menu input responsive during loading; leave off main if UI2 fails twice.
+- [x] UI.33 step: restored the saved background-preload retry on its own branch, merged current main and UI.40 deployment notes, unblocked and authorized the owner's second try without changing PPL.2. Focused UI2 passed at 1440x810 for mouse and keyboard match start. Next: delayed-load responsiveness, captures, then full verify.
 - [ ] Write the Korean report with captures, hook comparisons, missing images, and remaining work.
 
 ## Working rules

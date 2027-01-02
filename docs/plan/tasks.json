@@ -3113,7 +3113,7 @@
     "Preload ball photos and show an empty light pool until ready",
     "Keep title appearance time and inspect both requested window sizes"
    ],
-   "status": "blocked",
+   "status": "todo",
    "doc": "docs/plan/UI.md",
    "unlock": [],
    "deps": [
@@ -3126,8 +3126,21 @@
     {
      "at": "2026-12-31 16:58Z",
      "text": "Two UI2 focused runs failed at asynchronous bowler selection; code reverted on feature/ui33-loading. Retry only with menu input preserved, then rerun UI2."
+    },
+    {
+     "at": "2027-01-02 11:54Z",
+     "text": "unblocked. Owner explicitly requested UI.33 second try on 2027-01-02, with menu input responsive; leave off main if UI2 fails twice."
+    },
+    {
+     "at": "2027-01-02 11:54Z",
+     "text": "Owner authorized to start before its stage's owner gate: Owner requested UI.33 SECOND TRY after UI.40 while Claude Code works on PPL.2; do not wait or alter its task or locks."
+    },
+    {
+     "at": "2027-01-02 11:54Z",
+     "text": "Merged current main and UI.40's postdeploy progress into feature/ui33-retry-0102. The saved background-preload retry builds in Vite and focused UI2 passed at 1440x810 for five screens, mouse match start and keyboard match start. Next: deliberately delay model and image loads to verify menu input never blocks, then inspect captures and full verify."
     }
-   ]
+   ],
+   "earlyBranch": "feature/ui33-retry-0102"
   },
   {
    "waitsForOwner": null,
