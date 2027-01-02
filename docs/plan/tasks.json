@@ -3975,7 +3975,7 @@
     "shared/data.js"
    ],
    "waitsForOwner": null,
-   "status": "doing",
+   "status": "done",
    "notes": [
     {
      "at": "2027-01-02 03:13Z",
@@ -3988,10 +3988,17 @@
     {
      "at": "2027-01-02 03:23Z",
      "text": "Owner's toxin-hybrid.png checked visually: correct dark red, violet-blue and black Hybrid with yellow spider/logo, not the orange/green ball. New 1024x512 71,154-byte WebP uploaded privately under cache-busting name; old private image retained until deploy succeeds. Toxin-only fallback colours and text changed; physics/name/index unchanged. Selection large, small row and rolling captures inspected, no page errors; 255 golden throws and four score cards unchanged. Next: full verify, finish, deploy, remove old private image after live."
+    },
+    {
+     "at": "2027-01-02 03:55Z",
+     "text": "done: Owner-provided 600x600 red/violet-blue/black Toxin Hybrid source checked; 1024x512 private WebP 71154 bytes uploaded under cache-busting name and ignored by git. Ball-screen large preview, small row and rolling-lane captures checked at 1440x731: yellow logo readable, red/blue visible, zero page errors. Only ball 11 fallback colours/description and image mapping changed; index, name and physics unchanged. Golden 255 throws and four cards match exactly. Full verify passed in 1857s."
     }
    ],
-   "evidence": null,
-   "verified": null,
+   "evidence": "Owner-provided 600x600 red/violet-blue/black Toxin Hybrid source checked; 1024x512 private WebP 71154 bytes uploaded under cache-busting name and ignored by git. Ball-screen large preview, small row and rolling-lane captures checked at 1440x731: yellow logo readable, red/blue visible, zero page errors. Only ball 11 fallback colours/description and image mapping changed; index, name and physics unchanged. Golden 255 throws and four cards match exactly. Full verify passed in 1857s.",
+   "verified": {
+    "at": "2027-01-02T03:54:51.342Z",
+    "code": "e8c07a06244f6e34"
+   },
    "earlyBranch": "feature/toxin-0102"
   }
  ]
