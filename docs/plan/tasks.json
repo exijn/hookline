@@ -4056,6 +4056,10 @@
     {
      "at": "2027-01-02 06:34Z",
      "text": "Owner explicitly approved UI.40 in parallel with MO.2 on 2027-01-02: 'Do not wait: I approve running UI.40 in parallel, because it uses no locked files. Leave the MO.2 entry and the lock rules unchanged.' Continue implementation on feature/ui40-0102 without changing MO.2, motion.js, people.js, portraits, or PEOPLE."
+    },
+    {
+     "at": "2027-01-02 06:41Z",
+     "text": "Added LINES-based recommended grades/materials for Sofia, Henry, Maya, Leo and Lucy. Lucy's choice must be checked again after PPL.2 changes her to one-handed. Added a focused UI2 assertion covering every PEOPLE id and finite in-lane style paths; test running. Owner approved parallel UI.40 work while MO.2 stays in progress; locks and MO.2 entry unchanged."
     }
    ],
    "evidence": null,
