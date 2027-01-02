@@ -43,7 +43,7 @@ export const K = {
   photo(parent, x, y, width, height, slant, id, color, opacity) {
     const item = place(parent, 'span', x, y, width, height);
     item.setAttribute('aria-hidden', 'true');
-    Object.assign(item.style, {background: `#${color} url("/char/${id}_p.jpg") 50% ${height > 200 ? 50 : 20}% / cover`,
+    Object.assign(item.style, {background: `#${color} url("/char/${id}_p.jpg?v=ppl3-0103") 50% ${height > 200 ? 50 : 20}% / cover`,
       opacity, clipPath: `polygon(${slant}px 0, 100% 0, ${width - slant}px 100%, 0 100%)`,
       pointerEvents: 'none'});
   }
@@ -173,11 +173,6 @@ function pstrip(stage, cur, y, h, W, big, dim, select, left = 0) {
     const g = K.g(stage, player.n, x, y + h - H, w, H);
     para(g, 0, 0, w, H, H * .12, NV, 1, 0, 0, 1, '바탕');
     photo(g, i, 0, 0, w, H, H * .12, c ? 1 : dim);
-    if (!c && PEOPLE.length > 10) {
-      const portrait = g.lastElementChild;
-      portrait.style.backgroundSize = 'auto 128%';
-      portrait.style.backgroundPosition = '50% 15%';
-    }
     const tile = select ? action(g, player.n, () => select(i), {index: i, pressed: c}) : g;
     if (c) currentTile = tile;
     x += c ? big : n;

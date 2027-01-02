@@ -96,7 +96,8 @@ for (const id of ids) {
     // redo it now that the portrait camera has replaced that position.
     m.P.eyes.forEach(e => { e.parent.updateWorldMatrix(true, false); e.lookAt(cam.position.clone().add(new T.Vector3(.035, 0, 0))); });
     const point = (x, y, z) => { const q = head.localToWorld(new T.Vector3(x, y, z)).project(cam); return [(q.x + 1) * 150, (1 - q.y) * 187.5]; };
-    const landmarks = {hair: point(0, topOffset, 0), center: point(0, 0, 0), chin: point(0, chinOffset, 0), yaw: Math.atan2(head.localToWorld(new T.Vector3(0, 0, 1)).sub(headAt()).x, head.localToWorld(new T.Vector3(0, 0, 1)).sub(headAt()).z) * 180 / Math.PI, distance};
+    const blinkIndex = m.P.H.mood?.n.indexOf('blink') ?? -1;
+    const landmarks = {hair: point(0, topOffset, 0), center: point(0, 0, 0), chin: point(0, chinOffset, 0), yaw: Math.atan2(head.localToWorld(new T.Vector3(0, 0, 1)).sub(headAt()).x, head.localToWorld(new T.Vector3(0, 0, 1)).sub(headAt()).z) * 180 / Math.PI, distance, blink: blinkIndex < 0 ? null : m.P.mesh.morphTargetInfluences[blinkIndex], eyesVisible: m.P.eyes.every(e => e.visible)};
     await new Promise(r => setTimeout(r, 40));
     g.draw();
     const src = document.getElementById('c');

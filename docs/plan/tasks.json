@@ -4260,6 +4260,10 @@
     {
      "at": "2027-01-02 17:09Z",
      "text": "Unified head-bone portrait capture now yields exact RGB 34,48,74, hair 18.4%, chin 56.1%, yaw 32 degrees in pilot images; forearms are hidden. Blind first pass could not identify five later portraits but flagged face details; rebuilding Maya band, Henry/Leo textured beard, James moustache before final 15-image pass."
+    },
+    {
+     "at": "2027-01-02 17:20Z",
+     "text": "Pilot capture confirms blink morph 0 and both eye meshes visible; portrait checker now enforces background, top hair, chin, face centre, yaw and open eyes. Removed narrow-strip zoom that cropped faces and versioned portrait URLs; final screen inspection waits for rebuilt models."
     }
    ],
    "evidence": null,

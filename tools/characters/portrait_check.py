@@ -45,6 +45,12 @@ def main():
     results = {name: inspect(image_dir / f'{name}_p.jpg', projected[name]) for name in IDS}
     for name, values in results.items():
         print(name, json.dumps(values, ensure_ascii=False))
+        assert values['background'] == BG.tolist(), f'{name}: background changed'
+        assert 15 <= values['pixel_hair_top_pct'] <= 20, f'{name}: hair top'
+        assert 52 <= values['projected_chin_pct'] <= 58, f'{name}: chin'
+        assert 44 <= values['pixel_face_center_pct'] <= 52, f'{name}: face centre'
+        assert 30 <= values['yaw_deg'] <= 35, f'{name}: head angle'
+        assert projected[name]['blink'] == 0 and projected[name]['eyesVisible'], f'{name}: eyes closed'
     (sheet_file.parent / 'portrait-check.json').write_text(json.dumps(results, indent=2, ensure_ascii=False) + '\n', encoding='utf8')
 
     order = IDS[:]
