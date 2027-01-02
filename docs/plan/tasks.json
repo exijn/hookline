@@ -3887,6 +3887,67 @@
     "at": "2027-01-01T22:54:10.691Z",
     "code": "a5e410d216d567ca"
    }
+  },
+  {
+   "id": "MO.2",
+   "stage": "UI",
+   "title": "Back foot stays on the floor, rest of the motion looks natural",
+   "deps": [
+    "PPL.1"
+   ],
+   "doc": "docs/plan/POSES.md",
+   "accept": [
+    "Trailing foot (ankle and toe) never goes below the floor for any of the 15 bowlers, u=0 to 1.7 in .01 steps, 1cm tolerance; no sudden foot jump; hips stay within 4cm of release height (MO.1's own constraint, re-checked) - proven by a new automated test, not just by eye",
+    "approachFoot()'s trailing branch computes ankle height from the floor (plus a small toe-rest rise) and distance-behind from hip height/leg length with a soft knee, starting from the foot's real u=.85 position and blending without a jump - hips are not lowered again to compensate",
+    "Finish hand follows the swing line toward the pins and up past the shoulder, easing out, distinct per bowler; free arm has a soft elbow, sits a little behind the body, moves a little later than the shoulders; steps show heel-first weight transfer and the back heel lifting before the foot leaves, no sliding except the designated slide foot; the bowler's body stays visible until the camera has passed or cuts",
+    "Looked at via scripts/motion-sheet.mjs on james, ryan and sofia first (at least 4 rounds of look-fix-look), then checked on all 15 bowlers - both feet visible and on the floor in every side-view frame",
+    "Deployed separately and first, ahead of PPL.2"
+   ],
+   "unlock": [
+    "client/src/motion.js",
+    "client/src/people.js",
+    "tests/golden.mjs",
+    "tests/golden.json",
+    "tests/motion.test.mjs"
+   ],
+   "waitsForOwner": null,
+   "status": "todo",
+   "notes": [],
+   "evidence": null,
+   "verified": null
+  },
+  {
+   "id": "PPL.2",
+   "stage": "UI",
+   "title": "Portraits match the first ten; lucy one-handed; maya/henry look fixes",
+   "deps": [],
+   "doc": "docs/plan/ROSTER.md",
+   "accept": [
+    "The five new portraits (_p.jpg) match the first ten's style: same three-quarter turn in the same direction, head height/position, shoulders and collar visible, same plain background colour, same soft front light, calm friendly face with relaxed brows and eyes looking the same way, 300x375, no ball/hands/lane visible - built with a dedicated portrait camera/light/pose/background in scripts/char-portrait.mjs instead of the match camera, validated by remaking tom with it and comparing to the committed tom_p.jpg before touching the new five; the first ten files are untouched",
+    "Sofia's hair has volume above the forehead and loose strands at the temples instead of lying flat; the ponytail is visible beside the neck or above the head in the portrait and in front/side renders",
+    "All 15 portraits reviewed together in one sheet, and the real select screen checked at 1440x731 with each new bowler selected, repeated until the new five are not obviously different from the first ten",
+    "Lucy is a one-handed left-hander: two:1 removed, her BODY row reworked for a one-handed swing, LINES and CPU lines recomputed for her, balance checked by simulation (average 110-145, skilled 180-210), PROTOCOL bumped",
+    "Maya's jersey shows clear navy lightning bolts on yellow, not just stripes",
+    "Henry's hair looked thin from directly behind in the PPL.1 look-review - checked again and filled in if it still does",
+    "Deployed together with MO.2 if ready in time, otherwise right after it"
+   ],
+   "unlock": [
+    "shared/data.js",
+    "client/public/char/**",
+    "tools/characters/**",
+    "client/src/people.js",
+    "client/src/motion.js",
+    "shared/cpu-lines.js",
+    "shared/physics.js",
+    "shared/rules.js",
+    "tests/golden.mjs",
+    "tests/golden.json"
+   ],
+   "waitsForOwner": null,
+   "status": "todo",
+   "notes": [],
+   "evidence": null,
+   "verified": null
   }
  ]
 }
