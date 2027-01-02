@@ -6,6 +6,7 @@
 - [x] Confirmed BALL.2, UI.40 and UI.33 are deployed in the 2027-01-02 night report; UI.40 still needs its task status corrected.
 - [x] Checked `Downloads/hookline-balls`: the Toxin Hybrid source is present; `lightning-storm.*` and `hyroad-pearl.*` are absent, so their plain colour fallback remains.
 - [x] Added PPL.3 and S2.11 through the task harness; started PPL.3 on this branch.
+- [x] Built and measured the head-bone portrait pilot; an independent blind review could not identify the later five but flagged facial details, so model details are being revised before the final set.
 - [ ] Make all 15 portraits in one run and obtain a fresh independent visual judgment.
 - [ ] Check all portrait limits and the select, challenge and opponent draw screens; verify full, deploy PPL.3 and confirm live version.
 - [ ] Add S2.11 through the task harness; measure and tune 15 bowlers at three CPU levels, verify full, deploy separately.

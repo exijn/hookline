@@ -4256,6 +4256,10 @@
     {
      "at": "2027-01-02 16:33Z",
      "text": "Merged concurrently added MO.3 and UI.41 task records. Continue on a new branch name after rebase so every push remains normal; no force push."
+    },
+    {
+     "at": "2027-01-02 17:09Z",
+     "text": "Unified head-bone portrait capture now yields exact RGB 34,48,74, hair 18.4%, chin 56.1%, yaw 32 degrees in pilot images; forearms are hidden. Blind first pass could not identify five later portraits but flagged face details; rebuilding Maya band, Henry/Leo textured beard, James moustache before final 15-image pass."
     }
    ],
    "evidence": null,
