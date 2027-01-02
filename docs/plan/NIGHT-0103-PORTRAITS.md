@@ -2,7 +2,7 @@
 
 ## Progress
 
-- [x] Pulled `origin/main` and created `feature/portraits-0103` from `8396ef9`.
+- [x] Pulled `origin/main` and created `feature/portraits-0103` from `8396ef9`; continued on `feature/portraits-0103-v2` after concurrent main task records required a rebase, preserving normal pushes.
 - [x] Confirmed BALL.2, UI.40 and UI.33 are deployed in the 2027-01-02 night report; UI.40 still needs its task status corrected.
 - [x] Checked `Downloads/hookline-balls`: the Toxin Hybrid source is present; `lightning-storm.*` and `hyroad-pearl.*` are absent, so their plain colour fallback remains.
 - [x] Added PPL.3 and S2.11 through the task harness; started PPL.3 on this branch.
