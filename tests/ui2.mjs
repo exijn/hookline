@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {chromium} from 'playwright-core';
+import {PEOPLE} from '../shared/data.js';
 
 const base = process.env.URL || 'http://localhost:5173';
 const chrome = process.env.CHROME || ['/usr/bin/google-chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', 'C:/Program Files/Google/Chrome/Application/chrome.exe'].find(p => fs.existsSync(p));
@@ -8,6 +9,10 @@ const shots = process.env.SHOTS;
 const browser = await chromium.launch({executablePath: chrome,
   args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox']});
 const errors = [];
+const fitDeclaration = fs.readFileSync(new URL('../client/src/menus.js', import.meta.url), 'utf8').match(/export const BALL_FIT\s*=\s*\{([^}]*)\}/);
+assert(fitDeclaration, 'BALL_FIT declaration exists');
+const fitIds = new Set([...fitDeclaration[1].matchAll(/\b([a-z]+)\s*:/g)].map(match => match[1]));
+assert.deepEqual(PEOPLE.filter(player => !fitIds.has(player.id)).map(player => player.id), [], 'every bowler has a recommended ball fit');
 
 async function open(width = 1440, height = 810) {
   const page = await browser.newPage({viewport: {width, height}});
@@ -65,23 +70,19 @@ try {
     const stage = page.locator('#stage2');
     const save = width === 1440 && height === 810;
     if (save) {
-      const problems = await page.evaluate(async () => {
-        const dataUrl = performance.getEntriesByType('resource').map(x => x.name).find(x => x.includes('/shared/data.js'));
-        const {PEOPLE} = await import(dataUrl);
-        const {BALL_FIT, renderPlayer} = await import('/src/menus.js');
+      const problems = await page.evaluate(count => {
         const errors = [];
-        for (let i = 0; i < PEOPLE.length; i++) {
-          if (!BALL_FIT[PEOPLE[i].id]) errors.push(`missing ball fit: ${PEOPLE[i].id}`);
+        for (let i = 0; i < count; i++) {
           const scratch = document.createElement('div');
-          renderPlayer(scratch, {current: i, select() {}, back() {}, advance() {}});
+          __g.renderPlayer(scratch, {current: i, select() {}, back() {}, advance() {}});
           const points = scratch.querySelector('[data-part="구질"] polyline')?.getAttribute('points');
           if (!points || points.includes('NaN') || points.split(' ').some(pair => {
             const [x, y] = pair.split(',').map(Number);
             return !Number.isFinite(x) || !Number.isFinite(y) || x < 0 || x > 40 || y < 0 || y > 72;
-          })) errors.push(`invalid style path: ${PEOPLE[i].id}`);
+          })) errors.push(`invalid style path: ${i}`);
         }
         return errors;
-      });
+      }, PEOPLE.length);
       assert.deepEqual(problems, [], 'every bowler has a ball fit and an in-lane style path');
     }
     await geometry(page, '01 ' + width);
@@ -109,7 +110,7 @@ try {
     await geometry(page, '04 ' + width);
     if (save) await capture(page, '04');
     await page.locator('#s2start').click();
-    await page.waitForFunction(() => window.__g.st.mode === 'aim', null, {timeout: 30000});
+    await page.waitForFunction(() => window.__g.st.mode === 'aim', null, {timeout: 90000});
     assert.equal(await stage.isVisible(), false, 'setup menu closes after match starts');
     await page.evaluate(() => {
       window.__g.show('title');
@@ -133,7 +134,7 @@ try {
   await page.keyboard.press('Space');
   await page.keyboard.press('Enter');
   await page.keyboard.press('Enter');
-  await page.waitForFunction(() => window.__g.st.mode === 'aim', null, {timeout: 30000});
+  await page.waitForFunction(() => window.__g.st.mode === 'aim', null, {timeout: 90000});
   assert.equal(await page.locator('#stage2').isVisible(), false, 'keyboard start closes setup menu');
   console.log('PASS keyboard starts match');
   assert.deepEqual(errors, []);

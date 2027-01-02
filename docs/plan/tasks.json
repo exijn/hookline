@@ -4100,6 +4100,10 @@
     {
      "at": "2027-01-02 07:46Z",
      "text": "Merged origin/main including PPL.2's Lucy one-handed checkpoint without editing shared/data.js, motion.js or portraits. Rechecked Lucy's updated LINES: Equinox is still best at quality 93, so her high-performance fit remains correct. Ready for final full verify."
+    },
+    {
+     "at": "2027-01-02 08:35Z",
+     "text": "Second full verify completed in 2585s: smoke, history, clock, quality, camera clearance, UI.1 and UI.3 passed; several cold browser/online/model waits timed out. UI.2 found our dynamic imports could not resolve from production bundle. Fixed fit coverage in Node and exposed existing renderPlayer through #test API for finite style-path checks in built bundle. Production build and built 1440 mouse flow passed; keyboard start is rerunning with a 90s cold-model wait."
     }
    ],
    "evidence": null,

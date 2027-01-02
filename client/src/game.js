@@ -1868,6 +1868,7 @@ if (earlyAction) {
 }
 loading?.complete();
 if (test) window.__g = {
+  renderPlayer,
   st, tick, draw, R, cam, cut, setQ, sampleFrame, get Q() { return Q; }, hud, A, game, get PL() { return PL; }, get ui() { return ui; }, get show3d() { return show3d; }, pick, show, start, enter, launch, view, aimOf,
   opponentDraw: (player, opponent) => renderOpponentDraw(getStage2(), {player, opponent, back}),
   total: totalOf, model, Net, Sound, get onl() { return onl; }, enterOnline, hashOilOf: p => hashOil(p.oil), T,
