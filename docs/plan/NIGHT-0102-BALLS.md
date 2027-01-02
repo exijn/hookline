@@ -16,6 +16,7 @@
 - [x] Missing ball pictures: `Downloads/hookline-balls` exists but contains neither `lightning-storm.*` nor `hyroad-pearl.*`; keep the existing plain colours and do not upload or commit images.
 - [ ] UI.33: retry once with menu input responsive during loading; leave off main if UI2 fails twice.
 - [x] UI.33 step: restored the saved background-preload retry on its own branch, merged current main and UI.40 deployment notes, unblocked and authorized the owner's second try without changing PPL.2. Focused UI2 passed at 1440x810 for mouse and keyboard match start. Next: delayed-load responsiveness, captures, then full verify.
+- [x] UI.33 step: delayed model test passed immediate bowler input and atomic name/bars/ball/body change. Escape from setup during an 8-second face delay returned to the ball menu in 1360ms, with no late draw. At 1440x731 and 1920x1080, the opponent draw stayed visible through loading and gained its thin bar after one second; delayed ball photos left an empty light pool, then the ball appeared, while input stayed responsive. Title interactive marks were 112ms and 92ms. `task.mjs start UI.33` refused only because PPL.2 is active; keep its entry and locks intact.
 - [ ] Write the Korean report with captures, hook comparisons, missing images, and remaining work.
 
 ## Working rules

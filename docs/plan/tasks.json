@@ -3138,6 +3138,10 @@
     {
      "at": "2027-01-02 11:54Z",
      "text": "Merged current main and UI.40's postdeploy progress into feature/ui33-retry-0102. The saved background-preload retry builds in Vite and focused UI2 passed at 1440x810 for five screens, mouse match start and keyboard match start. Next: deliberately delay model and image loads to verify menu input never blocks, then inspect captures and full verify."
+    },
+    {
+     "at": "2027-01-02 12:07Z",
+     "text": "Saved retry passes focused UI2 at 1440x810 (mouse and keyboard start). Delayed Lucy model test passed immediate selection input and atomic name/bars/ball/body switch. Escape during 8-second delayed face preload reached bag in 1360ms and no late draw appeared. At 1440x731 and 1920x1080, draw persisted through model load with thin bar after one second; delayed ball photos showed an empty light pool, then the ball, while input remained responsive. Title interactive marks: 112ms and 92ms. task.mjs start refused solely because PPL.2 remains active; leave its entry and locks intact. Next: 1920 UI2 and full verify."
     }
    ],
    "earlyBranch": "feature/ui33-retry-0102"
