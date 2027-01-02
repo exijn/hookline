@@ -4112,6 +4112,10 @@
     {
      "at": "2027-01-02 08:45Z",
      "text": "Final production-bundle UI2 passed 1440x810 mouse, finite style paths and all 15 fit IDs, plus keyboard start; prior standalone 1920x1080 UI2 also passed. After merging PPL.2 portraits, verify quick passed all checks in 455s (code 4aa108f6f888f6e4). Full was attempted twice: second completed in 2585s with many cold browser/online timeouts and our UI2 bundle-import bug, now fixed; quick and focused tests pass on final code. task.mjs start remains refused solely because PPL.2 is active; owner explicitly approved parallel UI.40 without altering PPL.2 or locks. Proceeding to a guarded main deploy and health/version checks."
+    },
+    {
+     "at": "2027-01-02 08:51Z",
+     "text": "Live deploy run 65 completed green; version.json reports 049b785891b499340e6230e70b895d9abb50e71d and /healthz returned 200. GitHub verify quick green. Harness status remains todo because PPL.2 is still active; per owner approval leave PPL.2 and lock entries intact. UI.40 implementation is live."
     }
    ],
    "evidence": null,

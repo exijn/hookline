@@ -4,7 +4,7 @@
 - [x] Pulled `origin/main` into the clean night workspace and created `feature/balls-0102`.
 - [x] BALL.1: five balls, lines, goldens and private images deployed in run 56; the live run 57 contains it too.
 - [x] BALL.2: Korean Toxin Hybrid image and fallback colours deployed in run 59; live version and healthz confirmed.
-- [ ] UI.40: fit 17 balls and 15 bowlers on the approved selection screens, verify, and deploy.
+- [x] UI.40: fit 17 balls and 15 bowlers on the approved selection screens, verify, and deploy. Live run 65 serves `049b785`, `/healthz` returned 200; GitHub deploy and quick verify green. The task harness still lists UI.40 as todo because PPL.2 is active and the owner required its entry to stay intact.
 - [x] UI.40 step: saved the prior UI.33 retry on its own branch, merged main, and recorded the owner's approval to work alongside MO.2 without changing its lock entry.
 - [x] UI.40 step: added grade or material recommendations for the five new bowlers from `LINES`; added a focused check for every `PEOPLE` id and finite, in-lane style paths. Recheck Lucy's recommendation after PPL.2 makes her one-handed.
 - [x] UI.40 step: inspected all 15 style paths together; every path stays in the lane, Maya and Lucy curve left, Lucy stays nearly straight, and Henry curves most among the five new bowlers. UI2 passed 1440x810 and 1280x720; a slow 1366x768 run timed out waiting for entrance animation. Kept the two viewports required by the speed rule and allowed 90 seconds for loaded animation to settle.
@@ -13,6 +13,7 @@
 - [x] UI.40 step: standalone history and online clock passed. UI2 passed 1440x810 and 1920x1080, including real mouse clicks, keyboard start, all 15 ball-fit ids and finite paths. The large viewport needed a current-center mouse click because Playwright's stability wait timed out on the moving title card. PPL.2 has published Lucy's one-handed checkpoint; merge and recheck her fit before the final full verify.
 - [x] UI.40 step: merged Lucy's one-handed PPL.2 checkpoint without editing its files; the refreshed `LINES` still ranks Equinox first for Lucy (quality 93), so her `하이` recommendation remains correct.
 - [x] UI.40 step: second full verify reached its final summary after 2585 seconds. Smoke, history, clock, quality, camera clearance, UI.1 and UI.3 passed; cold model or online waits timed out in browser, online, camera and UI.4. UI.2 revealed our new dynamic imports worked in Vite but not the built bundle. Moved the fit id check to source data in Node and exposed the existing `renderPlayer` only in the test API so paths render in the built bundle; production build passed and built 1440 mouse flow passed. Keyboard start needs a longer cold-model wait and is being rerun.
+- [x] Missing ball pictures: `Downloads/hookline-balls` exists but contains neither `lightning-storm.*` nor `hyroad-pearl.*`; keep the existing plain colours and do not upload or commit images.
 - [ ] UI.33: retry once with menu input responsive during loading; leave off main if UI2 fails twice.
 - [ ] Write the Korean report with captures, hook comparisons, missing images, and remaining work.
 
