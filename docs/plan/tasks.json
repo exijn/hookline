@@ -4108,6 +4108,10 @@
     {
      "at": "2027-01-02 08:35Z",
      "text": "Second full verify completed in 2585s: smoke, history, clock, quality, camera clearance, UI.1 and UI.3 passed; several cold browser/online/model waits timed out. UI.2 found our dynamic imports could not resolve from production bundle. Fixed fit coverage in Node and exposed existing renderPlayer through #test API for finite style-path checks in built bundle. Production build and built 1440 mouse flow passed; keyboard start is rerunning with a 90s cold-model wait."
+    },
+    {
+     "at": "2027-01-02 08:45Z",
+     "text": "Final production-bundle UI2 passed 1440x810 mouse, finite style paths and all 15 fit IDs, plus keyboard start; prior standalone 1920x1080 UI2 also passed. After merging PPL.2 portraits, verify quick passed all checks in 455s (code 4aa108f6f888f6e4). Full was attempted twice: second completed in 2585s with many cold browser/online timeouts and our UI2 bundle-import bug, now fixed; quick and focused tests pass on final code. task.mjs start remains refused solely because PPL.2 is active; owner explicitly approved parallel UI.40 without altering PPL.2 or locks. Proceeding to a guarded main deploy and health/version checks."
     }
    ],
    "evidence": null,
