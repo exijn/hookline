@@ -39,7 +39,7 @@ const BODY = {
   henry:  {s:{ballY:.10,ballX:.04,lean:10,yaw:-6,side:2,feet:.13}, a:{top:4,late:3,yaw:20,side:5,cup:20,turn:18}, f:{angle:-15,across:.12,turn:18,length:.70,lean:-6,yaw:10,side:4,wrist:16}},
   maya:   {s:{ballY:-.03,ballX:-.02,lean:14,yaw:-12,side:7,feet:.11}, a:{top:8,late:12,yaw:40,side:13,cup:12,turn:16,support:.80}, f:{angle:5,across:.10,turn:13,length:.72,lean:2,yaw:15,side:11,wrist:11}},
   leo:    {s:{ballY:-.02,ballX:.02,lean:6,yaw:2,side:1,feet:.10}, a:{top:1,late:-2,yaw:5,side:1,cup:2,turn:8}, f:{angle:-60,across:-.05,turn:4,length:.60,lean:-2,yaw:2,side:2,wrist:2}},
-  lucy:   {s:{ballY:.02,ballX:-.05,lean:22,yaw:-18,side:11,feet:.12}, a:{top:15,late:22,yaw:62,side:20,cup:16,turn:24,support:.80}, f:{angle:8,across:.15,turn:18,length:.74,lean:5,yaw:22,side:15,wrist:15}}
+  lucy:   {s:{ballY:.02,ballX:-.05,lean:22,yaw:-18,side:11,feet:.12}, a:{top:15,late:22,yaw:62,side:20,cup:16,turn:24}, f:{angle:8,across:.15,turn:18,length:.74,lean:5,yaw:22,side:15,wrist:15}}
 };
 // One celebration per bowler. arms: [out, up, forward, curl, palm direction] from the shoulder, throwing hand
 // first; body: dip and lean of the body, head back and tilt. t is time in seconds.
