@@ -3113,7 +3113,7 @@
     "Preload ball photos and show an empty light pool until ready",
     "Keep title appearance time and inspect both requested window sizes"
    ],
-   "status": "todo",
+   "status": "doing",
    "doc": "docs/plan/UI.md",
    "unlock": [],
    "deps": [
@@ -3142,6 +3142,14 @@
     {
      "at": "2027-01-02 12:07Z",
      "text": "Saved retry passes focused UI2 at 1440x810 (mouse and keyboard start). Delayed Lucy model test passed immediate selection input and atomic name/bars/ball/body switch. Escape during 8-second delayed face preload reached bag in 1360ms and no late draw appeared. At 1440x731 and 1920x1080, draw persisted through model load with thin bar after one second; delayed ball photos showed an empty light pool, then the ball, while input remained responsive. Title interactive marks: 112ms and 92ms. task.mjs start refused solely because PPL.2 remains active; leave its entry and locks intact. Next: 1920 UI2 and full verify."
+    },
+    {
+     "at": "2027-01-02 12:09Z",
+     "text": "started at 71cff71"
+    },
+    {
+     "at": "2027-01-02 12:09Z",
+     "text": "PPL.2 completed on main and was merged; UI.33 started through the harness. Production build passed. Focused UI2 passed at 1440x810 and 1920x1080, including five menu screens, mouse start and keyboard start. Delayed-load and both requested viewport captures already passed. Next run full verify once on this code."
     }
    ],
    "earlyBranch": "feature/ui33-retry-0102"
