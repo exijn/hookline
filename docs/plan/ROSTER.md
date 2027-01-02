@@ -43,7 +43,7 @@ Tier names on screen: 하드볼, 우레탄, 엔트리, 미드 퍼포먼스, 어�
 | 어퍼 미드 퍼포먼스 | Bionic (Storm) | hybrid (NRG Hybrid Reactive) | 2.47 / .050 | none (symmetric core) | long, clear turn |
 | 어퍼 미드 퍼포먼스 | Storm Phaze II | solid | 2.48 / .051 | none | strong through oil |
 | 하이 퍼포먼스 | Storm Ion Max Pearl | pearl | 2.47 / .055 | .014 | sharpest at the end |
-| 하이 퍼포먼스 | Hammer Black Widow Toxin | solid | 2.50 / .058 | .016 | earliest and largest |
+| 하이 퍼포먼스 | Hammer Black Widow Toxin | Toxin Hybrid design; original simulation values retained | 2.50 / .058 | .016 | earliest and largest |
 | 하드볼 | Storm Lightning Storm Clear | clear polyester | 2.69 / .006 | none | same straight path as Ice |
 | 우레탄 | Hammer Black Widow Urethane Pink Pearl | urethane pearl | 2.500 / .058 | .016 | early, smooth, more hook than Purple Pearl |
 | 미드 퍼포먼스 | Brunswick Danger Zone Purple Ice | pearl reactive | 2.501 / .048 | none | long, then angular |
@@ -90,7 +90,7 @@ The makers permit these ball designs. Use the maker's own page first. Open the p
 | Storm Bionic | only one | https://www.stormbowling.com/storm-bionic-bowling-ball |
 | Storm Phaze II | the solid, not the Pearl | https://www.stormbowling.com/storm-phaze-ii-bowling-ball |
 | Storm Ion Max Pearl | only one | https://www.stormbowling.com/storm-ion-max-pearl-bowling-ball |
-| Hammer Black Widow Toxin | the solid | no page on the maker's current ball list; https://www.bowwwl.com/bowling-ball-database/hammer/black-widow-toxin |
+| Hammer Black Widow Toxin | Korean Toxin Hybrid: dark red, violet-blue and black, yellow spider and words; owner-supplied front photo | https://boko.co.kr/product/%ED%96%84%EB%A8%B8-%EB%B8%94%EB%9E%99%EC%9C%84%EB%8F%84%EC%9A%B0-%ED%86%A1%EC%8B%A0-%ED%95%98%EC%9D%B4%EB%B8%8C%EB%A6%AC%EB%93%9C-%EB%B3%BC%EB%A7%81%EA%B3%B5-%EC%86%8C%ED%94%84%ED%8A%B8%EB%B3%BC-%EB%B9%84%EB%8C%80%EC%B9%AD/1275/ |
 | Storm Lightning Storm Clear | clear; official product page returned 404, use plain colour for now | https://www.stormbowling.com/storm-lightning-storm-clear-bowling-ball |
 | Hammer Black Widow Urethane Pink Pearl | pink pearl, white spider logo | https://hammerbowling.com/products/black-widow-urethane |
 | Brunswick Danger Zone Purple Ice | purple ice, red/white logo | https://brunswickbowling.com/products/balls/current/danger-zone-purple-ice |

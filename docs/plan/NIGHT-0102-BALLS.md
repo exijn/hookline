@@ -2,7 +2,8 @@
 
 ## Progress
 - [x] Pulled `origin/main` into the clean night workspace and created `feature/balls-0102`.
-- [x] BALL.1: append five balls, source images, tune lines, and pass full verification; deployment pending at this checkpoint.
+- [x] BALL.1: five balls, lines, goldens and private images deployed in run 56; the live run 57 contains it too.
+- [ ] BALL.2: replace Black Widow Toxin Solid's image and fallback colours with the Korean Toxin Hybrid design, verify and deploy before UI.40.
 - [ ] UI.40: fit 17 balls and 15 bowlers on the approved selection screens, verify, and deploy.
 - [ ] UI.33: retry once with menu input responsive during loading; leave off main if UI2 fails twice.
 - [ ] Write the Korean report with captures, hook comparisons, missing images, and remaining work.
@@ -19,6 +20,12 @@ Append after the existing twelve, preserving existing indices and existing ball 
 5. 이퀴녹스 (하이 퍼포먼스): Storm Equinox, gold/deep violet/chromium, pearl asymmetric. 16 lb 2.47/.054/.016; 15 lb 2.48/.054/.018; 14 lb 2.49/.053/.017; 12 lb 2.58/.031/.009. Long, then the sharpest turn next to Ion Max Pearl. [Maker](https://www.stormbowling.com/storm-equinox-bowling-ball).
 
 Choose distinct estimated `muO`, `muD`, and `lat`, and mark estimates in `ROSTER.md`. Take each front image from its maker's own page, check name and colour, and prepare it as in `ROSTER.md#designs`. Keep images outside git; upload only to `/opt/hookline/private/balls`. If the page refuses download, do not work around it: use plain colours and record the page. Lightning Storm must show the design under a glossy clear-looking layer without real transparency or extra frame time. Compute `LINES` and CPU lines for the present ten bowlers with the five balls; preserve existing golden throws and add new ones. Bump `PROTOCOL`. Inspect all five on the ball screen and lane. Deploy BALL.1 promptly so Claude Code can proceed.
+
+## BALL.2 — Black Widow Toxin Hybrid design
+
+Use the owner's saved `C:/Users/user/Downloads/hookline-balls/toxin-hybrid.*` picture first. If absent, use the main product image from [Boko](https://boko.co.kr/product/%ED%96%84%EB%A8%B8-%EB%B8%94%EB%9E%99%EC%9C%84%EB%8F%84%EC%9A%B0-%ED%86%A1%EC%8B%A0-%ED%95%98%EC%9D%B4%EB%B8%8C%EB%A6%AC%EB%93%9C-%EB%B3%BC%EB%A7%81%EA%B3%B5-%EC%86%8C%ED%94%84%ED%8A%B8%EB%B3%BC-%EB%B9%84%EB%8C%80%EC%B9%AD/1275/); do not work around a refused page. An earlier orange, grey and green Toxin prompt was for the wrong ball. The source must be dark red, violet-blue and black with thin yellow spider lines and yellow BLACK WIDOW / TOXIN words. Check the picture before using it.
+
+Prepare a 1024px-or-smaller WebP private texture like the other balls. Even out the studio highlight without making a small source artificially sharp. Keep the logo clear of the finger holes and red and blue visible on the rolling lane. Inspect it on the ball screen, small row and lane. Replace the old private server picture and use a new file name or version to defeat caches. Never commit the picture. Change only ball 11's plain fallback colours and its neon-green description in `shared/data.js`; keep its name, index and all physics. Update `ROSTER.md` and `BALL-CREDITS.md`; old golden throws must remain identical. Run targeted tests and one full verify, deploy separately because BALL.1 is already live, confirm `version.json`, and put one Toxin capture in the morning report. Then continue UI.40.
 
 ## UI.40 — selection screens
 Keep the approved look without extra boxes, labels, or edge gaps. Show 17 balls in one row, grouped 하드볼, 우레탄, 리액티브; make small balls a little smaller and the selected ball large, with names never overlapping. Show one strip of 15 slanted portraits; crop near faces so narrow portraits stay readable and keep the selected one wide. Test 10 and 15 entries by repeating portraits only in a local test. Replace fixed counts in `menus.js` and keyboard handling with actual lengths. Check mouse, arrows, Space, and Enter. Inspect 1440x731 and 1920x1080 captures and fix crowding.

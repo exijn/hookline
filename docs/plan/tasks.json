@@ -3957,6 +3957,42 @@
    "notes": [],
    "evidence": null,
    "verified": null
+  },
+  {
+   "id": "BALL.2",
+   "stage": "S2",
+   "title": "Black Widow Toxin Hybrid design",
+   "deps": [
+    "BALL.1"
+   ],
+   "doc": "docs/plan/NIGHT-0102-BALLS.md",
+   "accept": [
+    "Use the owner's checked red, violet-blue and black Toxin Hybrid picture; private WebP texture and cache-busting name, old private image replaced without committing it",
+    "Change only Toxin's plain fallback colours and neon-green description, keeping its index, name and physics; golden throws identical",
+    "Inspect the ball screen, small row and rolling lane so red and blue remain visible, update ROSTER and BALL-CREDITS, verify and deploy before UI.40"
+   ],
+   "unlock": [
+    "shared/data.js"
+   ],
+   "waitsForOwner": null,
+   "status": "doing",
+   "notes": [
+    {
+     "at": "2027-01-02 03:13Z",
+     "text": "Owner authorized to start before its stage's owner gate: Owner requested BALL.2 immediately after BALL.1 and before UI.40, with no questions and separate deployment because BALL.1 is already live."
+    },
+    {
+     "at": "2027-01-02 03:13Z",
+     "text": "started at 2fe2aa7"
+    },
+    {
+     "at": "2027-01-02 03:23Z",
+     "text": "Owner's toxin-hybrid.png checked visually: correct dark red, violet-blue and black Hybrid with yellow spider/logo, not the orange/green ball. New 1024x512 71,154-byte WebP uploaded privately under cache-busting name; old private image retained until deploy succeeds. Toxin-only fallback colours and text changed; physics/name/index unchanged. Selection large, small row and rolling captures inspected, no page errors; 255 golden throws and four score cards unchanged. Next: full verify, finish, deploy, remove old private image after live."
+    }
+   ],
+   "evidence": null,
+   "verified": null,
+   "earlyBranch": "feature/toxin-0102"
   }
  ]
 }

@@ -1,6 +1,6 @@
 // Ball pictures in the menus and on the match plate: the real design photo (private, client/public/balls)
 // wrapped on a small sphere, so the list shows the same ball that rolls. Without the file the drawn icon stays.
-export const ballFiles = ['tzone', 'ice', 'black-pearl', 'purple-pearl', 'tropical-surge', 'rhino', 'arctic-vibe', 'hammerhead', 'bionic', 'phaze-ii', 'ion-max-pearl', 'black-widow-toxin', null, 'black-widow-pink', 'danger-zone-purple-ice', null, 'equinox'];
+export const ballFiles = ['tzone', 'ice', 'black-pearl', 'purple-pearl', 'tropical-surge', 'rhino', 'arctic-vibe', 'hammerhead', 'bionic', 'phaze-ii', 'ion-max-pearl', 'black-widow-toxin-hybrid-v2', null, 'black-widow-pink', 'danger-zone-purple-ice', null, 'equinox'];
 // Makers as plain words, no logos (sources: BALL-CREDITS.md).
 const [B, H, S] = ['브런스윅', '해머', '스톰'];
 export const ballMaker = [B, S, H, H, S, B, H, H, S, S, S, H, S, H, B, S, S];
