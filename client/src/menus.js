@@ -336,7 +336,7 @@ export const ballOrderStep = (current, d) => { const pos = BALL_ORDER.indexOf(cu
 // reactive balls, by material for urethane; no favourite among the hard balls. Checked against
 // shared/data.js LINES' own per-ball quality figure (S2.9b item 8): james, otto, emma, ryan, chloe
 // and max were not in their own top two there and were moved to a label that is.
-const BALL_FIT = {tom: '엔트리', otto: '어퍼 미드', james: '엔트리', victor: '미드', emma: '하이', chloe: '우레탄', grace: '우레탄', tyler: '하이', max: '하이', ryan: '어퍼 미드'};
+export const BALL_FIT = {tom: '엔트리', otto: '어퍼 미드', james: '엔트리', victor: '미드', emma: '하이', chloe: '우레탄', grace: '우레탄', tyler: '하이', max: '하이', ryan: '어퍼 미드', sofia: '미드', henry: '우레탄', maya: '어퍼 미드', leo: '어퍼 미드', lucy: '하이'};
 const fits = (bowlerId, i) => BALL_FIT[bowlerId] != null && (gradeOf(i) ?? materialOf(i)) === BALL_FIT[bowlerId];
 let measureCtx;
 function textWidth(text, size, weight) {

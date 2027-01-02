@@ -64,6 +64,26 @@ try {
     const page = await open(width, height);
     const stage = page.locator('#stage2');
     const save = width === 1440 && height === 810;
+    if (save) {
+      const problems = await page.evaluate(async () => {
+        const dataUrl = performance.getEntriesByType('resource').map(x => x.name).find(x => x.includes('/shared/data.js'));
+        const {PEOPLE} = await import(dataUrl);
+        const {BALL_FIT, renderPlayer} = await import('/src/menus.js');
+        const errors = [];
+        for (let i = 0; i < PEOPLE.length; i++) {
+          if (!BALL_FIT[PEOPLE[i].id]) errors.push(`missing ball fit: ${PEOPLE[i].id}`);
+          const scratch = document.createElement('div');
+          renderPlayer(scratch, {current: i, select() {}, back() {}, advance() {}});
+          const points = scratch.querySelector('[data-part="구질"] polyline')?.getAttribute('points');
+          if (!points || points.includes('NaN') || points.split(' ').some(pair => {
+            const [x, y] = pair.split(',').map(Number);
+            return !Number.isFinite(x) || !Number.isFinite(y) || x < 0 || x > 40 || y < 0 || y > 72;
+          })) errors.push(`invalid style path: ${PEOPLE[i].id}`);
+        }
+        return errors;
+      });
+      assert.deepEqual(problems, [], 'every bowler has a ball fit and an in-lane style path');
+    }
     await geometry(page, '01 ' + width);
     if (save) await capture(page, '01');
     await stage.getByRole('button', {name: 'CPU와 대결'}).click();
