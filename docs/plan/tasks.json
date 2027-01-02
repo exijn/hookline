@@ -4227,6 +4227,59 @@
    "notes": [],
    "evidence": null,
    "verified": null
+  },
+  {
+   "id": "PPL.3",
+   "stage": "UI",
+   "title": "Unify all fifteen bowler portraits",
+   "deps": [
+    "PPL.2"
+   ],
+   "doc": "docs/plan/NIGHT-0103-PORTRAITS.md",
+   "accept": [
+    "All 15 portraits are regenerated with one head-bone camera, consistent light, background, pose and expression in 300x375; measured hair, chin, face centre, angle, brightness and background meet the owner's limits",
+    "A fresh independent agent cannot identify the later five or find a serious odd face from the 15-person sheet; selected, challenge and opponent-draw screens are inspected at 1440x731 and 1920x1080, with cache versioning",
+    "One full verify passes; the deploy workflow is green and the live version and healthz are confirmed"
+   ],
+   "unlock": [
+    "client/public/char/**",
+    "client/src/people.js",
+    "tools/characters/**"
+   ],
+   "waitsForOwner": null,
+   "status": "doing",
+   "notes": [
+    {
+     "at": "2027-01-02 16:32Z",
+     "text": "started at 57fa3e8"
+    }
+   ],
+   "evidence": null,
+   "verified": null
+  },
+  {
+   "id": "S2.11",
+   "stage": "S2",
+   "title": "Balance all fifteen CPU bowlers",
+   "deps": [
+    "PPL.3"
+   ],
+   "doc": "docs/plan/NIGHT-0103-PORTRAITS.md",
+   "accept": [
+    "Measure 100 games per bowler per level for all 15 under the same oil pattern and each fitting ball; record the before score table",
+    "Tune only CPU_AIM_ERROR_BY_BOWLER to place beginners at 80-110, middle at 110-145 and skilled at 180-210 without an obvious outlier; preserve ball physics and LINES and update PROTOCOL only if needed",
+    "Record the after table and golden evidence, pass one full verify, deploy separately and confirm live version and healthz"
+   ],
+   "unlock": [
+    "shared/rules.js",
+    "shared/cpu-lines.js",
+    "tests/golden*"
+   ],
+   "waitsForOwner": null,
+   "status": "todo",
+   "notes": [],
+   "evidence": null,
+   "verified": null
   }
  ]
 }
