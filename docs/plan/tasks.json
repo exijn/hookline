@@ -3932,6 +3932,10 @@
     {
      "at": "2027-01-02 05:41Z",
      "text": "verify full found a real FAIL: 'full two-player match completes (5 frames)' (james vs ryan, tests/browser.mjs) never reached menu mode within the guard limit - investigating now with a standalone repro script (tmp-repro-2p.mjs at repo root, untracked/throwaway, not to be committed). First repro attempt hung because I forgot dismissMatchNotice() (the oil-pattern overlay at match start intercepts Space); added that and rerunning. Not yet confirmed whether this is a real motion.js regression from the JOB2 finish-hand/free-arm changes or another false alarm. docs/STATE.md and tasks.json are the only tracked changes (notes), nothing else uncommitted."
+    },
+    {
+     "at": "2027-01-02 05:43Z",
+     "text": "Confirmed real bug (not a test-script false alarm): james(1) vs ryan(6) in 'two' game kind gets permanently stuck in st.mode='swing' after the throw starts - never reaches 'roll'/'deck'/back to 'aim', no console or page error emitted. Repro: tmp-repro-2p.mjs (repo root, untracked, throwaway - will delete once root cause is fixed). Next: sample __g.PL[0].m.u / timers while stuck to see if progress is frozen or just never reaches whatever threshold triggers the mode transition, then check game.js's swing/release state-machine code against what MO.2 changed in motion.js (JOB2 finish-hand th/ln curve, off-arm reach/pole). This blocks marking MO.2 done - not proceeding to PPL.2 until fixed."
     }
    ],
    "evidence": null,
