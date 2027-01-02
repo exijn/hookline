@@ -103,16 +103,21 @@ function approachFoot(R,s,u,ankleY,hips) {
     pitch *= 1-ease((u-to)/.045); // heel first, then the sole comes down
   }
   if (trailing && u >= TRAIL[0]) {
-    // MO.1: placed FROM the hips, not independently - behind and across to the non-throwing side,
-    // leg long with a soft knee, toe touching the floor. The horizontal reach is kept well inside
-    // the leg's own length, so the hips never have to crash down to let the leg reach it (the old
-    // failure mode: a fixed far-back target the legs could only reach by dropping the pelvis).
+    // MO.2: the floor decides the ankle height (resting just off it, toe touching - not the walking
+    // stride's full lift arc, and never tied to the hips), and the leg length decides how far behind
+    // that reach can go, not the other way round. The old formula set ty = hips.y - drop with no
+    // floor clamp at all: whenever the hips/leg geometry implied more drop than the leg could supply
+    // without the foot going through the floor, it went through the floor anyway (measured: ankle as
+    // low as -.29 around release). Blending from the stride loop's own last x/z/height (not jumping
+    // straight to a hips-relative start at u=TRAIL[0]) removes the other half of the old bug, the
+    // foot snapping sideways the moment this branch took over.
     const t = clamp((u-TRAIL[0])/(TRAIL[1]-TRAIL[0])), f = ease(t);
-    const behind = .50*k*f, across = .22*k*f;
-    const tz = hips.z - behind, tx = hips.x + h*across;
-    const horiz = Math.hypot(behind, across);
-    const drop = Math.sqrt(Math.max(.05, R.leg*R.leg*.90 - horiz*horiz));
-    const ty = hips.y - drop;
+    const ty = ankleY + .012*k; // a toe's-width off the floor, not the hips
+    const drop = Math.max(.02, hips.y - ty);
+    const reach = Math.sqrt(Math.max(0, (R.leg*.90)**2 - drop*drop)); // soft knee: short of full leg length
+    const behind = reach*.914, across = reach*.402; // same behind:across ratio MO.1 used (.50:.22)
+    const startX = -h*x*k, startZ = z*k; // the stride loop's own position at u=TRAIL[0] - no jump
+    const tz = startZ + (hips.z-behind-startZ)*f, tx = startX + (hips.x+h*across-startX)*f;
     return {p: V(tx, ty, tz), f: -.5*f, y: -h*.28*f};
   } else if (!trailing) {
     const from = strides(R,s).at(-1)[1];
