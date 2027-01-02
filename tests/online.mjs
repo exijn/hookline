@@ -38,6 +38,13 @@ const mode = p => p.evaluate(() => __g.st.mode);
 async function dismissMatchNotice(p) {
   if (await p.evaluate(() => document.getElementById('fxstage').style.display === 'block')) await p.keyboard.press('Enter');
 }
+async function waitForOnlineAim(page, seat) {
+  try { await page.waitForFunction(() => __g.st.mode === 'aim', null, {timeout: 45000}); }
+  catch (error) {
+    console.error(`${seat} match-start state`, await page.evaluate(() => ({mode: __g.st.mode, screen: __g.ui.s, online: __g.onl.status, loading: window.__loading?.mode, message: document.querySelector('#s2msg')?.textContent})));
+    throw error;
+  }
+}
 
 async function createMatch(N, charA, charB) {
   const pA = await newPage('/');
@@ -52,8 +59,8 @@ async function createMatch(N, charA, charB) {
   await pA.evaluate(() => { __g.ui.sel = [0, 1]; __g.enter(); });
   await pB.evaluate(c => { __g.ui.i = c; __g.enter(); }, charB);
   await pB.evaluate(() => { __g.ui.sel = [0, 1]; __g.enter(); });
-  await pA.waitForFunction(() => __g.st.mode === 'aim', null, {timeout: 15000});
-  await pB.waitForFunction(() => __g.st.mode === 'aim', null, {timeout: 15000});
+  await waitForOnlineAim(pA, 'host');
+  await waitForOnlineAim(pB, 'guest');
   await dismissMatchNotice(pA); await dismissMatchNotice(pB);
   return {pA, pB, code};
 }

@@ -20,6 +20,7 @@
 - [x] UI.33 step: build passed; focused UI2 passed at 1440x810 and 1920x1080, including mouse and keyboard start. Merged PPL.2's completion from main and started UI.33 through the harness. Ready for the requested full verify.
 - [x] UI.33 step: full verify ran 1513s; every check except online multi-match passed, including UI2. Online passed account invite, a full 10-frame match and the first extra match, then timed out after 15s waiting for another match to start. The same test alone repeated the 15s start timeout after its account match. Found nearby model warming continued after leaving character selection; limit this background work before rechecking online.
 - [x] UI.33 step: guarded nearby model prefetch before and after each load, and skip stale selected-model warming once the selection or screen changes. This keeps optional background work from competing with match startup. Recheck UI2, delayed selection and online before deploying.
+- [x] UI.33 step: build and focused UI2 passed at 1440x810 and 1920x1080 after the guard. Delayed selection remained responsive. Standalone online rerun passed 16/16 with a 45-second cold-start allowance: account invite, three extra matches, 63 throws with zero score/oil mismatches, and all reconnect cases. The earlier full verify passed every other check; its sole online 15-second timeout and the initial standalone timeout are recorded above. Next: final quick verify, then deploy.
 - [ ] Write the Korean report with captures, hook comparisons, missing images, and remaining work.
 
 ## Working rules

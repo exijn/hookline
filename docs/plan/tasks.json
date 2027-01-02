@@ -3158,6 +3158,10 @@
     {
      "at": "2027-01-02 12:41Z",
      "text": "Guarded nearby model prefetch both before and after each load, and stopped warming a stale selected model when the chosen bowler or screen changes. This preserves background nearby preloads while the character screen is open and prevents optional work from competing with match startup. Rechecking build, UI2, delayed selection and online."
+    },
+    {
+     "at": "2027-01-02 13:00Z",
+     "text": "After the stale-prefetch guard, build and UI2 passed at 1440 and 1920, and delayed selection stayed responsive. The standalone online rerun with a 45s cold-start allowance passed 16/16: account invite, three extra matches, 63 throws with zero score/oil mismatches, and all reconnect cases. The prior full run passed every other check; its sole online timeout at 15s is recorded. Next: quick verify on final code, task done, deploy."
     }
    ],
    "earlyBranch": "feature/ui33-retry-0102"
