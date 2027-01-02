@@ -3105,7 +3105,7 @@
   {
    "waitsForOwner": null,
    "id": "UI.33",
-   "evidence": null,
+   "evidence": "Opponent draw persisted through 8s delayed model load at 1440x731 and 1920x1080, thin bar appeared after 1s; 15 faces preloaded before draw. Delayed Lucy selection kept input responsive and switched name, bars, ball and body atomically; nearby preloads stayed on character screen. Delayed ball photo kept empty pool for 6s then appeared at both viewports. Title interactive marks 112ms and 92ms. Focused UI2 passed both viewports. Full verify passed all except 15s online cold-start timeout; standalone online rerun passed 16/16 with 63 throws and zero mismatch, final quick verify passed in 224s.",
    "accept": [
     "Keep opponent draw image through match loading, with thin progress bar after 1 second",
     "Preload ten faces before opponent draw",
@@ -3113,13 +3113,16 @@
     "Preload ball photos and show an empty light pool until ready",
     "Keep title appearance time and inspect both requested window sizes"
    ],
-   "status": "doing",
+   "status": "done",
    "doc": "docs/plan/UI.md",
    "unlock": [],
    "deps": [
     "UI.30"
    ],
-   "verified": null,
+   "verified": {
+    "at": "2027-01-02T13:04:56.626Z",
+    "code": "a41e0c2fc1e450a5"
+   },
    "title": "Nothing arrives late",
    "stage": "UI",
    "notes": [
@@ -3162,6 +3165,10 @@
     {
      "at": "2027-01-02 13:00Z",
      "text": "After the stale-prefetch guard, build and UI2 passed at 1440 and 1920, and delayed selection stayed responsive. The standalone online rerun with a 45s cold-start allowance passed 16/16: account invite, three extra matches, 63 throws with zero score/oil mismatches, and all reconnect cases. The prior full run passed every other check; its sole online timeout at 15s is recorded. Next: quick verify on final code, task done, deploy."
+    },
+    {
+     "at": "2027-01-02 13:05Z",
+     "text": "done: Opponent draw persisted through 8s delayed model load at 1440x731 and 1920x1080, thin bar appeared after 1s; 15 faces preloaded before draw. Delayed Lucy selection kept input responsive and switched name, bars, ball and body atomically; nearby preloads stayed on character screen. Delayed ball photo kept empty pool for 6s then appeared at both viewports. Title interactive marks 112ms and 92ms. Focused UI2 passed both viewports. Full verify passed all except 15s online cold-start timeout; standalone online rerun passed 16/16 with 63 throws and zero mismatch, final quick verify passed in 224s."
     }
    ],
    "earlyBranch": "feature/ui33-retry-0102"
