@@ -1051,18 +1051,21 @@ function placeBowler(m) {
 }
 async function prefetchBowlers(first = 0) {
   if (prefetched.has(first)) return; prefetched.add(first);
+  const stillBrowsing = () => !document.hidden && !document.body.classList.contains('loading-match') && st.mode === 'menu' && ui.s === 'char' && ui.i === first;
   const order = [...Array(PEOPLE.length).keys()].sort((a, b) => ring(a, first) - ring(b, first)).slice(1, 4);
   for (const i of order) {
     await new Promise(r => (window.requestIdleCallback || (cb => setTimeout(cb, 30)))(r));
-    if (document.hidden || document.body.classList.contains('loading-match') || st.mode !== 'menu') { prefetched.delete(first); break; }
+    if (!stillBrowsing()) { prefetched.delete(first); break; }
     for (const ext of ['json', 'jpg']) {
       const link = document.createElement('link'); link.rel = 'prefetch'; link.href = `char/${PEOPLE[i].id}.${ext}`; document.head.append(link);
     }
-    await getModel(i).then(warmModel).catch(() => {});
+    const model = await getModel(i).catch(() => null);
+    if (!stillBrowsing()) { prefetched.delete(first); break; }
+    if (model) await warmModel(model);
   }
 }
 const ring = (a, b) => Math.min(Math.abs(a - b), PEOPLE.length - Math.abs(a - b));
-function want(i, alt) { const id = i + (alt ? 'b' : ''), was = parseInt(want.id ?? i); want.dir = i === was ? 1 : Math.sign(i - was) * (Math.abs(i - was) > PEOPLE.length / 2 ? -1 : 1); want.id = id; if (ui.s !== 'char' && ui.s !== 'records' && ui.s !== 'hub') { show3d = null; slide = null; } getModel(i, alt).then(async m => { await new Promise(r => (window.requestIdleCallback || (cb => setTimeout(cb, 30)))(r)); await warmModel(m); if (want.id === id && (ui.s === 'char' || ui.s === 'records' || ui.s === 'hub')) { placeBowler(m); if (ui.s === 'char' && displayedBowler !== i) { displayedBowler = i; view(); } } void prefetchBowlers(i); }).catch(() => { if (want.id === id) s2err('이 캐릭터 모형을 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 다시 골라 주세요.'); }); }
+function want(i, alt) { const id = i + (alt ? 'b' : ''), was = parseInt(want.id ?? i); want.dir = i === was ? 1 : Math.sign(i - was) * (Math.abs(i - was) > PEOPLE.length / 2 ? -1 : 1); want.id = id; if (ui.s !== 'char' && ui.s !== 'records' && ui.s !== 'hub') { show3d = null; slide = null; } getModel(i, alt).then(async m => { await new Promise(r => (window.requestIdleCallback || (cb => setTimeout(cb, 30)))(r)); if (want.id !== id || !['char', 'records', 'hub'].includes(ui.s)) return; await warmModel(m); if (want.id === id && (ui.s === 'char' || ui.s === 'records' || ui.s === 'hub')) { placeBowler(m); if (ui.s === 'char' && displayedBowler !== i) { displayedBowler = i; view(); } } if (ui.s === 'char' && ui.i === i) void prefetchBowlers(i); }).catch(() => { if (want.id === id) s2err('이 캐릭터 모형을 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 다시 골라 주세요.'); }); }
 // UI.28: a full bag no longer swaps the oldest ball out on its own - the two slots just nudge, so
 // the player always chooses what leaves. Picking a ball already in the bag takes it back out.
 let bagNudge = false;

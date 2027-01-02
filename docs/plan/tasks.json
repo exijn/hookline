@@ -3154,6 +3154,10 @@
     {
      "at": "2027-01-02 12:40Z",
      "text": "Full verify completed in 1513s: all checks except online multi-match passed, including UI2. Online account invite, 10-frame match and first extra match passed; a later match start timed out after 15s. Standalone MATCHES=3 repeated the same 15s start timeout after the account match. Review found nearby model warming continues after leaving char selection, competing with match loading. Next: cancel that background work when selection changes or the menu closes, then recheck online and UI2."
+    },
+    {
+     "at": "2027-01-02 12:41Z",
+     "text": "Guarded nearby model prefetch both before and after each load, and stopped warming a stale selected model when the chosen bowler or screen changes. This preserves background nearby preloads while the character screen is open and prevents optional work from competing with match startup. Rechecking build, UI2, delayed selection and online."
     }
    ],
    "earlyBranch": "feature/ui33-retry-0102"
