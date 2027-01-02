@@ -3928,6 +3928,10 @@
     {
      "at": "2027-01-02 05:07Z",
      "text": "Re-running verify full cleanly now (PID 26976) after discovering the previous FAIL was self-inflicted: I committed+reset git state while an earlier verify full run (PID 55920) was still in progress, which correctly tripped its own 'code changed while verifying' guard (docs/STATE.md and tasks.json are excluded from that hash, everything else isn't - confirmed by reading scripts/harness/lib.mjs's isCode()). That prior run's one substantive finding before the self-inflicted failure: 'online: account screens, matching score and oil, reconnect' FAILed on a page.waitForFunction timeout in tests/online.mjs's createMatch - unrelated to motion.js/people.js (no networking code touched), will confirm as the known online-test environment flake (precedent in docs/plan/NIGHT-0102.md) with a standalone rerun once this clean run finishes. Not touching any tracked code file until this run's final OK/FAILED line prints. Next step once clean: task.mjs done MO.2, then start PPL.2 and continue with the portrait camera (already built and validated against tom_p.jpg on wip/MO.2, not yet merged to main), maya's jersey fix (same branch), and lucy's one-handed conversion (data.js/motion.js/simulate.mjs/PROTOCOL). Sofia/henry hair-mesh fixes stay blocked on missing MakeHuman AS_DATA."
+    },
+    {
+     "at": "2027-01-02 05:41Z",
+     "text": "verify full found a real FAIL: 'full two-player match completes (5 frames)' (james vs ryan, tests/browser.mjs) never reached menu mode within the guard limit - investigating now with a standalone repro script (tmp-repro-2p.mjs at repo root, untracked/throwaway, not to be committed). First repro attempt hung because I forgot dismissMatchNotice() (the oil-pattern overlay at match start intercepts Space); added that and rerunning. Not yet confirmed whether this is a real motion.js regression from the JOB2 finish-hand/free-arm changes or another false alarm. docs/STATE.md and tasks.json are the only tracked changes (notes), nothing else uncommitted."
     }
    ],
    "evidence": null,
