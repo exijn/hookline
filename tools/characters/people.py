@@ -81,12 +81,12 @@ def pony(s,L=.2):
     for i in range(n-1):
         for j in range(m):a=i*m+j;b=i*m+(j+1)%m;f+=[[a,b,a+m],[b,b+m,a+m]]
     t=trimesh.Trimesh(np.array(P),np.array(f),process=False);t.fix_normals();s.mesh('묶은 머리','hair',t)
-def headband(s,mat,R=.086,r=.0065,y=None):
+def headband(s,mat,R=.075,r=.0065,y=None):
     # An arch across the front of the hair, rather than a horizontal ring buried in it.
     P=[];f=[];n=48;m=8;cy=(y if y is not None else s.eye[1]-.012);front=s.eye[2]+.04
     for i in range(n):
         a=pi*i/(n-1);ca,sa=np.cos(a),np.sin(a)
-        center=np.array([R*ca,cy+.142*sa,front+.008*sa])
+        center=np.array([R*ca-.03,cy+.08*sa,front+.008*sa])
         side=np.array([ca,sa,0]);side/=np.linalg.norm(side)
         for j in range(m):
             q=2*pi*j/m;P.append(center+r*(side*np.cos(q)+np.array([0,0,1])*np.sin(q)))

@@ -43,7 +43,7 @@ for (const id of ids) {
     const front = head.localToWorld(new T.Vector3(0, 0, 1)).sub(headAt()).normalize();
     m.G.rotation.y = TURN - Math.atan2(front.x, front.z);
     m.G.updateMatrixWorld(true);
-    m.P.face({smile: .28, open: 0, wide: .08, blink: 0, focus: 0});
+    m.P.face({smile: .5, open: 0, wide: .2, blink: 0, focus: 0});
     // Portraits end at the shoulders; omit exposed hands and forearms from this capture only.
     m.P.mesh.geometry = m.P.mesh.geometry.clone();
     const geo = m.P.mesh.geometry, position = geo.getAttribute('position'), skinIndex = geo.getAttribute('skinIndex'), skinWeight = geo.getAttribute('skinWeight');

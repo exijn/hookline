@@ -4264,6 +4264,10 @@
     {
      "at": "2027-01-02 17:20Z",
      "text": "Pilot capture confirms blink morph 0 and both eye meshes visible; portrait checker now enforces background, top hair, chin, face centre, yaw and open eyes. Removed narrow-strip zoom that cropped faces and versioned portrait URLs; final screen inspection waits for rebuilt models."
+    },
+    {
+     "at": "2027-01-02 17:51Z",
+     "text": "Maya model rebuilt and band fitted to the hairline (one continuous yellow arch, no detached tips); Henry model rebuilt with CC0 textured full beard. Pilot images inspected. Unified smile/wide expression raised slightly after 3-person comparison; Leo and James model work remains, then final 15-person blind pass."
     }
    ],
    "evidence": null,

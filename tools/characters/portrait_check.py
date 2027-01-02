@@ -30,7 +30,8 @@ def inspect(path, projected):
     face_x = float(xx[face].mean()) if face.any() else float('nan')
     face_luma = float(np.median(.2126 * rgb[:, :, 0][face] + .7152 * rgb[:, :, 1][face] + .0722 * rgb[:, :, 2][face])) if face.any() else float('nan')
     bottom_skin = int((skin & (yy >= 345)).sum())
-    return {'background': rgb[10, 10].tolist(), 'pixel_hair_top_pct': round(top / 375 * 100, 1),
+    corners = [rgb[y, x].tolist() for x, y in [(10, 10), (289, 10), (10, 45), (289, 45)]]
+    return {'background': corners, 'pixel_hair_top_pct': round(top / 375 * 100, 1),
             'projected_hair_top_pct': round(projected['hair'][1] / 375 * 100, 1),
             'projected_chin_pct': round(chin / 375 * 100, 1),
             'projected_face_center_pct': round(projected['center'][0] / 300 * 100, 1),
@@ -45,7 +46,7 @@ def main():
     results = {name: inspect(image_dir / f'{name}_p.jpg', projected[name]) for name in IDS}
     for name, values in results.items():
         print(name, json.dumps(values, ensure_ascii=False))
-        assert values['background'] == BG.tolist(), f'{name}: background changed'
+        assert all(pixel == BG.tolist() for pixel in values['background']), f'{name}: background changed'
         assert 15 <= values['pixel_hair_top_pct'] <= 20, f'{name}: hair top'
         assert 52 <= values['projected_chin_pct'] <= 58, f'{name}: chin'
         assert 44 <= values['pixel_face_center_pct'] <= 52, f'{name}: face centre'
