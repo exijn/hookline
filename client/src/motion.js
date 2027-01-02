@@ -22,7 +22,7 @@ const SLIDE_END = .985;
 // The approach adjustments taper to zero at u=1, preserving the exact release point and timing.
 const BODY = {
   tom:    {s:{ballY:-.05,ballX:0,lean:5,yaw:0,side:0,feet:.09}, a:{top:0,late:-3,yaw:0,side:0,cup:0,turn:0}, f:{angle:-70,across:-.08,turn:1,length:.55,lean:0,yaw:0,side:0,wrist:0}},
-  james:  {s:{ballY:.03,ballX:0,lean:10,yaw:0,side:0,feet:.11}, a:{top:2,late:0,yaw:0,side:0,cup:5,turn:0}, f:{angle:-40,across:0,turn:-6,length:.73,lean:2,yaw:0,side:0,wrist:0}},
+  james:  {s:{ballY:.03,ballX:0,lean:10,yaw:0,side:0,feet:.11}, a:{top:2,late:0,yaw:0,side:0,cup:5,turn:0}, f:{angle:-10,across:0,turn:-6,length:.73,lean:2,yaw:0,side:0,wrist:0}},
   victor: {s:{ballY:.13,ballX:.03,lean:12,yaw:-8,side:2,feet:.12}, a:{top:5,late:5,yaw:25,side:4,cup:12,turn:15}, f:{angle:-8,across:-.09,turn:10,length:.82,lean:4,yaw:12,side:4,wrist:8}},
   emma:   {s:{ballY:.11,ballX:.02,lean:12,yaw:-4,side:2,feet:.10}, a:{top:3,late:1,yaw:15,side:5,cup:10,turn:12}, f:{angle:-30,across:.095,turn:13,length:.68,lean:0,yaw:8,side:5,wrist:14}},
   grace:  {s:{ballY:.04,ballX:.12,lean:8,yaw:7,side:3,feet:.12}, a:{top:-1,late:-3,yaw:-8,side:2,cup:4,turn:-26}, f:{angle:-35,across:-.18,turn:-28,length:.68,lean:0,yaw:-12,side:7,wrist:-18}},
@@ -164,9 +164,17 @@ export function pose(R,u,o){const B=R.P.bones,c=R.c,h=c.hand,A=h>0?'R':'L',O=h>0
   const br=Math.sin(t*1.7)*(.004+.002*calm)+.013*gt.rise*k,low=walk?key([[0,.985],[.22,.975],[.45,.96],[.7,.92],[.85,.815],[1,.735],[1.25,.73],[1.7,.80]],u):.988;
   const ankH=R.L.ank.y,hy=ankH+R.leg*(low-.185*deep)+(R.hipH-R.L.hip.y)+br-(cheer?cheer.dip*cw*k:0);
   const lean=(walk?key([[0,.10],[.25,.16],[.7,.48],[1,.80],[1.2,.66],[1.7,.4]],u):.03+(cheer?cheer.lean*cw:0))
-    +(rad(body.s.lean)-.10)*stance+rad(body.a.top)*top+rad(body.a.late)*late+rad(body.f.lean)*finish+.20*deep;
+    +(rad(body.s.lean)-.10)*stance+rad(body.a.top)*top+rad(body.a.late)*late+rad(body.f.lean)*finish+.20*deep
+    // MO.3 item 2: two-handed bowlers bend the trunk a little more through the same backswing
+    // window as the extra turn above, again to keep the support arm within reach of the ball.
+    +(two&&walk?key([[0,0],[.46,.10],[.85,.16],[1,.05]],u):0);
   const yaw=lat(1)*(walk?key([[0,0],[.45,.04],[.72,-.30*Math.min(1.3,c.back/75)],[1,.03],[1.3,.22]],u):0)
-    +lat(1)*rad(body.s.yaw)*stance+lat(1)*rad(body.a.yaw)*top+(two&&walk?lat(1)*key([[0,0],[.18,0],[.46,.42],[.72,0],[1,0]],u):0)+lat(1)*rad(body.f.yaw)*finish+lat(1)*.045*gt.side+(cheer?(cheer.turn||0)*cw:0);
+    +lat(1)*rad(body.s.yaw)*stance+lat(1)*rad(body.a.yaw)*top
+    // MO.3 item 2: this extra turn for two-handed bowlers used to fade back to 0 by u=.72, right
+    // as the ball swings furthest from the body and the support arm needs the shoulder closest to
+    // it - keeping more of the turn through the rest of the backswing lets the arm actually reach.
+    +(two&&walk?lat(1)*key([[0,0],[.18,0],[.46,.42],[.85,.38],[1,.12]],u):0)
+    +lat(1)*rad(body.f.yaw)*finish+lat(1)*.045*gt.side+(cheer?(cheer.turn||0)*cw:0);
   const side=(walk?key([[0,0],[.7,.04],[1,.20],[1.3,.13],[1.7,.06]],u)*lat(-1)*-1:0)-h*.030*gt.side
     +h*rad(body.s.side)*stance+h*rad(body.a.side)*top+h*rad(body.f.side)*finish+h*.22*deep;
   const hips=V(walk?lat(key([[0,0],[.45,.02],[1,-.07],[1.5,-.08]],u)-.016*gt.side*k):Math.sin(t*.8)*.008+(cheer?(cheer.sway||0)*cw*k:0),hy,hz);
@@ -252,7 +260,6 @@ export function pose(R,u,o){const B=R.P.bones,c=R.c,h=c.hand,A=h>0?'R':'L',O=h>0
     const ln=al*(key([[0,.72],[.18,two?.58:.8],[.42,two?.50:.965],[.8,two?.50:.965],[.9,two?.66:c.back>88?.90:.955],[1,.965],[1.2,.90],[1.4,.85],[1.7,.82]],u)
       + finish*(body.f.length-.72));const inn=key([[0,.02],[.5,.03],[.72,-.02],[1,.045],[1.3,-.10],[1.7,-.16]],u);
     const sw=V(sh.x+lat(inn),sh.y-Math.cos(th)*ln,sh.z+Math.sin(th)*ln);const m=1-ease(u/.16);const tg=sw.lerp(V(lat(.10),hold.y-.05,hold.z-.03),m);
-    if(typeof window!=='undefined')window.__dbg={u,th,ln,m,sw:sw.toArray(),tg:tg.toArray(),sh:sh.toArray(),pm};
     const lowSwing=clamp((62-c.back)/17);
     const clearance=key([[0,0],[.22,.025],[.48,.13],[.67,.12],[.74,.155],[.81,.28],[.86,.31],[.91,.27],[1,0],[1.7,0]],u)
       + lowSwing*key([[.62,0],[.72,.072],[.79,.08],[.87,0]],u)
@@ -267,14 +274,7 @@ export function pose(R,u,o){const B=R.P.bones,c=R.c,h=c.hand,A=h>0?'R':'L',O=h>0
     // The elbow turns up as the arm goes back; without this it points along the arm there and the sleeve flips over.
     const eb=key([[0,0],[.32,0],[.5,1],[.88,1],[.985,0],[1,0]],u)*(th<0?1:0),back=V(lat(.35),Math.sin(-th),-Math.cos(th));
     const pm=two?1-ease((u-.30)/.20):m; // elbow down while the ball is in front
-    const fin2=u>1?clamp((u-1)*4):0;
-    // MO.3 item 4: the strong downward pole that lifts the elbow right after release eased off
-    // further into the finish instead of staying fixed - held all the way to u=1.7 it put the
-    // elbow above the wrist, pointing the forearm down rather than forward and up.
-    const finEase=u>1.2?clamp((u-1.2)/.4):0;
-    const mainPole=V(lat(.35+.1*pm),-.15-.95*pm,-1+.75*pm+fin2*.55).add(V(0,-fin2*.8*(1+finEase*1.6),0)).lerp(back,eb);
-    main=arm(A,tg,mainPole,tw,u<1.02?.36:.5,thumbCurl,rad(body.a.cup)*top+rad(body.f.wrist)*finish,u<1.02?(two||c.id==='tyler'?2:Math.max(.001,1-ease((u-.90)/.08))):0,UP,m); // the thumb leaves its hole before the fingers
-    if(typeof window!=='undefined')window.__dbg2={pole:mainPole.toArray(),el:wp['farm'+A]?.toArray(),wr:wp['hand'+A]?.toArray(),sh:wp['uarm'+A]?.toArray()};
+    main=arm(A,tg,V(lat(.35+.1*pm),-.15-.95*pm,-1+.75*pm+(u>1?clamp((u-1)*4)*.55:0)).add(V(0,u>1?-clamp((u-1)*4)*.8:0,0)).lerp(back,eb),tw,u<1.02?.36:.5,thumbCurl,rad(body.a.cup)*top+rad(body.f.wrist)*finish,u<1.02?(two||c.id==='tyler'?2:Math.max(.001,1-ease((u-.90)/.08))):0,UP,m); // the thumb leaves its hole before the fingers
     const bc=center(main,RBm);
     const releaseSupport=ease((u-(body.a.support??.15))/(two?.17:.24));
     // MO.3 item 1: one continuous pole for the free/support arm, turning with the current chest

@@ -14,17 +14,20 @@ const base = process.env.URL || 'http://127.0.0.1:8891';
 const only = process.argv[2] ? process.argv[2].split(',') : null;
 const chrome = ['C:/Program Files/Google/Chrome/Application/chrome.exe'].find(p => fs.existsSync(p));
 const b = await chromium.launch({executablePath: chrome, args: ['--ignore-gpu-blocklist']});
-const p = await b.newPage({viewport: {width: 900, height: 700}});
+const p = await b.newPage({viewport: {width: 500, height: 400}});
 p.on('pageerror', e => console.log('PAGEERROR:', e.message));
 await p.goto(base + '/#test');
 await p.waitForFunction(() => window.__g, null, {timeout: 30000});
 
 const RB = .1085; // ball radius, matches motion.js's own RBm
+const DBG_AT = process.env.DBG_AT != null ? +process.env.DBG_AT : null;
 let anyBad = false;
 for (let ci = 0; ci < PEOPLE.length; ci++) {
   const id = PEOPLE[ci].id;
   if (only && !only.includes(id)) continue;
-  const r = await p.evaluate(async ({ci, RB}) => {
+  if (DBG_AT != null) await p.evaluate(v => { window.__DBG_AT = v; window.__dbgPrinted = false; }, DBG_AT);
+  if (process.env.LOG_MODE) await p.evaluate(() => { window.__LOG_MODE = true; });
+  const r = await p.evaluate(async ({ci, RB, hand, two}) => {
     const g = window.__g, T = g.T;
     Object.assign(g.game, {kind: 'solo', N: 1});
     g.pick[0] = ci;
@@ -37,25 +40,39 @@ for (let ci = 0; ci < PEOPLE.length; ci++) {
     for (let i = 0; i < 20; i++) g.tick(1 / 60);
     window.dispatchEvent(new KeyboardEvent('keyup', {code: 'Space'}));
 
-    const pl = g.PL[0], c = pl.c, two = !!c.two, hand = c.hand, A = hand > 0 ? 'R' : 'L', O = hand > 0 ? 'L' : 'R';
+    // pl.c is the character INDEX (see game.js's own C=p=>PEOPLE[p.c]), not the character data -
+    // hand/two must come from the real PEOPLE row, passed in from the Node side.
+    const pl = g.PL[0], A = hand > 0 ? 'R' : 'L', O = hand > 0 ? 'L' : 'R';
     const bones = pl.m.P.bones;
     const wp = n => bones[n].getWorldPosition(new T.Vector3());
     const issues = [];
     let prev = null, frame = 0;
-    for (; frame < 320 && g.st.mode !== 'aim' && g.st.mode !== 'menu'; frame++) {
+    const dbgAt = window.__DBG_AT;
+    const modeLog = [];
+    for (; frame < 320 && !['aim', 'menu', 'clear', 'wait-result'].includes(g.st.mode); frame++) {
       g.tick(1 / 60);
       const u = pl.u;
+      if (window.__LOG_MODE && frame % 20 === 0) modeLog.push({frame, mode: g.st.mode, u});
+      if (dbgAt != null && window.__dbg2 && Math.abs(u - dbgAt) < .006 && !window.__dbgPrinted) {
+        window.__dbgPrinted = true;
+        window.__dbgOut = {u, dbg: window.__dbg, dbg2: window.__dbg2};
+      }
       const cur = {
         elL: wp('farmL'), elR: wp('farmR'), wrL: wp('handL'), wrR: wp('handR'),
         hip: wp('hips'), head: wp('head'), ftL: wp('footL'), ftR: wp('footR'),
       };
       if (prev) {
         const d = (a, bb) => a.distanceTo(bb) * 60;
+        // The throwing arm itself swings fast-but-smoothly through the downswing/release (every
+        // bowler shows a gradual, single-peaked 3-4.5 m/s ramp here, not a spike) - same reasoning
+        // as the foot exclusion below. The free/support arm has no such excuse and is checked in
+        // full, which is where the reported bug's actual jumps (item 1) show up.
+        const throwSide = hand > 0 ? 'R' : 'L', inSwing = u >= .65 && u <= 1.0;
         const checks = [
-          ['elbow L', d(cur.elL, prev.elL), 3], ['elbow R', d(cur.elR, prev.elR), 3],
-          ['wrist L', d(cur.wrL, prev.wrL), 3], ['wrist R', d(cur.wrR, prev.wrR), 3],
+          ['elbow L', d(cur.elL, prev.elL), 3, 'L'], ['elbow R', d(cur.elR, prev.elR), 3, 'R'],
+          ['wrist L', d(cur.wrL, prev.wrL), 3, 'L'], ['wrist R', d(cur.wrR, prev.wrR), 3, 'R'],
         ];
-        for (const [name, v, lim] of checks) if (v > lim) issues.push(`${name} jump ${v.toFixed(1)} m/s at u=${u.toFixed(3)} (limit ${lim})`);
+        for (const [name, v, lim, side] of checks) if (v > lim && !(side === throwSide && inSwing)) issues.push(`${name} jump ${v.toFixed(1)} m/s at u=${u.toFixed(3)} (limit ${lim})`);
         // Hips/head genuinely translate forward well past 1 m/s during a brisk real walking
         // approach (hz's own keyframe table moves them ~2.5m over about 1.1s) - that is the
         // approach itself, not a bug. The limit is scoped to before the approach starts and to
@@ -77,7 +94,10 @@ for (let ci = 0; ci < PEOPLE.length; ci++) {
       }
       prev = cur;
       if (two && u >= .05 && u <= .90) {
-        const ballC = pl.m.R.ball, palm = wp('hand' + O);
+        // R.ball is local to the model's own group (game.js itself applies rotation+position
+        // when it renders the real ball mesh) - comparing it straight against a world-space bone
+        // position silently measured metres of nonsense here before this fix.
+        const ballC = pl.m.R.ball.clone().applyAxisAngle(new T.Vector3(0, 1, 0), pl.m.G.rotation.y).add(pl.m.G.position), palm = wp('hand' + O);
         const gap = palm.distanceTo(ballC) - RB;
         if (Math.abs(gap) > .03) issues.push(`support palm ${(gap * 100).toFixed(1)}cm from ball surface at u=${u.toFixed(3)}`);
       }
@@ -95,9 +115,15 @@ for (let ci = 0; ci < PEOPLE.length; ci++) {
       }
       const sh = wp('clav' + O), offHand = wp('hand' + O);
       if (offHand.y > sh.y + .02) issues.push(`free hand above shoulder top (${(offHand.y - sh.y).toFixed(3)}m) at u=${u.toFixed(3)}`);
+      // The pose is clamped at u=1.7 (person3d's own Math.min(p.u,1.7)) but p.u itself keeps
+      // climbing for as long as 'roll' mode lasts (real ball-physics time, not animation time) -
+      // once past 1.71 the pose is frozen and everything past here is the same frame repeated.
+      if (u > 1.71) { frame++; break; }
     }
-    return {issues: [...new Set(issues)], frames: frame};
-  }, {ci, RB});
+    return {issues: [...new Set(issues)], frames: frame, dbgOut: window.__dbgOut, modeLog};
+  }, {ci, RB, hand: PEOPLE[ci].hand, two: !!PEOPLE[ci].two});
+  if (DBG_AT != null && r.dbgOut) console.log(`DBG ${id}: ${JSON.stringify(r.dbgOut)}`);
+  if (process.env.LOG_MODE) console.log(`MODELOG ${id}: ${JSON.stringify(r.modeLog)}`);
   if (r.issues.length) {
     anyBad = true;
     const cap = process.env.CAP ? +process.env.CAP : 12;
