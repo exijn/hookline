@@ -117,11 +117,12 @@ body:has(#online-layer[data-modal]) :is(#matchhud,#aimhandles){visibility:hidden
   const root = document.getElementById('boot');
   const reduced = matchMedia('(prefers-reduced-motion:reduce)').matches;
   const tips = ['스페이스바를 오래 누를수록 공이 빠르고 많이 돕니다', '경기 중에 Q를 누르면 공을 바꿉니다', 'Shift와 화살표로 에임 스팟을 옮깁니다', 'Tab을 누르고 있으면 레인 상태가 보입니다'];
-  let mode = 'first', value = 10, stall, reveal, retry = () => location.reload(), cancel = () => {};
+  let mode = 'first', value = 10, stall, reveal, drawBar, retry = () => location.reload(), cancel = () => {};
   const tip = () => tips[Math.floor(Math.random() * tips.length)];
   document.querySelector('#boot-first text:last-child').textContent = tip();
   document.getElementById('match-help').textContent = tip();
   const clear = () => { clearTimeout(stall); clearTimeout(reveal); };
+  const clearDrawBar = () => { drawBar?.remove(); drawBar = null; };
   const arm = () => { clearTimeout(stall); stall = setTimeout(() => fail('timeout'), 20000); };
   const ball = (prefix, amount, instant = false) => {
     const x = 315 + 742 * amount / 100, y = prefix === 'boot' ? 644 : 614;
@@ -159,15 +160,15 @@ body:has(#online-layer[data-modal]) :is(#matchhud,#aimhandles){visibility:hidden
   const fail = kind => {
     if (mode === 'error' || (mode !== 'first' && mode !== 'match')) return;
     const wasMatch = mode === 'match';
-    clear(); mode = 'error'; root.dataset.mode = mode; root.hidden = false;
+    clear(); clearDrawBar(); mode = 'error'; root.dataset.mode = mode; root.hidden = false;
     if (wasMatch) cancel();
     document.body.classList.add('loading-match');
     document.getElementById('boot-error-main').textContent = kind === 'webgl' ? '이 브라우저는 3D를 열 수 없습니다' : '인터넷 연결을 확인해 주세요';
     document.getElementById('boot-error-detail').textContent = kind === 'webgl' ? '크롬이나 엣지 최신 버전으로 열어 주세요' : '연결된 뒤에 다시 시도하면 이어서 불러옵니다';
     document.getElementById('boot-retry').focus();
   };
-  const matchBegin = (players, onCancel, onRetry) => {
-    clear(); mode = 'match'; value = 0; cancel = onCancel; retry = onRetry;
+  const matchBegin = (players, onCancel, onRetry, keepDraw = false) => {
+    clear(); clearDrawBar(); mode = 'match'; value = 0; cancel = onCancel; retry = onRetry;
     root.classList.remove('boot-complete'); root.dataset.mode = mode; root.hidden = true;
     document.body.classList.add('loading-match');
     const one = players[0], two = players[1];
@@ -183,16 +184,28 @@ body:has(#online-layer[data-modal]) :is(#matchhud,#aimhandles){visibility:hidden
     }
     document.getElementById('match-load-title').textContent = two ? '선수들이 레인으로 나오는 중' : '선수가 레인으로 나오는 중';
     ball('match', 0); arm();
-    reveal = setTimeout(() => { if (mode === 'match') root.hidden = false; }, 300);
+    reveal = setTimeout(() => {
+      if (mode !== 'match') return;
+      if (!keepDraw) { root.hidden = false; return; }
+      const stage = document.querySelector('#stage2 .stage');
+      if (!stage) return;
+      drawBar = document.createElement('div');
+      drawBar.setAttribute('role', 'progressbar');
+      Object.assign(drawBar.style, {position: 'absolute', left: '360px', top: '775px', width: '720px', height: '4px', background: '#ffffff55', pointerEvents: 'none'});
+      const fill = document.createElement('div');
+      Object.assign(fill.style, {height: '100%', width: value + '%', background: '#ffc629', transition: reduced ? 'none' : 'width .25s ease'});
+      drawBar.append(fill); stage.append(drawBar);
+    }, keepDraw ? 1000 : 300);
   };
   const matchStep = (loaded, total) => {
     if (mode !== 'match') return;
     value = Math.max(value, Math.round(loaded / total * 100));
     ball('match', value); arm();
+    if (drawBar) drawBar.firstElementChild.style.width = value + '%';
   };
   const matchDone = () => {
     if (mode !== 'match') return;
-    clear(); root.hidden = true; document.body.classList.remove('loading-match'); mode = 'done';
+    clear(); clearDrawBar(); root.hidden = true; document.body.classList.remove('loading-match'); mode = 'done';
   };
   const matchFail = onRetry => { retry = onRetry; fail('load'); };
   document.getElementById('boot-retry').onclick = () => { const again = retry; root.hidden = true; document.body.classList.remove('loading-match'); mode = 'done'; again(); };

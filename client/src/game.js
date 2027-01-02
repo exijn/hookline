@@ -18,6 +18,7 @@ import * as Net from './net.js';
 import {onlineAccount, renderOnline} from './login.js';
 import {mountStage, icon, WH} from './ui.js';
 import {renderTitle, renderPlayer, renderBag, renderSetup, renderOpponentDraw, renderHub, renderChallenge, renderRecords, BALL_ORDER, ballOrderStep} from './menus.js';
+import {ballFiles, preloadBallPhoto, preloadBallPhotos} from './ball-icon.js';
 import {renderSettings} from './settings.js';
 import * as Sound from './audio.js';
 import * as Nav from './history.js';
@@ -890,10 +891,16 @@ function resetPins() { st.pins = RACK(); syncPinsVisual(st.pins); A.setStreak(0)
 
 // -- menus
 let ui = {s: 'title', i: 0}, pick = [0, 8], bags = [], show3d = null, busy = 0;
+let displayedBowler = null, bagPhotoIndex = -1, bagPhotoReady = false;
+function requestBagPhoto(i) {
+  if (bagPhotoIndex === i) return;
+  bagPhotoIndex = i; bagPhotoReady = !ballFiles[i];
+  if (!bagPhotoReady) void preloadBallPhoto(i).then(() => { if (bagPhotoIndex === i) bagPhotoReady = true; });
+}
 const MENU = [['CPU와 대결', 'cpu'], ['한 노트북에서 둘이 대결', 'two'], ['혼자 연습', 'solo'], ['온라인 1:1', 'online']];
 const need = () => (game.kind === 'two') ? 2 : 1; // UI.5: the CPU opponent is drawn, never picked
 const playerCount = () => (game.kind === 'solo' || game.kind === 'spare') ? 1 : 2; // match participants, unlike need()'s pick steps
-function show(s, k = 0) { Nav.save(); Sound.screen(s); s2err(''); ui = {s, i: 0, k, sel: []}; st.mode = 'menu'; document.body.classList.add('menu'); closeFx(); if (s === 'char') ui.i = pick[k]; if (s === 'bag') { ui.sel = [...(bags[k] || [])]; ui.i = ui.sel[0] ?? BALL_ORDER[0]; } if (s === 'setup') ui.i = rows().length; if (s === 'challenge') ui.i = Progress.nextChallengeIndex(); view(); Nav.record(s); }
+function show(s, k = 0) { if (busy && ['title', 'char', 'bag', 'setup', 'online'].includes(s)) { loadAttempt++; busy = 0; loading?.matchDone(); } Nav.save(); Sound.screen(s); s2err(''); ui = {s, i: 0, k, sel: []}; st.mode = 'menu'; document.body.classList.add('menu'); closeFx(); if (s === 'char') { ui.i = pick[k]; displayedBowler = show3d?.index ?? null; void preloadBallPhotos(); } if (s === 'bag') { ui.sel = [...(bags[k] || [])]; ui.i = ui.sel[0] ?? BALL_ORDER[0]; requestBagPhoto(ui.i); } if (s === 'setup') ui.i = rows().length; if (s === 'challenge') ui.i = Progress.nextChallengeIndex(); view(); Nav.record(s); }
 // S5.3: entering the hub's challenge roster fixes the opponent/level/pattern for that stage of the
 // ladder (MODES.md#challenge) - start() reads these three via game.kind === 'challenge'.
 function enterChallenge() {
@@ -1003,10 +1010,11 @@ function view() {
     renderRecords(st2, {back, records: Progress.loadRecords(), challenge: Progress.loadChallenge()});
     want(pick[0]);
   } else if (s === 'char') {
-    renderPlayer(st2, {current: ui.i, back, advance: enter,
+    renderPlayer(st2, {current: ui.i, hero: displayedBowler, back, advance: enter,
       select: index => { ui.i = index; audio(); view(); }});
     want(ui.i, ui.k === 1 && pick[0] === ui.i);
   } else if (s === 'bag') {
+    requestBagPhoto(ui.i);
     renderBag(st2, {current: ui.i, chosen: ui.sel, valid: validBag(ui.sel), bowlerId: PEOPLE[pick[ui.k]].id, nudge: bagNudge,
       back, advance: enter, select: index => { ui.i = index; audio(); toggle(); view(); }});
     bagNudge = false;
@@ -1033,7 +1041,7 @@ function view() {
 }
 // Changing the bowler: the one on screen stays until the next one is ready, then they change places
 // in a short slide. Nearby bowler files are prefetched while the menu is idle.
-const SLIDE_S = .26; let slide = null, prefetched = false;
+const SLIDE_S = .26; let slide = null, prefetched = new Set();
 function placeBowler(m) {
   if (m === show3d) return;
   if (slide?.out) slide.out.G.visible = false;
@@ -1042,18 +1050,19 @@ function placeBowler(m) {
   R.shadowMap.needsUpdate = true;
 }
 async function prefetchBowlers(first = 0) {
-  if (prefetched) return; prefetched = true;
+  if (prefetched.has(first)) return; prefetched.add(first);
   const order = [...Array(PEOPLE.length).keys()].sort((a, b) => ring(a, first) - ring(b, first)).slice(1, 4);
   for (const i of order) {
     await new Promise(r => (window.requestIdleCallback || (cb => setTimeout(cb, 30)))(r));
-    if (document.hidden || document.body.classList.contains('loading-match') || st.mode !== 'menu') { prefetched = false; break; }
+    if (document.hidden || document.body.classList.contains('loading-match') || st.mode !== 'menu') { prefetched.delete(first); break; }
     for (const ext of ['json', 'jpg']) {
       const link = document.createElement('link'); link.rel = 'prefetch'; link.href = `char/${PEOPLE[i].id}.${ext}`; document.head.append(link);
     }
+    await getModel(i).then(warmModel).catch(() => {});
   }
 }
 const ring = (a, b) => Math.min(Math.abs(a - b), PEOPLE.length - Math.abs(a - b));
-function want(i, alt) { const id = i + (alt ? 'b' : ''), was = parseInt(want.id ?? i); want.dir = i === was ? 1 : Math.sign(i - was) * (Math.abs(i - was) > PEOPLE.length / 2 ? -1 : 1); want.id = id; if (ui.s !== 'char' && ui.s !== 'records' && ui.s !== 'hub') { show3d = null; slide = null; } getModel(i, alt).then(async m => { await new Promise(r => (window.requestIdleCallback || (cb => setTimeout(cb, 30)))(r)); await warmModel(m); if (want.id === id && (ui.s === 'char' || ui.s === 'records' || ui.s === 'hub')) placeBowler(m); void prefetchBowlers(i); }).catch(() => { if (want.id === id) s2err('이 캐릭터 모형을 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 다시 골라 주세요.'); }); }
+function want(i, alt) { const id = i + (alt ? 'b' : ''), was = parseInt(want.id ?? i); want.dir = i === was ? 1 : Math.sign(i - was) * (Math.abs(i - was) > PEOPLE.length / 2 ? -1 : 1); want.id = id; if (ui.s !== 'char' && ui.s !== 'records' && ui.s !== 'hub') { show3d = null; slide = null; } getModel(i, alt).then(async m => { await new Promise(r => (window.requestIdleCallback || (cb => setTimeout(cb, 30)))(r)); await warmModel(m); if (want.id === id && (ui.s === 'char' || ui.s === 'records' || ui.s === 'hub')) { placeBowler(m); if (ui.s === 'char' && displayedBowler !== i) { displayedBowler = i; view(); } } void prefetchBowlers(i); }).catch(() => { if (want.id === id) s2err('이 캐릭터 모형을 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 다시 골라 주세요.'); }); }
 // UI.28: a full bag no longer swaps the oldest ball out on its own - the two slots just nudge, so
 // the player always chooses what leaves. Picking a ball already in the bag takes it back out.
 let bagNudge = false;
@@ -1064,7 +1073,7 @@ function change(d) {
 }
 function enter() {
   const s = ui.s, i = ui.i, k = ui.k; click();
-  if (s === 'title') { game.kind = MENU[i][1]; if (game.kind === 'online') enterOnline(); else show('char', 0); }
+  if (s === 'title') { game.kind = MENU[i][1]; if (game.kind === 'cpu') void preloadDrawFaces(); if (game.kind === 'online') enterOnline(); else show('char', 0); }
   else if (s === 'hub') { if (i === 0) enterChallenge(); else if (i === 1) enterSpare(); else show('records'); }
   else if (s === 'challenge') start();
   else if (s === 'char') { if (pick[k] !== i) bags[k] = null; pick[k] = i; if (k + 1 < need()) show('char', k + 1); else show('bag', 0); }
@@ -1142,20 +1151,27 @@ function resume() {
   if (game.kind === 'online' && st.mode === 'aim' && !playQueuedThrow() && me().human) Net.send({t: 'aimReady'});
   hud();
 }
-let loadAttempt = 0, lastOpponent = null, lastPatternKey = null;
+let loadAttempt = 0, lastOpponent = null, lastPatternKey = null, facesReady;
+function preloadDrawFaces() {
+  return facesReady ??= Promise.all(PEOPLE.map(c => new Promise(resolve => {
+    const img = new Image(), timer = setTimeout(resolve, 10000);
+    img.onload = img.onerror = () => { clearTimeout(timer); resolve(); };
+    img.src = `/char/${c.id}_p.jpg`;
+  })));
+}
 // Screen 18 (design.js#18): ~1.2s reveal, Space/click/뒤로 skip it, reduced motion shows the result
 // at once. Model loading itself is the existing matchBegin/boot overlay's job (never an empty lane),
 // not this screen's - by the time it resolves, pick[1] is already final for start()'s own loading.
 // UI.28: the faces run past, slow to a stop on the real opponent (drawOpponent already decided it
 // above - this is cosmetic only, never re-rolled), then the name appears. Space/Enter/a click jumps
 // straight to the landed, named result.
-function revealOpponent(player, opponent) {
+function revealOpponent(player, opponent, isCurrent = () => true) {
   const st2 = getStage2(); $('stage2').style.display = 'block'; // renderOpponentDraw clears st2 itself
   if (reduced) { renderOpponentDraw(st2, {player, opponent}); return new Promise(resolve => setTimeout(resolve, 1000)); }
   return new Promise(resolve => {
     let done = false, stepTimer = null, nameTimer = null;
     const land = () => renderOpponentDraw(st2, {player, opponent});
-    const finish = () => { if (done) return; done = true; clearTimeout(stepTimer); clearTimeout(nameTimer); removeEventListener('keydown', onKey); land(); resolve(); };
+    const finish = () => { if (done) return; done = true; clearTimeout(stepTimer); clearTimeout(nameTimer); removeEventListener('keydown', onKey); if (isCurrent()) land(); resolve(); };
     const onKey = e => { if (e.code === 'Space' || e.code === 'Enter' || e.code === 'NumpadEnter') { e.preventDefault(); finish(); } };
     st2.addEventListener('pointerdown', finish, {once: true});
     addEventListener('keydown', onKey);
@@ -1163,6 +1179,7 @@ function revealOpponent(player, opponent) {
     const STEPS = 15, MIN_MS = 45, MAX_MS = 230;
     let step = 0;
     (function tick() {
+      if (!isCurrent()) { finish(); return; }
       const last = step === STEPS;
       renderOpponentDraw(st2, {player, opponent: last ? opponent : others[Math.floor(Math.random() * others.length)], spinning: !last});
       Sound.uiClick();
@@ -1174,7 +1191,7 @@ function revealOpponent(player, opponent) {
   });
 }
 async function start() {
-  if (busy) return; Nav.save(); Nav.record('match'); busy = 1; if (ui.s === 'setup') view();
+  if (busy) return; const attempt = ++loadAttempt; Nav.save(); Nav.record('match'); busy = 1; if (ui.s === 'setup') view();
   // UI.5: the CPU bowler is drawn uniformly from the nine the player did not pick, never chosen by
   // him, and a rematch never repeats the last one (docs/plan/MODES.md#cpu).
   if (game.kind === 'cpu') {
@@ -1185,12 +1202,15 @@ async function start() {
     // so it is usually already warm by the time the real Promise.all below reaches it. Never
     // awaited: a slow/failed load here must not hold up the reveal or the menu.
     getModel(pick[1]).then(warmModel).catch(() => {});
-    await revealOpponent(pick[0], pick[1]);
+    await preloadDrawFaces();
+    if (attempt !== loadAttempt) return;
+    await revealOpponent(pick[0], pick[1], () => attempt === loadAttempt);
+    if (attempt !== loadAttempt) return;
   } else if (game.kind === 'challenge') pick[1] = game.challengeIndex;
-  const attempt = ++loadAttempt, n = playerCount();
+  const n = playerCount();
   const players = Array.from({length: n}, (_, k) => ({id: PEOPLE[pick[k]].id, name: PEOPLE[pick[k]].n,
     role: (game.kind === 'cpu' || game.kind === 'challenge') ? 'CPU' : '상대'}));
-  loading?.matchBegin(players, () => { if (attempt === loadAttempt) { loadAttempt++; busy = 0; show('setup'); } }, () => start());
+  loading?.matchBegin(players, () => { if (attempt === loadAttempt) { loadAttempt++; busy = 0; show('setup'); } }, () => start(), game.kind === 'cpu');
   try {
     let ready = 0;
     const ms = await Promise.all(Array.from({length: n}, (_, k) => getModel(pick[k], k === 1 && pick[0] === pick[1])
@@ -1514,7 +1534,7 @@ function stage(dt) {
   // The ball lies on the dark approach floor in one pool of light, seen from above: no lane lines,
   // signs or strips run behind the words of the ball screen (renderBag).
   if (s === 'bag') {
-    A.ball.visible = A.blob.visible = true; A.ball.material = mat(ui.i); A.ball.position.set(.42, .108, 2.2); A.ball.rotation.set(-.15, 2 + (reduced ? 0 : t * .35), 0); A.blob.position.set(.42, .004, 2.2);
+    A.ball.visible = A.blob.visible = bagPhotoReady; A.ball.material = mat(ui.i); A.ball.position.set(.42, .108, 2.2); A.ball.rotation.set(-.15, 2 + (reduced ? 0 : t * .35), 0); A.blob.position.set(.42, .004, 2.2);
     tp.set(.345, .72, 3.15); tl.set(.345, .005, 2.2); fov = 26;
     A.follow.position.set(-.08, 2.2, 2.8); A.follow.target.position.set(.42, 0, 2.15);
   }
@@ -1525,7 +1545,7 @@ function stage(dt) {
       m.G.position.x += far * (1 - e); slide.out.G.position.x = -.12 - far * e; slide.out.G.visible = u < 1;
       if (u >= 1) slide = null;
     }
-    if (bl) { A.ball.visible = true; A.ball.material = mat(bestBag(ui.i)[0]); A.ball.position.copy(m.R.ball).applyAxisAngle(new T.Vector3(0, 1, 0), m.G.rotation.y).add(m.G.position); gripBall(m, PEOPLE[ui.i]); }
+    if (bl) { A.ball.visible = true; A.ball.material = mat(bestBag(m.index)[0]); A.ball.position.copy(m.R.ball).applyAxisAngle(new T.Vector3(0, 1, 0), m.G.rotation.y).add(m.G.position); gripBall(m, PEOPLE[m.index]); }
     m.P.eyes.forEach(e => { e.parent.updateWorldMatrix(true, false); e.lookAt(cam.position); });
     // Frame the entire bowler between the header and the portrait strip.
     if (s === 'char') { tp.set(-.12, 1.38, 5.95); tl.set(-.12, 1.06, 1.5); fov = 36; }

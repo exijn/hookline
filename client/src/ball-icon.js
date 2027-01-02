@@ -25,6 +25,14 @@ function paint(img) {
   ctx.putImageData(out, 0, 0); return c.toDataURL();
 }
 const load = i => made[i] ??= ballFiles[i] ? new Promise(done => { const img = new Image(); img.onload = () => done(paint(img)); img.onerror = () => done(null); img.src = `/balls/${ballFiles[i]}.webp`; }) : Promise.resolve(null);
+export const preloadBallPhoto = i => load(i);
+let preloadAll;
+export const preloadBallPhotos = () => preloadAll ??= (async () => {
+  for (let i = 0; i < ballFiles.length; i++) {
+    await new Promise(resolve => (window.requestIdleCallback || (cb => setTimeout(cb, 30)))(resolve));
+    await load(i);
+  }
+})();
 // Wraps designParts' ball(): same arguments, the photo is laid over the drawn icon once it is there.
 export const withPhoto = draw => (parent, i, x, y, size, on) => {
   draw(parent, i, x, y, size, on);

@@ -306,20 +306,22 @@ function styleCard(stage, player) {
   K.t(stage, player.hand > 0 ? '오른손' : '왼손', 126, 479, 16, 1, WH, 0, .8);
 }
 
-export function renderPlayer(stage, {current, select, back, advance}) {
-  const player = PEOPLE[current];
+export function renderPlayer(stage, {current, hero = current, select, back, advance}) {
+  const player = hero == null ? null : PEOPLE[hero];
   shadeLeft(stage, 560, .72);
   shadeUp(stage, 600, .85, 0);
   top1(stage, back);
-  const dir = lastPlayerIndex == null ? 0 : Math.sign(current - lastPlayerIndex) || 1;
-  lastPlayerIndex = current;
-  K.t(stage, player.n, 68, 212, 124, 3, WH);
-  if (dir) slideIn(stage.lastElementChild, dir * 46);
-  [['속도', (player.v - 22) / 9], ['회전', player.rpm / 560]].forEach(([label, ratio], i) => {
-    K.t(stage, label, 72, 328 + i * 52, 20, 1, GR);
-    bars(stage, 132, 322 + i * 52, meter(ratio));
-  });
-  styleCard(stage, player);
+  if (player) {
+    const dir = lastPlayerIndex == null ? 0 : Math.sign(hero - lastPlayerIndex) || 1;
+    lastPlayerIndex = hero;
+    K.t(stage, player.n, 68, 212, 124, 3, WH);
+    if (dir) slideIn(stage.lastElementChild, dir * 46);
+    [['속도', (player.v - 22) / 9], ['회전', player.rpm / 560]].forEach(([label, ratio], i) => {
+      K.t(stage, label, 72, 328 + i * 52, 20, 1, GR);
+      bars(stage, 132, 322 + i * 52, meter(ratio));
+    });
+    styleCard(stage, player);
+  }
   pstrip(stage, current, 650, 160, 1080, 220, .55, select);
   nextButton(stage, 1206, 674, 172, 84, '다음', advance, {id: 's2next', paint: b => redButton(b, 172, '다음', true)});
 }
