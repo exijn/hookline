@@ -44,16 +44,19 @@ for (const id of ids) {
     // until it naturally passes through the turn we want - the head's own counter-yaw in pose()
     // is keyed off that same rotation, so waiting for it keeps head and body consistent, instead
     // of hand-setting rotation.y afterwards and leaving the face's counter-turn stale.
+    // express()'s blink(id,t) is its own deterministic per-bowler cycle, independent of the idle
+    // sway's rotation - a capture needs both the turn we want AND eyes open, or it freezes mid-blink.
+    const blink = (id, t) => { const n = id.charCodeAt(0) + id.length * 7, per = 2.8 + n % 9 * .19, a = t + n * .37, i = Math.floor(a / per), x = a - i * per, one = y => y > 0 && y < .17 ? Math.sin(Math.PI * y / .17) : 0; return Math.max(one(x - .4), i % 3 ? 0 : one(x - .68)); };
     let m = g.show3d;
-    for (let i = 0; i < 1200 && Math.abs(m.G.rotation.y - TURN) > .004; i++) { g.tick(1 / 60); m = g.show3d; }
+    for (let i = 0; i < 4000 && (Math.abs(m.G.rotation.y - TURN) > .004 || blink(m.R.c.id, g.st.clock) > .02); i++) { g.tick(1 / 60); m = g.show3d; }
     // One soft light from the front, roughly along the camera axis - the lane's own key/front/fill
     // lights are angled and coloured for the approach, not a face close-up.
     A.key.intensity = 0; A.follow.intensity = 0;
     const headY = m.P.bones.head.getWorldPosition(new T.Vector3()).y;
     const bx = m.G.position.x, bz = m.G.position.z;
-    A.front.position.set(bx + .15, headY + .55, bz + 1.1);
+    A.front.position.set(bx + .15, headY + .45, bz + 1.4);
     A.front.target.position.set(bx, headY - .08, bz);
-    A.front.angle = 1.0; A.front.penumbra = 1; A.front.intensity = 11; A.front.color.set(0xfff3e0);
+    A.front.angle = 1.0; A.front.penumbra = 1; A.front.intensity = 7; A.front.color.set(0xfff3e0);
     A.front.target.updateMatrixWorld();
     // Flat background: the lane's own rim/ceiling lights are not exposed on A to switch off
     // individually, so a dense exponential fog (not the lane's own gentle linear one) crushes
@@ -63,9 +66,9 @@ for (const id of ids) {
     // the normal gameplay camera unless enabled - except this *is* that same camera object, which
     // does enable layer 1, so a portrait framing that happens to look toward them picks them up.
     cam.layers.disable(1);
-    cam.position.set(bx, headY - .02, bz + 2.6);
-    cam.lookAt(bx, headY - .09, bz);
-    cam.fov = 14; cam.updateProjectionMatrix();
+    cam.position.set(bx, headY + .08, bz + 2.8);
+    cam.lookAt(bx, headY + .05, bz);
+    cam.fov = 11; cam.updateProjectionMatrix();
     // The eyes track whatever cam.position was as of the last tick (stage()'s own eyes.lookAt) -
     // redo it now that the portrait camera has replaced that position.
     m.P.eyes.forEach(e => { e.parent.updateWorldMatrix(true, false); e.lookAt(cam.position); });
