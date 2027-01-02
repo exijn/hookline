@@ -4080,6 +4080,10 @@
     {
      "at": "2027-01-02 06:57Z",
      "text": "Owner-approved UI.40 parallel work is complete visually: captured bowler, ball, hub, challenge and records at 1440x731 and 1920x1080; all fit. Early challenge capture caught late portrait loading, reserved for UI.33. task.mjs start UI.40 refused only because PPL.2 is in progress; leave PPL.2 entry and locks intact, continue verification and deployment on the branch."
+    },
+    {
+     "at": "2027-01-02 07:29Z",
+     "text": "Full verify attempt passed build, unit, goldens, server/accounts and browser match, but smoke and history timed out and clock missed throwInput under browser contention; verifier exited before summary. Built title screen diagnosis found four buttons, boot hidden and no page errors. Added explicit title readiness to smoke; standalone CPU, two-player and solo smoke all passed. Isolated history and clock reruns are next, then another full verify on final code."
     }
    ],
    "evidence": null,
