@@ -3985,6 +3985,10 @@
     {
      "at": "2027-01-02 06:39Z",
      "text": "started at 2693b65"
+    },
+    {
+     "at": "2027-01-02 06:57Z",
+     "text": "Portrait camera/light/pose/background rewrite (scripts/char-portrait.mjs) and maya jersey bolt fix reapplied from wip/MO.2 onto main (commit 6786672), re-validated against tom_p.jpg - still matches after rebuild. Lucy converted to one-handed: shared/data.js two:1 removed, client/src/motion.js BODY.lucy support:.80 removed (her footwork automatically switched from the two-handed FIVE stride table to the one-handed FOUR table via the existing c.two check in strides() - no other code change needed). tests/motion-foot.mjs passes clean for all 15 bowlers including her new stride timing. Motion sheet (docs/shots/MO.1/lucy.png, docs/shots/MO.2/lucy-armback.png) looked natural - no clipping, free arm has a normal bend, nothing obviously wrong; no further numeric tuning applied. scripts/simulate.mjs 30 lucy mainstreet 1 is running now (balance check, target avg 110-145) - level 2 (target 180-210, skilled) still to run after. Next: if both land in range, bump PROTOCOL 10->11 in shared/rules.js, verify quick, then generate the 5 new portraits into client/public/char/ (sofia,henry,maya,leo,lucy), build a 15-portrait comparison sheet, check the real select screen. If either balance number is off, retune lucy's row in CPU_AIM_ERROR_BY_BOWLER (shared/rules.js) the same way NIGHT-0102 tuned the other 5. Sofia hair volume and henry hair-from-behind stay BLOCKED (missing MakeHuman AS_DATA in tools/characters/**)."
     }
    ],
    "evidence": null,
