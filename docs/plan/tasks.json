@@ -3150,6 +3150,10 @@
     {
      "at": "2027-01-02 12:09Z",
      "text": "PPL.2 completed on main and was merged; UI.33 started through the harness. Production build passed. Focused UI2 passed at 1440x810 and 1920x1080, including five menu screens, mouse start and keyboard start. Delayed-load and both requested viewport captures already passed. Next run full verify once on this code."
+    },
+    {
+     "at": "2027-01-02 12:40Z",
+     "text": "Full verify completed in 1513s: all checks except online multi-match passed, including UI2. Online account invite, 10-frame match and first extra match passed; a later match start timed out after 15s. Standalone MATCHES=3 repeated the same 15s start timeout after the account match. Review found nearby model warming continues after leaving char selection, competing with match loading. Next: cancel that background work when selection changes or the menu closes, then recheck online and UI2."
     }
    ],
    "earlyBranch": "feature/ui33-retry-0102"
