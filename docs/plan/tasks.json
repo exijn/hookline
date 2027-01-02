@@ -4076,6 +4076,10 @@
     {
      "at": "2027-01-02 06:53Z",
      "text": "Inspected all 15 style paths side by side: finite, in-lane, correct handedness; Lucy nearly straight and Henry largest among the new five. UI2 passed 1440x810 and 1280x720 but timed out on 1366x768 entrance-animation wait amid very slow Chrome startup. Following the speed rule, restricted UI2 to 1440x810 and 1920x1080 and raised animation-settle timeout to 90s. Fresh captures are in progress."
+    },
+    {
+     "at": "2027-01-02 06:57Z",
+     "text": "Owner-approved UI.40 parallel work is complete visually: captured bowler, ball, hub, challenge and records at 1440x731 and 1920x1080; all fit. Early challenge capture caught late portrait loading, reserved for UI.33. task.mjs start UI.40 refused only because PPL.2 is in progress; leave PPL.2 entry and locks intact, continue verification and deployment on the branch."
     }
    ],
    "evidence": null,
