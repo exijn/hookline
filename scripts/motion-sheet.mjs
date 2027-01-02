@@ -23,7 +23,7 @@ await p.goto(base + '/#test');
 await p.waitForFunction(() => window.__g, null, {timeout: 30000});
 
 const N = process.env.SHEET_N ? +process.env.SHEET_N : (detail ? 24 : 16);
-const [lo, hi] = detail ? [.85, 1.35] : [0, 1.7];
+const [lo, hi] = process.env.SHEET_LO != null ? [+process.env.SHEET_LO, +process.env.SHEET_HI] : detail ? [.85, 1.35] : [0, 1.7];
 const targets = Array.from({length: N}, (_, i) => +(lo + (hi - lo) * i / (N - 1)).toFixed(3));
 const onlyRows = process.env.SHEET_ROWS ? process.env.SHEET_ROWS.split(',').map(Number) : [0, 1, 2];
 const cellSize = process.env.SHEET_CELL ? +process.env.SHEET_CELL : 150;
