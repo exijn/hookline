@@ -31,7 +31,10 @@ const jersey=(id,tint)=>wrap(canvas(1024,512,(c,W,H)=>{const f=k=>{const v=tint(
     tyler(){bg('#6d727b');both('#df7426',[0,0],[512,0],[512,170],[256,250],[0,190]);both('#f1ede4',[0,190],[256,250],[512,170],[512,182],[256,263],[0,203]);poly('#2b2d33',[506,0],[518,0],[518,512],[506,512])},
     sofia(){bg('#f2ede4');both('#ff6f55',[512,150],[256,270],[0,170],[0,240],[256,340],[512,220]);both('#ffffff',[512,220],[256,340],[0,240],[0,250],[256,350],[512,230])},
     henry(){bg('#6fb8e0');const flower=(fx,fy)=>{for(let k=0;k<5;k++){const a=k/5*Math.PI*2;c.fillStyle='#fff';c.beginPath();c.ellipse(fx+Math.cos(a)*14,fy+Math.sin(a)*14,9,6,a,0,7);c.fill()}c.fillStyle='#ffe58a';c.beginPath();c.arc(fx,fy,5,0,7);c.fill()};for(let gy=40;gy<H;gy+=96)for(let gx=(Math.round(gy/96)%2?48:0);gx<1024;gx+=96)flower(gx,gy)},
-    maya(){bg('#e2a23f');for(let i=0;i<4;i++){const x=i*256+60;poly('#15224a',[x,0],[x+46,0],[x-10,170],[x+66,170],[x-10,342],[x+66,342],[x+10,512],[x-36,512],[x+20,342],[x-46,342],[x+20,170],[x-26,170])}},
+    // Three sharp-tipped bolts (not a tight repeating zigzag stripe): a flat angled top, one long
+    // diagonal stroke, a single notch kicked out to the side, then a long diagonal back down to a
+    // single pointed tip - the silhouette that reads as "lightning", not a wave.
+    maya(){bg('#e2a23f');for(let i=0;i<3;i++){const x=i*341+90;poly('#15224a',[x+46,0],[x+6,0],[x+34,215],[x+70,215],[x-6,512],[x+22,290],[x-14,290])}},
     leo(){bg('#eadfc4');for(let gy=-70;gy<582;gy+=140)for(let gi=0;gi<7;gi++){const gx=gi*150+(((gy+70)/140)%2?75:0);poly('#6b4226',[gx,gy],[gx+58,gy+70],[gx,gy+140],[gx-58,gy+70])}},
     lucy(){for(let gy=0;gy<512;gy+=64)for(let gx=0;gx<1024;gx+=64){poly(((Math.round(gx/64)+Math.round(gy/64))%2)?'#e85d97':'#15151a',[gx,gy],[gx+64,gy],[gx+64,gy+64],[gx,gy+64])}}};D[id]();
   // name across the back, as on real bowling jerseys; dark or light by the cloth under it
