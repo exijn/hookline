@@ -4084,6 +4084,10 @@
     {
      "at": "2027-01-02 07:29Z",
      "text": "Full verify attempt passed build, unit, goldens, server/accounts and browser match, but smoke and history timed out and clock missed throwInput under browser contention; verifier exited before summary. Built title screen diagnosis found four buttons, boot hidden and no page errors. Added explicit title readiness to smoke; standalone CPU, two-player and solo smoke all passed. Isolated history and clock reruns are next, then another full verify on final code."
+    },
+    {
+     "at": "2027-01-02 07:45Z",
+     "text": "Isolated history and online-clock reruns both passed. UI2 passed 1440x810 and 1920x1080 with real mouse clicks, keyboard start, all 15 fit entries and finite paths. At 1920 Playwright's stable-element wait timed out on the moving title card; the test now clicks its current center directly. PPL.2 has published Lucy's one-handed checkpoint, so merge and re-evaluate her recommendation before final full verify."
     }
    ],
    "evidence": null,

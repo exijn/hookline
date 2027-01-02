@@ -60,7 +60,7 @@ async function capture(page, name) {
 
 try {
   if (shots) fs.mkdirSync(shots, {recursive: true});
-  for (const [width, height] of [[1440, 810], [1920, 1080]]) {
+  for (const [width, height] of [[1440, 810], [1920, 1080]].filter(([w]) => !process.env.UI2_WIDTH || w === Number(process.env.UI2_WIDTH))) {
     const page = await open(width, height);
     const stage = page.locator('#stage2');
     const save = width === 1440 && height === 810;
@@ -86,7 +86,13 @@ try {
     }
     await geometry(page, '01 ' + width);
     if (save) await capture(page, '01');
-    await stage.getByRole('button', {name: 'CPU와 대결'}).click();
+    // The title card has a moving entrance; click its current center as a player does.
+    const box = await page.evaluate(() => {
+      const r = document.querySelector('#stage2 [data-i="0"]')?.getBoundingClientRect();
+      return r && {x: r.x, y: r.y, width: r.width, height: r.height};
+    });
+    assert(box, 'CPU card is visible');
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
     await stage.getByRole('button', {name: '제임스'}).click();
     await geometry(page, '02 ' + width);
     if (save) await capture(page, '02');
